@@ -355,13 +355,13 @@ move to show the refs do not change; a diff means the JDK or the bundle version 
 | `tools/vectors/gson-vectors.sh "$REFS"`                  | `gson.json`                                                                                                     | Gson 2.11.0 from the p2 cache      |
 | `tools/vectors/layered-label-metrics-vectors.sh "$REFS"` | `layered-label-metrics.json`                                                                                    | JDK 21 AWT, macOS arm64            |
 
-`tools/vectors/core-jdk-vectors.sh` and `tools/vectors/guava-vectors.sh` run the commands the headers of
-`CoreJdkVectors.java` and `GuavaVectors.java` name, with no extra JVM flag (the refs were recorded that way; neither
-program stamps a commit). The Guava script finds the `com.google.guava` and `com.google.guava.failureaccess` jars in
-the p2 cache and refuses unless their `Bundle-Version` is `33.3.0.jre` and `1.0.2`, the versions the ref was recorded
-with; the recorder's header names the same Guava version. When the p2 cache holds another one after the build, the
-target platform moved it: the script's two version constants follow, and the shims under `src/guava/` are re-proved
-against the new version.
+`tools/vectors/core-jdk-vectors.sh` runs `java` on `CoreJdkVectors.java` with no classpath, and
+`tools/vectors/guava-vectors.sh` runs `java -cp` on `GuavaVectors.java` with only the two Guava jars, both with no extra
+JVM flag (the refs were recorded that way; neither program stamps a commit). The Guava script finds the
+`com.google.guava` and `com.google.guava.failureaccess` jars in the p2 cache and refuses unless their `Bundle-Version`
+is `33.3.0.jre` and `1.0.2`, the versions the ref was recorded with; the recorder's header names the same Guava version.
+When the p2 cache holds another one after the build, the target platform moved it: the script's two version constants
+follow, and the shims under `src/guava/` are re-proved against the new version.
 
 ## 8. Goldens and other oracle-recorded files {#elk-upgrade-goldens}
 

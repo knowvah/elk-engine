@@ -8,7 +8,7 @@
 // only CALLS Guava and the JDK and records results; it embeds no Guava or JDK implementation.
 // Encoding: int = JSON number, strings JSON-escaped, KVector-style keys = "x,y" (integral
 // coordinates; ELK KVector.java:155 hash), thrown exceptions = {throws, message}.
-// Run: java -cp "$GUAVA:$FAILUREACCESS" tools/vectors/GuavaVectors.java test/golden/refs/java
+// Run: tools/vectors/guava-vectors.sh test/golden/refs/java (`java -cp` Guava + failureaccess, no flag)
 import com.google.common.collect.*;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

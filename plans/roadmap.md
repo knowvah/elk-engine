@@ -4909,3 +4909,53 @@ entry; gate 7's diff of `test/golden/refs/` is empty and no recorder input chang
 `vc_elk_commit()`, and 42 other scripts read the pin inline (35 of the 38 `*-vectors.sh`, 28 of which source the cache
 layer, and 7 scripts outside `tools/vectors`). No `needs-ruling`, no `knowvah/elk` issue. #132 stays open for the
 maintainer to close.
+
+## Revision 2026-11-27 (run-lines-name-scripts)
+
+Appended; no earlier line is edited. Source: issue #134 (found by mission recorder-pin-source, #96 D3), and D1-D5 in
+`plans/run-lines-name-scripts/decisions.md`; the journal is `plans/run-lines-name-scripts/decision-journal.md`. Where
+this section conflicts with the text above, this section wins. Task ids are T1-T3; the base is
+`63c7c15e422503dee9e03fcc00dd2582e87b2a59`.
+
+**What it did.** #96 made `tools/vectors/core-jdk-vectors.sh` and `tools/vectors/guava-vectors.sh` the documented way
+to record `awt`, `regex`, `character`, `regex-boundary`, `stream-sum` and `guava.json`, but the two programs' `// Run:`
+lines still gave the bare `java` command, which skips the scripts' JDK and Guava version checks, and one sentence of
+`docs/translation-rules.md` named `GuavaVectors.java` without its script. Six sites were edited, all comments or prose:
+
+- `tools/vectors/CoreJdkVectors.java:21` and `tools/vectors/GuavaVectors.java:11`: each `// Run:` line names its
+  script, with a parenthesis that keeps on record what the script runs. Each stays one line, so no other line of
+  either program moves.
+- `docs/translation-rules.md:72-73`: `guava.json` is written by `GuavaVectors.java`, "run by
+  `tools/vectors/guava-vectors.sh`", as the same sentence says for `java-vectors.sh`.
+- Three sites the issue did not name (D2). `core-jdk-vectors.sh:4-5`, `guava-vectors.sh:6` and
+  `docs/architecture/elk-upgrade.md:358-359` justified the scripts by "the command in the program's header"; once the
+  header names the script that is circular, so each now states the command itself.
+
+No code line of a recorder or a script changed (`git diff -U0`: every changed line starts with `//` or `#`), and
+`src/` and `test/` are untouched.
+
+**Proof (AD-13).** T1, before any edit: both scripts, run into a fresh directory, wrote all six refs `cmp`-identical
+to `test/golden/refs/java/`. T2, from the edited tree, two runs, each into its own fresh directory: six of six
+identical both times. So D4 (revert a header that moves a ref) was not used, no ref changed, and no JVM flag was
+added; neither script pins `-XX:hashCode=2`, as before.
+
+**The vector cache went cold once (D3).** `vc_inputs_digest` (`tools/vectors/vector-cache.sh:55-78`) hashes every file
+under `tools/vectors/`: it was `a70b83d3…` on the base and is `3705b8c4…` now. Every cached `vc_run` namespace is keyed
+on the new digest, so the next `vc_run` recorder run is cold for that reason only; the old entries stay on disk. The
+two scripts of this mission call `java` directly and no other recorder reads the four edited files, so no other
+recorder was rerun. #183 (still `needs-ruling`) owns the cache key.
+
+**D1.** #134 ran alone. The umbrella #183 proposes to subsume it with #136 and #179; at the start #183 still carried
+`needs-ruling` and #134 was not `queue:subsumed`, so the guard did not fire.
+
+**Gates.** 1-7 green on the final tree: 1,255 test files and 52,016 tests passed, 9 files and 92 tests skipped, 0
+failed; coverage 98.92 / 97.04 / 98.67 / 98.88 (lines / branches / functions / statements); `docs:build` with 200
+typedoc warnings; CodeQL with no new accepted entry; gate 7's diff of `test/golden/refs/` is empty. All equal to the
+figures the previous mission (elk-pin-reader) recorded on the tree that is this mission's base. The oracle stamp is
+`8bca22f4` with patches 0001-0004, current, and `git -C ../elk log 8bca22f4..HEAD -- plugins/org.eclipse.elk.core`
+is empty; neither recorder loads an ELK bundle.
+
+**Filed.** #200 (`follow-up`, `cause:stale-doc`): `docs-site/guide/java-foundations.md:32` names `JavaVectors.java`
+and `GuavaVectors.java` without their scripts and has 23 translations (D5), and the `guava.json` cell of the table at
+`docs/translation-rules-collections.md:265` names the program only. No `needs-ruling`, no `knowvah/elk` issue. #134
+stays open for the maintainer to close.

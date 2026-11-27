@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: EPL-2.0
 # Records the JVM reference vectors for the pure-JDK classes org.eclipse.elk.core.comments uses (AD-9, AD-13) by
 # running CoreJdkVectors.java on the reference JDK major, with no classpath and no extra JVM flag: the refs were
-# recorded by the command in the program's header, and this script runs exactly that. Writes awt, regex, character,
-# regex-boundary and stream-sum .json files into <outDir>.
+# recorded by `java tools/vectors/CoreJdkVectors.java <outDir>`, and this script runs exactly that. Writes awt, regex,
+# character, regex-boundary and stream-sum .json files into <outDir>.
 # Usage: core-jdk-vectors.sh <outDir>
 set -euo pipefail
 

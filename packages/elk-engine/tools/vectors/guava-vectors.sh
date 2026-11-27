@@ -3,7 +3,8 @@
 # Records the Guava 33.3.0-jre behaviour src/guava relies on (AD-9, AD-13) by running GuavaVectors.java against the
 # Guava and failureaccess bundles in the p2 cache, after checking the oracle was built from the pinned ELK commit
 # (AD-3: the p2 cache is the oracle build's) and that the bundles are exactly the versions the ref was recorded with.
-# No extra JVM flag: the ref was recorded by the command in the program's header, and this script runs exactly that.
+# No extra JVM flag: the ref was recorded with only those two jars on the classpath
+# (`java -cp "$GUAVA:$FAILUREACCESS" tools/vectors/GuavaVectors.java <outDir>`), and this script runs exactly that.
 # Writes <outDir>/guava.json.
 # Usage: guava-vectors.sh <outDir>
 # Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle) and P2_BUNDLES.
