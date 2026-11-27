@@ -4424,3 +4424,37 @@ file yields no graphs and is rejected. `elkt-layout-harness.ts` and its test are
 accepted entry; `test/golden/refs/` against the base untouched apart from the label table.
 
 **Open.** Nothing: no `needs-ruling` and no `follow-up` issue was filed.
+
+## Revision 2026-11-26 (layouter-equals)
+
+Queue mission for issue #120, on `chore/issue-queue` (plan and journal in `plans/layouter-equals/`). It makes
+`LayoutMetaDataService.applyDependencies` test category membership as the Java does. No existing expected value, vector,
+golden, oracle patch or pin changed. Oracle state: `8bca22f4` + patches 0001-0004 (built 2026-11-25T00:05:58Z);
+`git -C ~/git/knowvah/elk log 8bca22f4..HEAD -- plugins/org.eclipse.elk.core plugins/org.eclipse.elk.alg.layered` is empty.
+
+**1. The defect.** The Java skips an algorithm its category already `contains` (`LayoutMetaDataService.java:494`), and
+`contains` goes through `LayoutAlgorithmData.equals`, which compares ids (`LayoutAlgorithmData.java:82-87`). The port tested
+`includes`, which is identity. A second registration of one provider builds a new instance under the same id, so the port
+listed the algorithm twice in its category where the Java lists it once and keeps the first instance.
+
+**2. The tests, first.** Two cases in `LayoutMetaDataService.test.ts`, with values from a planning probe on the oracle: a stub
+provider registering `t.x` twice (one layouter, the first instance; the map holds the second), and the issue's repro with
+`LayeredMetaDataProvider` (the id once, and not the instance the map now holds). Both failed on the old code with a count
+of 2.
+
+**3. The fix.** `LayoutMetaDataService.ts:140` reads `!category.getLayouters().some((listed) => algorithm.equals(listed))`.
+`LayoutCategoryData.getLayouters()` has two in-scope readers the issue did not list (`JsonMetaDataConverter.toJsonCategory`
+and `test/melk/helpers.ts`); neither registers twice, so no recorded output changes.
+
+**4. The guard comments.** `registerTestAlgorithms` in `test/helpers/layout-test-runner.ts` and
+`docs/architecture/alg-layered-compound.md` (H13) gave #120 as the reason for the register-once probes. They now give the
+Java's: `PlainJavaInitialization` registers its provider list once behind its `initialized` flag. The guards' code is
+unchanged.
+
+**5. Gates.** Queue gates 1-7 green on the final tree: coverage 1,258 files, 51,990 tests (two more: the new cases),
+98.88 / 97.05 / 98.67 / 98.92; docs build with 200 typedoc warnings as at the base; CodeQL with no new accepted entry;
+`test/golden/refs/` byte-identical to the base.
+
+**Open.** Nothing new: no `needs-ruling` and no `follow-up` issue was filed. The rest of the construct (Java value `equals`
+in collection calls) stays with #121 and the umbrella #185, which still waits for a ruling; #185 has a comment that its
+#120 item has landed.

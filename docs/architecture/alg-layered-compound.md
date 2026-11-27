@@ -354,7 +354,8 @@ carried out the maintainer's ruling on issue #58:
 - `test/helpers/stress-pending.ts` and its pin test are deleted; both suites list their sources inline.
 - The layout-test runner registers `elk.force` and `elk.stress` next to layered (`registerTestAlgorithms` in
   `test/helpers/layout-test-runner.ts`), as `PlainJavaInitialization` does for every runner suite. Each provider is
-  registered once, guarded by a probe (issue #120).
+  registered once, guarded by a probe, as the Java registers its whole list once behind its `initialized` flag
+  (`PlainJavaInitialization.java:62-90`).
 - The two models are vendored under `test/golden/inputs/compound/` with manifest rows, and `layered-label-metrics.json`
   holds the four label texts they need.
 
