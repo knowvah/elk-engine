@@ -26,7 +26,7 @@ export const LABELS_ROW_GROUPS = PIPELINE_ROW_GROUPS;
 
 const ID_SEPARATOR = '/';
 
-/** The path of the labels ref file (absent until the recorder has produced it). */
+/** The path of the labels ref file (committed; the recorder produced it). */
 export const labelsRefPath = (): string =>
   path.join(repoRoot(), 'test', 'golden', 'refs', 'java', 'layered-labels.json');
 

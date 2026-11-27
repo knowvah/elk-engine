@@ -2,8 +2,8 @@
 // Proof of HierarchicalPortOrthogonalEdgeRouter (mission 7f, T6): every `models` row that stops at
 // `HIERARCHICAL_PORT_ORTHOGONAL_EDGE_ROUTER` and every `scenarios/HierarchicalPortOrthogonalEdgeRouter/*` row of
 // test/golden/refs/java/layered-pipeline.json, replayed with the full plan built from the real enums
-// (`IntermediateProcessorStrategy`, the phase strategies), the class under test injected for its arm (still throwing
-// until T8) and the routers injected for `P5_EDGE_ROUTING`. The members of other 7f tasks whose arms still throw
+// (`IntermediateProcessorStrategy`, the phase strategies), the class under test injected for its arm (which threw
+// until T8 wired it) and the routers injected for `P5_EDGE_ROUTING`. The members of other 7f tasks whose arms threw then
 // (`GraphTransformer`, `EndLabelSorter`) are injected too, so the direction and `end` scenarios replay whole.
 // Expectations come only from the rows and the Java (L4, AD-13).
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -43,7 +43,7 @@ const STOP_SEGMENT = 3;
 /** The stop of a `models` row id `models/<model>/<level>/<stop>/<variant>`. */
 const stopOf = (row: RoutingRow): string | undefined => row.id.split('/')[STOP_SEGMENT];
 
-/** The arms of this brief that still throw: injected here until T8 wires them. */
+/** The arms of this brief that threw until T8 wired them: still injected here. */
 const INJECTED: Readonly<Record<string, () => ILayoutProcessor<LGraph>>> = {
   [STOP]: () => new HierarchicalPortOrthogonalEdgeRouter(),
   DIRECTION_PREPROCESSOR: () => new GraphTransformer(Mode.TO_INPUT_DIRECTION),

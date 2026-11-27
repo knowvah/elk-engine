@@ -16,9 +16,9 @@
 //                         (i = position in the sorted values); `graph` the segment graph's path (an unknown one is a bug and throws);
 //                         `type` the `PortType` name.
 // THE COMPARATOR SEAM: `CrossHierarchyEdgeComparator` (T4, `src/alg/layered/compound/CrossHierarchyEdgeComparator.ts`, `new
-// CrossHierarchyEdgeComparator(graph)` and `compare(a, b)`) is not ported at the time of writing, so it is injected: `dumpTree(root,
-// { comparatorFor })`. The default is the ported class, resolved once when this module is evaluated and only if its file exists; until
-// then the default leaves each key's values in the map's own iteration order (no sort) and `HAS_PORTED_COMPARATOR` is false. A
+// CrossHierarchyEdgeComparator(graph)` and `compare(a, b)`) was not ported when this helper was written, so it is injected: `dumpTree(root,
+// { comparatorFor })`. The default is the ported class, resolved once when this module is evaluated and only if its file exists (it does since
+// T4); without the file the default leaves each key's values in the map's own iteration order (no sort) and `HAS_PORTED_COMPARATOR` is false. A
 // test passes `comparatorFor` to sort with a stand-in. `comparatorFor: null` forces "no sort".
 // LAYER NODES: `layerNodes` per graph = the node objects of the nodes that only sit in a layer, in layer order (the order of their
 // `g<k>/n<i>` paths). ROUTE: the landed node dump is private to `dumpLGraph` and writes objects for layerless nodes only, so no
@@ -105,7 +105,7 @@ interface ComparatorModule {
   readonly CrossHierarchyEdgeComparator: new (graph: LGraph) => { compare: SegmentComparator };
 }
 
-/** The ported comparator as a factory, or `null` while its file does not exist (T4 ports it). */
+/** The ported comparator as a factory, or `null` if its file does not exist (it exists since T4 ported it). */
 async function loadPortedComparator(): Promise<ComparatorFactory | null> {
   if (!existsSync(COMPARATOR_FILE)) {
     return null;
@@ -119,7 +119,7 @@ async function loadPortedComparator(): Promise<ComparatorFactory | null> {
 
 const PORTED_COMPARATOR: ComparatorFactory | null = await loadPortedComparator();
 
-/** Whether the default comparator is the ported `CrossHierarchyEdgeComparator` (false until T4 lands). */
+/** Whether the default comparator is the ported `CrossHierarchyEdgeComparator` (`true` since T4 ported it). */
 export const HAS_PORTED_COMPARATOR: boolean = PORTED_COMPARATOR !== null;
 
 // ------------------------------------------------------------------------------------------------------------

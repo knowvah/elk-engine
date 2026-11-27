@@ -254,7 +254,7 @@ export class OrthogonalRoutingGenerator {
   /**
    * The two guarded `DebugUtil.logDebugGraph` calls of `routeEdges` (`:190-198`, `:212-220`; the label is
    * `sourceLayerIndex + "-" + kind`), split from the Java method body (complexity limits). The guard and the call are
-   * verbatim; `DebugUtil.logDebugGraphHyperedges` throws until mission 7f.
+   * verbatim; `DebugUtil.logDebugGraphHyperedges` logs the DOT and the JSON debug graph of the hypernodes.
    *
    * @param rest the layer index handed to the debug graph (`sourceLayerNodes == null ? 0 : sourceLayerIndex + 1`),
    *   the source layer index of the label, and the kind of graph

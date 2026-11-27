@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 // Proof of CommentNodeMarginCalculator (mission 7f2, T7): every `scenarios/CommentNodeMarginCalculator/*` row of `layered-labels.json` replayed through 7f's
-// step interpreter with the three comment processors injected (their enum arms stay staged until T11) and the rest of the
+// step interpreter with the three comment processors injected (their enum arms were staged until T11 wired them; the injection stays) and the rest of the
 // plan built from the real enums. Expectations come only from the rows (L4, AD-13); numbers within 1e-6 (AD-4).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { registerLayered } from '../../../../test/helpers/layered-framework-replay.js';

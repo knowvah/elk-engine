@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // Proof of AlternatingLayerUnzipper (mission 7f2, T8): every `layered-labels.json` row that stops on, or runs, the processor
 // (`models` rows whose prefix ends on ALTERNATING_LAYER_UNZIPPER, the `scenarios/AlternatingLayerUnzipper/*` chains), replayed
-// with the class injected for the staged enum arm (T11 wires it) and the 7f2 siblings its plans need (LabelDummyInserter,
+// with the class injected for its enum arm (staged until T11 wired it) and the 7f2 siblings its plans need (LabelDummyInserter,
 // CommentPreprocessor) injected the same way. Expectations come only from the rows (L4, AD-13).
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {

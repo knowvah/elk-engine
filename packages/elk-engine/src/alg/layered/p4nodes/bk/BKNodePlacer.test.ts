@@ -2,7 +2,7 @@
 // Proof of BKNodePlacer (mission 7d, T6): every row of layered-placement.json that stops at
 // `P4_NODE_PLACEMENT`/`BRANDES_KOEPF` (the pinned id lists below), replayed with the placer injected through the
 // `Factories`. The four before-P4 processors T4 ports are injected by path (the `IntermediateProcessorStrategy` arms
-// throw until T8). Expectations come only from the rows and the Java (L4).
+// threw until T8 wired them; the injection stays). Expectations come only from the rows and the Java (L4).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { repoRoot } from '../../../../../test/corpus/corpus.js';
 import {
@@ -185,7 +185,7 @@ const factories: Factories = {
       case 'P3_NODE_ORDERING':
         return CrossingMinimizationStrategy.valueOf(strategy).create();
       default:
-        // P4_NODE_PLACEMENT: the NodePlacementStrategy arm stays throwing until T8 wires it
+        // P4_NODE_PLACEMENT: the NodePlacementStrategy arm threw until T8 wired it; the placer is still built here
         expect(strategy).toBe(BRANDES_KOEPF);
         return new BKNodePlacer();
     }

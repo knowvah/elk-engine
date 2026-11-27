@@ -124,7 +124,8 @@ hyperedge_merging,hierarchical_ports}/**` and `tickets/layered/{726,341,371}` in
   spline router are insertion-ordered `Set`s. The JVM order of the `Pair` set (two identity hashes mixed) proved
   **unobservable** in 7e: every multi-edge segment on the rows has exactly two edges and the bend-point calculator's
   per-edge bodies are independent (a reversal test pins it); the other consumer, `getSplinePath` under a compaction
-  strategy, is 7g's to recheck. `createdJunctionPoints` uses `KVector.equals` semantics, membership only;
+  strategy, was rechecked by 7g (R9 holds, [alg-layered-loops.md](alg-layered-loops.md)). `createdJunctionPoints` uses
+  `KVector.equals` semantics, membership only;
   `Sets.newTreeSet(segments)` by `mark`; the lookup maps are plain `Map`s. `-XX:hashCode=2` stays on the recorder.
 - **Quirks kept.** `HyperEdgeSegment.insertSorted` compares a `floatValue()` against the exact double, so a non-float
   coordinate is inserted twice; `Rectangle.union(Collection)` unions into the collection's first element and returns

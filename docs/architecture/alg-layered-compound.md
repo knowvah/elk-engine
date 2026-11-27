@@ -457,5 +457,6 @@ carries `org.eclipse.elk.graph.json.test` (issue #97). Check `uptime` before a J
 
 Nothing in the layered hierarchy modes: every arm is ported (59 ported, 0 pending), `test/architecture/staged-classes.json` is
 `[]`, and no `// @staged` marker remains. The three `elk.stress` cases of issue #58 run since its ruling was carried out
-(mission layered-stress-cases), and the layouts that need another algorithm bundle (mrtree, radial, force, disco,
-rectpacking, spore, topdownpacking, vertiflex) still fail to resolve it.
+(mission layered-stress-cases). At the end of 7h a layout that needed another algorithm bundle (mrtree, radial, force,
+disco, rectpacking, spore, topdownpacking, vertiflex) failed to resolve it; missions 8a to 8c ported those bundles, so it
+resolves once that bundle's metadata provider is registered.

@@ -41,7 +41,7 @@ const PORT_ROUTER = 'HIERARCHICAL_PORT_ORTHOGONAL_EDGE_ROUTER';
 const SCENARIO_PREFIX = 'scenarios/GraphTransformer/';
 const MODEL_STOP = /\/DIRECTION_(PRE|POST)PROCESSOR\//;
 
-/** The members of this batch whose enum arm still throws; their classes are injected (the arm is T8's). */
+/** The members of this batch whose enum arms threw until T8 wired them; their classes are still injected. */
 const injected: Readonly<Record<string, () => ILayoutProcessor<LGraph>>> = {
   // as the Java `IntermediateProcessorStrategy.create()` (`:211-215`) has them: the PRE processor gets
   // `TO_INPUT_DIRECTION` and the POST processor `TO_INTERNAL_LTR`

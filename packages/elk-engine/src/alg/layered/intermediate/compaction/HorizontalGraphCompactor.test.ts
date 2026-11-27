@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // Oracle rows of HorizontalGraphCompactor (mission 7g, T7): every `scenarios/HorizontalGraphCompactor/*` row and every
-// `models/*/HORIZONTAL_COMPACTOR/*` row whose plan names no other unported arm, replayed with the class injected through
-// `factoriesWith` (the enum arm keeps throwing until a later task wires it), plus the W6 reversal twins of the identity
+// `models/*/HORIZONTAL_COMPACTOR/*` row whose plan names no arm of `OTHER_UNPORTED_ARMS`, replayed with the class injected
+// through `factoriesWith` (the enum arm threw until T15 wired it; the injection stays), plus the W6 reversal twins of the identity
 // hashed containers whose iteration order is observable.
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -28,7 +28,7 @@ import { LGraphToCGraphTransformer } from './LGraphToCGraphTransformer.js';
 const SCENARIO_CLASS = 'scenarios/HorizontalGraphCompactor';
 const COMPACTOR_ARM = 'HORIZONTAL_COMPACTOR';
 const SPAWN_TIMEOUT_MS = 60_000;
-/** The arms of 7g that are still unported: a row whose plan names one is replayed by the task that ports it. */
+/** The arms of 7g that were unported at T7 (T15 wired them all): this file still leaves out a row whose plan names one. */
 const OTHER_UNPORTED_ARMS: ReadonlySet<string> = new Set([
   'SELF_LOOP_PREPROCESSOR',
   'SELF_LOOP_PORT_RESTORER',

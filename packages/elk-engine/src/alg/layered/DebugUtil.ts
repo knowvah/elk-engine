@@ -8,9 +8,7 @@ import type { LinearSegmentsNodePlacerLinearSegment } from './p4nodes/LinearSegm
 import type { HyperEdgeSegment } from './p5edges/orthogonal/HyperEdgeSegment.js';
 
 /**
- * A utility class for debugging of ELK Layered: logs debug graphs in DOT and JSON format to a progress monitor. The
- * header marker `@staged 7f2` stays until mission 7f2's wiring task removes it together with its `staged-classes.json`
- * row (the fitness test requires agreement).
+ * A utility class for debugging of ELK Layered: logs debug graphs in DOT and JSON format to a progress monitor.
  *
  * Java's three `logDebugGraph` overloads (translation-rules 6.5, merged or suffixed names) are three methods here:
  * - `logDebugGraph(monitor, lgraph, slotIndex, name)` is `logDebugGraphSlot`, tag `slotIndex + "-" + name`;

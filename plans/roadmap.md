@@ -4805,3 +4805,60 @@ diff of `test/golden/refs/` is empty. Oracle stamp `8bca22f4` with patches 0001-
 **Filed.** #196 (`follow-up`, `cause:stale-doc`): `@see <X>.java:<line>` anchors of ported symbols that are not the
 declaration's line at the pin (10 of 18 in three of the switcher's files; a heuristic scan bounds the class at about
 56-94 anchors). No `needs-ruling`, no `knowvah/elk` issue.
+
+## Revision 2026-11-27 (staging-text-cleanup)
+
+Appended; no earlier line is edited. Source: issue #130 and its comment (two p3order test headers), and D1-D6 in
+`plans/staging-text-cleanup/decisions.md`; the journal is `plans/staging-text-cleanup/decision-journal.md`. Where this
+section conflicts with the text above, this section wins. Task ids are T1-T4; the base is
+`7e79e7b2186c77bb73f1d1388f1de4444384b566`.
+
+**What it did.** Missions 7f, 7f2, 7g and 7h ended the staged state of `alg.layered` (59 arms ported, 0 pending,
+`test/architecture/staged-classes.json` `[]`, no `// @staged` marker), but comments and docs still said "staged until
+T8", "throws until mission 7f", "U until 7h's nested rows", "keeps throwing until a later task wires it". Every such
+present-tense or future-tense claim found in the bundle, its test helpers and its architecture docs now says what the
+code does. **Comments and prose only:** no code, type, test title, string literal, assertion, vector, golden or ref
+changed; no oracle patch was added.
+
+**The rule (D1) and the counts.** A line that states a staged state a mission has since ended is rewritten after a
+read of the code it describes; a line that reports history in the past tense, or only names the task that wired
+something ("the enum arm is wired by T8"), stays. **47 rows rewritten**, about 70 comments and sentences in 44 files
+(29 under `src/`, 10 under `test/`, one recorder source, four docs): #130's five checked sites (A1-A5), its candidates
+and the two headers of its comment (B1-B14), the 17 same-class rows of the brief (C1-C17), and 11 rows the executor's
+sweep added (C19-C29: `EndLabelPreprocessor.test.ts`, `WrappingRows.test.ts`, `ComponentsProcessor.test.ts`,
+`DebugUtilLogged.test.ts` and `DebugUtilGraphs.test.ts`, `layered-pipeline-replay-names.ts`,
+`layered-compound-replay-stops.test.ts`, and doc lines of `alg-layered.md`, `alg-layered-placement.md`,
+`alg-layered-routing.md` and `alg-layered-compound.md`). **Kept:** the three "What still throws" sections (already
+current), the past-tense lines of sites.md group D, the per-mission records of `docs/conformance.md` (D5), and the
+attribution comments. C29 is item 1 of #150 ("the layouts that need another algorithm bundle … still fail to resolve
+it"), which that issue calls the same class; #150 stays open for its other items.
+
+**Two rows where the read changed the answer.** B12 (`alg-layered-placement.md`): the placement recorder did not stop
+refusing `HYPEREDGE_DUMMY_MERGER` when 7e landed; it still lists the member in `REFUSAL_CATEGORIES`, and 7e's own
+recorder records those levels (`layered-routing.json`). The line now says that, and the runbook row "expected before
+7e/7g … re-sweep when those land" says the refusal is the recorder's rule. A4, A5, B13 and B14 claim no more than
+#130's measurement: the `layered-compound.json` rows reach the nested paths of the sweep driver, but not
+`GraphInfoHolder.parentGraphData` / `portPositions` nor the `crossMinDeterministic()` arm of
+`LayerSweepTypeDecider.useBottomUp`, which only the ported suites reach.
+
+**The recorder comment (D2).** `tools/vectors/LayeredOrderVectors.java:26-27` changed in one `//` line. The recorder
+was rerun cold into scratch (`ELK_VECTORS_CACHE=off`, about 9 s, 808 rows) and its output is byte-identical to
+`test/golden/refs/java/layered-order.json` (`cmp` exit 0, 3,761,948 bytes). That satisfies gate 7 with no ref change,
+and answers #130's question whether a rerun was wanted.
+
+**The proof that nothing else changed (D4).** Check 1: of the 171 changed lines under `src`, `test` and `tools`, none
+starts with anything but a comment token. Check 2: for each of the 39 changed `.ts` files the esbuild transform with
+comments stripped is equal before and after (controls: a comment edit leaves it equal, a string-literal or identifier
+edit changes it).
+
+**Gates.** 1-7 green on the final tree: 1,255 test files and 52,016 tests passed, 92 skipped, 0 failed, the base's
+numbers exactly; coverage 98.92 / 97.04 / 98.67 / 98.88 (lines / branches / functions / statements), the base's
+figures; `docs:build` with 200 typedoc warnings as at the base; CodeQL with no new accepted entry; gate 7's diff of
+`test/golden/refs/` is empty. Oracle stamp `8bca22f4` with patches 0001-0004, current; `git -C ../elk log
+8bca22f4..HEAD` over `alg.layered` and `core` is empty.
+
+**Filed.** #197 (`follow-up`, `cause:tooling`): the staging scaffolding code that stays, in three groups: detectors
+that can no longer fire (no source throws "ported in mission"), two filters that still leave 35 and 8 rows out of
+`HorizontalGraphCompactor.test.ts` and `WrappingRows.test.ts`, and class injection the enum now equals. #198
+(`follow-up`, `cause:stale-doc`): three test titles and two skip messages that still name a staged state. No
+`needs-ruling`, no `knowvah/elk` issue. #130 stays open for the maintainer to close.

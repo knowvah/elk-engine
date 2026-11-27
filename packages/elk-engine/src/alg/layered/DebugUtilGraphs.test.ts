@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: EPL-2.0
-// Proof of the parts of DotDebugUtil / JsonDebugUtil / DebugUtil that the recorded `logged` rows do not reach (the rows stop
-// at the first slot whose processor is not wired yet, `DebugUtilLogged.test.ts`): the Java string formats of nodes, edges,
+// Proof of the parts of DotDebugUtil / JsonDebugUtil / DebugUtil that the recorded `logged` rows did not reach at T9 (the rows
+// then stopped at the first slot whose processor was not wired, `DebugUtilLogged.test.ts`): the Java string formats of nodes, edges,
 // bend points, nested graphs, segment graphs and hypernode graphs on small hand-built graphs. The expectations quote the
 // Java format strings (`DotDebugUtil.java`, `JsonDebugUtil.java`) fragment by fragment and take identity hashes from the
-// `identityHashCode` shim, so they assert structure, never a hand-computed number. T12 replays the recorded `phase5` and
-// segment graphs once the pipeline is wired.
+// `identityHashCode` shim, so they assert structure, never a hand-computed number. The recorded `phase5` and
+// segment graphs are compared by `DebugUtilLogged.test.ts`, which replays the whole recording now that the arms are wired.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { addLayer, addNode, addPort, connect, label } from '../../../test/helpers/lgraph-builders.js';
 import { LayoutMetaDataService } from '../../core/data/LayoutMetaDataService.js';

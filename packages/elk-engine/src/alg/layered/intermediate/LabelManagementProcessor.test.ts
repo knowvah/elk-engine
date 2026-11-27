@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 // Proof of LabelManagementProcessor (mission 7f2, T5): every `scenarios/LabelManagementProcessor/*` row of `layered-labels.json`
-// replayed through 7f's step interpreter with the 7f2 processors injected (their enum arms stay staged until T11), the G6
+// replayed through 7f's step interpreter with the 7f2 processors injected (their enum arms were staged until T11 wired them; the injection stays), the G6
 // manager installed by the `labelManager <kind>` op and the rest of the plan built from the real enums. Expectations come only
 // from the rows (L4, AD-13); numbers within 1e-6 (AD-4).
 import { beforeAll, describe, expect, it } from 'vitest';

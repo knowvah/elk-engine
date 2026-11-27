@@ -42,8 +42,8 @@ flexibility recompute option adds after P4 (`NODE_PLACEMENT_REPEATER`). The othe
 refusal categories: the label processors, `COMMENT_NODE_MARGIN_CALCULATOR` and `ALTERNATING_LAYER_UNZIPPER` (7f),
 `HYPEREDGE_DUMMY_MERGER` (7e), the self-loop, wrapping and breaking-point processors (7g), with 7c's five before-P3
 categories. `HIERARCHICAL_PORT_POSITION_PROCESSOR` (every placer's hierarchy addition, declared before P5) and
-`LAYER_SIZE_AND_GRAPH_HEIGHT_CALCULATOR` stay 7e; the placers' `HIERARCHY_PROCESSING_ADDITIONS` getters reference
-the enum member only.
+`LAYER_SIZE_AND_GRAPH_HEIGHT_CALCULATOR` were left to 7e, which ported them; the placers'
+`HIERARCHY_PROCESSING_ADDITIONS` getters reference the enum member only.
 
 ## 2. Rows and the geometry dump (N2, N3) {#part-d-rows}
 
@@ -80,8 +80,10 @@ exactly; rows under ten nodes also carry the full 7a dump.
   (`flexible_ports-graph01`, `graph03`, `bk-classes-classes_leftdown`), and the BK matrix runs on `producer` and
   `classes_leftdown` only; the full matrices live in `scenarios`. The file is 5,242,236 bytes, 644 under the cap
   (follow-up in the roadmap).
-- Flat levels only (C3); a port carrying two or more edges puts `HYPEREDGE_DUMMY_MERGER` (7e) in the plan, which
-  refuses most ptolemy P4 rows until 7e.
+- Flat levels only (C3); a port carrying two or more edges puts `HYPEREDGE_DUMMY_MERGER` (7e) in the plan, which this
+  recorder refuses (rule N1), so most ptolemy P4 rows are not in this ref. 7e ported the merger, and its recorder
+  records `HYPEREDGE_DUMMY_MERGER` and `P4` on those levels (`layered-routing.json`,
+  [alg-layered-routing.md](alg-layered-routing.md)).
 
 ## 3. Recursion rewrites (N6, B8) {#part-d-recursion}
 
@@ -180,4 +182,4 @@ diagnosis aids (`PLACEMENT_FILTER`, `PLACEMENT_DISCOVER`, `PLACEMENT_MARKERS`, `
 | `ReferenceError … before initialization`      | the entry-point fitness test after wiring an arm                                       | the E1 recipe: lazy melk default (`NON_LEAF_DEFAULT_TYPES`), cached static configuration getter, in-function enum read; never an entry-order import (stop 15)                         |
 | `java-tests.sh` prints `runs=1 failures=1`    | JUnit's `initializationError`: the class could not load                                | `MODELS_REPO` is unset (the `LayoutTestRunner` suites read `$ELK_MODELS_DIR`) or the name is misspelled; set `MODELS_REPO=$ELK_MODELS_DIR`                                            |
 | `output is … bytes, over the 5 MB cap`        | the recorder's size check after a new row family                                       | trim per N3 (the BK matrix to fewer variant models first), or take a cap decision (roadmap follow-up); `PLACEMENT_CAP_MB` measures only                                               |
-| Sweep `ok` count far below the case count     | 6,440 of 8,410 refused                                                                 | expected before 7e/7g (`HYPEREDGE_DUMMY_MERGER`, `SELF_LOOP_PREPROCESSOR`); re-sweep when those land                                                                                  |
+| Sweep `ok` count far below the case count     | 6,440 of 8,410 refused                                                                 | expected: this recorder refuses `HYPEREDGE_DUMMY_MERGER` and `SELF_LOOP_PREPROCESSOR` (rule N1), also now that 7e and 7g have ported them                                             |

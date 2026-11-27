@@ -7,8 +7,8 @@ and the ElkGraph ↔ LGraph transform are laid out, how a **staged class** (a fo
 completes) is marked, listed and replaced, how layered registers its metadata, the evidence, and a runbook. Decisions
 cited are `plans/layered-framework/decisions.md` (L1–L7, S1–S4, X1–X6); task ids (T1–T12) are in that mission's
 `decision-journal.md`; AD-n are `plans/elk-engine-skeleton/decisions.md`, M-n `plans/core-engine/decisions.md`, P-n
-`plans/alg-common/decisions.md`. Nothing here is exported from `src/index.ts` (AD-14), and no layout runs yet: the
-algorithm classes land in 7b–7h. Counts of oracle rows live in [conformance.md](../conformance.md#alg-layered-framework).
+`plans/alg-common/decisions.md`. Nothing here is exported from `src/index.ts` (AD-14), and no layout ran at 7a: the
+algorithm classes landed in 7b–7h (parts b to i below). Counts of oracle rows live in [conformance.md](../conformance.md#alg-layered-framework).
 
 | Section                                            | Answers                                                                     |
 | -------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -249,8 +249,8 @@ and keep the oracle's layout output for 7f).
 
 Mission 7b (`layered-cycles-layers`, roadmap row 7b) ported the first two phases and the processors around them.
 Decisions cited are `plans/layered-cycles-layers/decisions.md` (SC1–SC4, B1–B10, E1–E2a); task ids T1–T13 are in that
-mission's `decision-journal.md`. The pipeline still does not run: `ElkLayered` and `GraphConfigurator` stay staged for
-7f, and every phase here is proven by replaying what the oracle's pipeline recorded, not by running one.
+mission's `decision-journal.md`. At 7b the pipeline did not run yet (`ElkLayered` and `GraphConfigurator` were staged until
+7f ported them), so every phase here is proven by replaying what the oracle's pipeline recorded, not by running one.
 
 ### 8.1 Package map {#part-b-package-map}
 
@@ -393,7 +393,10 @@ order the sweep writes back, `SweepCopy.java:93-141`):
   carry the full 7a dump.
 - Every hierarchy level is a flat `LGraph` (per-level `target`); the nested-graph paths of the sweep driver
   (`GraphInfoHolder` children, `sweepInHierarchicalNodes`, the hierarchical greedy switch, `LayerSweepTypeDecider` past
-  the root) are U until 7h's nested rows. `edges` also lists baseline edges a processor detached (null ends): the
+  the root) are not in this ref. 7h's nested rows (`layered-compound.json`) reach them, apart from the arms that row
+  4.1a of `plans/layered-compound/unreached.md` leaves: among them `GraphInfoHolder.parentGraphData` and
+  `portPositions` and the `crossMinDeterministic()` arm of `LayerSweepTypeDecider.useBottomUp`, which only the ported
+  suites reach. `edges` also lists baseline edges a processor detached (null ends): the
   same-side self-loop dummies of `NorthSouthPortPreprocessor.java:652-653` are the first such case.
 
 ### 9.3 The sweep driver and randomness (C4) {#part-c-sweep}

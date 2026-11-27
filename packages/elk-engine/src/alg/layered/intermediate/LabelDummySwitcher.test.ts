@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: EPL-2.0
 // Proof of LabelDummySwitcher (mission 7f2, T4b): every `scenarios/LabelDummySwitcher/*` row and every `models` row that
-// stops at `LABEL_DUMMY_SWITCHER` of `layered-labels.json`, replayed with the class injected (the enum arm stays staged
-// until T11) and the rest of the plan built from the real enums or the sibling 7f2 classes. Expectations come only from
-// the rows (L4, AD-13); a row whose plan still holds a member that is not ported is skipped and named in the journal.
+// stops at `LABEL_DUMMY_SWITCHER` of `layered-labels.json`, replayed with the class injected (the enum arm was staged
+// until T11 wired it) and the rest of the plan built from the real enums or the sibling 7f2 classes. Expectations come only
+// from the rows (L4, AD-13); a row whose plan held a member that was not ported was skipped (none is since 7h).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { compareLabels, labelsDump, type LabelsExpected } from '../../../../test/helpers/layered-labels-replay-dump.js';
 import { runLabelsRow, type LabelsEnvironment } from '../../../../test/helpers/layered-labels-replay-ops.js';
@@ -42,7 +42,7 @@ const PROCESSOR_STEP = 'runProcessor';
 const PHASE_SEPARATOR = '/';
 const INCLUDE_LABEL_ID = 'edgelabelcenterednessanalysis.includelabel'; // LabelDummySwitcher.java:60
 
-/** The members whose enum arms are staged (or wired by a later task) and so are injected, by enum name. */
+/** The members injected by enum name: their arms were staged, or wired by a later task, at T4 (all are wired now). */
 const INJECTED: Readonly<Record<string, () => ILayoutProcessor<LGraph>>> = {
   [PROCESSOR]: () => new LabelDummySwitcher(),
   LABEL_DUMMY_INSERTER: () => new LabelDummyInserter(),
@@ -78,7 +78,7 @@ const factories: Factories = {
       case 'P4_NODE_PLACEMENT':
         return NodePlacementStrategy.valueOf(strategy).create();
       default:
-        // P5_EDGE_ROUTING: the EdgeRouterFactory arm is wired later; the routers are injected
+        // P5_EDGE_ROUTING: the routers are injected (`EdgeRouterFactory` builds the same three classes)
         return routerOf(strategy);
     }
   },
@@ -104,7 +104,7 @@ function processorsOf(row: PipelineStopRow): string[] {
   return (row.prefix ?? []).filter((entry) => !entry.includes(PHASE_SEPARATOR));
 }
 
-/** The first member of the row's plan whose enum arm still throws "ported in mission ...", or `null`. */
+/** The first member of the row's plan whose enum arm throws "ported in mission ...", or `null` (always, since 7h). */
 function unportedMember(row: PipelineStopRow): string | null {
   for (const name of processorsOf(row)) {
     try {

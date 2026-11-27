@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // Proof of LabelDummyInserter (mission 7f2, T4a): every `scenarios/LabelDummyInserter/*` row and every `models` row that
-// stops at `LABEL_DUMMY_INSERTER` of `layered-labels.json`, replayed with the class injected (the enum arm stays staged
-// until T11) and the rest of the plan built from the real enums. Expectations come only from the rows (L4, AD-13).
+// stops at `LABEL_DUMMY_INSERTER` of `layered-labels.json`, replayed with the class injected (the enum arm was staged
+// until T11 wired it) and the rest of the plan built from the real enums. Expectations come only from the rows (L4, AD-13).
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   isStopRow,

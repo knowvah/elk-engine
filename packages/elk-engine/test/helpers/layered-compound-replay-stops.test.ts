@@ -35,7 +35,7 @@ import { replayFull, replayScenario, runToStop, stopDiffs } from './layered-comp
 import { exportLikeOracle } from './graph-json-oracle.js';
 import { addNode } from './lgraph-builders.js';
 
-/** A stand-in with the Java simple class name of the (not yet ported) resizer. */
+/** A stand-in with the Java simple class name of the resizer (not ported when this test was written; it is now). */
 class HierarchicalNodeResizingProcessor {
   process(): void {
     // a stub: only the class name matters

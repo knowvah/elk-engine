@@ -24,7 +24,7 @@
 //   root. The row's graph is ElkGraphTransformer.importGraph(<that node>) (7a importGraph(targetId)). Hierarchy levels
 //   with no edge in the imported LGraph are skipped by the recorder (journaled on stderr). Flat levels only (C3): a
 //   nested LGraph stops the recording (the GraphInfoHolder child graphs, sweepInHierarchicalNodes and the hierarchical
-//   greedy switch are U until 7h).
+//   greedy switch are in the rows of LayeredCompoundVectors.java, layered-compound.json, since 7h).
 // options: C4 map { <property id>: <C4 value> } of pipeline rows, applied with setProperty to the ELK node that is
 //   imported (target or root) after the input is loaded. It always holds org.eclipse.elk.separateConnectedComponents =
 //   false (B3, ComponentsProcessor.split is 7h). RANDOM_SEED stays the default 1 (a seed of 0 stops the recording; the
