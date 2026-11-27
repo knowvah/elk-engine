@@ -5,12 +5,12 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadManifest, repoRoot } from '../../test/corpus/corpus.js';
 import { REPO_ROOT } from '../repo-root.js';
+import { readPinnedCommit } from '../elk-pin.js';
 import {
   type Census,
   COMMITTED_CENSUS_RELATIVE,
   DEFAULT_ORACLE_RELATIVE,
   ELK_ALGORITHM_PREFIX,
-  ELK_COMMIT_RELATIVE,
   MODEL_FOLDERS,
   ORACLE_DIR_ENV,
   RUN_SCRIPT_RELATIVE,
@@ -325,7 +325,7 @@ function readIfPresent(file: string): string | undefined {
 }
 
 function buildReport(root: string, tsSummaryFile: string): string {
-  const elkCommit = readFileSync(path.join(root, ELK_COMMIT_RELATIVE), 'utf8').trim();
+  const elkCommit = readPinnedCommit(root);
   const oracleDir = resolveOracleDir();
   const sweepDir = path.join(oracleDir, SWEEP_DIR, `${elkCommit}-${loadManifest().commit}`);
   const results = parseResults(readFileSync(path.join(sweepDir, RESULTS_FILE), 'utf8'));

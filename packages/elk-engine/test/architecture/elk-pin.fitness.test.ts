@@ -17,10 +17,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { repoRoot } from '../corpus/corpus.js';
 import { scriptNames } from '../helpers/recorder-scripts.js';
+import { PINNED_COMMIT_RELATIVE, readPinnedCommit } from '../../tools/elk-pin.js';
 
 const TOOLS_DIR = 'tools';
 const VECTORS_DIR = 'tools/vectors';
-const PIN_FILE = 'tools/oracle/ELK_COMMIT';
+const PIN_FILE = PINNED_COMMIT_RELATIVE;
 const CACHE_LAYER = 'tools/vectors/vector-cache.sh';
 /** The files under `tools/` that may hold the pin, each with the reason. */
 const PIN_HOLDERS: ReadonlyMap<string, string> = new Map([
@@ -109,7 +110,7 @@ function listFiles(root: string, dir: string, name: RegExp): string[] {
 }
 
 const root = repoRoot();
-const pin = readFileSync(path.join(root, PIN_FILE), 'utf8').trim();
+const pin = readPinnedCommit(root);
 const programs = readAll(root, listFiles(root, VECTORS_DIR, RECORDER_PROGRAM));
 const vectorScripts = readAll(root, listFiles(root, VECTORS_DIR, VECTOR_SCRIPT));
 
@@ -149,12 +150,12 @@ describe('fitness: the pin rules', () => {
 
   it('reports a copy of the pin outside the allowed files', () => {
     const texts = new Map([
-      ['tools/oracle/ELK_COMMIT', `${PIN}\n`],
+      [PIN_FILE, `${PIN}\n`],
       ['tools/vectors/AVectors.java', `static final String ELK_COMMIT = "${PIN}";`],
       ['tools/vectors/BVectors.java', `static final String ELK_COMMIT = "${OLDER}";`],
       ['tools/oracle/README.md', `pinned at ${PIN}`],
     ]);
-    expect(pinCopies(texts, PIN, new Set(['tools/oracle/ELK_COMMIT']))).toEqual([
+    expect(pinCopies(texts, PIN, new Set([PIN_FILE]))).toEqual([
       'tools/vectors/AVectors.java',
       'tools/oracle/README.md',
     ]);

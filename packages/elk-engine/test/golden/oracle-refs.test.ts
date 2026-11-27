@@ -4,11 +4,11 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadManifest, repoRoot } from '../corpus/corpus.js';
 import { compareLayout, formatDiffs } from './compare-json.js';
+import { readPinnedCommit } from '../../tools/elk-pin.js';
 
 const REFS_DIR = path.join(repoRoot(), 'test', 'golden', 'refs', 'elk');
 const META_FILE = '_meta.json';
 const JSON_EXT = '.json';
-const ELK_COMMIT_FILE = path.join(repoRoot(), 'tools', 'oracle', 'ELK_COMMIT');
 const GENERATED_BY = 'tools/oracle/regen-goldens.sh';
 const GEOMETRY_KEYS = ['x', 'y', 'width', 'height'] as const;
 const SIZE_KEYS = ['width', 'height'] as const;
@@ -156,7 +156,7 @@ describe('committed oracle refs', () => {
 
   it('_meta.json records the pinned commits and generator', () => {
     const meta = readJson(path.join(REFS_DIR, META_FILE));
-    const elkCommit = readFileSync(ELK_COMMIT_FILE, 'utf8').trim();
+    const elkCommit = readPinnedCommit(repoRoot());
     expect(isObj(meta)).toBe(true);
     const m = meta as Obj;
     expect(m['modelsCommit']).toBe(manifest.commit);

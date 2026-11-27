@@ -7,13 +7,13 @@ import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
 import { loadManifest, loadVariantNames, repoRoot, resolveModelsDir } from '../../test/corpus/corpus.js';
 import { REPO_ROOT } from '../repo-root.js';
+import { readPinnedCommit } from '../elk-pin.js';
 import {
   type Census,
   type CensusModel,
   COMMITTED_CENSUS_RELATIVE,
   DEFAULT_ORACLE_RELATIVE,
   ELK_ALGORITHM_PREFIX,
-  ELK_COMMIT_RELATIVE,
   ORACLE_DIR_ENV,
   RUN_SCRIPT_RELATIVE,
   STATUS_OK,
@@ -457,7 +457,7 @@ function buildPlan(root: string, opts: SweepOptions): Plan {
 }
 
 async function executeSweep(root: string, modelsDir: string, plan: Plan, opts: SweepOptions): Promise<number> {
-  const elkCommit = readFileSync(path.join(root, ELK_COMMIT_RELATIVE), 'utf8').trim();
+  const elkCommit = readPinnedCommit(root);
   const modelsCommit = loadManifest().commit;
   const sweepDir = opts.out ?? path.join(resolveOracleDir(), SWEEP_DIR, `${elkCommit}-${modelsCommit}`);
   const startedAt = Date.now();

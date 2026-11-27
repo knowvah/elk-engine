@@ -10,7 +10,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadManifest, repoRoot, resolveModelsDir } from '../../test/corpus/corpus.js';
 import { REPO_ROOT } from '../repo-root.js';
-import { COMMITTED_CENSUS_RELATIVE, ELK_COMMIT_RELATIVE, ORACLE_DIR_ENV } from './census.js';
+import { readPinnedCommit } from '../elk-pin.js';
+import { COMMITTED_CENSUS_RELATIVE, ORACLE_DIR_ENV } from './census.js';
 import {
   type CaseOutcome,
   type Summary,
@@ -154,11 +155,6 @@ function runOptions(opts: Options, dirs: Dirs, io: ShardedIo): ShardOptions {
   };
 }
 
-/** The commit of the ELK source the sweep was recorded against. */
-function readElkCommit(root: string): string {
-  return readFileSync(path.join(root, ELK_COMMIT_RELATIVE), 'utf8').trim();
-}
-
 /**
  * Compares the selected rows in forked shards with a per-case time limit (`ts-aborted` past it) and returns the
  * outcomes in row order. Reads the census in the parent only to fail early on a missing one.
@@ -181,7 +177,7 @@ export async function executeSharded(argv: readonly string[], root: string, io: 
   const run = runOptions(opts, dirs, io);
   const outcomes = await runComparisonSharded(opts, dirs, io);
   const summary = buildSweepSummary(outcomes, {
-    elkCommit: readElkCommit(root),
+    elkCommit: readPinnedCommit(root),
     modelsCommit: loadManifest().commit,
     sweepDir: dirs.sweepDir,
     node: process.version,

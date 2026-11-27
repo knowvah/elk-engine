@@ -5,6 +5,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadManifest, repoRoot, resolveModelsDir } from '../../test/corpus/corpus.js';
 import { REPO_ROOT } from '../repo-root.js';
+import { readPinnedCommit } from '../elk-pin.js';
 
 export type Folder = 'examples' | 'tests' | 'tickets' | 'realworld';
 export type Source = 'json' | 'elkt';
@@ -46,7 +47,6 @@ export const MODEL_FOLDERS: readonly Folder[] = ['examples', 'tests', 'tickets',
 export const MODEL_EXTENSIONS: readonly string[] = ['elkg', 'elkt', 'json'];
 export const JSON_EXTENSION = 'json';
 export const COMMITTED_CENSUS_RELATIVE = 'test/corpus/census.json';
-export const ELK_COMMIT_RELATIVE = 'tools/oracle/ELK_COMMIT';
 export const RUN_SCRIPT_RELATIVE = 'tools/oracle/run.sh';
 export const ORACLE_DIR_ENV = 'ELK_ORACLE_DIR';
 export const DEFAULT_ORACLE_RELATIVE = '../elk-oracle';
@@ -276,7 +276,7 @@ export function buildCensus(modelsDir: string, scratch: string): CensusRun {
     throw new Error(`Oracle harness fault: ${JSON.stringify(bad)}`);
   }
   const classified = models.map((m) => classifyModel(readParsed(scratch, byId.get(m.id), m.id), m.id, m.formats));
-  const elkCommit = readFileSync(path.join(repoRoot(), ELK_COMMIT_RELATIVE), 'utf8').trim();
+  const elkCommit = readPinnedCommit(repoRoot());
   return {
     census: assembleCensus(classified, loadManifest().commit, elkCommit),
     errors: results.filter((r) => r.status !== STATUS_OK),

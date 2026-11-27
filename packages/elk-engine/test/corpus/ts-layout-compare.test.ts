@@ -28,6 +28,7 @@ import {
   simpleClassName,
   summarize,
 } from '../../tools/corpus/ts-layout-compare.js';
+import { PINNED_COMMIT_RELATIVE } from '../../tools/elk-pin.js';
 
 const ALG = 'org.eclipse.elk.box';
 const row = (over: Partial<SweepRow> = {}): SweepRow => ({
@@ -523,8 +524,9 @@ describe('runComparison over a fixture sweep', () => {
 
   it('resolves the sweep directory from the override, the environment or the default', () => {
     const { dirs, cleanup } = fixture();
-    mkdirSync(path.join(dirs.root, 'tools', 'oracle'), { recursive: true });
-    writeFileSync(path.join(dirs.root, 'tools', 'oracle', 'ELK_COMMIT'), 'abc123\n');
+    const pinFile = path.join(dirs.root, PINNED_COMMIT_RELATIVE);
+    mkdirSync(path.dirname(pinFile), { recursive: true });
+    writeFileSync(pinFile, 'abc123\n');
     expect(resolveSweepDir(dirs.root, 'rel', undefined)).toBe(path.resolve('rel'));
     const fromEnv = resolveSweepDir(dirs.root, undefined, '/oracle');
     expect(fromEnv.startsWith(path.join('/oracle', 'sweep', 'abc123-'))).toBe(true);

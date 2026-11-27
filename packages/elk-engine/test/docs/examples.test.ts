@@ -30,6 +30,7 @@ import { exportLikeOracle } from '../helpers/graph-json-oracle.js';
 import { buildAndLayout, buildGraph } from './examples/build-and-layout.js';
 import { layoutJson } from './examples/json-roundtrip.js';
 import { buildTree, layoutTree } from './examples/tree-layout.js';
+import { readPinnedCommit } from '../../tools/elk-pin.js';
 
 const ROOT = repoRoot();
 const GOLDEN_DIR = path.join(ROOT, 'test', 'golden');
@@ -38,7 +39,6 @@ const INPUTS_DIR = path.join(GOLDEN_DIR, 'examples-inputs');
 const REFS_DIR = path.join(GOLDEN_DIR, 'refs', 'elk-examples');
 const MANIFEST_FILE = path.join(GOLDEN_DIR, 'examples.json');
 const PATCHES_DIR = path.join(ROOT, 'tools', 'oracle', 'patches');
-const ELK_COMMIT_FILE = path.join(ROOT, 'tools', 'oracle', 'ELK_COMMIT');
 const META_NAME = '_meta.json';
 const JSON_EXTENSION = '.json';
 const TS_EXTENSION = '.ts';
@@ -123,7 +123,7 @@ describe('documentation examples against the oracle (DP4, AD-4)', () => {
 
   it('_meta.json names the pinned commit, the current patch set and the jvm flag', () => {
     const meta = readJson(path.join(REFS_DIR, META_NAME)) as Record<string, unknown>;
-    expect(meta['elkCommit']).toBe(readFileSync(ELK_COMMIT_FILE, 'utf8').trim());
+    expect(meta['elkCommit']).toBe(readPinnedCommit(ROOT));
     expect(meta['patches']).toEqual(namesIn(PATCHES_DIR, PATCH_EXTENSION).map((name) => `${name}${PATCH_EXTENSION}`));
     expect(meta['jvmFlags']).toBe(JVM_FLAGS);
   });

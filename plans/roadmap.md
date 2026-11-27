@@ -4862,3 +4862,50 @@ that can no longer fire (no source throws "ported in mission"), two filters that
 `HorizontalGraphCompactor.test.ts` and `WrappingRows.test.ts`, and class injection the enum now equals. #198
 (`follow-up`, `cause:stale-doc`): three test titles and two skip messages that still name a staged state. No
 `needs-ruling`, no `knowvah/elk` issue. #130 stays open for the maintainer to close.
+
+## Revision 2026-11-27 (elk-pin-reader)
+
+Appended; no earlier line is edited. Source: issue #132, and D1-D5 in `plans/elk-pin-reader/decisions.md`; the journal
+is `plans/elk-pin-reader/decision-journal.md`. Where this section conflicts with the text above, this section wins.
+Task ids are T1-T3; the base is `a79afc5e709d110e8e522ee6c61b7e8e7e1d0728`.
+
+**What it did.** The pin file `tools/oracle/ELK_COMMIT` (AD-2) was named and read in separate copies in the
+TypeScript tools and tests: two exported constants (`ELK_COMMIT_RELATIVE` in `tools/corpus/census.ts`,
+`PINNED_COMMIT_RELATIVE` in `tools/bundle-deps.ts`), two readers (`readElkCommit`, `readPinnedCommit`), four more
+inline reads in tools, and tests that built the path from literals. One leaf module, `tools/elk-pin.ts`, now exports
+`PINNED_COMMIT_RELATIVE` and `readPinnedCommit(repoRoot)` (the root is required), imports only `node:fs` and
+`node:path`, and every site uses it. So no tool imports another tool for a repository fact, which is why #89 left the
+copies. **Refactor only:** every site reads the same bytes with the same `utf8` read and `trim`; no test title, case,
+assertion, expected value, ref, vector or golden changed, and `src/` is untouched.
+
+**The rows (`plans/elk-pin-reader/sites.md`).** 24 changed, 5 kept: the planning grep
+(`grep -rn "ELK_COMMIT" tools test --include=*.ts`) printed 58 lines in 27 files at the start and prints 22 in 9 now. **A1-A7**:
+the six tools (`bundle-deps.ts`, and `census`, `ts-layout-compare`, `sweep`, `parity-report`, `ts-layout-pipeline`
+under `tools/corpus/`) and the three test files that imported `readPinnedCommit` from `bundle-deps.js`; the two calls
+that used the old default root pass `REPO_ROOT`. **B1-B13**: the tests that read the real pin (six golden suites,
+`test/docs/examples`, four corpus sweeps and the census test, `test/melk/sources`, `elk-pin.fitness`). **C1-C4**: the
+tests that write a fixture pin into a temp root, which now write where the reader reads. **D kept**: the SPDX test's
+sample path, a prose fixture string, two synthetic shas named `ELK_COMMIT`, the titles and comments that name the
+file, and one row the executor added (D5: two fixture strings of synthetic Java source in `elk-pin.fitness.test.ts`
+that declare a constant named `ELK_COMMIT`). `ELK_COMMIT_RELATIVE` and `readElkCommit` are gone. `IN_SCOPE_SUFFIXES` is still `tools/bundle-deps.ts:30-49`,
+so `docs/architecture/deferred-bundles-adr.md` is unchanged.
+
+**One departure from the brief.** D2's done-grep `grep -rnE "ELK_COMMIT['\"]" tools test --include=*.ts` was to print
+exactly two lines; it prints five. The other three are `it(` titles that end in `…ELK_COMMIT'` (in
+`elk-pin.fitness.test.ts`, `module-boundaries.fitness.test.ts` and `melk/sources.test.ts`), which the same decision
+keeps (AD-13). The regex is wider than the decision; no title was changed, and with the title lines left out the grep
+prints the module's constant and the SPDX sample path, as D2 says. The second done-grep
+(`ELK_COMMIT_RELATIVE|readElkCommit`) prints nothing.
+
+**Gates.** 1-7 green on the final tree: 1,255 test files and 52,016 tests passed, 9 files and 92 tests skipped, 0
+failed, the base's numbers exactly; coverage 98.92 / 97.04 / 98.67 / 98.88 (lines / branches / functions /
+statements), the base's figures; `docs:build` with 200 typedoc warnings as at the base; CodeQL with no new accepted
+entry; gate 7's diff of `test/golden/refs/` is empty and no recorder input changed. The affected-file run (61 files,
+1,372 tests) was equal before the first edit, after T1 and after T2, and `npx tsx tools/bundle-deps.ts` still prints
+`test/architecture/bundle-deps.json` byte for byte. The mission ran no oracle, recorder or sweep; the oracle stamp is
+`8bca22f4` with patches 0001-0004, current, and `git -C ../elk log 8bca22f4..HEAD -- plugins` is empty.
+
+**Filed.** #199 (`follow-up`, `cause:tooling`): the shell half of the same construct. `vector-cache.sh` has
+`vc_elk_commit()`, and 42 other scripts read the pin inline (35 of the 38 `*-vectors.sh`, 28 of which source the cache
+layer, and 7 scripts outside `tools/vectors`). No `needs-ruling`, no `knowvah/elk` issue. #132 stays open for the
+maintainer to close.

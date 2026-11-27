@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readPinnedCommit } from '../../tools/elk-pin.js';
+import { repoRoot } from '../corpus/corpus.js';
 
 const SOURCES_DIR = join(import.meta.dirname, '../../tools/melk/sources');
 
@@ -42,7 +44,7 @@ const manifest = JSON.parse(readFileSync(join(SOURCES_DIR, 'manifest.json'), 'ut
 
 describe('vendored melk sources', () => {
   it('pins the commit recorded in tools/oracle/ELK_COMMIT', () => {
-    const pinned = readFileSync(join(SOURCES_DIR, '../../oracle/ELK_COMMIT'), 'utf8').trim();
+    const pinned = readPinnedCommit(repoRoot());
     expect(manifest.elkCommit).toBe(pinned);
   });
 

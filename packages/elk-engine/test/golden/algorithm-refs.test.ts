@@ -7,6 +7,7 @@ import { isGoldenEntry, loadVariantNames, repoRoot } from '../corpus/corpus.js';
 import type { GoldenEntry } from '../corpus/corpus.js';
 import { compareLayout, formatDiffs } from './compare-json.js';
 import { compareIdSets, geometryViolations } from './oracle-refs.test.js';
+import { readPinnedCommit } from '../../tools/elk-pin.js';
 
 const GOLDEN_DIR = path.join(repoRoot(), 'test', 'golden');
 const ALGORITHMS_FILE = path.join(GOLDEN_DIR, 'algorithms.json');
@@ -14,7 +15,6 @@ const REFS_DIR = path.join(GOLDEN_DIR, 'refs', 'elk-algorithms');
 const INPUTS_DIR = path.join(GOLDEN_DIR, 'inputs');
 const INPUTS_MANIFEST = path.join(INPUTS_DIR, 'manifest.json');
 const CORPUS_MANIFEST = path.join(repoRoot(), 'test', 'corpus', 'manifest.json');
-const ELK_COMMIT_FILE = path.join(repoRoot(), 'tools', 'oracle', 'ELK_COMMIT');
 const META_FILE = '_meta.json';
 const JSON_EXT = '.json';
 const GENERATED_BY = 'tools/oracle/regen-goldens.sh';
@@ -249,7 +249,7 @@ describe('committed algorithm oracle refs', () => {
     expect(isObj(meta)).toBe(true);
     const m = meta as Obj;
     expect(m['modelsCommit']).toBe(corpus['commit']);
-    expect(m['elkCommit']).toBe(readFileSync(ELK_COMMIT_FILE, 'utf8').trim());
+    expect(m['elkCommit']).toBe(readPinnedCommit(repoRoot()));
     expect(m['generatedBy']).toBe(GENERATED_BY);
     expect(Array.isArray(m['patches']) && m['patches'].length > 0).toBe(true);
   });

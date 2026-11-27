@@ -37,13 +37,8 @@ import { ElkGraphText } from '../../src/graph/text/ElkGraphText.js';
 import { loadManifest } from '../../test/corpus/corpus.js';
 import { applyOverlay } from '../../test/helpers/graph-overlay.js';
 import { exportLikeOracle } from '../../test/helpers/graph-json-oracle.js';
-import {
-  type Census,
-  COMMITTED_CENSUS_RELATIVE,
-  DEFAULT_ORACLE_RELATIVE,
-  ELK_COMMIT_RELATIVE,
-  caseOutputName,
-} from './census.js';
+import { readPinnedCommit } from '../elk-pin.js';
+import { type Census, COMMITTED_CENSUS_RELATIVE, DEFAULT_ORACLE_RELATIVE, caseOutputName } from './census.js';
 import { type CaseDeps, type SweepRow, overlayAlgorithm } from './ts-layout-classify.js';
 
 const RUN_A_DIR = 'run-a';
@@ -120,7 +115,7 @@ export function resolveSweepDir(
     oracleEnv !== undefined && oracleEnv !== ''
       ? path.resolve(oracleEnv)
       : path.resolve(repoRoot, DEFAULT_ORACLE_RELATIVE);
-  const elkCommit = readFileSync(path.join(root, ELK_COMMIT_RELATIVE), 'utf8').trim();
+  const elkCommit = readPinnedCommit(root);
   return path.join(oracle, SWEEP_DIR, `${elkCommit}-${loadManifest().commit}`);
 }
 

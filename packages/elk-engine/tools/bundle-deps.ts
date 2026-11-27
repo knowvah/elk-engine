@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: EPL-2.0
 import { execFileSync } from 'node:child_process';
-import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { realpathSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { readPinnedCommit } from './elk-pin.js';
 import { PACKAGE_ROOT, REPO_ROOT } from './repo-root.js';
 
 export interface BundleEntry {
@@ -22,7 +23,6 @@ export const DEFAULT_ELK_SOURCE_DIR = '../elk';
 export const WRITE_FLAG = '--write';
 export const REQUIRE_BUNDLE_HEADER = 'Require-Bundle';
 export const COMMITTED_JSON_RELATIVE = 'test/architecture/bundle-deps.json';
-export const PINNED_COMMIT_RELATIVE = 'tools/oracle/ELK_COMMIT';
 
 /**
  * In-scope bundles (decisions.md "Bundle scope", amended by conformance-corpus D0 and by AD-17,
@@ -135,11 +135,6 @@ export function resolveElkDir(
   return resolve(repoRoot, arg ?? env[ELK_SOURCE_DIR_ENV] ?? DEFAULT_ELK_SOURCE_DIR);
 }
 
-/** The pinned ELK commit (AD-2): the trimmed content of `tools/oracle/ELK_COMMIT`. */
-export function readPinnedCommit(packageRoot: string = PACKAGE_ROOT): string {
-  return readFileSync(join(packageRoot, PINNED_COMMIT_RELATIVE), 'utf8').trim();
-}
-
 /** Whether the checkout's object store holds the commit; `HEAD` may be anywhere (issue #89). */
 export function elkCommitPresent(elkDir: string, commit: string): boolean {
   try {
@@ -170,7 +165,7 @@ function main(argv: readonly string[]): void {
   const write = argv.includes(WRITE_FLAG);
   const positional = argv.find((arg) => arg !== WRITE_FLAG);
   const elkDir = resolveElkDir(positional, process.env);
-  const output = serializeBundleDeps(generateBundleDeps(elkDir, readPinnedCommit()));
+  const output = serializeBundleDeps(generateBundleDeps(elkDir, readPinnedCommit(PACKAGE_ROOT)));
   if (write) {
     writeFileSync(join(PACKAGE_ROOT, COMMITTED_JSON_RELATIVE), output);
   } else {

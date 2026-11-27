@@ -33,6 +33,7 @@ import {
 } from '../../tools/corpus/ts-layout-protocol.js';
 import { runSharded, shardItems } from '../../tools/corpus/ts-layout-shards.js';
 import { SAME_OUTPUT } from '../helpers/ts-layout-worker-deps.js';
+import { PINNED_COMMIT_RELATIVE } from '../../tools/elk-pin.js';
 
 const ALG = 'org.eclipse.elk.box';
 const HOOK_MODULE = fileURLToPath(new URL('../helpers/ts-layout-worker-deps.ts', import.meta.url));
@@ -91,10 +92,10 @@ function fixture(): { dirs: Dirs; cleanup: () => void } {
   const base = mkdtempSync(path.join(tmpdir(), 'ts-layout-shards-'));
   const dirs = { root: path.join(base, 'repo'), modelsDir: path.join(base, 'models'), sweepDir: path.join(base, 'sweep') };
   mkdirSync(path.join(dirs.root, 'test', 'corpus', 'generated'), { recursive: true });
-  mkdirSync(path.join(dirs.root, 'tools', 'oracle'), { recursive: true });
+  mkdirSync(path.dirname(path.join(dirs.root, PINNED_COMMIT_RELATIVE)), { recursive: true });
   mkdirSync(path.join(dirs.modelsDir, 'tests'), { recursive: true });
   mkdirSync(path.join(dirs.sweepDir, 'run-a'), { recursive: true });
-  writeFileSync(path.join(dirs.root, 'tools', 'oracle', 'ELK_COMMIT'), 'abc123\n');
+  writeFileSync(path.join(dirs.root, PINNED_COMMIT_RELATIVE), 'abc123\n');
   writeFileSync(
     path.join(dirs.root, 'test', 'corpus', 'census.json'),
     JSON.stringify({ models: [{ id: 'tests/m', source: 'json' }] }),

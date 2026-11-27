@@ -10,12 +10,12 @@ import {
   generateBundleDeps,
   parseManifestHeaders,
   parseRequireBundle,
-  readPinnedCommit,
   resolveElkDir,
   serializeBundleDeps,
   type BundleDeps,
 } from '../../tools/bundle-deps.js';
 import { PACKAGE_ROOT } from '../../tools/repo-root.js';
+import { readPinnedCommit } from '../../tools/elk-pin.js';
 
 const JAVA_DIR = `${TS_ROOT}/java`;
 const GUAVA_DIR = `${TS_ROOT}/guava`;
@@ -350,7 +350,7 @@ describe('src tree respects bundle boundaries', () => {
 // Always runs: `tools/bundle-deps.ts --write` stamps the pin, so the stamp and tools/oracle/ELK_COMMIT move together.
 describe('pinned commit', () => {
   it('committed elkCommit equals tools/oracle/ELK_COMMIT', () => {
-    expect(committed.elkCommit).toBe(readPinnedCommit());
+    expect(committed.elkCommit).toBe(readPinnedCommit(PACKAGE_ROOT));
   });
 });
 

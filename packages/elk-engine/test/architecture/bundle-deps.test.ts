@@ -6,13 +6,8 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import {
-  ELK_PREFIX,
-  IN_SCOPE_BUNDLES,
-  elkCommitPresent,
-  generateBundleDeps,
-  readPinnedCommit,
-} from '../../tools/bundle-deps.js';
+import { ELK_PREFIX, IN_SCOPE_BUNDLES, elkCommitPresent, generateBundleDeps } from '../../tools/bundle-deps.js';
+import { PINNED_COMMIT_RELATIVE, readPinnedCommit } from '../../tools/elk-pin.js';
 
 const LAYERED = `${ELK_PREFIX}alg.layered`;
 const CORE = `${ELK_PREFIX}core`;
@@ -22,7 +17,6 @@ const LAYERED_DIR = 'src/alg/layered';
 const CORE_DIR = 'src/core';
 const COMMON_DIR = 'src/alg/common';
 const ABSENT_COMMIT = '0'.repeat(40);
-const PIN_FILE = path.join('tools', 'oracle', 'ELK_COMMIT');
 /** Keeps the maintainer's git configuration (signing, hooks, excludes) out of every git call the test makes. */
 const GIT_ENV = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
 
@@ -113,8 +107,8 @@ describe('elkCommitPresent', () => {
 
 describe('readPinnedCommit', () => {
   it('returns tools/oracle/ELK_COMMIT of the given root without its trailing newline', () => {
-    mkdirSync(path.dirname(path.join(pinRoot, PIN_FILE)), { recursive: true });
-    writeFileSync(path.join(pinRoot, PIN_FILE), `${a}\n`);
+    mkdirSync(path.dirname(path.join(pinRoot, PINNED_COMMIT_RELATIVE)), { recursive: true });
+    writeFileSync(path.join(pinRoot, PINNED_COMMIT_RELATIVE), `${a}\n`);
     expect(readPinnedCommit(pinRoot)).toBe(a);
   });
 });
