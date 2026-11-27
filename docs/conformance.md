@@ -1599,6 +1599,13 @@ G3a, G11a).
   `InteractiveLayeredGraphVisitor`) the seven test files that reach the class kill 78; 11 are equivalent with proofs
   from the code, and none is open. 7f2's unzipper survivors were already killed by its own `full/unzipping` rows. This
   replaces T17b's "3 equivalent" above.
+- Issue #129 (2026-11-26, `plans/switcher-m11-nan/`): the open mutant of the issue #48 bullet above (the initial
+  `widestLayerWidth` of `findPotentiallyWidestLayer`, `0` changed to `-1`) is killed by a direct case on
+  `computeSpaceEfficientAssignment` (`LabelDummySwitcherSpaceEfficient.test.ts`), as ruled on issue #123. Its input is
+  the state the oracle reaches with `spacing.labelLabel=NaN` in a vertical layout (two NaN-wide label dummies, layer
+  ranges `[1, 1]` and `[1, 2]`), and its expected value is derived from `LabelDummySwitcher.java:433-435,489-516,544`,
+  not recorded: no recorder carries a NaN, and that guard is unchanged. The switcher's table of 29 mutants is now 27
+  killed, 2 equivalent, 0 open. No ref changed.
 - Landed vectors and goldens are unchanged; the refs diff adds `layered-labels.json`, the sweep test, 123 vendored
   inputs under `inputs/labels/` and their manifest rows, and appends keys to `layered-label-metrics.json`.
 

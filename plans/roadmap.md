@@ -4751,3 +4751,57 @@ port. #128 stays open until the branch merges. knowvah/elk#29 is the fork queue'
 - A sweep test at its default stride is a sample; run stride 1 with `--silent=false` before reasoning about which
   cases fail.
 - Shrink a corpus model with a batch harness on the oracle classpath; `run.sh` under `-ea` handles one file per JVM.
+
+## Revision 2026-11-26 (switcher-m11-nan)
+
+Appended; no earlier line is edited. Source: issue #129 (the maintainer's ruling on #123 of 2026-11-20, option 3) and
+D1-D6 in `plans/switcher-m11-nan/decisions.md`; the journal is `plans/switcher-m11-nan/decision-journal.md`. Where this
+section conflicts with the text above, this section wins. Task ids are T1-T3; the base is
+`4b8ea90bae551752ce808bf80c70f187a46c5381`.
+
+**The open row "Open: M11 (#123, `needs-ruling`)" of § Revision 2026-11-20 (label-switcher-mutants) is answered.**
+M11, the initial `widestLayerWidth` of `findPotentiallyWidestLayer` changed from `0` to `-1`
+(`LabelDummySwitcherSpaceEfficient.ts:118`, `LabelDummySwitcher.java:489`), is **killed**. The switcher's table of 29
+one-edit mutants is now **27 killed, 2 equivalent (M1, M5), 0 open**. No `src/` production file changed; no recorder,
+vector, golden or ref changed; no oracle patch was added and no JVM ran.
+
+**The case.** A new `src/alg/layered/intermediate/LabelDummySwitcherSpaceEfficient.test.ts` calls the exported
+`computeSpaceEfficientAssignment` directly. Its input is the state #123's oracle probe printed at the switcher's entry
+(`direction=DOWN`, `spacing.labelLabel=NaN`): real `LGraph`, `Layer` and `LNode` objects, four layers of width 0, two
+NaN-wide label dummies, `le3` with the layer range `[1, 1]` and `le4` with `[1, 2]` through a long-edge dummy, and the
+real `LabelDummySwitcherLabelDummyInfo` constructor, whose derived ranges the case asserts first. The injected
+`assignLayer` records each call and applies `LabelDummySwitcher.java:544` to the test's `layerWidths`, as the facade
+does (D3).
+
+**The expected value comes from the Java source, not from a row** (AD-13; written before the port ran). `le3` has one
+valid layer, so `assignLayer(le3, 1)` (`:433-435`), and `:544` makes `layerWidths[1]` NaN. `le4` fits no layer
+(`0 >= NaN`, `:452-468`). In `findPotentiallyWidestLayer` (`:480-523`) layer 1 has `NaN <= NaN` false and a potential
+width NaN, `NaN > 0` false; layer 2 has `NaN <= 0` false and a potential width 0, `0 > 0` false; the leftmost layer
+stays. **Calls, in order: `le3 → 1`, `le4 → 1`**, equal to #123's probe (`[NaN, 1, 1] → 1`, `[NaN, 1, 2] → 1`). A
+second case asserts the widths the stub ends with, `[0, NaN, 0, 0]`. The port passes both on the first run.
+
+**Correction to #129's trace (D4).** The issue says layer 2's potential width is NaN "because `Math.max(0, NaN)` is
+NaN". The Java says 0: `Math.max` (`:512`) runs only for an unassigned label after the current one that covers the
+layer, and `le3` was assigned in the trivial pass. The asserted calls are the same, and the kill depends on that 0:
+under M11 layer 2's `0 > -1` sends `le4` to layer 2. The correction is in the test's header and on #129.
+
+**The scratch run (D5).** In a copy under `$TMPDIR`, #48's kill suite plus the new file (four files, the nine sweep
+dirs off): unmutated 1,425 of 1,425 pass; with M11 applied 2 fail and 1,423 pass, the two new cases and no other
+(`expected 2 to be 1`); the mutated file was restored and byte-compared, and the worktree was never mutated. A third
+run with the stub's `:544` line removed shows the calls case passing under M11: a stub that only records calls cannot
+kill it (D3). The other 28 mutants were not rerun.
+
+**What stays as it was.** The recorders' NaN guard, and so the statement that no recorded row can carry this state.
+`plans/label-switcher-mutants/mutants.md` gains `## Supersedes M11 (#129, 2026-11-26)` and its journal one `ruling`
+row, both appended; `docs/conformance.md` gains one bullet after the #125 bullet. #123 and #129 stay open for the
+maintainer to close.
+
+**Gates.** 1-7 green on the final tree: 1,255 test files and 52,016 tests passed, 92 skipped, 0 failed (the base's
+52,014 plus the two new cases); coverage 98.92 / 97.04 / 98.67 / 98.88 (lines / branches / functions / statements),
+the base's figures; `docs:build` with 200 typedoc warnings as at the base; CodeQL with no new accepted entry; gate 7's
+diff of `test/golden/refs/` is empty. Oracle stamp `8bca22f4` with patches 0001-0004, current; `git -C ../elk log
+8bca22f4..HEAD` over `alg.layered` and `core` is empty.
+
+**Filed.** #196 (`follow-up`, `cause:stale-doc`): `@see <X>.java:<line>` anchors of ported symbols that are not the
+declaration's line at the pin (10 of 18 in three of the switcher's files; a heuristic scan bounds the class at about
+56-94 anchors). No `needs-ruling`, no `knowvah/elk` issue.
