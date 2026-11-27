@@ -4392,3 +4392,35 @@ ELK defect is not filed (R2 covers a defect the port reproduces). One `follow-up
 a layout run, two more of the visitor, nine that need a direct call, one a null list element from the API), the `hasProperty` family, the four inline shims, the
 recipe for the other bundles, `Map.get`/`List.get` unboxings (not searched in any bundle), and a drafted
 `docs/translation-rules.md` row, which has none for the construct.
+
+## Revision 2026-11-26 (issue457-runner)
+
+Queue mission for issue #118, on `chore/issue-queue` (plan and journal in `plans/issue457-runner/`). It moves `Issue457Test`,
+the last suite on `test/helpers/elkt-layout-harness.ts`, to `test/helpers/layout-test-runner.ts`, and retires the harness.
+No existing expected value, vector, golden, oracle patch or pin changed; one ref gained two entries. Oracle state: `8bca22f4`
++ patches 0001-0004 (built 2026-11-25T00:05:58Z); `git -C ~/git/knowvah/elk log 8bca22f4..HEAD -- test/org.eclipse.elk.core.test
+plugins/org.eclipse.elk.core` is empty.
+
+**1. The label table.** The Java suite carries `@DefaultConfiguration`, which labels the label-less nodes `n` and `ni` with
+their identifiers; the AWT table had neither text, so the runner threw before any assertion. `n` and `ni` are appended to
+`tools/vectors/layered-label-metrics-texts.txt` (append only, G8) and `test/golden/refs/java/layered-label-metrics.json` is
+re-recorded by `tools/vectors/layered-label-metrics-vectors.sh` (JDK 21.0.1, macOS arm64; a JDK-only recorder, so no patch
+id): `"n": [6.0, 11.77734375]`, `"ni": [9.0, 11.77734375]`, the 2,321 earlier entries byte-identical (2,321 → 2,323, ruling
+R1). `label-sizing-vectors.sh --remeasure-awt`, the list's second reader, re-measures all 2,323 texts through the oracle's
+`TestConfiguration` and equals the ref byte for byte.
+
+**2. The suite.** `Issue457Test.test.ts` is a `defineLayoutTest` spec with `defaultConfiguration: true`; its three `expect`
+lines are unchanged. One case, green with the AWT table and with `ELK_TEST_TEXT_MEASURER=fixed`: `n` lays out at 60 × 60 in
+both modes, so the port discrepancy #118 allowed for does not arise.
+
+**3. The harness.** Its test's three cases are ported into `layout-test-runner.test.ts` on a file graph through the real
+engine, with the harness test's literals: the configurator sees the loaded graph before layout and the check sees it laid
+out; the algorithm reaches the root and every node, and no edge (vacuous on this model, as before); a missing single model
+file yields no graphs and is rejected. `elkt-layout-harness.ts` and its test are deleted, and
+`docs/architecture/core-engine.md` §7.2 says so.
+
+**4. Gates.** Queue gates 1-7 green on the final tree: coverage 1,258 files (one fewer: the harness test), 51,988 tests
+(3 gone, 3 ported), 98.88 / 97.05 / 98.67 / 98.92; docs build with 200 typedoc warnings as at the base; CodeQL with no new
+accepted entry; `test/golden/refs/` against the base untouched apart from the label table.
+
+**Open.** Nothing: no `needs-ruling` and no `follow-up` issue was filed.

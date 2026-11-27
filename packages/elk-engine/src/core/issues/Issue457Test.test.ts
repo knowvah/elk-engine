@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: EPL-2.0
 /*
  * Port of org.eclipse.elk.core.test Issue457Test: the box layouter must not ignore a minimum size when paddings are
- * active. `@Algorithm(BoxLayouterOptions.ALGORITHM_ID)` + `@Configurator` become the harness arguments.
+ * active. The `@RunWith(LayoutTestRunner)` annotations (`@Algorithm`, `@DefaultConfiguration`,
+ * `@GraphResourceProvider`, `@Configurator`) become `defineLayoutTest`.
  *
  * @see org.eclipse.elk.core.test/src/org/eclipse/elk/core/issues/Issue457Test.java
  */
-import { describe, expect, it } from 'vitest';
-import { layoutElkt } from '../../../test/helpers/elkt-layout-harness.js';
+import { expect } from 'vitest';
+import { defineLayoutTest } from '../../../test/helpers/layout-test-runner.js';
 import { KVector } from '../math/KVector.js';
 import { BoxLayouterOptions } from '../options/BoxLayouterOptions.js';
 import { SizeConstraint } from '../options/SizeConstraint.js';
@@ -30,13 +31,21 @@ function configureMinSize(graph: ElkNode): void {
   }
 }
 
-describe('Issue457Test', () => {
-  it('testProperLabelCoordinates', () => {
-    const graph = layoutElkt(MODEL, BoxLayouterOptions.ALGORITHM_ID, configureMinSize);
-    expect(graph.getChildren().size()).toBeGreaterThan(0);
-    for (const node of graph.getChildren()) {
-      expect(Math.abs(node.getWidth() - MIN_SIZE)).toBeLessThanOrEqual(TOLERANCE);
-      expect(Math.abs(node.getHeight() - MIN_SIZE)).toBeLessThanOrEqual(TOLERANCE);
-    }
-  });
+defineLayoutTest({
+  name: 'Issue457Test',
+  algorithm: BoxLayouterOptions.ALGORITHM_ID,
+  graphs: [{ path: MODEL }],
+  configurators: { configureMinSize },
+  defaultConfiguration: true,
+  afterLayout: {
+    testProperLabelCoordinates: (graph) => {
+      // Ensure that the nodes have the proper size. The Java loop body is vacuous on an empty list; pin that the
+      // graph has top-level nodes.
+      expect(graph.getChildren().size()).toBeGreaterThan(0);
+      for (const node of graph.getChildren()) {
+        expect(Math.abs(node.getWidth() - MIN_SIZE)).toBeLessThanOrEqual(TOLERANCE);
+        expect(Math.abs(node.getHeight() - MIN_SIZE)).toBeLessThanOrEqual(TOLERANCE);
+      }
+    },
+  },
 });

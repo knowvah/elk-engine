@@ -279,11 +279,10 @@ Order rule, per slot:
   Java `Class` keys are the `*Impl` constructors (`ElkNodeImpl`, `ElkPortImpl`, `ElkEdgeImpl`, `ElkLabelImpl`,
   `ElkShapeImpl`, `ElkConnectableShapeImpl`, `ElkGraphElementImpl`), because the ElkGraph interfaces have no runtime
   identity (AD-11). Overloads of `configure` and `getProperties` are told apart by `typeof === 'function'`.
-- The `.elkt` harness (`test/helpers/elkt-layout-harness.ts`, T12) now builds a `LayoutConfigurator`, sets the
-  algorithm through `configure(ElkNodeImpl)` and applies it with `ElkUtil.applyVisitors`, as Java's `TestAlgorithm`
-  does. Both golden sets regenerate byte-identical. Since #46 it serves `Issue457Test` only: `Issue489Test` and
-  `Issue475Test` run on `test/helpers/layout-test-runner.ts` with the Java's `@DefaultConfiguration`, and the harness
-  goes when `Issue457Test` follows (#118).
+- The `.elkt` harness of T12 built a `LayoutConfigurator`, set the algorithm through `configure(ElkNodeImpl)` and
+  applied it with `ElkUtil.applyVisitors`, as Java's `TestAlgorithm` does. It was retired in #118: `Issue457Test`,
+  `Issue489Test` and `Issue475Test` all run on `test/helpers/layout-test-runner.ts` with the Java's
+  `@DefaultConfiguration`, where `applyAlgorithm` is `TestAlgorithm.apply`.
 - `ElkSpacings` (T7) is a facade class with statics and two builder files (M15 naming). `factorMap` is a
   `JavaHashMap` with the `PROPERTY` id strategy (V2). `BASE_SPACING_OPTION` and `DEPENDENT_SPACING_OPTIONS` are
   cached static getters (ESM cycle with `CoreOptions`, M12/M16). The `ELK_OPTION_TARGET_FILTER` quirk is in
