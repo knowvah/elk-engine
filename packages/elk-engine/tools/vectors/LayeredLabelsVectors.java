@@ -3023,6 +3023,32 @@ cc6fd0cd2c52fa5287330c66b5eff8a5b58e2982ca2ed2d1336b226efbeca834  repo:test/gold
         site("AlternatingLayerUnzipper/mixedSplit", flat(ropts("LAYER_UNZIPPING_STRATEGY", "ALTERNATING", "CONSIDER_MODEL_ORDER_STRATEGY",
                 "NODES_AND_EDGES"), join(nd("s"), nd("x", LAYER_SPLIT, "2"), nd("y", LAYER_SPLIT, "3"), nd("z", LAYER_SPLIT, "4")),
                 eds("s>x", "s>y", "s>z")), ALU, null, false);
+        unzipperSites();
+    }
+
+    /**
+     * Siblings of Sc15 (issue #125, plans/unzipper-mutants/mutants.md): graphs on which a one-edit mutant of the unzipper that no recorded
+     * row told from the Java gives other layers (AlternatingLayerUnzipper.java:68-100, 160-208, 263-291). Model order keeps a layer's input
+     * order; the heuristic compares (widest node + layer spacing term) / (average height + node spacing term) with nodes / 4.
+     */
+    static void unzipperSites() {
+        String unzip = ropts("LAYER_UNZIPPING_STRATEGY", "ALTERNATING", "CONSIDER_MODEL_ORDER_STRATEGY", "NODES_AND_EDGES");
+        String fan = eds("s>a", "s>b", "s>c", "s>d", "a>e", "b>f", "c>g", "d>h");
+        // A14, A16, A19, A40, A41, A55, A56: 2 * edgeNodeBetweenLayers = 80 is the width term and only the last node of a layer asks for
+        // the heuristic; a..d (30 x 100) give 110 / 120 < 1 and are split, e..h (30 x 90) give 110 / 110 = 4 / 4.0 and are skipped
+        site("AlternatingLayerUnzipper/heuristicEdgeNode", flat(unzip + "," + ropts("SPACING_EDGE_NODE_BETWEEN_LAYERS", "40"),
+                join(nd("s"), kn("a", 30, 100, null), kn("b", 30, 100, null), kn("c", 30, 100, null), kn("d", 30, 100, null, MINIMIZE, "true"),
+                        kn("e", 30, 90, null), kn("f", 30, 90, null), kn("g", 30, 90, null), kn("h", 30, 90, null, MINIMIZE, "true")), fan),
+                ALU, null, false);
+        // A14, A18, A40, A42, A56: nodeNodeBetweenLayers = 100 is the width term and edgeNode = 60 > nodeNode the height term;
+        // a..d (30 x 30) give 130 / 90 >= 1 and are skipped, e..h (30 x 90) give 130 / 150 < 1 and are split
+        site("AlternatingLayerUnzipper/heuristicSpacings", flat(unzip + "," + ropts("SPACING_EDGE_NODE", "60", "SPACING_NODE_NODE_BETWEEN_LAYERS",
+                "100"), join(nd("s"), nd("a", MINIMIZE, "true"), nd("b"), nd("c"), nd("d"), kn("e", 30, 90, null, MINIMIZE, "true"),
+                        kn("f", 30, 90, null), kn("g", 30, 90, null), kn("h", 30, 90, null)), fan), ALU, null, false);
+        // A51, A53, S18: the layer is a (two outgoing edges), the dummy of s>t, b, c; only the last node, c, sets split 3 and no reset.
+        // b's dummy in the second sub-layer comes after the moved dummy: a's placeholder kept the node index up (:234-238, :272-284)
+        site("AlternatingLayerUnzipper/lastNode", flat(unzip, join(nd("s"), nd("a"), nd("b"), nd("c", LAYER_SPLIT, "3", RESET_LONG, "false"),
+                nd("x"), nd("y"), nd("t")), eds("s>a", "s>t", "s>b", "s>c", "a>x", "a>y", "b>t")), ALU, null, false);
     }
 
     /**

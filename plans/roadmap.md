@@ -4559,3 +4559,109 @@ no new accepted entry; `test/golden/refs/` byte-identical to the base.
 and rule 1.9's `Int32.abs` does not exist. #193 (`follow-up`, `needs-ruling`, `cause:translation-gap`): `Random.nextInt`
 throws `RangeError` where the JVM throws `IllegalArgumentException`; a frozen assertion pins it. No `knowvah/elk` issue
 was filed. #122 stays open until the branch merges.
+
+## Revision 2026-11-26 (unzipper-mutants)
+
+Appended; no earlier line is edited. Source: issue #125 and D1-D8 in `plans/unzipper-mutants/decisions.md`; the journal
+is `plans/unzipper-mutants/decision-journal.md`, the mutant table with verdicts, the lemma and the proofs
+`plans/unzipper-mutants/mutants.md`. Where this section conflicts with the text above, this section wins. Task ids are
+T1-T4; the base is `9826cdd35dddf8bc04c0955fed2e39ad60d75cd9`.
+
+**The open row "#125 (`follow-up`): 7f2's T17b survivors U3/U4 (`AlternatingLayerUnzipper.ts`) are called equivalent on
+the same 'one row' ground, with no kept mutant table" (§ Revision 2026-11-20, label-switcher-mutants) is answered.** No
+`src/` file changed (D7: no port defect was found), no oracle patch was added, and one ref grew by three rows.
+
+**The mutant set (D1, D2).** One kept table for the Java class `AlternatingLayerUnzipper`, which the port splits into
+`AlternatingLayerUnzipper.ts` and `AlternatingLayerUnzipperShift.ts`, and for the guard of `initialLayers` that 7f2
+called V2: planning's 62 rows and 27 more that T1 added for decision points the table missed. The kill suite is not a
+guess: a `throw` planted in the class and one full run list the seven test files that reach it (two of them
+unexpected: `DebugUtilLogged.test.ts` and `test/helpers/layered-loops-replay-rows.test.ts`), and seven for the visitor
+guard. Each mutant is one exact-string edit in a scratch copy under `$TMPDIR`, 7 s per mutant; no mutation tool was
+added.
+
+| | killed | survived |
+| --- | --- | --- |
+| Base suite (`9826cdd3`), 89 mutants | 66 | 23 |
+| After the three rows and three cases | 78 | 11, all equivalent with proofs |
+
+Of planning's 62: 53 killed, 9 equivalent. Nothing is open, and no `needs-ruling` issue was filed.
+
+**7f2's labels.** The three edits that match "U3/U4, the row's minimum split equals the default 2"
+(`getLayerSplitProperty`'s initial value, its `hasProperty` guard and `propertyUnset`) were killed at the baseline, 19
+cases each, by 7f2's own `full/unzipping/*/split-3` and `split-4` rows, the scenario rows and JUnit
+`simpleThreeSplit`. They were equivalent on the one site row only; 7f2's check ran too few test files (inference: its
+kill suite is not recorded). V2, the U-dead arm of `unreached.md:133`, is equivalent, with the proof below.
+
+**Rows added.** Three site rows, siblings of Sc15 (`sites/AlternatingLayerUnzipper/mixedSplit`), recorded by
+`tools/vectors/layered-labels-vectors.sh` at oracle `8bca22f4` with patches 0001-0004, model order
+`NODES_AND_EDGES`:
+
+- `sites/AlternatingLayerUnzipper/heuristicEdgeNode` (`spacing.edgeNodeBetweenLayers` 40; two layers of four nodes,
+  30 × 100 and 30 × 90; only the last node of each asks for `minimizeEdgeLength`): the first layer is split
+  (110 / 120 < 4 / 4.0), the second is skipped on the exact equality 110 / 110. It kills A14, A16, A19, A40, A41, A55
+  and A56. It is the first recorded layer that asks for the heuristic and is split.
+- `sites/AlternatingLayerUnzipper/heuristicSpacings` (`spacing.edgeNode` 60, `spacing.nodeNodeBetweenLayers` 100;
+  layers of 30 × 30 and 30 × 90): the first is skipped (130 / 90), the second split (130 / 150). It kills A14, A18,
+  A40, A42 and A56. The heuristic needs two graphs: 2 · `edgeNodeBetweenLayers` and `nodeNodeBetweenLayers` are
+  graph-wide and each must be the largest width term once.
+- `sites/AlternatingLayerUnzipper/lastNode` (a layer of a, the dummy of a long edge, b and c; a has two outgoing
+  edges; only c sets `layerSplit` 3 and `resetOnLongEdges` false): three sub-layers without a reset, and b's dummy
+  behind the moved dummy in the second. It kills A51, A53 and S18.
+
+Each row replays green in `LayeredLabelsVectors.test.ts` and has one anchored case in
+`AlternatingLayerUnzipperSites.test.ts`, literals copied from the row; the Sc15 case is byte-identical. The new cases
+compare edges by path: the replay dump lists imported edges before new ones, the recorder lists them by layer, and
+the replay itself keys them by path (diagnosed in T3; a test-helper order, not a port difference).
+
+**The ref change (AD-13, D4, ruling R1).** `test/golden/refs/java/layered-labels.json` is append-only: of the 1,307 base
+rows 0 changed (as parsed JSON and as raw line bytes), 0 are missing, the order is kept, and the header differs only
+in `rowCounts.sites`, 44 → 47; 1,310 rows, 14,400,879 bytes (cap 16 MiB). A cold rerun of the recorder on the final
+tree is byte-identical to the landed ref. Two inventory literals follow the header under ruling R1:
+`LayeredLabelsVectors.test.ts:123` and `test/helpers/layered-labels-replay-rows.test.ts:96`, `sites: 44` → `sites: 47`.
+
+**The eleven equivalence proofs** (`mutants.md` § Proofs; D6: from the code, for every input).
+
+- A31 (`<` against `<=` in the minimum): the arms differ only on a tie.
+- A33, A36 (`hasProperty` guards of the two boolean readers): an unset node reads the default, `true` and `false`
+  (`Layered.melk:999,1024`), which is the value that does not return.
+- S1 (`>` against `>=` in the three placement guards): the node is new, and `add(size, node)` appends.
+- S11: `edgeCount` is 0 in the fill block.
+- S5, S10, S12, S23, S29 (a placeholder more, another placeholder type, a count more or less): **Lemma L.** Every node
+  `shiftNode` handles leaves as many nodes in the first sub-layer as the loop's index then steps, and at most that
+  many in every other sub-layer. So a dummy placed at `nodeIndex + edgeCount` in a later sub-layer always goes to its
+  end, the result is fixed by the sequence of (node, target) pairs, and a mutant that keeps that sequence and the
+  invariant is equivalent. Supporting check, not the proof: 189,044 hand-built layers, 0 differences for the ten
+  unzipper mutants, 30,764 for the control S18.
+- V2 (the guard of `initialLayers`, `InteractiveLayeredGraphVisitor.java:454`): `initialLayers` is called once, with
+  `nodesWithoutC`; a node enters that list without a layer choice (`:157-170`) or from `nodesWithRC` (`:820-827`), and
+  the one write of a layer choice in between (`:226`) takes its target out of both lists (`:230,233`).
+
+No oracle probe was needed: every fact a proof uses is in the pinned source.
+
+**D8: the other T17a/T17b classes.** No table in this mission. #194 (`follow-up`, `cause:evidence-gap`) lists the
+fourteen classes without one (31 port files, 3,287 lines, about 500 decision points, against the unzipper's 236 lines
+and 87 mutants), the rows that reach each, and the measured cost. `LabelDummyRemover` and `LabelSideSelector`, which
+planning's list missed, are in it. The maintainer decides what joins the queue.
+
+**Documents.** `docs/architecture/alg-layered-labels.md` § 2 (ref size, recorder length, `sites` 47, a results row) and
+`docs/conformance.md` (an entry beside #48's) describe this ref and are updated for the three rows, as #48 did. No
+assertion reads them.
+
+**Gates (queue gates 1-7, on the final tree, 2026-11-26).** `format:check`, `typecheck`, `complexity` exit 0 (1,435
+files, 11,418 functions, no violation line). Coverage, full suite with the nine sweep directories off: 1,254 files
+passed, 9 skipped; 52,014 tests passed (the base's 52,008, plus 3 row replays and 3 anchored cases), 92 skipped, 0
+failed; statements 98.88 %, branches 97.04 %, functions 98.67 %, lines 98.92 %. `docs:build` exit 0 with 200 typedoc
+warnings, as at the base. `codeql`: every finding accepted, no new entry in `tools/codeql/accepted.json`. Gate 7:
+`git diff --stat 9826cdd3 -- test/golden/refs/` lists `layered-labels.json` only, and the append-only proof holds
+against the final tree.
+
+**Oracle.** `oracle-build.json` names `8bca22f4…` and patches 0001-0004; no rebuild.
+`git -C ../elk log --oneline 8bca22f4..HEAD` over the layered and core bundles is empty.
+
+**Open rows.** #194 (`follow-up`): mutant tables for the remaining 7f2 classes. #125 stays open until the branch
+merges. No `knowvah/elk` issue was filed: no defect of the pinned Java was found.
+
+**For later missions.** Find a kill suite by a planted throw and one full run. Before any JVM run, separate "needs a
+row" from "needs a proof" with a TS-only search of the unmutated port against the mutated one. For a bookkeeping loop
+look for one invariant instead of a proof per mutant. A brief that appends rows to `layered-labels.json` names the two
+`sites:` literals and the two documents above.

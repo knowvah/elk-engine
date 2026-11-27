@@ -1592,6 +1592,13 @@ G3a, G11a).
   `LabelDummySwitcherSpaceEfficient.ts` the switcher cases and the labels replay kill 26; 2 are equivalent with proofs,
   and 1 is open: it differs from the Java only on a NaN potential width, which a recorder refuses (issue #123). This
   replaces T17a's "5 survivors equivalent" above.
+- Issue #125 (2026-11-26, `plans/unzipper-mutants/`): `layered-labels.json` gained three more site rows, append-only
+  (`sites` 47, 1,310 rows, 14,400,879 bytes, oracle `8bca22f4`): `sites/AlternatingLayerUnzipper/heuristicEdgeNode`,
+  `…/heuristicSpacings` and `…/lastNode`, with 3 anchored cases. Over a fixed set of 89 one-edit mutants (87 of the
+  Java class `AlternatingLayerUnzipper`, ported as two files, and 2 of the `initialLayers` guard of
+  `InteractiveLayeredGraphVisitor`) the seven test files that reach the class kill 78; 11 are equivalent with proofs
+  from the code, and none is open. 7f2's unzipper survivors were already killed by its own `full/unzipping` rows. This
+  replaces T17b's "3 equivalent" above.
 - Landed vectors and goldens are unchanged; the refs diff adds `layered-labels.json`, the sweep test, 123 vendored
   inputs under `inputs/labels/` and their manifest rows, and appends keys to `layered-label-metrics.json`.
 
