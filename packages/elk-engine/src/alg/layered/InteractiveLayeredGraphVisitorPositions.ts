@@ -5,6 +5,7 @@ import type { ElkNode } from '../../graph/ElkNode.js';
 import type { IProperty } from '../../graph/properties/IProperty.js';
 import { add, mul, sub } from '../../java/lang/Int32.js';
 import { d2i } from '../../java/lang/JavaMath.js';
+import { unboxInteger } from '../../java/lang/Unbox.js';
 import {
   getChainByLayerNodes,
   getElkNode,
@@ -12,7 +13,7 @@ import {
   sortRCNodes,
   stringProperty,
 } from './InteractiveLayeredGraphVisitorChains.js';
-import { PSEUDO_POSITION_SPACING } from './InteractiveLayeredGraphVisitorConstants.js';
+import { ELK_NODE_PROPERTY, PSEUDO_POSITION_SPACING } from './InteractiveLayeredGraphVisitorConstants.js';
 import * as JList from './InteractiveLayeredGraphVisitorLists.js';
 import { LayeredOptions } from './options/LayeredOptions.js';
 
@@ -30,6 +31,11 @@ const hasPredOf = (node: ElkNode): boolean => node.hasProperty(LayeredOptions.CR
 const hasSuccOf = (node: ElkNode): boolean => node.hasProperty(LayeredOptions.CROSSING_MINIMIZATION_IN_LAYER_SUCC_OF);
 const positionChoiceOf = (node: ElkNode): number =>
   node.getProperty(LayeredOptions.CROSSING_MINIMIZATION_POSITION_CHOICE_CONSTRAINT);
+/**
+ * The position choice as an `int` (`:575`, `:622`, `:642`): Java unboxes the `Integer`, so a key with a null value is its
+ * NullPointerException (`hasProperty` is `containsKey`). `:698` and `:848-849` unbox too and still read raw (issue #190).
+ */
+const positionChoiceInt = (node: ElkNode): number => unboxInteger(positionChoiceOf(node), ELK_NODE_PROPERTY);
 
 /**
  * The `UNDEFINED`/`RIGHT`/`LEFT` arms of the switch of `setCoordinateInLayoutDirection`: the x coordinate. Returns the
@@ -162,7 +168,7 @@ function translateNodesWithBothRC(lists: LayerLists): void {
     const target = requireNode(getElkNode(allNodes, t), 'target');
     node.setProperty(LayeredOptions.CROSSING_MINIMIZATION_IN_LAYER_PRED_OF, null);
     if (hasPositionChoice(target)) {
-      const posCosTarget = positionChoiceOf(target);
+      const posCosTarget = positionChoiceInt(target);
       node.setProperty(LayeredOptions.CROSSING_MINIMIZATION_POSITION_CHOICE_CONSTRAINT, sub(posCosTarget, 1));
       nodesWithPCAndRC.push(node);
     } else {
@@ -285,7 +291,7 @@ function addNodeNextToTarget(node: ElkNode, t: number, target: ElkNode, lists: L
     JList.addAt(nodesWithoutC, index, node);
   } else {
     // set pos cons on node because target has pos cons
-    const val = positionChoiceOf(target);
+    const val = positionChoiceInt(target);
     const value = t === 0 ? sub(val, 1) : add(val, 1);
     const nodeProp =
       t === 0
@@ -336,7 +342,7 @@ function addNodesWithPC(nodesWithPC: ElkNode[], nodesWithoutC: ElkNode[]): void 
   nodesWithPC.sort((a, b) => sub(positionChoiceOf(a), positionChoiceOf(b)));
 
   for (const node of nodesWithPC) {
-    const pos = positionChoiceOf(node);
+    const pos = positionChoiceInt(node);
     if (pos < nodesWithoutC.length) {
       if (pos > 0) {
         swapNodes(nodesWithoutC, pos);

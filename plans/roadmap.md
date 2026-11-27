@@ -4336,3 +4336,59 @@ the five comment sites (`Not a devAssert yet`) wait on knowvah/elk#27 (#4, #5), 
 (`ThresholdStrategy.java:395`, `:403`); #137 covers the non-layered algorithms; #138 the breadth of the end-label rule; #139 the
 sweep cache key. Found on the way: the red sweeps of #151 and #152 come from caches in the main checkout that predate the pin
 move; the evidence is in a comment on each.
+
+## Revision 2026-11-26 (forster-null-barycenter)
+
+Queue mission for issue #117, on `chore/issue-queue` (plan, journal and audit in `plans/forster-null-barycenter/`). It ports
+the unboxing of a null barycenter in `ForsterConstraintResolver.findViolatedConstraint`, and audits the construct (the Java
+unboxes an `Integer`, `Double` or `Boolean` that can be null) across `alg.layered`. No existing expected value, ref, vector,
+golden, oracle patch or pin changed. Oracle state: `8bca22f4` + patches 0001-0004 (built 2026-11-25T00:05:58Z);
+`git -C ~/git/knowvah/elk log 8bca22f4..HEAD -- plugins/org.eclipse.elk.alg.layered` is empty.
+
+**1. The issue's site.** `lastValue = group.getBarycenter();` (`ForsterConstraintResolver.java:240`) now goes through
+`unboxDouble` with the JVM's null-source text, so a null barycenter is a `TypeError` with HotSpot's message when assertions
+are off, and the `AssertionError` of `:239` comes first when they are on. Expected values come from a throwaway JVM probe on
+the oracle jars (four cases, without and with `-ea`), journaled before the tests were written.
+
+**2. A second site in the same method.** The brief held that `:240` dominates the class's other barycenter unboxings. It
+does not for `:260`: `:240` unboxes only the groups of the list being sorted, and a successor outside that list reaches
+`predecessor.getBarycenter().floatValue() == group.getBarycenter().floatValue()` unseen. The JVM throws the
+`Double.floatValue()` NPE there for either operand (probe); the port compared 0. `:260` is wrapped the same way. `:265`,
+`:309-310` and `:323` keep their `!`, each with a dominance proof in the journal. No layout run reaches either site: the
+pipeline passes the whole layer, and `fillInUnknownBarycenters` fills every barycenter.
+
+**3. The audit** (`unboxing-audit.md`, 70 rows over three searches: null-default boxed properties, boxed fields and locals,
+and `getProperty(…)!`).
+
+| Class | Rows |
+| ----- | ---- |
+| `shimmed` through `Unbox.ts` (2 from point 1 and 2, 6 fixed here, 1 from #83) | 9 |
+| `shimmed (inline)`: a `TypeError` with a port-local message | 4 |
+| `blocked`: the Java throws, the port goes on, and existing tests depend on it | 3 |
+| `diverges`, not fixed | 13 |
+| `non-null (key)`: guarded by `hasProperty` only | 8 |
+| `non-null` | 26 |
+| `no-unboxing` | 7 |
+
+- **`hasProperty` is `containsKey`.** An `.elkt` `key: null` (or an unparseable value) leaves the key with a null value, and
+  `copyProperties` carries it to the `LGraph`. A `hasProperty` guard therefore does not prove a non-null value for an
+  option a graph text can name. Oracle runs: `layered.spacing.baseValue: null` and `partitioning.partition: null` throw on
+  the oracle and lay out in the port. ELK JSON cannot create the state.
+- **Fixed, six rows (the brief's cap):** `InteractiveLayeredGraphVisitor.java:225`, `:322-323`, `:334`, `:575`, `:622`,
+  `:642`, the choice-constraint reads a null-valued key reaches, through `unboxInteger`, with the JVM's message from a
+  probe that parses the graph text and calls `visit`.
+- **Blocked, three rows (AD-13).** `MedianHeuristic.java:158`, `ModelOrderBarycenterHeuristic.java:85-86` and
+  `ModelOrderNodeComparator.java:268-269`: 16 existing unit tests build a state the JVM throws on and assert the order the
+  port computes while it carries the null. `MedianHeuristic.java:158` is reached by a layout run: a `MEDIAN_LAYER_SWEEP`
+  graph with `INCLUDE_CHILDREN` throws on the oracle and lays out in the port.
+
+**4. Gates.** Queue gates 1-7 green on the final tree: coverage 1,259 files, 51,988 tests (24 new, one new test file),
+98.88 / 97.05 / 98.67 / 98.92; docs build with 200 typedoc warnings as at the base; CodeQL with no new accepted entry;
+`test/golden/refs/` against the base untouched.
+
+**Open.** One `needs-ruling`, #189: may the 16 tests change (their setup, not their expected values) so the three blocked
+reads can throw as the Java does; until then the `MedianHeuristic` case is an open AD-4 difference on a valid input, and its
+ELK defect is not filed (R2 covers a defect the port reproduces). One `follow-up`, #190: the 13 unfixed rows (one reached by
+a layout run, two more of the visitor, nine that need a direct call, one a null list element from the API), the `hasProperty` family, the four inline shims, the
+recipe for the other bundles, `Map.get`/`List.get` unboxings (not searched in any bundle), and a drafted
+`docs/translation-rules.md` row, which has none for the construct.

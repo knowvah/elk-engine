@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 import { devAssert } from '../../../java/lang/DevAssert.js';
 import * as Float32 from '../../../java/lang/Float32.js';
+import { unbox, unboxDouble } from '../../../java/lang/Unbox.js';
 import { ArrayListIterator } from '../../../java/util/ListIterator.js';
 import { identity } from '../../../java/util/HashStrategy.js';
 import { LinkedHashMultimap } from '../../../guava/LinkedHashMultimap.js';
@@ -19,6 +20,20 @@ import type { IInitializable } from './counting/IInitializable.js';
  * @see https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Short.html#MIN_VALUE
  */
 const SHORT_MIN_VALUE = -32768;
+
+/**
+ * The null expression of the barycenter unboxings below (`ForsterConstraintResolver.java:240`, `:260`), as the JVM
+ * names it.
+ */
+const CONSTRAINT_GROUP_BARYCENTER =
+  'the return value of "org.eclipse.elk.alg.layered.p3order.ForsterConstraintResolver$ConstraintGroup.getBarycenter()"';
+
+/** `Double.floatValue()`, which `ForsterConstraintResolver.java:260` calls on a barycenter that can be null. */
+const DOUBLE_FLOAT_VALUE = 'java.lang.Double.floatValue()';
+
+/** `getBarycenter().floatValue()` of `ForsterConstraintResolver.java:260`: the `float` of a non-null barycenter. */
+const floatValue = (barycenter: number | null): number =>
+  Float32.fromDouble(unbox(barycenter, DOUBLE_FLOAT_VALUE, CONSTRAINT_GROUP_BARYCENTER));
 
 /**
  * Detects and resolves violated constraints. Inspired by
@@ -296,9 +311,9 @@ export class ForsterConstraintResolver implements IInitializable {
     // Iterate through the constrained vertices
     let lastValue = SHORT_MIN_VALUE;
     for (const group of groups) {
-      // ForsterConstraintResolver.java:239
+      // ForsterConstraintResolver.java:239-240: the assignment unboxes the `Double`, with or without `-ea`
       devAssert(() => group.getBarycenter() !== null && group.getBarycenter()! >= lastValue);
-      lastValue = group.getBarycenter()!;
+      lastValue = unboxDouble(group.getBarycenter(), CONSTRAINT_GROUP_BARYCENTER);
       group.resetIncomingConstraints();
 
       // Find sources of the constraint graph to start the constraints check
@@ -318,8 +333,10 @@ export class ForsterConstraintResolver implements IInitializable {
     groups: ForsterConstraintResolverConstraintGroup[],
   ): Pair<ForsterConstraintResolverConstraintGroup, ForsterConstraintResolverConstraintGroup> | null {
     for (const predecessor of group.getIncomingConstraints()) {
-      // `Double.floatValue()` is a primitive `float`, so `==` compares values (C6)
-      if (Float32.fromDouble(predecessor.getBarycenter()!) === Float32.fromDouble(group.getBarycenter()!)) {
+      // `Double.floatValue()` is a primitive `float`, so `==` compares values (C6). A group outside `groups` (a
+      // successor that is not in the list being sorted) was not unboxed by `findSources`, so the call on a null
+      // barycenter is Java's NullPointerException here; `:265` and the later reads follow non-null.
+      if (floatValue(predecessor.getBarycenter()) === floatValue(group.getBarycenter())) {
         if (groups.indexOf(predecessor) > groups.indexOf(group)) {
           // The predecessor has equal barycenter, but higher index
           return Pair.of(predecessor, group);
