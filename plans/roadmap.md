@@ -4665,3 +4665,89 @@ merges. No `knowvah/elk` issue was filed: no defect of the pinned Java was found
 row" from "needs a proof" with a TS-only search of the unmutated port against the mutated one. For a bookkeeping loop
 look for one invariant instead of a proof per mutant. A brief that appends rows to `layered-labels.json` names the two
 `sites:` literals and the two documents above.
+
+## Revision 2026-11-26 (threshold-space-diagnosis)
+
+Appended; no earlier line is edited. Source: issue #128 and D1-D8 in `plans/threshold-space-diagnosis/decisions.md`;
+the journal is `plans/threshold-space-diagnosis/decision-journal.md`, the diagnosis artifact with its probe numbers
+`plans/threshold-space-diagnosis/diagnosis.md`. Where this section conflicts with the text above, this section wins.
+Task ids are T1-T4; the base is `0569fc8f8561a9a19a7d6345d53bf209a1aea523`.
+
+**The open question of #112's ruling of 2026-11-20 ("`ThresholdStrategy.java:395` / `:403` stay comments until the
+mechanism is known") is answered.** A diagnosis mission: the port's behaviour is unchanged, no test, ref, vector or
+golden changed, no oracle patch was added. In `src/` only comment text moved, in
+`alg/layered/p4nodes/bk/ThresholdStrategySimpleThresholdStrategy.ts`.
+
+**Mechanism.** The space `checkSpaceAbove` returns is not negative, it is NaN. The origin is not in BK:
+`alg.layered/…/intermediate/compaction/EdgeAwareScanlineConstraintCalculation.java:167` (with `:181`). Post-compaction
+takes the minimum spacing over the nodes of the compaction graph and maps an external port dummy to
+`Double.POSITIVE_INFINITY` to leave it out of the minimum. For a compaction graph that holds only such dummies the
+minimum is `Infinity`; the hitbox is enlarged by it and shrunk again (`:252-253`), and `Infinity - Infinity` leaves
+`y = NaN`, `height = NaN`. Such a graph arises from a hierarchical node with one port that has an inside edge and one
+that has none: the unconnected port's dummy is a connected component of its own.
+
+**Chain on the #112 case** (`realworld/ptolemy/hierarchical/tdl_activerearsteeringct_ActiveRearSteeringCT.json`,
+post-compaction on): the NaN hitbox in a component of `N79` → the component's NaN offset
+(`LGraphToCGraphTransformer.java:501-510`) → the dummy's position (`AbstractGraphPlacer.java:77-80`) → the port
+`N79.P179` → a NaN margin of `N79` in its parent `N78` → NaN block positions in `N78`'s BK run → NaN ports of `N78` in
+the root graph → `Math.min` over a NaN neighbour in `BKAlignedLayout.checkSpaceAbove` (`:199-202`) → the assert, whose
+two arms are both false for NaN. Without `-ea` the layout ends with 73 NaN values, and the port computes the same ones
+(the loops sweep row pins that hash). So it is an ELK layout defect and the assert is right to object.
+
+**Ruled out, with numbers:** an overlap before post-processing (no adjacent pair below `-EPSILON` at `postProcess`
+entry in any of the 76 `horizontalCompaction` runs of the case), an overlap made by an earlier shift (the failing call
+is its run's first), and a floating-point residue (the worst finite gaps are `-7.1e-15` and `-2.8e-14`; of 116
+`process` calls 115 get a space `>= 0` and one gets NaN).
+
+**Reach of the two sites** (the port with one site live as a scratch edit, the nine layered sweep tests at stride 1,
+56,633 replayed cases per pass, and the unit suites of `p4nodes/bk/`): `:395` fails on 2 cases, the model's
+hierarchical `EDGE_LENGTH` and `LEFT_RIGHT_CONNECTION_LOCKING` loops cases; both throw at `:395` on the unmodified
+oracle under `-ea:org.eclipse.elk.alg.layered.p4nodes.bk.ThresholdStrategy`. #112 reported one because
+`loops-sweep.test.ts` replays every second case by default. **`:403` fails on no case.**
+
+**Reach of the origin** (shadow probe on the JVM, the 256 hierarchical ptolemy models with
+`postCompaction.strategy=EDGE_LENGTH`): 226 clean; 30 with the infinite spacing, of which 19 finish with NaN
+coordinates, 10 throw `IllegalStateException` at `ScanlineConstraintCalculator.java:177` (the 20 hierarchical-ptolemy
+`throws` rows the loops sweep already records at that frame) and 1 hits the assert. No model has a NaN or either throw
+without the infinite spacing. The step from a NaN hitbox to that exception is a hypothesis, labelled so.
+
+**Routing (ruling R2).** One fork issue, **knowvah/elk#29** (`queue:ready`, branch line
+`fix/post-compaction-external-port-nan`), to the fork-issue standard: a 9-line `.elkt` that gives NaN without `-ea`, a
+30-line `.elkt` that throws at `:395` under `-ea` and exits 0 without (both minimal by element, each removal recorded),
+the history (`dc4c17d0`, `648ea22f`, `767708e4`), what was checked and what was not. R2 replaces #128's "draft it,
+don't file it"; no elk-engine issue and no `needs-ruling` exists for the defect. No existing report was found
+(eclipse-elk/elk#542 has the same exception message from another cause).
+
+**The sites stay comments** (the #112 ruling: comments until an upstream fix is carried as an oracle patch). Their text,
+the `EPSILON` note, `docs/translation-rules.md` (6.8, outcome) and `docs/architecture/alg-layered-placement.md` (N5) now
+state the mechanism and name knowvah/elk#29.
+
+**Gates (queue gates 1-7, 2026-11-26).** `format:check`, `typecheck`, `complexity` exit 0 (1,435 files, 11,418
+functions, no violation line). Coverage, full suite with the nine sweep directories off: 1,254 files passed, 9
+skipped; 52,014 tests passed (the planning baseline's count: no test was added), 92 skipped, 0 failed; statements
+98.88 %, branches 97.04 %, functions 98.67 %, lines 98.92 %. `docs:build` exit 0 with 200 typedoc warnings, as at the
+base. `codeql`: every finding accepted, no new entry in `tools/codeql/accepted.json`. Gate 7:
+`git diff --exit-code 0569fc8f -- test/golden/refs/` is empty.
+
+**Oracle.** `oracle-build.json` names `8bca22f4…` and patches 0001-0004 (built 2026-11-25); no rebuild.
+`git -C ../elk log --oneline 8bca22f4..HEAD` over the layered and core bundles is empty. Every probe ran from
+`$TMPDIR`: copies of six pinned classes with trace lines, placed first on the recorder's classpath. Nothing was written
+to `../elk` or `../elk-oracle`. The eight layered sweep caches date from 2026-11-24, before the rebuild that added
+patch 0004 (SPOrE); they were read, not rebuilt (#139).
+
+**Open rows.** #195 (`follow-up`, `cause:platform`): `layout()` rejects with a JSON `SyntaxError` when a result holds
+NaN, because it parses the exporter's text, which writes a bare `NaN`; found while laying the repro out through the
+port. #128 stays open until the branch merges. knowvah/elk#29 is the fork queue's.
+
+**For later missions.**
+
+- When a fix for knowvah/elk#29 is carried as an oracle patch: about 60 loops sweep rows change (the two
+  post-compaction strategies of the 30 models listed in `diagnosis.md`: 38 hashes that cover NaN, 20 `throws` rows,
+  the 2 rows of this model), and the two sites can be restored as `devAssert` with a local `EPSILON` (the scratch edit
+  is quoted in `diagnosis.md` § "Reach").
+- Instrument the oracle with shadow classes on the recorder classpath (`.agent-notes/threshold-space-diagnosis.md`):
+  no patch, no rebuild, hash unchanged with tracing off.
+- For a NaN seen late in a hierarchical layout, scan the LGraph for non-finite values after every processor first.
+- A sweep test at its default stride is a sample; run stride 1 with `--silent=false` before reasoning about which
+  cases fail.
+- Shrink a corpus model with a batch harness on the oracle classpath; `run.sh` under `-ea` handles one file per JVM.

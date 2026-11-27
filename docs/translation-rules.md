@@ -515,7 +515,8 @@ with `PATTERN='\b(Lists|Maps|Sets|Iterables|Iterators|Strings|DoubleMath|Joiner|
   `assert false; return x;` does without `-ea`), and 5 stay comments
   naming an issue, because the Java assert itself fires under `-ea` on a layout ELK runs:
   `BoxLayoutProvider.java:738, 754` and `SingleEdgeGraphWrapper.java:193` are upstream defects (#112; knowvah/elk#27 and
-  #28), and `ThresholdStrategy.java:395, 403` wait for a diagnosis (#128).
+  #28), and `ThresholdStrategy.java:395, 403` wait for the fix of an upstream defect that hands BK a NaN neighbour
+  (#128; knowvah/elk#29).
 - Tests that pin a JVM without `-ea`: ten restored asserts reject an input that a unit test or a recorded JVM row
   drives on purpose (#112 row 32, #113). The step that violates the assert runs inside `withAssertions(false, …)`
   (`test/helpers/with-assertions.ts`), and a second test pins the `AssertionError` with assertions on
