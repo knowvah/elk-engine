@@ -360,8 +360,9 @@ public class AlgCommonVectors {
         KVector root = vs.get(s.root());
         Map<String, Object> trees = new LinkedHashMap<>();
         Map<String, Object> sensitive = new LinkedHashMap<>();
-        for (Map.Entry<String, ICostFunction> cost : List.of(Map.entry(EUCLIDEAN, EUCLIDEAN_COST),
-                Map.entry(CONSTANT, CONSTANT_COST))) {
+        // Explicit witness: under -XX:hashCode=2 javac 21 infers Entry<Object,Object> for a bare List.of here (#135).
+        for (Map.Entry<String, ICostFunction> cost : List.<Map.Entry<String, ICostFunction>>of(
+                Map.entry(EUCLIDEAN, EUCLIDEAN_COST), Map.entry(CONSTANT, CONSTANT_COST))) {
             List<Object> tree = nest(NaiveMinST.createSpanningTree(edges, root, cost.getValue()), index);
             List<Object> viaFour = nest(NaiveMinST.createSpanningTree(edges, root, cost.getValue(), null), index);
             if (!tree.equals(viaFour)) {

@@ -4959,3 +4959,64 @@ is empty; neither recorder loads an ELK bundle.
 and `GuavaVectors.java` without their scripts and has 23 translations (D5), and the `guava.json` cell of the table at
 `docs/translation-rules-collections.md:265` names the program only. No `needs-ruling`, no `knowvah/elk` issue. #134
 stays open for the maintainer to close.
+
+## Revision 2026-11-27 (alg-common-hashcode-compile)
+
+Appended; no earlier line is edited. Source: issue #135 (found by mission recorder-pin-source, #96), and D1-D5 in
+`plans/alg-common-hashcode-compile/decisions.md`; the journal is
+`plans/alg-common-hashcode-compile/decision-journal.md`. Where this section conflicts with the text above, this
+section wins. Task ids are T1-T3; the base is `5031acbe3412d3d4bf7ddd3c9665f5625e17bf74`.
+
+**What it did.** `tools/vectors/AlgCommonVectors.java` did not compile when its JVM ran with
+`-XX:+UnlockExperimentalVMOptions -XX:hashCode=2`, the flag 20 other recorder scripts pin so that a ref does not
+follow identity hashes. One site was edited (D2), at `:363-365`: a `//` line naming #135, and an explicit type witness
+on the call whose inference failed, `List.<Map.Entry<String, ICostFunction>>of(Map.entry(…), Map.entry(…))`. The file
+is one line longer. No other code line changed; `tools/vectors/alg-common-vectors.sh` is untouched, and so are `src/`
+and `test/`.
+
+**Mechanism (D5; cause: platform, below our code).** With every identity hash equal to 1, javac 21.0.1 infers
+`Entry<Object,Object>` for a `List.of(Map.entry(String, F), Map.entry(String, F))` that stands as the expression of an
+enhanced `for`, and then rejects the loop variable `Map.Entry<String, F>`. The single-file source launcher compiles
+inside the recording JVM, so the flag reaches javac and the run exits 1 before `main`. A 12-line program that uses only
+`java.util` fails the same way under `javac -J-XX:hashCode=2`
+(`.agent-notes/alg-common-hashcode-compile-planning.md`), which rules out the classpath, the launcher, ELK's types and
+the #96 edit. Why identity hashes change the inference was not traced (AD-9 keeps the JDK source closed); it is
+recorded as javac's behaviour, and nothing was reported to anyone. The witness removes the inference, so the site no
+longer depends on it.
+
+**Proof (AD-13).** T1, on the unedited tree: without the flag the script wrote `alg-common.json` `cmp`-identical to
+`test/golden/refs/java/alg-common.json`; with the flag it exited 1 with javac's `:363` "incompatible types" error and
+wrote nothing. T2, from the edited tree: plain `javac` and `javac -J-XX:+UnlockExperimentalVMOptions -J-XX:hashCode=2`
+on the script's classpath both exit 0, and four runs of `alg-common-vectors.sh`, each into a fresh directory, wrote
+`alg-common.json` `cmp`-identical to the ref: cache off without the flag, cache off with the flag through
+`JAVA_TOOL_OPTIONS`, cached and cold (`cache: AlgCommonVectors recorded`), cached again (`cache: AlgCommonVectors
+hit`). No ref changed. So `alg-common.json` does not depend on identity hashes, and pinning the flag in the script
+later would need no re-record.
+
+**D1: the flag is still not pinned.** #135 makes pinning conditional ("if the flag is ever pinned"). This mission makes
+that clause true ahead of time and leaves the decision with the maintainer; the comment on #135 carries the
+byte-identical evidence.
+
+**D4: the only site.** At planning, the 18 recorder scripts that do not pin the flag were run through a compile-only
+`java`/`javac` shim, each call on its script's own classpath, with the flag and without it: 33 of 34 calls compiled
+both ways, and `AlgCommonVectors` was the exception. The file's other `Map.entry(` calls are `list.add(Map.entry(…))`,
+which have a target type and compile under the flag. No audit issue, and no translation rule: this concerns JDK
+tooling, not a Java-to-TypeScript construct.
+
+**The vector cache went cold once (D3).** `vc_inputs_digest` (`tools/vectors/vector-cache.sh`) hashes every file under
+`tools/vectors/`: it was `3705b8c4…` on the base and is `87b7c242…` now. Every cached `vc_run` namespace is keyed on the
+new digest; the old entries stay on disk. Only `alg-common-vectors.sh` was rerun, because no other recorder reads
+`AlgCommonVectors.java`. #183 (still `needs-ruling`) owns the cache key.
+
+**Gates.** 1-7 green on the final tree: 1,255 test files and 52,016 tests passed, 9 files and 92 tests skipped, 0
+failed; coverage 98.92 / 97.04 / 98.67 / 98.88 (lines / branches / functions / statements); `docs:build` with 200
+typedoc warnings; CodeQL with no new accepted entry; gate 7's diff of `test/golden/refs/` is empty. All equal to the
+figures the previous mission (run-lines-name-scripts) recorded on the tree that is this mission's base. The oracle
+stamp is `8bca22f4` with patches 0001-0004, current, and
+`git -C ../elk log 8bca22f4..HEAD -- plugins/org.eclipse.elk.alg.common` is empty.
+
+**Filed.** #201 (`follow-up`, `cause:stale-doc`): 11 of the 32 line citations into `tools/vectors/*.java` and
+`tools/oracle/harness/*.java` no longer point at what they name, because missions edit those files and nothing checks
+the citations. `src/alg/common/TriangulationVectors.test.ts:36` is one of them (`AlgCommonVectors.java:130-131`, now
+`:139-140`, moved by #96; this mission's edit is below it and moves none). No `needs-ruling`, no `knowvah/elk` issue.
+#135 stays open for the maintainer to close.
