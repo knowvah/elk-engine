@@ -54,6 +54,39 @@ class CountingValidator extends FooValidator {
   }
 }
 
+/** Reports every element that has an identifier, with the tag of the subclass (the oracle probe's `Tagging`). */
+abstract class TaggingValidator implements IValidatingGraphElementVisitor {
+  readonly #issues: GraphIssue[] = [];
+  readonly #tag: string;
+
+  protected constructor(tag: string) {
+    this.#tag = tag;
+    constructed++;
+  }
+
+  visit(element: ElkGraphElement): void {
+    if (element.getIdentifier() !== null) {
+      this.#issues.push(new GraphIssue(element, this.#tag, GraphIssue.Severity.ERROR));
+    }
+  }
+
+  getIssues(): GraphIssue[] {
+    return this.#issues;
+  }
+}
+
+class FirstValidator extends TaggingValidator {
+  constructor() {
+    super('FIRST');
+  }
+}
+
+class SecondValidator extends TaggingValidator {
+  constructor() {
+    super('SECOND');
+  }
+}
+
 class ThrowingValidator extends FooValidator {
   static readonly FAILURE = new Error('cannot construct');
 
@@ -81,6 +114,30 @@ function graphWith(data: LayoutAlgorithmData | null): { graph: ElkNode; child: E
   }
   return { graph, child };
 }
+
+/** Validates root (`rootData`) > node "s" (`subData`) > node "l" with one `GraphValidator`, as the oracle probe does. */
+function validateNested(rootData: LayoutAlgorithmData, subData: LayoutAlgorithmData): string {
+  const root = ElkGraphUtil.createGraph();
+  const sub = ElkGraphUtil.createNode(root);
+  sub.setIdentifier('s');
+  ElkGraphUtil.createNode(sub).setIdentifier('l');
+  root.setProperty(CoreOptions.RESOLVED_ALGORITHM, rootData);
+  sub.setProperty(CoreOptions.RESOLVED_ALGORITHM, subData);
+  const validator = new GraphValidator();
+  ElkUtil.applyVisitors(root, validator);
+  return javaListToString(validator.getIssues());
+}
+
+// Oracle values (ELK 8bca22f4, `ProbeC1.java` in `.agent-notes/value-equals-audit.md`).
+const FIRST_S = 'ERROR: FIRST (Root Node > Node s)';
+const FIRST_L = 'ERROR: FIRST (Root Node > Node s > Node l)';
+const SECOND_S = 'ERROR: SECOND (Root Node > Node s)';
+const SECOND_L = 'ERROR: SECOND (Root Node > Node s > Node l)';
+const SECOND_BEFORE_FIRST = `[${SECOND_S}, ${SECOND_L}, ${FIRST_S}]`;
+const FIRST_BEFORE_SECOND = `[${FIRST_S}, ${SECOND_S}, ${SECOND_L}]`;
+const ONE_VALIDATOR_FOR_BOTH = `[${FIRST_S}, ${FIRST_S}, ${FIRST_L}]`;
+const LAYERED_ID = 'org.eclipse.elk.layered';
+const FORCE_ID = 'org.eclipse.elk.force';
 
 afterEach(() => {
   LayoutMetaDataService.unload();
@@ -247,5 +304,28 @@ describe('GraphValidator algorithm-specific validation', () => {
     const validator = new GraphValidator();
     ElkUtil.applyVisitors(graph, validator);
     expect(validator.getIssues().map((i) => i.getElement())).toEqual([child, inner]);
+  });
+
+  // Java keeps the validators in a HashMap keyed by LayoutAlgorithmData (hashCode and equals by id): getIssues()
+  // lists them in hash order, whichever was created first.
+  it.each([
+    ['b', 'a', SECOND_BEFORE_FIRST],
+    ['a', 'b', FIRST_BEFORE_SECOND],
+    [LAYERED_ID, FORCE_ID, SECOND_BEFORE_FIRST],
+    [FORCE_ID, LAYERED_ID, FIRST_BEFORE_SECOND],
+  ])('lists the issues of the validators of %s and %s in HashMap order', (rootId, subId, expected) => {
+    expect(validateNested(algorithmData(rootId, FirstValidator), algorithmData(subId, SecondValidator))).toBe(expected);
+    expect(constructed).toBe(2);
+  });
+
+  it.each([
+    ['the same validator class', FirstValidator],
+    ['no validator class', null],
+    ['another validator class', SecondValidator],
+  ])('reuses the cached validator for a second algorithm instance with an equal id and %s', (_name, subClass) => {
+    expect(validateNested(algorithmData('x', FirstValidator), algorithmData('x', subClass))).toBe(
+      ONE_VALIDATOR_FOR_BOTH,
+    );
+    expect(constructed).toBe(1);
   });
 });

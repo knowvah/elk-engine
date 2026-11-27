@@ -4458,3 +4458,53 @@ unchanged.
 **Open.** Nothing new: no `needs-ruling` and no `follow-up` issue was filed. The rest of the construct (Java value `equals`
 in collection calls) stays with #121 and the umbrella #185, which still waits for a ruling; #185 has a comment that its
 #120 item has landed.
+
+## Revision 2026-11-26 (value-equals-audit)
+
+Queue mission for issue #121, on `chore/issue-queue` (plan, journal and audit in `plans/value-equals-audit/`). It audits
+the rest of the construct that #47 and #120 opened: Java collection calls compare with `equals`, the port's `===`,
+`includes`, `indexOf`, `Set` and `Map` compare by identity. No existing expected value, vector, golden, oracle patch or
+pin changed. Oracle state: `8bca22f4` + patches 0001-0004 (built 2026-11-25T00:05:58Z);
+`git -C ~/git/knowvah/elk log 8bca22f4..HEAD -- plugins` is empty.
+
+**1. Both sides enumerated by type.** The Java with #47's javac Tree program, widened to every collection, stream and
+iterable call of the 18 in-scope bundles: 10,791 typed calls, 1,868 of them equality-relevant, 519 with a value or
+unresolved key or element type. The port with the native `tsc --lsp --stdio`: one hover per operand of 7,536 `===`,
+`!==`, membership, `Set`/`Map` and `equals` sites in non-test `src/`, 607 kept. The programs are in
+`plans/value-equals-audit/audit/README.md`.
+
+**2. Three tables.** `audit/1-entry-points.md` (158 rows and 18 zero-call rows: `Objects.equals`/`hash`, `Sets.*`,
+`Collectors.toSet`, `Stream.distinct`, `equals` on collections), `audit/2-containers.md` (48 containers against the
+AD-10 inventories) and `audit/3-overrides.md` (82 rows over the 21 classes in 20 files that declare `equals`). Each row
+has a Java cite, a TS cite and a verdict. Totals: `same` 177 (and the 18 zero-call rows), `handled` 80, `differs` 4,
+`unreachable-differs` 6, and 21 cross-references from item 1 to item 3.
+
+**3. One fix.** `GraphValidator.algorithmSpecificValidators` (inventory V5) is a Java `HashMap` keyed by
+`LayoutAlgorithmData` (`hashCode` and `equals` by id); the port kept a plain `Map`. So two instances with one id got two
+validators, and `getIssues()` listed the validators in creation order where the Java lists them in hash order. The oracle
+probe gave the expected values (root `b` with child `a`, and root `org.eclipse.elk.layered` with child
+`org.eclipse.elk.force`: the child's issues first; two instances with id `x`: one validator). Seven new cases in
+`GraphValidator.test.ts`, five red before the fix; `GraphValidator.ts:42` is now a `JavaHashMap` with `hashable()`.
+Nothing outside the class's own test constructs `GraphValidator` in the port, so no layout output changes.
+
+**4. One ruling asked.** `Property.equals` and `LayoutOptionData.equals` test `isIProperty`, a `getId` duck type, where
+the Java tests `instanceof IProperty<?>`; an algorithm or category object with an equal id compares equal in the port
+and not in the Java (oracle values in #191). The reach is the exported API only. The stricter guards can pass only by
+changing an existing assertion, so the two rows are left as they are and #191 (`needs-ruling`) asks which guard to use.
+
+**5. Not fixed, by decision D3.** Six `unreachable-differs` rows, each a method nothing calls in either language:
+`Maybe.equals` and `Pair.equals` (an identity shortcut the Java does not have), `Triple.equals` and `Quadruple.equals`
+(`equals(null)` throws another exception class), `KVectorChain` (no list `equals`), and identity lookups in the
+`ImmutableMap` behind `getFactors()`.
+
+**6. Draft rule.** `docs/translation-rules.md` § 6.1 covers `equals`/`hashCode` keys only. A draft rule for `contains`,
+`indexOf`, `remove(Object)`, hashed keys and values, direct `equals` against `Objects.equals`, and boxed `Double` is in
+the audit README and on #121. It is not adopted: no file under `docs/` changed.
+
+**7. Gates.** Queue gates 1-7 green on the final tree: coverage 1,258 files, 51,997 tests (seven more: the new cases),
+98.88 / 97.05 / 98.67 / 98.92; docs build with 200 typedoc warnings as at the base; CodeQL with no new accepted entry;
+`test/golden/refs/` byte-identical to the base.
+
+**Open.** #191 (`needs-ruling`, `cause:translation-gap`): the `isIProperty` guard. No `follow-up` issue and no
+`knowvah/elk` issue was filed. #121 stays open until the branch merges; the umbrella #185 still waits for a ruling and
+has a comment that both of its members have landed.
