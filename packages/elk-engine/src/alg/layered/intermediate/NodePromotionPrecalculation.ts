@@ -125,7 +125,7 @@ function precalculateLayer(s: NodePromotionState, layer: Layer, dummyBaggageIn: 
   s.currentWidthPixel[layerID] = totals.layerSizePixel;
   s.maxWidth = Math.max(s.maxWidth, nodesNdummies);
   s.maxWidthPixel = Math.max(s.maxWidthPixel, totals.layerSizePixel);
-  s.dummyNodeCount += dummyBaggage; // Calculate number of dummy nodes in the graph.
+  s.dummyNodeCount = Int32.add(s.dummyNodeCount, dummyBaggage); // Calculate number of dummy nodes in the graph.
   dummyBaggage += totals.outcoming; // All outgoing edges of this layer might create dummy nodes
   // in other layers, so it's necessary to keep them in mind.
   return dummyBaggage;

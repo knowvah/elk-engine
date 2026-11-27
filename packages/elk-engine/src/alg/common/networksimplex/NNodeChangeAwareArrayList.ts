@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+import * as Int32 from '../../../java/lang/Int32.js';
 import { UnsupportedOperationException } from '../../../java/lang/UnsupportedOperationException.js';
 
 /**
@@ -41,13 +42,13 @@ export class ChangeAwareArrayList<E> implements Iterable<E> {
   }
 
   add(e: E): boolean {
-    this.#modCount++;
+    this.#modCount = Int32.add(this.#modCount, 1);
     this.#list.push(e);
     return true;
   }
 
   remove(o: unknown): boolean {
-    this.#modCount++;
+    this.#modCount = Int32.add(this.#modCount, 1);
     const index = this.#list.indexOf(o as E);
     if (index < 0) return false;
     this.#list.splice(index, 1);
@@ -62,14 +63,14 @@ export class ChangeAwareArrayList<E> implements Iterable<E> {
   }
 
   addAll(c: Iterable<E>): boolean {
-    this.#modCount++;
+    this.#modCount = Int32.add(this.#modCount, 1);
     const added = [...c];
     this.#list.push(...added);
     return added.length > 0;
   }
 
   addAllAt(index: number, c: Iterable<E>): boolean {
-    this.#modCount++;
+    this.#modCount = Int32.add(this.#modCount, 1);
     this.#checkPositionIndex(index);
     const added = [...c];
     this.#list.splice(index, 0, ...added);
@@ -87,7 +88,7 @@ export class ChangeAwareArrayList<E> implements Iterable<E> {
   }
 
   clear(): void {
-    this.#modCount++;
+    this.#modCount = Int32.add(this.#modCount, 1);
     this.#list.length = 0;
   }
 
@@ -97,7 +98,7 @@ export class ChangeAwareArrayList<E> implements Iterable<E> {
   }
 
   set(index: number, element: E): E {
-    this.#modCount++;
+    this.#modCount = Int32.add(this.#modCount, 1);
     this.#checkElementIndex(index);
     const old = this.#list[index] as E;
     this.#list[index] = element;
@@ -105,13 +106,13 @@ export class ChangeAwareArrayList<E> implements Iterable<E> {
   }
 
   addAt(index: number, element: E): void {
-    this.#modCount++;
+    this.#modCount = Int32.add(this.#modCount, 1);
     this.#checkPositionIndex(index);
     this.#list.splice(index, 0, element);
   }
 
   removeAt(index: number): E {
-    this.#modCount++;
+    this.#modCount = Int32.add(this.#modCount, 1);
     this.#checkElementIndex(index);
     return this.#list.splice(index, 1)[0] as E;
   }
@@ -138,7 +139,7 @@ export class ChangeAwareArrayList<E> implements Iterable<E> {
     const changed = kept.length !== this.#list.length;
     if (changed) {
       this.#list.splice(0, this.#list.length, ...kept);
-      this.#modCount++;
+      this.#modCount = Int32.add(this.#modCount, 1);
     }
     return changed;
   }

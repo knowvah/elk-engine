@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 import * as DoubleCompare from '../../../java/lang/DoubleCompare.js';
 import { IllegalStateException } from '../../../java/lang/IllegalStateException.js';
+import * as Int32 from '../../../java/lang/Int32.js';
 import { PortSide } from '../../../core/options/PortSide.js';
 import { LayeredOptions } from '../options/LayeredOptions.js';
 import type { LPort } from './LPort.js';
@@ -25,7 +26,7 @@ export class PortComparator {
     const index1 = port1.getProperty(LayeredOptions.PORT_INDEX) as number | null;
     const index2 = port2.getProperty(LayeredOptions.PORT_INDEX) as number | null;
     if (index1 !== null && index2 !== null) {
-      const indexDifference = index1 - index2;
+      const indexDifference = Int32.sub(index1, index2);
       if (indexDifference !== 0) {
         return indexDifference;
       }

@@ -5,6 +5,8 @@ import { Random } from '../../../../java/util/Random.js';
 import { GeneratorOptions } from './GeneratorOptions.js';
 import { RandVal } from './RandVal.js';
 import { generateAnyGraph } from './RandomGraphGeneratorTypes.js';
+import { EdgeDetermination } from './EdgeDetermination.js';
+import { determineEdgeCount } from './RandomGraphGeneratorTypes.js';
 import { RandomGraphGenerator } from './RandomGraphGenerator.js';
 
 const SEED = 42n;
@@ -53,5 +55,16 @@ describe('generateAnyGraph', () => {
     const nodes = generateAnyGraph(gen, parent, 1, 3, 0);
     expect(nodes).toHaveLength(1);
     expect(nodes[0]!.getOutgoingEdges().size()).toBe(0);
+  });
+});
+
+describe('determineEdgeCount wrap', () => {
+  it('wraps n - 1 to the low 32 bits when the node count is Integer.MIN_VALUE', () => {
+    const gen = makeGenerator();
+    gen.set(GeneratorOptions.EDGE_DETERMINATION, EdgeDetermination.DENSITY);
+    gen.set(GeneratorOptions.DENSITY, RandVal.exact(2 ** -40));
+    // -2147483648 - 1 wraps to 2147483647 (JLS 15.18.2), so d * n * (n - 1) / 2 = 2^-40 * -2^31 * (2^31 - 1) / 2
+    // = -2097151.9990234375, which rounds to -2097152. Unwrapped, n - 1 = -2147483649 gives +2097152.
+    expect(determineEdgeCount(gen, -2147483648)).toBe(-2097152);
   });
 });

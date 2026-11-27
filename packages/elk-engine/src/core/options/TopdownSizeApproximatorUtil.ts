@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import type { ElkNode } from '../../graph/ElkNode.js';
+import * as Int32 from '../../java/lang/Int32.js';
 import { CoreOptions } from './CoreOptions.js';
 
 /** `Integer.MAX_VALUE` and `Integer.MIN_VALUE`, the initial extrema of the size distribution. */
@@ -76,7 +77,7 @@ export class TopdownSizeApproximatorUtil {
       }
     }
     // largest category
-    return Math.pow(2, categories - 1);
+    return Math.pow(2, Int32.sub(categories, 1));
   }
 
   /**
@@ -96,9 +97,9 @@ export class TopdownSizeApproximatorUtil {
     );
     for (const child of originalGraph.getChildren()) {
       if (child.getChildren().size() > 0) {
-        sum += hierarchicalNodeWeight;
+        sum = Int32.add(sum, hierarchicalNodeWeight);
       } else {
-        sum += 1;
+        sum = Int32.add(sum, 1);
       }
     }
     return sum;

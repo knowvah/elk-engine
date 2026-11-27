@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import type { ElkNode } from '../../../../graph/ElkNode.js';
+import * as Int32 from '../../../../java/lang/Int32.js';
 import { IllegalArgumentException } from '../../../../java/lang/IllegalArgumentException.js';
 import { d2i, l2i, roundFloat, roundToLong } from '../../../../java/lang/JavaMath.js';
 import { EdgeDetermination } from './EdgeDetermination.js';
@@ -172,7 +173,7 @@ export function determineEdgeCount(gen: RandomGraphGenerator, n: number): number
 
     case EdgeDetermination.DENSITY: {
       const d = gen.get(GeneratorOptions.DENSITY).val(gen.random);
-      return l2i(roundToLong((d * n * (n - 1)) / 2));
+      return l2i(roundToLong((d * n * Int32.sub(n, 1)) / 2));
     }
 
     case EdgeDetermination.OUTGOING: {

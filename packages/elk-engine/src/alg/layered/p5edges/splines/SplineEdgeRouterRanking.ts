@@ -43,11 +43,11 @@ function initializeMarks(edges: SplineSegment[], sources: SplineSegment[], sinks
     let outweight = 0;
 
     for (const dependency of edge.outgoing) {
-      outweight += dependency.weight;
+      outweight = int32Add(outweight, dependency.weight);
     }
 
     for (const dependency of edge.incoming) {
-      inweight += dependency.weight;
+      inweight = int32Add(inweight, dependency.weight);
     }
 
     edge.inweight = inweight;
@@ -195,7 +195,7 @@ export function breakCycles(edges: SplineSegment[], random: Random): void {
 function updateFollowingEdges(edge: SplineSegment, sources: SplineSegment[]): void {
   for (const dep of edge.outgoing) {
     if (dep.target.mark < 0 && dep.weight > 0) {
-      dep.target.inweight -= dep.weight;
+      dep.target.inweight = int32Sub(dep.target.inweight, dep.weight);
       if (dep.target.inweight <= 0 && dep.target.outweight > 0) {
         sources.push(dep.target);
       }
@@ -207,7 +207,7 @@ function updateFollowingEdges(edge: SplineSegment, sources: SplineSegment[]): vo
 function updatePrecedingEdges(edge: SplineSegment, sinks: SplineSegment[]): void {
   for (const dep of edge.incoming) {
     if (dep.source.mark < 0 && dep.weight > 0) {
-      dep.source.outweight -= dep.weight;
+      dep.source.outweight = int32Sub(dep.source.outweight, dep.weight);
       if (dep.source.outweight <= 0 && dep.source.inweight > 0) {
         sinks.push(dep.source);
       }

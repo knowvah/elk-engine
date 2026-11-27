@@ -2,6 +2,7 @@
 import type { ElkNode } from '../../../../graph/ElkNode.js';
 import * as Int32 from '../../../../java/lang/Int32.js';
 import { d2i } from '../../../../java/lang/JavaMath.js';
+import { NegativeArraySizeException } from '../../../../java/lang/NegativeArraySizeException.js';
 import { LinkedList } from '../../../../java/util/LinkedList.js';
 import { GeneratorOptions } from './GeneratorOptions.js';
 import { connect } from './RandomGraphGeneratorConnect.js';
@@ -247,6 +248,18 @@ function createHierarchy(gen: RandomGraphGenerator, parent: ElkNode, args: AnteG
 }
 
 /**
+ * The size of a Java array allocation: a negative one (after the `int` wrap of `3 * n` or `n + 1`) throws
+ * `NegativeArraySizeException` whose message is the size, as `new ElkNode[3 * n]` does
+ * (`RandomGraphGenerator.java:786-788`).
+ */
+function arraySize(size: number): number {
+  if (size < 0) {
+    throw new NegativeArraySizeException(String(size));
+  }
+  return size;
+}
+
+/**
  * Generates an acyclic graph without transitive edges (ANTE); the Java method is split into the steps
  * above only to respect the complexity limits, in the Java statement order.
  *
@@ -260,8 +273,8 @@ export function generateANTEGraph(gen: RandomGraphGenerator, parent: ElkNode, ar
   const { n, planar } = args;
   const state: AnteState = {
     nnr: [],
-    vrt: new Int32Array(3 * n),
-    fst: new Int32Array(n + 1),
+    vrt: new Int32Array(arraySize(Int32.mul(3, n))),
+    fst: new Int32Array(arraySize(Int32.add(n, 1))),
     startEdges: new LinkedList<HierarchyEdge>(),
     leftN: new Int32Array(0),
     rightN: new Int32Array(0),

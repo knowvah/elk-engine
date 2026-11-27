@@ -3,6 +3,7 @@ import { PortSide } from '../../../../core/options/PortSide.js';
 import { ArrayListMultimap } from '../../../../guava/ArrayListMultimap.js';
 import type { Multimap } from '../../../../guava/Multimap.js';
 import { devAssert } from '../../../../java/lang/DevAssert.js';
+import * as Int32 from '../../../../java/lang/Int32.js';
 import type { HashStrategy } from '../../../../java/util/HashStrategy.js';
 import { EnumSet } from '../../../../java/util/EnumSet.js';
 import { identity } from '../../../../java/util/HashStrategy.js';
@@ -210,6 +211,6 @@ export class SelfHyperLoop {
     this.routingSlot[portSide.ordinal()] = slot;
 
     const slotCount = this.slHolder.getRoutingSlotCount();
-    slotCount[portSide.ordinal()] = Math.max(slotCount[portSide.ordinal()]!, slot + 1);
+    slotCount[portSide.ordinal()] = Math.max(slotCount[portSide.ordinal()]!, Int32.add(slot, 1));
   }
 }

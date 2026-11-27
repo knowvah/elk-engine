@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import { Pair } from '../../../core/util/Pair.js';
+import * as Int32 from '../../../java/lang/Int32.js';
 import type { LEdge } from '../graph/LEdge.js';
 import type { LGraph } from '../graph/LGraph.js';
 import type { LNode } from '../graph/LNode.js';
@@ -48,7 +49,7 @@ export function promotionMagic(s: NodePromotionState, funky: (pair: Pair<number,
     for (const node of s.nodesWithIncomingEdges) {
       applyOrRestore(s, run, promoteNode(s, node));
     }
-    iterationCounter++;
+    iterationCounter = Int32.add(iterationCounter, 1);
     promotionFlag =
       run.promotions !== 0 && // Stopping criterium of Nikolov et al..
       // Added criterion for earlier
@@ -83,9 +84,9 @@ function applyOrRestore(s: NodePromotionState, run: MagicRun, promotionPair: Pai
   if (first < 0 && apply) {
     run.promotions++;
     run.layeringBackup = [...s.layers];
-    s.dummyNodeCount = s.dummyNodeCount + first;
-    run.reducedDummies += run.dummyBackup - s.dummyNodeCount;
-    run.dummyBackup = s.dummyNodeCount + first;
+    s.dummyNodeCount = Int32.add(s.dummyNodeCount, first);
+    run.reducedDummies = Int32.add(run.reducedDummies, Int32.sub(run.dummyBackup, s.dummyNodeCount));
+    run.dummyBackup = Int32.add(s.dummyNodeCount, first);
     run.heightBackup = s.maxHeight;
     run.currentWidthBackup = [...s.currentWidth];
     run.currentWidthPixelBackup = [...s.currentWidthPixel];
@@ -120,7 +121,7 @@ export function promoteNode(s: NodePromotionState, node: LNode): Pair<number, bo
   while (stack.length > 0) {
     const frame = stack[stack.length - 1]!;
     if (returned !== null) {
-      frame.dummydiff = frame.dummydiff + returned[0];
+      frame.dummydiff = Int32.add(frame.dummydiff, returned[0]);
       frame.maxWidthNotExceeded = frame.maxWidthNotExceeded && returned[1];
       returned = null;
     }
@@ -129,7 +130,7 @@ export function promoteNode(s: NodePromotionState, node: LNode): Pair<number, bo
       stack.push(enterPromoteNode(s, masterNode));
     } else {
       s.layers[frame.node.id] = frame.nodeLayerPos;
-      frame.dummydiff = frame.dummydiff + s.degreeDiff[frame.node.id]![0]!;
+      frame.dummydiff = Int32.add(frame.dummydiff, s.degreeDiff[frame.node.id]![0]!);
       stack.pop();
       returned = [frame.dummydiff, frame.maxWidthNotExceeded];
     }

@@ -110,8 +110,8 @@ export function generateBipartite(
   m: number,
   hierarchyLevel: number,
 ): void {
-  const n2 = boundi(l2i(roundToLong(n * gen.get(GeneratorOptions.PARTITION_FRAC).val(gen.random))), 1, n - 1);
-  const n1 = n - n2;
+  const n2 = boundi(l2i(roundToLong(n * gen.get(GeneratorOptions.PARTITION_FRAC).val(gen.random))), 1, Int32.sub(n, 1));
+  const n1 = Int32.sub(n, n2);
   const nodes1 = createNodes(gen, parent, n1);
   const nodes2 = createNodes(gen, parent, n2);
   connectBipartite(gen, nodes1, nodes2, m);

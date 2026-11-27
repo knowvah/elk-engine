@@ -8,6 +8,7 @@ import { ElkGraphFactory } from '../../graph/ElkGraphFactory.js';
 import { ElkGraphUtil } from '../../graph/util/ElkGraphUtil.js';
 import * as Iterables from '../../guava/Iterables.js';
 import * as Float32 from '../../java/lang/Float32.js';
+import * as Int32 from '../../java/lang/Int32.js';
 import { Random } from '../../java/util/Random.js';
 import { AbstractLayoutProvider } from '../AbstractLayoutProvider.js';
 import type { ElkPadding } from '../math/ElkPadding.js';
@@ -122,7 +123,7 @@ export class RandomLayoutProvider extends AbstractLayoutProvider {
     let maxHeight = 0.0;
     let m = 1;
     for (const node of parent.getChildren()) {
-      m += Iterables.size(ElkGraphUtil.allOutgoingEdges(node));
+      m = Int32.add(m, Iterables.size(ElkGraphUtil.allOutgoingEdges(node)));
 
       const width = node.getWidth();
       maxWidth = Math.max(maxWidth, width);

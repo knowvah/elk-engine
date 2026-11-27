@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import { describe, expect, it } from 'vitest';
+import { NegativeArraySizeException } from '../../java/lang/NegativeArraySizeException.js';
 import { BezierSpline } from './BezierSpline.js';
 import { BezierCurve } from './BezierSplineBezierCurve.js';
 import { KVector } from './KVector.js';
@@ -148,5 +149,17 @@ describe('BezierSpline (additional)', () => {
     const c = curve(4);
     expect(c.asArray()).toEqual([c.start, c.fstControlPnt, c.sndControlPnt, c.end]);
     expect(c.asVectorList()).toEqual(c.asArray());
+  });
+});
+
+describe('BezierSpline.getPolylineApprx (int32 wrap)', () => {
+  // BezierSpline.java:156: `new KVector[(curves.size() * accuracy) + 1]` is `int` arithmetic (JLS 15.17.1, 15.18.2)
+  it('wraps the array size to the low 32 bits and rejects a negative one like the Java', () => {
+    const spline = new BezierSpline();
+    for (let i = 0; i < 4; i++) {
+      spline.addCurve(new KVector(i, 0), new KVector(i, 1), new KVector(i + 1, 1), new KVector(i + 1, 0));
+    }
+    // 4 * 2147483647 = 8589934588 wraps to -4, and -4 + 1 = -3: the Java throws NegativeArraySizeException("-3")
+    expect(() => spline.getPolylineApprx(2147483647)).toThrow(new NegativeArraySizeException('-3'));
   });
 });

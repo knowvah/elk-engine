@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import { IllegalStateException } from '../../../../java/lang/IllegalStateException.js';
+import * as Int32 from '../../../../java/lang/Int32.js';
 
 /**
  * Internal representation of a 'cut', for convenience. Java's private nested `BreakingPointInserter.Cut`, in a prefixed
@@ -51,13 +52,13 @@ export class Cut {
   offset(offset: number): void;
   offset(...args: [] | [number]): void {
     if (args.length === 1) {
-      this.index += args[0];
+      this.index = Int32.add(this.index, args[0]);
       return;
     }
     if (!this.assigned) {
       throw new IllegalStateException('Cannot offset an unassigned cut.');
     }
-    const offset = this.newIndex - this.index;
+    const offset = Int32.sub(this.newIndex, this.index);
     this.offset(offset);
     this.offsetPrev(offset);
     this.offsetSuc(offset);

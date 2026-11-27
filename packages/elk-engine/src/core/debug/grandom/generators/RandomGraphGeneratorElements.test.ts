@@ -341,3 +341,38 @@ describe('distributePorts', () => {
     expect(node.getHeight()).toBe(separated(h));
   });
 });
+
+/** A `Random` whose bounded `nextInt` records the bound and draws 1, so a test sees the bound the Java computes. */
+class DrawOne extends Random {
+  readonly bounds: number[] = [];
+
+  override nextInt(bound?: number): number {
+    if (bound === undefined) {
+      return super.nextInt();
+    }
+    this.bounds.push(bound);
+    return 1;
+  }
+}
+
+const INT_MAX = 2147483647;
+
+describe('createPort side probabilities wrap', () => {
+  it('wraps the sums of the four side probabilities to the low 32 bits when they pass Integer.MAX_VALUE', () => {
+    const gen = makeGenerator(
+      setting(GeneratorOptions.PORT_CONSTRAINTS, PortConstraints.FIXED_SIDE),
+      setting(GeneratorOptions.OUTGOING_NORTH_SIDE, 1),
+      setting(GeneratorOptions.OUTGOING_EAST_SIDE, INT_MAX),
+      setting(GeneratorOptions.OUTGOING_SOUTH_SIDE, INT_MAX),
+      setting(GeneratorOptions.OUTGOING_WEST_SIDE, 3),
+    );
+    const random = new DrawOne(SEED);
+    gen.random = random;
+    const port = createPort(gen, newParent(), true);
+    // 1 + 2147483647 wraps to -2147483648, -2147483648 + 2147483647 = -1, and -1 + 3 = 2 (JLS 15.18.2): the bound is 2
+    expect(random.bounds).toEqual([2]);
+    // the draw p = 1 is not below north (1), not below north + east (-2147483648) and not below
+    // north + east + south (-1), so the Java falls through to WEST. Unwrapped, 1 < 2147483648 picks EAST.
+    expect(port.getProperty(CoreOptions.PORT_SIDE)).toBe(PortSide.WEST);
+  });
+});

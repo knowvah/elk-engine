@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 import * as Sets from '../../../../guava/Sets.js';
 import { devAssert } from '../../../../java/lang/DevAssert.js';
+import * as Int32 from '../../../../java/lang/Int32.js';
 import * as JavaInteger from '../../../../java/lang/JavaInteger.js';
 import type { Random } from '../../../../java/util/Random.js';
 import type { HyperEdgeSegment } from './HyperEdgeSegment.js';
@@ -128,7 +129,7 @@ export class HyperEdgeCycleDetector {
   private static sumWeights(dependencies: HyperEdgeSegmentDependency[], criticalOnly: boolean): number {
     return dependencies
       .filter((dep) => !criticalOnly || dep.getType() === DependencyType.CRITICAL)
-      .reduce((sum, dep) => sum + dep.getWeight(), 0);
+      .reduce((sum, dep) => Int32.add(sum, dep.getWeight()), 0);
   }
 
   /**
@@ -261,7 +262,7 @@ export class HyperEdgeCycleDetector {
         break;
       }
 
-      const outflow = segment.getOutWeight() - segment.getInWeight();
+      const outflow = Int32.sub(segment.getOutWeight(), segment.getInWeight());
       if (outflow >= maxOutflow) {
         if (outflow > maxOutflow) {
           maxSegments.length = 0;
@@ -303,9 +304,9 @@ export class HyperEdgeCycleDetector {
         const target = dep.getTarget()!;
         if (target.mark < 0 && dep.getWeight() > 0) {
           // Remove weight (and possibly critical weight) from the target
-          target.setInWeight(target.getInWeight() - dep.getWeight());
+          target.setInWeight(Int32.sub(target.getInWeight(), dep.getWeight()));
           if (dep.getType() === DependencyType.CRITICAL) {
-            target.setCriticalInWeight(target.getCriticalInWeight() - dep.getWeight());
+            target.setCriticalInWeight(Int32.sub(target.getCriticalInWeight(), dep.getWeight()));
           }
 
           if (target.getInWeight() <= 0 && target.getOutWeight() > 0) {
@@ -323,9 +324,9 @@ export class HyperEdgeCycleDetector {
         const source = dep.getSource()!;
         if (source.mark < 0 && dep.getWeight() > 0) {
           // Remove weight (and possibly critical weight) from the source
-          source.setOutWeight(source.getOutWeight() - dep.getWeight());
+          source.setOutWeight(Int32.sub(source.getOutWeight(), dep.getWeight()));
           if (dep.getType() === DependencyType.CRITICAL) {
-            source.setCriticalOutWeight(source.getCriticalOutWeight() - dep.getWeight());
+            source.setCriticalOutWeight(Int32.sub(source.getCriticalOutWeight(), dep.getWeight()));
           }
 
           if (source.getOutWeight() <= 0 && source.getInWeight() > 0) {

@@ -4,6 +4,7 @@ import { Direction } from '../../../core/options/Direction.js';
 import { Pair } from '../../../core/util/Pair.js';
 import { Triple } from '../../../core/util/Triple.js';
 import { compare as compareDoubles } from '../../../java/lang/DoubleCompare.js';
+import * as Int32 from '../../../java/lang/Int32.js';
 import { NoSuchElementException } from '../../../java/util/NoSuchElementException.js';
 import type { TEdge } from '../graph/TEdge.js';
 import type { TGraph } from '../graph/TGraph.js';
@@ -320,13 +321,13 @@ function incrementSideCounters(ctx: SpecialEdgesContext, gap: MultiLevelEdgeNode
   const min = tGraph.getProperty(horizontal ? InternalProperties.GRAPH_YMIN : InternalProperties.GRAPH_XMIN);
   const max = tGraph.getProperty(horizontal ? InternalProperties.GRAPH_YMAX : InternalProperties.GRAPH_XMAX);
   if (gap.isOnFirstNodeSide() && gap.getNeighborTwo()!.getPosition()[axis] <= min) {
-    ctx.sideOneEdges++;
+    ctx.sideOneEdges = Int32.add(ctx.sideOneEdges, 1);
   }
   if (
     gap.isOnLastNodeSide() &&
     gap.getNeighborOne()!.getPosition()[axis] + gap.getNeighborOne()!.getSize()[axis] >= max
   ) {
-    ctx.sideTwoEdges++;
+    ctx.sideTwoEdges = Int32.add(ctx.sideTwoEdges, 1);
   }
 }
 
@@ -359,12 +360,14 @@ function cycleBendTmp(args: CycleInducingArguments, sides: { sideOneEdges: numbe
   const nodes = [...tGraph.getNodes()];
   const middleTree = doubleStreamAverage(nodes.map((x) => x.getPosition()[axis] + x.getSize()[axis] / 2));
   if (s.getPosition()[axis] + s.getSize()[axis] / 2 > middleTree) {
-    const finalSideTwoEdges = ++sides.sideTwoEdges;
+    sides.sideTwoEdges = Int32.add(sides.sideTwoEdges, 1);
+    const finalSideTwoEdges = sides.sideTwoEdges;
     return maxOf(
       nodes.map((x) => x.getPosition()[axis] + x.getSize()[axis] + nodeBendpointPadding * finalSideTwoEdges),
     );
   } else {
-    const finalSideOneEdges = ++sides.sideOneEdges;
+    sides.sideOneEdges = Int32.add(sides.sideOneEdges, 1);
+    const finalSideOneEdges = sides.sideOneEdges;
     return minOf(nodes.map((x) => x.getPosition()[axis] - nodeBendpointPadding * finalSideOneEdges));
   }
 }

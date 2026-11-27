@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import { IndexOutOfBoundsException } from '../../java/lang/IndexOutOfBoundsException.js';
+import * as Int32 from '../../java/lang/Int32.js';
 
 /**
  * Abstract superclass for classes that offer random access to a list of items. Accessing an item at an index that is
@@ -28,7 +29,11 @@ export abstract class AbstractRandomListAccessor<T> {
       throw new IndexOutOfBoundsException(`Invalid index: ${index}`);
     }
 
-    this.#ensureListSize(index + 1);
+    this.#ensureListSize(Int32.add(index, 1));
+    // Java: `list.get(index)`. Out of range only for Integer.MAX_VALUE, whose `index + 1` wraps so nothing is added.
+    if (index >= this.#list.length) {
+      throw new IndexOutOfBoundsException(`Index ${index} out of bounds for length ${this.#list.length}`);
+    }
     return this.#list[index] as T;
   }
 

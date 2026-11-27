@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 import type { NEdge } from '../../common/networksimplex/NEdge.js';
 import type { NNode } from '../../common/networksimplex/NNode.js';
+import * as Int32 from '../../../java/lang/Int32.js';
 import type { LEdge } from '../graph/LEdge.js';
 
 /**
@@ -34,6 +35,9 @@ export class EdgeRep {
    *         that it has a lower y coordinate; zero that the edge is straight.
    */
   notStraightBy(): number {
-    return this.left.target!.layer - this.left.delta - (this.right.target!.layer - this.right.delta);
+    return Int32.sub(
+      Int32.sub(this.left.target!.layer, this.left.delta),
+      Int32.sub(this.right.target!.layer, this.right.delta),
+    );
   }
 }

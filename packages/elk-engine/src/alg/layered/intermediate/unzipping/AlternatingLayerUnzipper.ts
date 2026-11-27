@@ -79,12 +79,12 @@ export class AlternatingLayerUnzipper implements ILayoutProcessor<LGraph> {
       const subLayers: Layer[] = [];
       // add current layer as first sub-layer
       subLayers.push(layer);
-      for (let j = 0; j < N - 1; j++) {
+      for (let j = 0; j < Int32.sub(N, 1); j++) {
         const newLayer = new Layer(graph);
-        state.newLayers.push(new Pair<Layer, number>(newLayer, i + j + state.insertionLayerOffset));
+        state.newLayers.push(new Pair<Layer, number>(newLayer, Int32.add(Int32.add(i, j), state.insertionLayerOffset)));
         subLayers.push(newLayer);
       }
-      state.insertionLayerOffset += N - 1;
+      state.insertionLayerOffset = Int32.add(state.insertionLayerOffset, Int32.sub(N, 1));
 
       this.distributeNodes(graph, subLayers, N, resetOnLongEdges);
     }

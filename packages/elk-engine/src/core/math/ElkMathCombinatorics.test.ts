@@ -43,6 +43,13 @@ describe('ElkMathCombinatorics', () => {
     expect(powf(2, -2)).toBe(0.25);
   });
 
+  it('powd and powf keep Integer.MIN_VALUE as the exponent magnitude (-b wraps to the low 32 bits)', () => {
+    // -MIN_VALUE wraps to MIN_VALUE (JLS 15.15.4), so `exp > 0` is false, the loop never runs and
+    // `result` stays 1.0: 1.0 / 1.0 = 1. Unwrapped, exp = 2147483648 gives 2^(2^31) = Infinity and 1 / Infinity = 0.
+    expect(powd(2, -2147483648)).toBe(1);
+    expect(powf(2, -2147483648)).toBe(1);
+  });
+
   it('powf rounds each step to float (overflows to Infinity like a float)', () => {
     expect(powf(10, 40)).toBe(Infinity);
     expect(powd(10, 40)).toBe(1e40);

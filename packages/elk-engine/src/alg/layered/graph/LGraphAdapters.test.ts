@@ -274,6 +274,16 @@ describe('PortComparator', () => {
     expect(DEFAULT_PORTLIST_SORTER.compare(p1, p2)).toBe(-2);
   });
 
+  it('wraps the PORT_INDEX difference to the low 32 bits when it passes Integer.MAX_VALUE', () => {
+    const node = new LNode(null);
+    const p1 = addPort(node, PortSide.NORTH);
+    const p2 = addPort(node, PortSide.NORTH);
+    p1.setProperty(LayeredOptions.PORT_INDEX, 2147483647);
+    p2.setProperty(LayeredOptions.PORT_INDEX, -1);
+    // 2147483647 - (-1) wraps to -2147483648 (JLS 15.18.2)
+    expect(DEFAULT_PORTLIST_SORTER.compare(p1, p2)).toBe(-2147483648);
+  });
+
   it('falls back to the position when the indices are equal or one is missing', () => {
     const node = new LNode(null);
     const p1 = addPort(node, PortSide.NORTH);

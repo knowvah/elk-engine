@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 import type { ElkPort } from '../../../graph/ElkPort.js';
 import * as DoubleCompare from '../../../java/lang/DoubleCompare.js';
+import * as Int32 from '../../../java/lang/Int32.js';
 import { IllegalStateException } from '../../../java/lang/IllegalStateException.js';
 import { CoreOptions } from '../../options/CoreOptions.js';
 import { PortSide } from '../../options/PortSide.js';
@@ -26,7 +27,7 @@ export class PortComparator {
     const index1 = port1.getProperty(CoreOptions.PORT_INDEX) as number | null;
     const index2 = port2.getProperty(CoreOptions.PORT_INDEX) as number | null;
     if (index1 !== null && index2 !== null) {
-      const indexDifference = index1 - index2;
+      const indexDifference = Int32.sub(index1, index2);
       if (indexDifference !== 0) {
         return indexDifference;
       }

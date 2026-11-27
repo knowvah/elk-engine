@@ -4508,3 +4508,54 @@ the audit README and on #121. It is not adopted: no file under `docs/` changed.
 **Open.** #191 (`needs-ruling`, `cause:translation-gap`): the `isIProperty` guard. No `follow-up` issue and no
 `knowvah/elk` issue was filed. #121 stays open until the branch merges; the umbrella #185 still waits for a ruling and
 has a comment that both of its members have landed.
+
+## Revision 2026-11-26 (int32-wrap-audit)
+
+Queue mission for issue #122, on `chore/issue-queue` (plan, journal and tables in `plans/int32-wrap-audit/`). It audits
+the rest of the construct that #47 opened for the crossing-min directories: Java `int` `+ - *`, `op=`, `++`/`--` and
+unary `-` wrap at 32 bits, the port's `number` does not. No existing expected value, vector, golden, oracle patch or pin
+changed. Oracle state: `8bca22f4` + patches 0001-0004 (built 2026-11-25T00:05:58Z);
+`git -C ~/git/knowvah/elk log 8bca22f4..HEAD -- plugins` is empty.
+
+**1. The Java enumerated by type.** `IntOps.java` (a javac Tree program, in the planning note) lists every integral
+`+ - *`, `+= -= *=`, `++`/`--` and unary `-` of the 18 in-scope bundles with the operand types javac resolved: 2,438
+rows in 274 Java files, 2.8 s. 240 are in #47's directories and stay with `plans/linkedlist-int32-cleanup/int32-sites.md`.
+Each Java file is matched to its port files by `@see` (261 of 274 have one; the rest are generated parsers, EMF `*Impl`
+classes and the unported `alg.graphviz.layouter`).
+
+**2. One table per bundle.** `plans/int32-wrap-audit/sites/` holds 19 tables (`alg.layered` in two) and a README with
+the method, counts, summary and a draft rule. Every one of the 2,198 rows is in exactly one table row, checked by
+script. Verdicts: converted 34 (with a wrap case), converted (no seam) 82, kept 1,353, already `Int32` 374, not `int` 2,
+no port site 353. No row is blocked or deferred.
+
+**3. Conversions.** 35 source files, about 95 `Int32.add/sub/mul/neg` calls: option-fed arithmetic of `core`
+(`TopdownSizeApproximatorUtil`, the two `PortComparator`s, `ElkMath.powd/powf`), the random graph generator's sizes and
+probability sums, layer and delta arithmetic of the network simplex placer and compaction, dependency weights and
+crossing sums of the orthogonal and spline routers, the node-promotion dummy counts, the wrapping cuts, and the
+`AlternatingLayerUnzipper` offsets. 20 wrap cases in 17 test files (five new), each with a JLS-derived literal and each
+red first. The six `long` rows are `Int64` or stay below 2^53; the one `int *= double` row was already `d2i`.
+
+**4. Found on the way and fixed.** (a) `IntStream.sum()` is the same wrap behind a library call: four calls, all in
+`HyperEdgeCycleDetector`, now `Int32.add` with a wrap case (`IntCalls.java` in `.agent-notes/int32-wrap-audit.md` lists
+such calls). (b) `AbstractRandomListAccessor.getListItem(Integer.MAX_VALUE)` returned `undefined` after the conversion,
+where the Java's `list.get` throws: the range check is added, message from a JVM probe. (c) The three converted array
+sizes can be negative: the existing rule for `NegativeArraySizeException` is applied at `BezierSpline.getPolylineApprx`
+and `generateANTEGraph`.
+
+**5. Verification of the group work.** Four subagents classified and converted in parallel (D5); the orchestrator read
+every hunk beside its Java, re-derived every kept compound, `*`, unary-minus, `++`/`--` and two-operand row, and moved
+five rows from kept to converted (`NetworkSimplex` negations, `pendulumIters`, the greedy cut `offset`). Two agent cases
+that asserted a shim's own message were replaced before any commit.
+
+**6. Draft rule.** § 1.1 names `+ - *` and `op=` only. A draft that adds `++`/`--`, unary `-`, `IntStream.sum()` and
+the convert and keep-bare criteria with one precedent each is in `sites/README.md` and on #122. It is not adopted: no
+file under `docs/` changed.
+
+**7. Gates.** Queue gates 1-7 green on the final tree: coverage 1,263 files, 52,018 tests (five files and 21 tests
+more: the new cases), 98.88 / 97.05 / 98.67 / 98.92; docs build with 200 typedoc warnings as at the base; CodeQL with
+no new accepted entry; `test/golden/refs/` byte-identical to the base.
+
+**Open.** #192 (`follow-up`, `cause:translation-gap`): `Math.abs(int)` keeps `MIN_VALUE` in Java, 12 calls in 6 files,
+and rule 1.9's `Int32.abs` does not exist. #193 (`follow-up`, `needs-ruling`, `cause:translation-gap`): `Random.nextInt`
+throws `RangeError` where the JVM throws `IllegalArgumentException`; a frozen assertion pins it. No `knowvah/elk` issue
+was filed. #122 stays open until the branch merges.

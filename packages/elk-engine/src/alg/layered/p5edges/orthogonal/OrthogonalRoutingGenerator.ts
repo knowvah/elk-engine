@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 import type { PortSide } from '../../../../core/options/PortSide.js';
 import type { IElkProgressMonitor } from '../../../../core/util/IElkProgressMonitor.js';
+import * as Int32 from '../../../../java/lang/Int32.js';
 import type { LinkedList } from '../../../../java/util/LinkedList.js';
 import type { Random } from '../../../../java/util/Random.js';
 import { DebugUtil } from '../../DebugUtil.js';
@@ -222,7 +223,8 @@ export class OrthogonalRoutingGenerator {
     for (let firstIdx = 0; firstIdx < edgeSegments.length - 1; firstIdx++) {
       const firstSegment = edgeSegments[firstIdx]!;
       for (let secondIdx = firstIdx + 1; secondIdx < edgeSegments.length; secondIdx++) {
-        criticalDependencyCount += this.createDependencyIfNecessary(firstSegment, edgeSegments[secondIdx]!);
+        const created = this.createDependencyIfNecessary(firstSegment, edgeSegments[secondIdx]!);
+        criticalDependencyCount = Int32.add(criticalDependencyCount, created);
       }
     }
     return criticalDependencyCount;
@@ -409,19 +411,16 @@ export class OrthogonalRoutingGenerator {
     const crossings2 = OrthogonalRoutingGenerator.countCrossingsOfVariant(he2, he1);
 
     // compute the penalty; crossings are deemed worse than (non-critical) conflicts
-    const depValue1 =
-      OrthogonalRoutingGenerator.CONFLICT_PENALTY * conflicts1 +
-      OrthogonalRoutingGenerator.CROSSING_PENALTY * crossings1;
-    const depValue2 =
-      OrthogonalRoutingGenerator.CONFLICT_PENALTY * conflicts2 +
-      OrthogonalRoutingGenerator.CROSSING_PENALTY * crossings2;
+    const { CONFLICT_PENALTY, CROSSING_PENALTY } = OrthogonalRoutingGenerator;
+    const depValue1 = Int32.add(Int32.mul(CONFLICT_PENALTY, conflicts1), Int32.mul(CROSSING_PENALTY, crossings1));
+    const depValue2 = Int32.add(Int32.mul(CONFLICT_PENALTY, conflicts2), Int32.mul(CROSSING_PENALTY, crossings2));
 
     if (depValue1 < depValue2) {
       // hyperedge 1 wants to be left of hyperedge 2
-      HyperEdgeSegmentDependency.createAndAddRegular(he1, he2, depValue2 - depValue1);
+      HyperEdgeSegmentDependency.createAndAddRegular(he1, he2, Int32.sub(depValue2, depValue1));
     } else if (depValue1 > depValue2) {
       // hyperedge 2 wants to be left of hyperedge 1
-      HyperEdgeSegmentDependency.createAndAddRegular(he2, he1, depValue1 - depValue2);
+      HyperEdgeSegmentDependency.createAndAddRegular(he2, he1, Int32.sub(depValue1, depValue2));
     } else if (depValue1 > 0 && depValue2 > 0) {
       // create two dependencies with zero weight
       HyperEdgeSegmentDependency.createAndAddRegular(he1, he2, 0);
@@ -436,17 +435,17 @@ export class OrthogonalRoutingGenerator {
    * (he2, he1). Split from the Java method body (complexity limits).
    */
   private static countCrossingsOfVariant(left: HyperEdgeSegment, right: HyperEdgeSegment): number {
-    return (
+    return Int32.add(
       OrthogonalRoutingGenerator.countCrossings(
         left.getOutgoingConnectionCoordinates(),
         right.getStartCoordinate(),
         right.getEndCoordinate(),
-      ) +
+      ),
       OrthogonalRoutingGenerator.countCrossings(
         right.getIncomingConnectionCoordinates(),
         left.getStartCoordinate(),
         left.getEndCoordinate(),
-      )
+      ),
     );
   }
 
