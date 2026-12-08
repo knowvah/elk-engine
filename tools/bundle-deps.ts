@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: EPL-2.0
 import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { PACKAGE_ROOT, REPO_ROOT } from './repo-root.js';
 
 export interface BundleEntry {
   bundle: string;
@@ -49,8 +50,6 @@ export const IN_SCOPE_SUFFIXES: readonly string[] = [
 ];
 
 export const IN_SCOPE_BUNDLES: readonly string[] = IN_SCOPE_SUFFIXES.map((suffix) => `${ELK_PREFIX}${suffix}`);
-
-export const REPO_ROOT: string = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Parses MANIFEST text into headers; a leading single space continues the previous header. */
 export function parseManifestHeaders(text: string): Record<string, string> {
@@ -137,8 +136,8 @@ export function resolveElkDir(
 }
 
 /** The pinned ELK commit (AD-2): the trimmed content of `tools/oracle/ELK_COMMIT`. */
-export function readPinnedCommit(repoRoot: string = REPO_ROOT): string {
-  return readFileSync(join(repoRoot, PINNED_COMMIT_RELATIVE), 'utf8').trim();
+export function readPinnedCommit(packageRoot: string = PACKAGE_ROOT): string {
+  return readFileSync(join(packageRoot, PINNED_COMMIT_RELATIVE), 'utf8').trim();
 }
 
 /** Whether the checkout's object store holds the commit; `HEAD` may be anywhere (issue #89). */
@@ -173,7 +172,7 @@ function main(argv: readonly string[]): void {
   const elkDir = resolveElkDir(positional, process.env);
   const output = serializeBundleDeps(generateBundleDeps(elkDir, readPinnedCommit()));
   if (write) {
-    writeFileSync(join(REPO_ROOT, COMMITTED_JSON_RELATIVE), output);
+    writeFileSync(join(PACKAGE_ROOT, COMMITTED_JSON_RELATIVE), output);
   } else {
     process.stdout.write(output);
   }

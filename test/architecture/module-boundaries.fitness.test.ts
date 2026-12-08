@@ -4,7 +4,6 @@ import { join, posix, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   COMMITTED_JSON_RELATIVE,
-  REPO_ROOT,
   TS_ROOT,
   buildBundleDeps,
   elkCommitPresent,
@@ -16,6 +15,7 @@ import {
   serializeBundleDeps,
   type BundleDeps,
 } from '../../tools/bundle-deps.js';
+import { PACKAGE_ROOT } from '../../tools/repo-root.js';
 
 const JAVA_DIR = `${TS_ROOT}/java`;
 const GUAVA_DIR = `${TS_ROOT}/guava`;
@@ -53,7 +53,9 @@ const XTEXT_CLIENT_BUNDLES: readonly string[] = [
   'src/alg/graphviz/dot',
 ];
 
-const committed: BundleDeps = JSON.parse(readFileSync(join(REPO_ROOT, COMMITTED_JSON_RELATIVE), 'utf8')) as BundleDeps;
+const committed: BundleDeps = JSON.parse(
+  readFileSync(join(PACKAGE_ROOT, COMMITTED_JSON_RELATIVE), 'utf8'),
+) as BundleDeps;
 
 const IMPORT_PATTERNS: readonly RegExp[] = [
   /\b(?:import|export)\b[^'";]*?\bfrom\s*['"]([^'"]+)['"]/g,
@@ -160,7 +162,7 @@ function listSourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true, recursive: true })
     .filter((e) => e.isFile() && e.name.endsWith(TS_SUFFIX))
     .filter((e) => !e.name.endsWith(TEST_SUFFIX))
-    .map((e) => relative(REPO_ROOT, resolve(e.parentPath, e.name)).split(sep).join('/'));
+    .map((e) => relative(PACKAGE_ROOT, resolve(e.parentPath, e.name)).split(sep).join('/'));
 }
 
 function unmappedFile(file: string, deps: BundleDeps): string | undefined {
@@ -330,10 +332,12 @@ describe('boundary self-checks', () => {
 });
 
 describe('src tree respects bundle boundaries', () => {
-  const files = listSourceFiles(join(REPO_ROOT, TS_ROOT));
+  const files = listSourceFiles(join(PACKAGE_ROOT, TS_ROOT));
 
   it('has no import-direction violations', () => {
-    const violations = files.flatMap((file) => checkFile(file, readFileSync(join(REPO_ROOT, file), 'utf8'), committed));
+    const violations = files.flatMap((file) =>
+      checkFile(file, readFileSync(join(PACKAGE_ROOT, file), 'utf8'), committed),
+    );
     expect(violations).toEqual([]);
   });
 
@@ -368,7 +372,7 @@ describe('regeneration', () => {
       const elkDir = resolveElkDir(undefined, process.env);
       expect(generateBundleDeps(elkDir, committed.elkCommit)).toEqual(committed);
       expect(serializeBundleDeps(generateBundleDeps(elkDir, committed.elkCommit))).toBe(
-        readFileSync(join(REPO_ROOT, COMMITTED_JSON_RELATIVE), 'utf8'),
+        readFileSync(join(PACKAGE_ROOT, COMMITTED_JSON_RELATIVE), 'utf8'),
       );
     });
   } else {

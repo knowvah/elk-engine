@@ -9,6 +9,7 @@ import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadManifest, repoRoot, resolveModelsDir } from '../../test/corpus/corpus.js';
+import { REPO_ROOT } from '../repo-root.js';
 import { COMMITTED_CENSUS_RELATIVE, ELK_COMMIT_RELATIVE, ORACLE_DIR_ENV } from './census.js';
 import {
   type CaseOutcome,
@@ -128,7 +129,7 @@ export interface Io {
 /** Runs the comparison for `argv` in this process; the exit code is 0 without findings, 1 with findings. */
 export function execute(argv: readonly string[], root: string, io: Io): number {
   const opts = parseArgs(argv);
-  const sweepDir = resolveSweepDir(root, opts.sweepDir, io.oracleEnv);
+  const sweepDir = resolveSweepDir(root, opts.sweepDir, io.oracleEnv, REPO_ROOT);
   const summary = runComparison(opts, { root, modelsDir: io.modelsDir, sweepDir });
   if (opts.out !== undefined) io.writeFile(opts.out, `${JSON.stringify(summary, null, 2)}\n`);
   io.stdout(report(summary));
@@ -172,7 +173,11 @@ export async function runComparisonSharded(opts: Options, dirs: Dirs, io: Sharde
 export async function executeSharded(argv: readonly string[], root: string, io: ShardedIo): Promise<number> {
   const started = performance.now();
   const opts = parseArgs(argv);
-  const dirs = { root, modelsDir: io.modelsDir, sweepDir: resolveSweepDir(root, opts.sweepDir, io.oracleEnv) };
+  const dirs = {
+    root,
+    modelsDir: io.modelsDir,
+    sweepDir: resolveSweepDir(root, opts.sweepDir, io.oracleEnv, REPO_ROOT),
+  };
   const run = runOptions(opts, dirs, io);
   const outcomes = await runComparisonSharded(opts, dirs, io);
   const summary = buildSweepSummary(outcomes, {

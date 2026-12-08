@@ -15,10 +15,12 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=tools/lib/repo-root.sh
+. "$ROOT/tools/lib/repo-root.sh"
 VECTORS_DIR="$ROOT/tools/vectors"
-ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$ROOT/../elk-oracle}"
+ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
 P2_BUNDLES="${P2_BUNDLES:-$HOME/.m2/repository/p2/osgi/bundle}"
-ELK_MODELS_DIR="${ELK_MODELS_DIR:-$ROOT/../../eclipse-elk/elk-models}"
+ELK_MODELS_DIR="${ELK_MODELS_DIR:-$REPO_ROOT/../../eclipse-elk/elk-models}"
 export ELK_MODELS_DIR
 PROGRAM="$VECTORS_DIR/NodeMicroLayoutVectors.java"
 # Same list as elkt-vectors.sh (the .elkt loader needs the Xtext standalone setup and Guice).

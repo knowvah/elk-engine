@@ -11,12 +11,14 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=tools/lib/repo-root.sh
+. "$ROOT/tools/lib/repo-root.sh"
 MANIFEST="$ROOT/test/corpus/manifest.json"
 CURATED="$ROOT/test/corpus/elkt-curated.json"
 REFS_PARENT="$ROOT/test/golden/refs"
 REFS_DIR="$REFS_PARENT/elkt-parse"
-ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$ROOT/../elk-oracle}"
-MODELS_DIR="${ELK_MODELS_DIR:-$ROOT/../../eclipse-elk/elk-models}"
+ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
+MODELS_DIR="${ELK_MODELS_DIR:-$REPO_ROOT/../../eclipse-elk/elk-models}"
 EXPORT_SEED=1 # keep in sync with run.sh
 GENERATED_BY="tools/oracle/regen-elkt-refs.sh"
 META_FILE="_meta.json"

@@ -20,8 +20,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=tools/lib/repo-root.sh
+. "$ROOT/tools/lib/repo-root.sh"
 VECTORS_DIR="$ROOT/tools/vectors"
-ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$ROOT/../elk-oracle}"
+ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
 P2_BUNDLES="${P2_BUNDLES:-$HOME/.m2/repository/p2/osgi/bundle}"
 PROGRAM="$VECTORS_DIR/LayeredCompoundVectors.java"
 # Same list as elkt-vectors.sh (the .elkt loader needs the Xtext standalone setup and Guice).
@@ -93,7 +95,7 @@ check_models() { # every "<sha256>  repo:<path>" line of the program's table mus
 # Why the flag: the "Identity hashes" paragraph in the header of LayeredCompoundVectors.java.
 # -XX:-OmitStackTraceInFastThrow keeps the top frame of a NullPointerException the oracle throws repeatedly (the
 # recorder prints it with COMPOUND_DISCOVER=1).
-ELK_MODELS_DIR="${ELK_MODELS_DIR:-$ROOT/../../eclipse-elk/elk-models}"
+ELK_MODELS_DIR="${ELK_MODELS_DIR:-$REPO_ROOT/../../eclipse-elk/elk-models}"
 if [ -d "$ELK_MODELS_DIR/tests/layered" ]; then
   export COMPOUND_MODELS_DIR="$ELK_MODELS_DIR"
 fi

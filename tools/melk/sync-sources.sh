@@ -7,7 +7,9 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-ELK_SOURCE_DIR="${ELK_SOURCE_DIR:-$ROOT/../elk}"
+# shellcheck source=tools/lib/repo-root.sh
+. "$ROOT/tools/lib/repo-root.sh"
+ELK_SOURCE_DIR="${ELK_SOURCE_DIR:-$REPO_ROOT/../elk}"
 DEST="$ROOT/tools/melk/sources"
 PLUGINS=plugins/org.eclipse.elk
 # Upstream paths, relative to the ELK checkout; the file name is the basename.

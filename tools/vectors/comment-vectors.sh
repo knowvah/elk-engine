@@ -13,8 +13,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=tools/lib/repo-root.sh
+. "$ROOT/tools/lib/repo-root.sh"
 VECTORS_DIR="$ROOT/tools/vectors"
-ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$ROOT/../elk-oracle}"
+ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
 P2_BUNDLES="${P2_BUNDLES:-$HOME/.m2/repository/p2/osgi/bundle}"
 PROGRAM="$VECTORS_DIR/CommentVectors.java"
 # Require-Bundle of the oracle bundles on the classpath (EMF ecore, Guava, xbase lib) plus Gson for the JSON importer.

@@ -4,6 +4,7 @@ import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadManifest, repoRoot } from '../../test/corpus/corpus.js';
+import { REPO_ROOT } from '../repo-root.js';
 import {
   type Census,
   COMMITTED_CENSUS_RELATIVE,
@@ -295,11 +296,11 @@ export function renderReport(
   return `${lines.join('\n').trimEnd()}\n`;
 }
 
-function resolveOracleDir(root: string): string {
+function resolveOracleDir(): string {
   const override = process.env[ORACLE_DIR_ENV];
   return override !== undefined && override !== ''
     ? path.resolve(override)
-    : path.resolve(root, DEFAULT_ORACLE_RELATIVE);
+    : path.resolve(REPO_ROOT, DEFAULT_ORACLE_RELATIVE);
 }
 
 function listAlgorithms(script: string): string[] {
@@ -325,7 +326,7 @@ function readIfPresent(file: string): string | undefined {
 
 function buildReport(root: string, tsSummaryFile: string): string {
   const elkCommit = readFileSync(path.join(root, ELK_COMMIT_RELATIVE), 'utf8').trim();
-  const oracleDir = resolveOracleDir(root);
+  const oracleDir = resolveOracleDir();
   const sweepDir = path.join(oracleDir, SWEEP_DIR, `${elkCommit}-${loadManifest().commit}`);
   const results = parseResults(readFileSync(path.join(sweepDir, RESULTS_FILE), 'utf8'));
   const summary = parseSummary(readFileSync(path.join(sweepDir, SUMMARY_FILE), 'utf8'));

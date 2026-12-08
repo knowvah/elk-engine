@@ -20,6 +20,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=tools/lib/repo-root.sh
+. "$ROOT/tools/lib/repo-root.sh"
 HARNESS_DIR="$ROOT/tools/oracle/harness"
 VARIANTS_FILE="$ROOT/test/corpus/variants.json"
 EXIT_TIMEOUT=75 # keep in sync with ElkOracle.EXIT_TIMEOUT
@@ -30,7 +32,7 @@ EXPORT_SEED=1
 # (seam patch 0002; decisions D12). Set here, like EXPORT_SEED, so every case
 # run is repeatable; no other mode draws from that Random.
 IDENTIFIER_SEED=1
-ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$ROOT/../elk-oracle}"
+ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
 ORACLE_REGISTRY="${ORACLE_REGISTRY:-default}"
 P2_BUNDLES="${P2_BUNDLES:-$HOME/.m2/repository/p2/osgi/bundle}"
 # Third-party bundles named by Require-Bundle in the in-scope manifests, plus

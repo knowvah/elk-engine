@@ -15,8 +15,10 @@
 # $ELK_ORACLE_DIR/vector-cache/force/ (vector-cache.sh); ELK_VECTORS_CACHE=off runs cold.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=tools/lib/repo-root.sh
+. "$ROOT/tools/lib/repo-root.sh"
 VECTORS_DIR="$ROOT/tools/vectors"
-ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$ROOT/../elk-oracle}"
+ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
 P2_BUNDLES="${P2_BUNDLES:-$HOME/.m2/repository/p2/osgi/bundle}"
 PROGRAM="$VECTORS_DIR/ForceVectors.java"
 # Same list as elkt-vectors.sh (the .elkt loader needs the Xtext standalone setup and Guice).

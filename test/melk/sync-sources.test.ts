@@ -6,9 +6,10 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:f
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { REPO_ROOT, elkCommitPresent, readPinnedCommit, resolveElkDir } from '../../tools/bundle-deps.js';
+import { elkCommitPresent, readPinnedCommit, resolveElkDir } from '../../tools/bundle-deps.js';
+import { PACKAGE_ROOT } from '../../tools/repo-root.js';
 
-const SCRIPT = path.join(REPO_ROOT, 'tools', 'melk', 'sync-sources.sh');
+const SCRIPT = path.join(PACKAGE_ROOT, 'tools', 'melk', 'sync-sources.sh');
 const CHECK_FLAG = '--check';
 const EXIT_OK = 0;
 const EXIT_ERROR = 1;

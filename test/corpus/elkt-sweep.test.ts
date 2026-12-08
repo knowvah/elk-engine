@@ -26,6 +26,7 @@ import { isCoverageRun } from '../helpers/coverage-run.js';
 import { canonGraph, canonGraphWithoutPortPositions, portsWithLayoutRelevantPosition } from '../helpers/elkt-canon.js';
 import { exportLikeOracle } from '../helpers/graph-json-oracle.js';
 import { repoRoot, resolveModelsDir } from './corpus.js';
+import { REPO_ROOT } from '../../tools/repo-root.js';
 
 const ELKT = '.elkt';
 const JSON_EXT = '.json';
@@ -84,7 +85,7 @@ interface OracleWrite {
 function sweepDir(modelsCommit: string): string {
   const override = process.env[SWEEP_DIR_ENV];
   if (override !== undefined && override !== '') return path.resolve(override);
-  const oracle = process.env[ORACLE_DIR_ENV] ?? path.resolve(repoRoot(), DEFAULT_ORACLE_RELATIVE_PATH);
+  const oracle = process.env[ORACLE_DIR_ENV] ?? path.resolve(REPO_ROOT, DEFAULT_ORACLE_RELATIVE_PATH);
   const elkCommit = readFileSync(path.join(repoRoot(), 'tools', 'oracle', 'ELK_COMMIT'), 'utf8').trim();
   return path.join(oracle, 'sweep', `elkt-${elkCommit}-${modelsCommit}`);
 }

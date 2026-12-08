@@ -6,6 +6,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
 import { loadManifest, loadVariantNames, repoRoot, resolveModelsDir } from '../../test/corpus/corpus.js';
+import { REPO_ROOT } from '../repo-root.js';
 import {
   type Census,
   type CensusModel,
@@ -435,11 +436,11 @@ function countBy<T>(items: readonly T[], key: (item: T) => string): Record<strin
   return out;
 }
 
-function resolveOracleDir(root: string): string {
+function resolveOracleDir(): string {
   const override = process.env[ORACLE_DIR_ENV];
   return override !== undefined && override !== ''
     ? path.resolve(override)
-    : path.resolve(root, DEFAULT_ORACLE_RELATIVE);
+    : path.resolve(REPO_ROOT, DEFAULT_ORACLE_RELATIVE);
 }
 
 function writeOutputs(sweepDir: string, records: readonly SweepRecord[], summary: object): void {
@@ -458,7 +459,7 @@ function buildPlan(root: string, opts: SweepOptions): Plan {
 async function executeSweep(root: string, modelsDir: string, plan: Plan, opts: SweepOptions): Promise<number> {
   const elkCommit = readFileSync(path.join(root, ELK_COMMIT_RELATIVE), 'utf8').trim();
   const modelsCommit = loadManifest().commit;
-  const sweepDir = opts.out ?? path.join(resolveOracleDir(root), SWEEP_DIR, `${elkCommit}-${modelsCommit}`);
+  const sweepDir = opts.out ?? path.join(resolveOracleDir(), SWEEP_DIR, `${elkCommit}-${modelsCommit}`);
   const startedAt = Date.now();
   const script = path.join(root, RUN_SCRIPT_RELATIVE);
   const ctx = { script, modelsDir, sweepDir, total: plan.cases.length, startedAt, done: { count: 0 } };

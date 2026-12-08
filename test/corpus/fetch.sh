@@ -5,14 +5,16 @@
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-repo_root="$(cd "${script_dir}/../.." && pwd)"
+ROOT="$(cd "${script_dir}/../.." && pwd)"
+# shellcheck source=tools/lib/repo-root.sh
+. "${ROOT}/tools/lib/repo-root.sh"
 manifest="${script_dir}/manifest.json"
 
 readonly DEFAULT_MODELS_RELATIVE_PATH="../../eclipse-elk/elk-models"
 
 commit="$(node -p "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).commit" "${manifest}")"
 repo="$(node -p "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).repo" "${manifest}")"
-models_dir="${ELK_MODELS_DIR:-${repo_root}/${DEFAULT_MODELS_RELATIVE_PATH}}"
+models_dir="${ELK_MODELS_DIR:-${REPO_ROOT}/${DEFAULT_MODELS_RELATIVE_PATH}}"
 
 if [ -d "${models_dir}" ]; then
   actual="$(git -C "${models_dir}" rev-parse HEAD 2>/dev/null || echo "unknown")"

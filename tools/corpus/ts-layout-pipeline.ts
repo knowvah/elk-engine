@@ -104,11 +104,22 @@ export function layoutToJson(graphText: string, source: string, row: SweepRow): 
   return exportLikeOracle(graph);
 }
 
-/** The sweep directory: `--sweep-dir`, else `<ELK_ORACLE_DIR or ../elk-oracle>/sweep/<elk sha>-<models sha>`. */
-export function resolveSweepDir(root: string, override: string | undefined, oracleEnv: string | undefined): string {
+/**
+ * The sweep directory: `--sweep-dir`, else `<ELK_ORACLE_DIR or ../elk-oracle>/sweep/<elk sha>-<models sha>`. The ELK
+ * commit is read under `root` (the package); the AD-15 oracle default resolves from `repoRoot` (AD-18), which is
+ * `root` when not given.
+ */
+export function resolveSweepDir(
+  root: string,
+  override: string | undefined,
+  oracleEnv: string | undefined,
+  repoRoot: string = root,
+): string {
   if (override !== undefined) return path.resolve(override);
   const oracle =
-    oracleEnv !== undefined && oracleEnv !== '' ? path.resolve(oracleEnv) : path.resolve(root, DEFAULT_ORACLE_RELATIVE);
+    oracleEnv !== undefined && oracleEnv !== ''
+      ? path.resolve(oracleEnv)
+      : path.resolve(repoRoot, DEFAULT_ORACLE_RELATIVE);
   const elkCommit = readFileSync(path.join(root, ELK_COMMIT_RELATIVE), 'utf8').trim();
   return path.join(oracle, SWEEP_DIR, `${elkCommit}-${loadManifest().commit}`);
 }

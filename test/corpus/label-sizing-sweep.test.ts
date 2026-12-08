@@ -16,6 +16,7 @@ import { COMMITTED_CENSUS_RELATIVE, DEFAULT_ORACLE_RELATIVE, ORACLE_DIR_ENV, typ
 import { labelRows, type LabelRow } from '../helpers/label-sizing-rows.js';
 import { FIXED_ADVANCE_TEXT_MEASURER } from '../helpers/layout-test-text-measurer.js';
 import { repoRoot, resolveModelsDir } from './corpus.js';
+import { REPO_ROOT } from '../../tools/repo-root.js';
 
 interface CorpusModel {
   readonly id: string;
@@ -31,7 +32,7 @@ interface CorpusSizes {
 
 const SWEEP_DIR_ENV = 'LABEL_SIZING_SWEEP_DIR';
 const SWEEP_SCRIPT = 'tools/vectors/label-sizing-vectors.sh --corpus';
-const ORACLE_DIR = process.env[ORACLE_DIR_ENV] ?? path.resolve(repoRoot(), DEFAULT_ORACLE_RELATIVE);
+const ORACLE_DIR = process.env[ORACLE_DIR_ENV] ?? path.resolve(REPO_ROOT, DEFAULT_ORACLE_RELATIVE);
 const SWEEP_DIR = process.env[SWEEP_DIR_ENV] ?? path.join(ORACLE_DIR, 'sweep', 'label-sizing');
 const SIZES_FILE = path.join(SWEEP_DIR, 'label-sizing-corpus.json');
 const ELKT_SOURCE = 'elkt';

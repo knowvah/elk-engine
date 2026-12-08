@@ -27,6 +27,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=tools/lib/repo-root.sh
+. "$ROOT/tools/lib/repo-root.sh"
 CORPUS_MANIFEST="$ROOT/test/corpus/manifest.json"
 MANIFEST="$CORPUS_MANIFEST"
 REFS_PARENT="$ROOT/test/golden/refs"
@@ -35,8 +37,8 @@ REFS_DIR="$REFS_PARENT/$REFS_NAME"
 VENDORED_DIR=""
 INPUTS_DIR=""
 NEEDS_MODELS=1
-ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$ROOT/../elk-oracle}"
-MODELS_DIR="${ELK_MODELS_DIR:-$ROOT/../../eclipse-elk/elk-models}"
+ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
+MODELS_DIR="${ELK_MODELS_DIR:-$REPO_ROOT/../../eclipse-elk/elk-models}"
 GENERATED_BY="tools/oracle/regen-goldens.sh"
 META_FILE="_meta.json"
 JVM_FLAGS=""

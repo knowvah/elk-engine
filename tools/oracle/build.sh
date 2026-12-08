@@ -7,9 +7,11 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=tools/lib/repo-root.sh
+. "$ROOT/tools/lib/repo-root.sh"
 ORACLE_TOOLS="$ROOT/tools/oracle"
-ELK_SOURCE_DIR="${ELK_SOURCE_DIR:-$ROOT/../elk}"
-ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$ROOT/../elk-oracle}"
+ELK_SOURCE_DIR="${ELK_SOURCE_DIR:-$REPO_ROOT/../elk}"
+ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
 BUILD_LOG="$ROOT/.oracle-build.log"
 EXIT_PRECONDITION=1
 EXIT_STALE=2

@@ -27,6 +27,7 @@ import { isCoverageRun } from '../helpers/coverage-run.js';
 import { dumpTarget } from '../helpers/dot-export-dump.js';
 import { type Thrown, thrownDiff } from '../helpers/dot-export-rows.js';
 import { repoRoot, resolveModelsDir } from './corpus.js';
+import { REPO_ROOT } from '../../tools/repo-root.js';
 
 const ELKT = '.elkt';
 const DOT = '.dot';
@@ -82,7 +83,7 @@ interface Verdict {
 function sweepDir(): string {
   const override = process.env[SWEEP_DIR_ENV];
   if (override !== undefined && override !== '') return path.resolve(override);
-  const oracle = process.env[ORACLE_DIR_ENV] ?? path.resolve(repoRoot(), DEFAULT_ORACLE_RELATIVE_PATH);
+  const oracle = process.env[ORACLE_DIR_ENV] ?? path.resolve(REPO_ROOT, DEFAULT_ORACLE_RELATIVE_PATH);
   return path.join(oracle, 'sweep', 'dot-export');
 }
 

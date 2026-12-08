@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { REPO_ROOT } from '../../tools/repo-root.js';
 
 export const MODELS_REPO_SLUG = 'eclipse-elk/elk-models';
 export const MODELS_DIR_ENV = 'ELK_MODELS_DIR';
@@ -31,7 +32,7 @@ export interface CorpusManifest {
 export type ModelsDirResult = { dir: string } | { skip: string };
 
 export function repoRoot(): string {
-  // test/corpus/corpus.ts -> repo root is two levels up.
+  // test/corpus/corpus.ts -> the package root is two levels up (AD-18; AD-15 defaults resolve from REPO_ROOT).
   const here = path.dirname(fileURLToPath(import.meta.url));
   return path.resolve(here, '..', '..');
 }
@@ -126,6 +127,6 @@ export function resolveModelsDir(
   const dir =
     override !== undefined && override !== ''
       ? path.resolve(override)
-      : path.resolve(repoRoot(), DEFAULT_MODELS_RELATIVE_PATH);
+      : path.resolve(REPO_ROOT, DEFAULT_MODELS_RELATIVE_PATH);
   return resolveModelsDirFrom(dir);
 }

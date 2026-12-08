@@ -201,9 +201,12 @@ f30fac5ebbe51ef8aef7f4624e9a64e7018df5ae89d75c88e2a32961e2a5fa77  repo:test/gold
         ElkGraphStandaloneSetup.doSetup();
         Path vectorsDir = Path.of(args[1]).toAbsolutePath().normalize();
         Path repo = vectorsDir.getParent().getParent();
+        // AD-15's models default resolves from the repository root (AD-18): the package root `repo` until the engine
+        // moves into packages/elk-engine/ (monorepo-layout T5), which makes it repo.getParent().getParent().
+        Path repositoryRoot = repo;
         String env = System.getenv(MODELS_ENV);
-        Path models = (env == null || env.isBlank() ? repo.resolve(DEFAULT_MODELS) : Path.of(env)).toAbsolutePath()
-                .normalize();
+        Path models = (env == null || env.isBlank() ? repositoryRoot.resolve(DEFAULT_MODELS) : Path.of(env))
+                .toAbsolutePath().normalize();
         List<Model> corpus = new ArrayList<>(), curated = new ArrayList<>();
         discover(models, repo, corpus, curated);
         verifyTable(models, repo, corpus, curated);

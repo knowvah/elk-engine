@@ -7,11 +7,11 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MODELS_RELATIVE_PATH,
   loadManifest,
-  repoRoot,
   resolveModelsDir,
   resolveModelsDirFrom,
 } from './corpus.js';
 import { isGoldenEntry, loadVariantNames } from './corpus.js';
+import { REPO_ROOT } from '../../tools/repo-root.js';
 
 const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MAX_GOLDEN_NODES = 50;
@@ -43,8 +43,8 @@ const modelsDir = 'dir' in resolution ? resolution.dir : undefined;
 const skipReason = 'skip' in resolution ? resolution.skip : '';
 
 describe('resolveModelsDir', () => {
-  it('uses <repoRoot>/../../eclipse-elk/elk-models when env is unset', () => {
-    const expected = path.resolve(repoRoot(), DEFAULT_MODELS_RELATIVE_PATH);
+  it('uses <REPO_ROOT>/../../eclipse-elk/elk-models when env is unset', () => {
+    const expected = path.resolve(REPO_ROOT, DEFAULT_MODELS_RELATIVE_PATH);
     expect(DEFAULT_MODELS_RELATIVE_PATH).toBe('../../eclipse-elk/elk-models');
     const missing = resolveModelsDir({});
     if ('dir' in missing) {

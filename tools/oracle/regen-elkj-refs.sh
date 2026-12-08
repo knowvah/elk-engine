@@ -16,14 +16,16 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=tools/lib/repo-root.sh
+. "$ROOT/tools/lib/repo-root.sh"
 MANIFEST="$ROOT/test/corpus/manifest.json"
 CURATED="$ROOT/test/corpus/elkj-curated.json"
 CORPUS_DIR="$ROOT/test/corpus"
 VENDOR_DIR="$CORPUS_DIR/elkj-curated"
 REFS_PARENT="$ROOT/test/golden/refs"
 REFS_DIR="$REFS_PARENT/elkj-parse"
-ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$ROOT/../elk-oracle}"
-MODELS_DIR="${ELK_MODELS_DIR:-$ROOT/../../eclipse-elk/elk-models}"
+ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
+MODELS_DIR="${ELK_MODELS_DIR:-$REPO_ROOT/../../eclipse-elk/elk-models}"
 EXPORT_SEED=1     # keep in sync with run.sh
 IDENTIFIER_SEED=1 # keep in sync with run.sh (D12)
 SEED_PATCH="0002-graph-seedable-GraphIdentifierGenerator-random.patch"

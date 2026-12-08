@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSy
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadManifest, repoRoot, resolveModelsDir } from '../../test/corpus/corpus.js';
+import { REPO_ROOT } from '../repo-root.js';
 
 export type Folder = 'examples' | 'tests' | 'tickets' | 'realworld';
 export type Source = 'json' | 'elkt';
@@ -248,7 +249,7 @@ function resolveScratch(): string {
   const oracle =
     override !== undefined && override !== ''
       ? path.resolve(override)
-      : path.resolve(repoRoot(), DEFAULT_ORACLE_RELATIVE);
+      : path.resolve(REPO_ROOT, DEFAULT_ORACLE_RELATIVE);
   return path.join(oracle, CENSUS_SCRATCH_DIR);
 }
 

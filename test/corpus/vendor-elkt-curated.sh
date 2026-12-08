@@ -11,10 +11,12 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=tools/lib/repo-root.sh
+. "$ROOT/tools/lib/repo-root.sh"
 MANIFEST="$ROOT/test/corpus/manifest.json"
 CURATED="$ROOT/test/corpus/elkt-curated.json"
 DEST="$ROOT/test/corpus/elkt-curated"
-MODELS_DIR="${ELK_MODELS_DIR:-$ROOT/../../eclipse-elk/elk-models}"
+MODELS_DIR="${ELK_MODELS_DIR:-$REPO_ROOT/../../eclipse-elk/elk-models}"
 
 die() {
   echo "error: $1" >&2

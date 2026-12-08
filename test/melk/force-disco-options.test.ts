@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { SOURCES_DIRECTORY } from '../../tools/melk/config.js';
 import { generate } from '../../tools/melk/generate.js';
+import { REPO_ROOT } from '../../tools/repo-root.js';
 import { CompactionStrategy } from '../../src/alg/disco/options/CompactionStrategy.js';
 import { DisCoMetaDataProvider } from '../../src/alg/disco/options/DisCoMetaDataProvider.js';
 import { ForceMetaDataProvider } from '../../src/alg/force/options/ForceMetaDataProvider.js';
@@ -16,7 +17,7 @@ import { LayoutMetaDataService } from '../../src/core/data/LayoutMetaDataService
 import { LayoutOptionData } from '../../src/core/data/LayoutOptionData.js';
 
 const REPOSITORY_ROOT = join(import.meta.dirname, '../..');
-const ORACLE_DIR = process.env['ELK_ORACLE_DIR'] ?? join(REPOSITORY_ROOT, '../elk-oracle');
+const ORACLE_DIR = process.env['ELK_ORACLE_DIR'] ?? join(REPO_ROOT, '../elk-oracle');
 const INTEGER_MAX_VALUE = 2147483647;
 const NO_DEFAULT = 'none';
 
