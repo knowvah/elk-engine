@@ -297,3 +297,45 @@ what the port computes; this amendment says which assertions are not such values
    to make, not the row.
 
 The ruling answers the count questions of #156, #161, #165 and #173 (question 3), and is the queue's standing ruling R1.
+
+## AD-18: Monorepo layout (maintainer approval 2026-12-04)
+
+Approved by the maintainer on 2026-12-04 with the mission monorepo-layout (`plans/monorepo-layout/`), which records
+the nine decisions in full in `plans/monorepo-layout/decisions.md`. AD-1 to AD-17 above are unchanged except where
+"Amends" below says so.
+
+**Context.** A second published package, `@knowvah/elk-svg` (the SVG renderer promoted from
+`docs-site/.vitepress/theme/elkSvg.ts`), comes next, released with semantic-release-monorepo, which assigns a commit
+to a package by the paths it touches. A package at the repository root would claim every commit, so the engine moves
+into `packages/elk-engine/` first, in its own PR, with no behaviour change: same package name, same 72 exports, the
+same tarball, the same `v<version>` tag line and the same gate commands run from the root.
+
+**Decision.**
+
+1. D1: this ADR is appended here, as AD-16 and the AD-13 amendment were.
+2. D2: AD-15 defaults stay relative to the repository root, through `REPO_ROOT` (`tools/lib/repo-root.sh`,
+   `tools/repo-root.ts`); `ROOT`/`PACKAGE_ROOT` stays the package directory. A fitness test bans a package-anchored
+   AD-15 default.
+3. D3: the docs-site tests move to `docs-site/test/`; the root `vitest.config.ts` runs `projects` and owns coverage.
+4. D4: every root script keeps its name; package-specific ones delegate with `-w @knowvah/elk-engine`.
+5. D5: CodeQL keeps `--source-root` at the package, so `tools/codeql/accepted.json` is unchanged.
+6. D6: the full `README.md` moves into the package; the root keeps a short index; `LICENSE` and `NOTICE.md` are copied
+   into the package, and a test asserts each copy is byte-identical to the root file.
+7. D7: a `src/`, `test/` or `tools/` path in prose (`.agent-notes/`, `docs/`, `docs-site/`, `plans/`) is relative to
+   its package; prose is not rewritten.
+8. D8: `.releaserc.json` moves into the package with an explicit `"tagFormat": "v${version}"`; `release.yml` runs the
+   release from `packages/elk-engine` with its filename, environment and permissions unchanged.
+9. D9: docs-only devDependencies stay in the root `package.json`, the engine's in the package; one root lockfile; no
+   new dependency.
+
+**Consequences.** AD-7 holds inside each package: `packages/elk-engine/src/` mirrors the Java packages exactly as
+`src/` did. AD-15's defaults (`../elk`, `../elk-oracle`, `../../eclipse-elk/elk-models`) still resolve beside the
+repository, not beside the package. Under D7 every `src/…`, `test/…` and `tools/…` path written in `plans/`, `docs/`
+and `.agent-notes/` before this ADR stays valid when read relative to `packages/elk-engine/`, so no archaeology is
+rewritten.
+
+**Rollback.** Revert the merge commit of the move PR. The mission publishes nothing; the first release from the new
+location happens only on the next releasing commit after merge (recovery in `PUBLISHING.md`).
+
+**Amends.** AD-7: `src/` now lives at `packages/<package>/src/`, not the repository root. AD-8: the fitness functions
+are scoped per package (the engine's run over `packages/elk-engine/{src,test,tools}`).
