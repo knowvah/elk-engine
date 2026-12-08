@@ -8,13 +8,13 @@
 // such page carried one dead link per registered locale.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { LOCALES, TRANSLATABLE_EXCLUDES } from '../../docs-site/.vitepress/i18n.js';
-import { repoRoot } from '../corpus/corpus.js';
+import { LOCALES, TRANSLATABLE_EXCLUDES } from '../.vitepress/i18n.js';
 
 // config.ts is loaded through a variable specifier so that `tsc` does not pull VitePress's own declaration files
 // into the program: they do not pass this project's `skipLibCheck: false` (DOM-only names, a circular alias).
-const CONFIG_MODULE = '../../docs-site/.vitepress/config.js';
+const CONFIG_MODULE = '../.vitepress/config.js';
 
 /** What this test reads from `docs-site/.vitepress/config.ts`. */
 interface SiteConfigModule {
@@ -26,7 +26,7 @@ interface SiteConfigModule {
 const site = (await import(CONFIG_MODULE)) as SiteConfigModule;
 const { default: config, pageHeadingSlug, referenceHeadingSlug } = site;
 
-const ROOT = repoRoot();
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const DIST = 'docs-site/.vitepress/dist';
 
 function readJson(relative: string): Record<string, unknown> {

@@ -14,7 +14,7 @@ import { dirname, extname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SCAN_DIRS = ['src', 'test', 'tools'] as const;
+const SCAN_DIRS = ['src', 'test', 'tools', 'docs-site/test'] as const;
 const SCAN_EXTENSIONS: ReadonlySet<string> = new Set(['.ts', '.mjs', '.java', '.sh']);
 const SKIP_DIR_NAMES: ReadonlySet<string> = new Set(['node_modules', 'dist', 'coverage']);
 const SKIP_PATH_PREFIXES = ['test/golden/refs/'] as const;

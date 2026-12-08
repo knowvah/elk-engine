@@ -63,7 +63,7 @@ See [stop-conditions.md](stop-conditions.md). Most likely to fire: 1 (tarball di
 
 | Batch | Name | Tasks | Depends on | Status |
 | ----- | ---- | ----- | ---------- | ------ |
-| [1](batch-1/overview.md) | Pre-move: baseline, ADR, REPO_ROOT helpers, docs-site tests | T1, T2, T3, T4 | — | [ ] |
+| [1](batch-1/overview.md) | Pre-move: baseline, ADR, REPO_ROOT helpers, docs-site tests | T1, T2, T3, T4 | — | [x] |
 | [2](batch-2/overview.md) | The move (one atomic commit) | T5 | 1 | [ ] |
 | [3](batch-3/overview.md) | Release wiring; documentation | T6, T7 | 2 | [ ] |
 | [4](batch-4/overview.md) | Final gates, journal, PR body, hand-off | T8 | 3 | [ ] |

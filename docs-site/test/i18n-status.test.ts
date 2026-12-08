@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { ALL_LOCALE_PREFIXES, TRANSLATABLE_EXCLUDES } from '../../docs-site/.vitepress/i18n.js';
+import { ALL_LOCALE_PREFIXES, TRANSLATABLE_EXCLUDES } from '../.vitepress/i18n.js';
 
 interface Status {
   prefix: string;

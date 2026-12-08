@@ -40,6 +40,8 @@ export const TRANSLATABLE_EXCLUDES = [
   'showcase/',
   'reference/',
 ];
+// The site's own tests and fixtures (docs-site/test/, AD-18 D3); same value as SITE_TEST_DIR in i18n.ts.
+export const SITE_TEST_DIR = 'test';
 const HASHES_FILE = `${SITE_DIR}/.vitepress/i18n-hashes.json`;
 const MANIFEST_FILE = 'test/corpus/manifest.json';
 const LOCALES_DIR = `${SITE_DIR}/.vitepress/locales`;
@@ -82,9 +84,9 @@ export function detectLocales(root) {
   return [...new Set([...dirs, ...listLocalePrefixes(join(root, LOCALES_DIR))])].sort();
 }
 
-/** Translatable English pages (relative to docs-site/), minus the locale dirs. */
+/** Translatable English pages (relative to docs-site/), minus the locale dirs and the site's tests. */
 export function englishPages(root, localeDirs) {
-  const skipTop = (rel) => localeDirs.some((p) => rel === `${p}/`);
+  const skipTop = (rel) => rel === `${SITE_TEST_DIR}/` || localeDirs.some((p) => rel === `${p}/`);
   return walkMarkdown(join(root, SITE_DIR), (rel) => skipTop(rel) || isExcluded(rel, TRANSLATABLE_EXCLUDES));
 }
 

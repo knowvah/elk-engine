@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { LOCALES } from '../../docs-site/.vitepress/i18n.js';
+import { LOCALES } from '../.vitepress/i18n.js';
 
 interface Entry {
   id: string;
@@ -41,7 +41,7 @@ interface CopyGoldens {
 }
 
 const here = (rel: string): string => fileURLToPath(new URL(rel, import.meta.url));
-const mod = (await import(pathToFileURL(here('../../docs-site/copy-goldens.mjs')).href)) as CopyGoldens;
+const mod = (await import(pathToFileURL(here('../copy-goldens.mjs')).href)) as CopyGoldens;
 const readJson = <T>(rel: string): T => JSON.parse(readFileSync(here(rel), 'utf8')) as T;
 
 const FIX = 'fixtures/goldens/';
@@ -150,7 +150,7 @@ describe('listLocalePrefixes', () => {
 });
 
 describe('GoldenGallery strings', () => {
-  const SRC = readFileSync(here('../../docs-site/.vitepress/theme/GoldenGallery.vue'), 'utf8');
+  const SRC = readFileSync(here('../.vitepress/theme/GoldenGallery.vue'), 'utf8');
   const USAGES = ['t.value.renderFailed', 't.clickToEnlarge', 't.rendering', 't.elkSource', 't.close'];
 
   it('resolves component strings and uses no Node built-ins or i18n.ts', () => {
@@ -164,8 +164,8 @@ describe('GoldenGallery strings', () => {
 });
 
 describe('shipped English goldens', () => {
-  const MANIFEST_REAL = readJson<{ golden: { id: string }[] }>('../corpus/manifest.json').golden;
-  const EN = readJson<Record<string, unknown>>('../../docs-site/.vitepress/locales/goldens/en.json');
+  const MANIFEST_REAL = readJson<{ golden: { id: string }[] }>('../../test/corpus/manifest.json').golden;
+  const EN = readJson<Record<string, unknown>>('../.vitepress/locales/goldens/en.json');
 
   it('describes every manifest id with a non-blank string', () => {
     const blank = MANIFEST_REAL.map((g) => g.id).filter((id) => {
@@ -195,14 +195,16 @@ const FROZEN_GOLDEN_IDS: readonly string[] = [
 
 describe('registered locales translate every frozen golden id', () => {
   it('freezes ids that still exist in the manifest', () => {
-    const manifestIds = readJson<{ golden: { id: string }[] }>('../corpus/manifest.json').golden.map((g) => g.id);
+    const manifestIds = readJson<{ golden: { id: string }[] }>('../../test/corpus/manifest.json').golden.map(
+      (g) => g.id,
+    );
     expect(FROZEN_GOLDEN_IDS.filter((id) => !manifestIds.includes(id))).toEqual([]);
     expect(FROZEN_GOLDEN_IDS).toHaveLength(4);
   });
 
   for (const prefix of Object.keys(LOCALES).sort()) {
     it(`${prefix} covers all ${FROZEN_GOLDEN_IDS.length} frozen ids`, () => {
-      const tr = readJson<Record<string, unknown>>(`../../docs-site/.vitepress/locales/goldens/${prefix}.json`);
+      const tr = readJson<Record<string, unknown>>(`../.vitepress/locales/goldens/${prefix}.json`);
       const missing = FROZEN_GOLDEN_IDS.filter((id) => typeof tr[id] !== 'string' || (tr[id] as string).trim() === '');
       expect(missing.map((id) => `${prefix}: ${id}`)).toEqual([]);
     });

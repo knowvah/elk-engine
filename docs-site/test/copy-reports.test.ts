@@ -19,7 +19,7 @@ interface CopyReportsModule {
   copyReports(root?: string): string[];
 }
 
-const SCRIPT_PATH = fileURLToPath(new URL('../../docs-site/copy-reports.mjs', import.meta.url));
+const SCRIPT_PATH = fileURLToPath(new URL('../copy-reports.mjs', import.meta.url));
 const REAL_REPORT = fileURLToPath(new URL('../../docs/parity-report.md', import.meta.url));
 const mod = (await import(pathToFileURL(SCRIPT_PATH).href)) as CopyReportsModule;
 

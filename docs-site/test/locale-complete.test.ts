@@ -12,8 +12,8 @@ import {
   TRANSLATABLE_EXCLUDES,
   type NavLabels,
   type SidebarGroup,
-} from '../../docs-site/.vitepress/i18n.js';
-import { EN_COMPONENTS, pickStrings, type ComponentStrings } from '../../docs-site/.vitepress/theme/strings.js';
+} from '../.vitepress/i18n.js';
+import { EN_COMPONENTS, pickStrings, type ComponentStrings } from '../.vitepress/theme/strings.js';
 
 const FIXTURE_ROOT = fileURLToPath(new URL('./fixtures/site/', import.meta.url));
 const FIXTURE_LOCALES = ['xx', 'yy'];
@@ -148,7 +148,7 @@ describe('component strings', () => {
 describe('LOCALES', () => {
   // Registration is discovery: the registry must equal the module files on disk, no more, no less.
   it('registers exactly the locale modules on disk', () => {
-    const dir = fileURLToPath(new URL('../../docs-site/.vitepress/locales/', import.meta.url));
+    const dir = fileURLToPath(new URL('../.vitepress/locales/', import.meta.url));
     const modules = existsSync(dir)
       ? readdirSync(dir)
           .filter((f) => f.endsWith('.ts'))

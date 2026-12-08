@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: EPL-2.0
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { renderElkSvg, type ElkGraphJson } from '../../docs-site/.vitepress/theme/elkSvg.js';
+import { renderElkSvg, type ElkGraphJson } from '../.vitepress/theme/elkSvg.js';
 
 function loadGolden(name: string): ElkGraphJson {
-  const url = new URL(`../golden/refs/elk/${name}.json`, import.meta.url);
+  const url = new URL(`../../test/golden/refs/elk/${name}.json`, import.meta.url);
   return JSON.parse(readFileSync(url, 'utf8')) as ElkGraphJson;
 }
 

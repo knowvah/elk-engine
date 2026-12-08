@@ -6,7 +6,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import type { ComponentStrings } from '../../docs-site/.vitepress/theme/strings.js';
+import type { ComponentStrings } from '../../.vitepress/theme/strings.js';
 
 interface HashScript {
   englishSourceFor(localePagePath: string, root?: string): string[];
@@ -14,7 +14,7 @@ interface HashScript {
   parseSourceHash(markdown: string): string | undefined;
 }
 const hashScript = (await import(
-  pathToFileURL(fileURLToPath(new URL('../../scripts/i18n-hash.mjs', import.meta.url))).href
+  pathToFileURL(fileURLToPath(new URL('../../../scripts/i18n-hash.mjs', import.meta.url))).href
 )) as HashScript;
 
 export const SITE_DIR = 'docs-site';

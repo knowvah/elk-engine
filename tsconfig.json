@@ -16,5 +16,5 @@
       "@knowvah/elk-engine": ["./src/index.ts"]
     }
   },
-  "include": ["src/**/*", "test/**/*", "tools/**/*.ts"]
+  "include": ["src/**/*", "test/**/*", "tools/**/*.ts", "docs-site/test/**/*"]
 }

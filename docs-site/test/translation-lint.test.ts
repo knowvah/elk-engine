@@ -6,8 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { LOCALES, TRANSLATABLE_EXCLUDES } from '../../docs-site/.vitepress/i18n.js';
-import { EN_COMPONENTS, type ComponentStrings } from '../../docs-site/.vitepress/theme/strings.js';
+import { LOCALES, TRANSLATABLE_EXCLUDES } from '../.vitepress/i18n.js';
+import { EN_COMPONENTS, type ComponentStrings } from '../.vitepress/theme/strings.js';
 import {
   CHECKS,
   checkComponents,
@@ -24,7 +24,7 @@ import {
   staticAssetsOf,
   type LinkContext,
   type Violation,
-} from '../helpers/docs.js';
+} from './helpers/docs.js';
 
 interface CopyGoldens {
   localizeGoldens(
@@ -34,7 +34,7 @@ interface CopyGoldens {
 }
 
 const here = (rel: string): string => fileURLToPath(new URL(rel, import.meta.url));
-const copyGoldens = (await import(pathToFileURL(here('../../docs-site/copy-goldens.mjs')).href)) as CopyGoldens;
+const copyGoldens = (await import(pathToFileURL(here('../copy-goldens.mjs')).href)) as CopyGoldens;
 
 const REPO = here('../../');
 const FIXTURE = here('./fixtures/lint/');

@@ -11,7 +11,7 @@ export default defineConfig({
     alias: { '@knowvah/elk-engine': PACKAGE_ENTRY },
   },
   test: {
-    include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'test/**/*.test.ts', 'docs-site/test/**/*.test.ts'],
     passWithNoTests: true,
     // Ported JUnit tests have no timeout (plain `@Test`), and some run seconds under coverage, so vitest's 5 s default
     // fails them as the suite grows (`NetworkSimplexTest.testDeltas`, 4.2 s on CI before; #164). 60 s is the explicit
