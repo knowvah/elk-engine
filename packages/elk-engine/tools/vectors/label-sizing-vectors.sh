@@ -8,7 +8,9 @@
 #        label-sizing-vectors.sh --corpus <modelsDir> <outDir>   fixed measurer -> <outDir>/label-sizing-corpus.json
 #        label-sizing-vectors.sh --remeasure-awt <outDir>        property unset (AWT) -> <outDir>/awt-remeasure.json
 # Refuses to run unless `uname -sm` is "Darwin arm64" and the JDK is 21.0.1 (the reference platform, #52), and unless the
-# oracle was built from the pinned commit with patch 0003. The classpath is the one of tools/oracle/java-tests.sh.
+# oracle was built from the pinned commit with patch 0003. The classpath is built as tools/oracle/java-tests.sh builds
+# it (oracle jars, the same THIRD_PARTY list, junit 4.13.2), but with only two of its test bundles: alg.layered.test
+# and alg.test.
 # Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle), P2_BUNDLES and M2_REPO.
 set -euo pipefail
 
@@ -25,6 +27,9 @@ REFERENCE_JDK="21.0.1"
 PATCH_0003="0003-alg.test-pluggable-label-text-measurer.patch"
 MEASURER_PROPERTY="org.eclipse.elk.alg.test.textMeasurer"
 # Same list as tools/oracle/java-tests.sh.
+# Code review: the header claims this classpath shares java-tests.sh's THIRD_PARTY list and junit version, but no
+# fitness test ties the copies, so they can drift silently. Revisit if either script's THIRD_PARTY or JUNIT_VERSION
+# changes, or add a test/architecture check that compares them.
 THIRD_PARTY=(com.google.gson com.google.guava com.google.guava.failureaccess
   org.eclipse.emf.common org.eclipse.emf.ecore org.eclipse.emf.ecore.xmi
   org.eclipse.xtext.xbase.lib org.eclipse.xtend.lib org.eclipse.xtend.lib.macro

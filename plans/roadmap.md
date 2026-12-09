@@ -5020,3 +5020,54 @@ stamp is `8bca22f4` with patches 0001-0004, current, and
 the citations. `src/alg/common/TriangulationVectors.test.ts:36` is one of them (`AlgCommonVectors.java:130-131`, now
 `:139-140`, moved by #96; this mission's edit is below it and moves none). No `needs-ruling`, no `knowvah/elk` issue.
 #135 stays open for the maintainer to close.
+
+## Revision 2026-12-09 (label-sizing-classpath-comment)
+
+Appended; no earlier line is edited. Source: issue #136 (filed by mission java-tests-bundles, #97, from its D2), and
+D1-D5 in `plans/label-sizing-classpath-comment/decisions.md`; the journal is
+`plans/label-sizing-classpath-comment/decision-journal.md`. Where this section conflicts with the text above, this
+section wins. Task ids are T1-T3; the base is `74e98b4a0ae426ab666555f152ace2396b91f565`.
+
+**What it did.** Since #97, `tools/oracle/java-tests.sh` carries thirteen test bundles and
+`tools/vectors/label-sizing-vectors.sh` keeps its own two, so the recorder's header sentence "The classpath is the one
+of tools/oracle/java-tests.sh" was no longer exact. It now says the classpath is built as `java-tests.sh` builds it
+(oracle jars, the same `THIRD_PARTY` list, junit 4.13.2), but with only two of its test bundles, `alg.layered.test`
+and `alg.test` (`:11-13`, two lines longer). It claims nothing about JVM flags (D2): both scripts pin
+`-XX:hashCode=2`, but the recorder also passes `-Djava.awt.headless=true` and the text-measurer property, so the
+issue's example wording ("the JVM flags are those of java-tests.sh") was not used. The "Same list" comment (`:29`)
+and the identity-hash comment (`:113`) are unchanged and still true. The code review added a three-line
+`# Code review:` comment under `:29` (`:30-32`): no fitness test ties the two scripts' `THIRD_PARTY` lists and junit
+versions. Only comment lines of the script changed.
+
+**The second site (D5).** #136's check grepped `tools/vectors` for `java-tests.sh` and missed a present-tense copy of
+the same claim in the docs: the `java-tests.sh exits before any class` row of the troubleshooting table in
+`docs/architecture/alg-layered.md` said "both test bundles' `target/classes`". It now says "the `target/classes` of
+every bundle in its `TEST_BUNDLES`"; prettier re-padded the table one column wider. `docs/conformance.md:2656` is a
+past-tense record and stays. `git grep "both test bundles"` outside `plans/` and `.agent-notes/` now finds nothing.
+
+**Proof (AD-13, D3).** T1, unedited tree, and T2, edited tree twice, each run into a fresh directory under `$TMPDIR`:
+the default mode (119 models) wrote `label-sizing.json` `cmp`-identical to `test/golden/refs/java/label-sizing.json`,
+`--remeasure-awt` (2,323 texts) wrote `awt-remeasure.json` identical to `layered-label-metrics.json`, and `--corpus`
+(759 models, 21,753 label rows, 0 failures) wrote `label-sizing-corpus.json` identical to the oracle's sweep file,
+which was read and never written. Nine of nine identical; no ref changed.
+
+**The vector cache went cold once (D3).** `vc_inputs_digest` hashes every file under `tools/vectors/`: it was
+`cacfded5…` on the base and is `fc57dc54…` now (`e9a7a656…` before the review's comment). Every whole-program
+`vc_run` entry is keyed on the new digest and records once; the row programs (`VC_ROW_PROGRAMS`:
+`ElkjRoundTripVectors`, `ElkjWriteVectors`) keep their `rows/` cache, which the digest does not key. The old entries
+stay on disk. This script calls `java` directly, not through `vc_run`, so the comment cannot reach a cached
+recorder's input. No full cold run of the `vc_run` recorders was made: #183 owns the cache key and its proof.
+
+**D1: run alone.** Umbrella #183 (`needs-ruling`) proposes to subsume #134, #136 and #179. It was still unapproved at
+mission start and #136 was not `queue:subsumed`, so #136 ran alone, as #134 did.
+
+**Gates.** 1-7 green on the final tree: 1,257 test files and 52,025 tests passed, 9 files and 92 tests skipped, 0
+failed; coverage 98.92 / 97.04 / 98.67 / 98.88 (lines / branches / functions / statements); `docs:build` with 200
+typedoc warnings (as on the base); CodeQL with no new accepted entry; gate 7's diff of `test/golden/refs/` is empty.
+The oracle stamp is `8bca22f4` with patches 0001-0004, current, and
+`git -C ../elk log 8bca22f4..HEAD` over `core`, `alg.layered`, `alg.test` and `alg.layered.test` is empty. A code
+review of the commit (verdict APPROVE; 8 findings, all fixed in this commit) was followed by a rerun of the three-mode
+`cmp` proof and gates 1-7, with the same results.
+
+**Filed.** Nothing: no `follow-up`, no `needs-ruling`, no `knowvah/elk` issue. #136 stays open for the maintainer to
+close.
