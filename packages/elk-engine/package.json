@@ -56,6 +56,7 @@
     "build:types": "tsc -p tsconfig.build.json",
     "publish:check": "npm run typecheck && npm run build && npm pack --dry-run",
     "pack:smoke": "tsx tools/release/pack-smoke.ts",
+    "release": "semantic-release",
     "prepublishOnly": "npm run typecheck && npm run build"
   },
   "engines": {

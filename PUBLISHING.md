@@ -126,6 +126,37 @@ When a release is cut, the workflow publishes to npm with provenance, pushes the
 Release with generated notes, and mirrors the tarball to GitHub Packages (for consumers whose `@knowvah` scope points
 there). Nothing is committed back to `main`.
 
+## Release from packages/elk-engine
+
+Since the monorepo layout (AD-18), the package lives in `packages/elk-engine/` and the repository root is a private
+npm workspace that is never published. What moved:
+
+- `.releaserc.json` is now `packages/elk-engine/.releaserc.json`. Its `"tagFormat": "v${version}"` is explicit, so
+  the tag line `v1.0.0` … continues unchanged.
+- In `.github/workflows/release.yml`, the semantic-release step and the GitHub Packages mirror run with
+  `working-directory: packages/elk-engine`. The workflow file name, the `release` environment and the permissions are
+  unchanged, so the npm trusted publisher (bound to repository, workflow file and environment) needs no edit.
+- `npm run release` at the root delegates to the package (`-w @knowvah/elk-engine`); still do not run it by hand
+  (Notes).
+
+The first releasable merge after the move is the first production run from the new directory. If it fails after
+semantic-release has pushed the new `v<version>` tag but before npm has the version (semantic-release tags first,
+then publishes):
+
+1. Check npm: `npm view @knowvah/elk-engine versions`. If the new version is there, the release succeeded; only the
+   GitHub Release or the mirror step needs attention.
+2. Otherwise delete the new tag, locally and on origin, so the next run computes the same version again:
+
+   ```sh
+   git tag -d v<version>
+   git push origin :refs/tags/v<version>
+   ```
+
+   Delete the GitHub Release for that tag too, if one was created.
+
+3. Fix the cause on a branch and merge it, or, when nothing in the repository needs to change (a transient registry
+   or OIDC failure), rerun the Release workflow by hand (`workflow_dispatch`, on `main`).
+
 ## What gets published
 
 `package.json` `files`: `dist/` (the esbuild ESM bundle `dist/index.js`, its source map, and the `.d.ts` tree),

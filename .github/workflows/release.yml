@@ -77,7 +77,10 @@ jobs:
 
       - run: npm run typecheck
 
+      # The package lives in packages/elk-engine (AD-18): semantic-release publishes its working directory
+      # and reads packages/elk-engine/.releaserc.json, whose tagFormat keeps the `v<version>` tag line.
       - run: npx semantic-release
+        working-directory: packages/elk-engine
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -93,11 +96,12 @@ jobs:
       # Packages supports neither OIDC nor provenance; GITHUB_TOKEN authenticates.
       #
       # `@semantic-release/npm` writes the new version into the working copy's
-      # package.json (it is not committed back), so an unchanged
+      # packages/elk-engine/package.json (it is not committed back), so an unchanged
       # 0.0.0-development means no release was cut and there is nothing to
       # mirror. dist/ is already built, by the prepublishOnly that
       # semantic-release's own publish ran.
       - name: Mirror to GitHub Packages
+        working-directory: packages/elk-engine
         env:
           GH_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

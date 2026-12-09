@@ -34,7 +34,7 @@
     "docs:i18n-status": "node scripts/docs-i18n-status.mjs",
     "docs:i18n-hashes": "node scripts/docs-i18n-status.mjs --write-hashes",
     "docs:preview": "vitepress preview docs-site",
-    "release": "semantic-release"
+    "release": "npm run release -w @knowvah/elk-engine"
   },
   "engines": {
     "node": ">=22.0.0"
