@@ -66,7 +66,7 @@ See [stop-conditions.md](stop-conditions.md). Most likely to fire: 1 (tarball di
 | [1](batch-1/overview.md) | Pre-move: baseline, ADR, REPO_ROOT helpers, docs-site tests | T1, T2, T3, T4 | — | [x] |
 | [2](batch-2/overview.md) | The move (one atomic commit) | T5 | 1 | [x] |
 | [3](batch-3/overview.md) | Release wiring; documentation | T6, T7 | 2 | [x] |
-| [4](batch-4/overview.md) | Final gates, journal, PR body, hand-off | T8 | 3 | [ ] |
+| [4](batch-4/overview.md) | Final gates, journal, PR body, hand-off | T8 | 3 | [x] |
 
 ## Execution model
 
@@ -85,3 +85,35 @@ strategy: merge commit (mission branch, per-task commits referenced by the journ
 [decisions.md](decisions.md) · [stop-conditions.md](stop-conditions.md) · [decision-journal.md](decision-journal.md) ·
 [diagrams/component-map.md](diagrams/component-map.md) · [diagrams/data-flow.md](diagrams/data-flow.md) ·
 AD-18 in `plans/elk-engine-skeleton/decisions.md` (written by T2)
+
+## Mission summary (2026-12-09)
+
+Completed 2026-12-09: 8 of 8 tasks, 9 commits on `chore/monorepo-layout` (all non-releasing types, signed by the
+maintainer). No stop condition fired; no decision proved wrong.
+
+- **Result.** `@knowvah/elk-engine` lives in `packages/elk-engine/`; the root is a private npm workspace. The tarball
+  is unchanged (4,392 files, both dist SHA-256s equal to T1's baseline), every gate command keeps its name and runs from
+  the root, the AD-15 defaults resolve to the same directories, and semantic-release finds `v1.1.2` once `main` is
+  merged in, with no releasable commit.
+- **Landed.** The move (5,509 renames), the root workspace and vitest projects, the `REPO_ROOT` helpers and their
+  fitness test, `docs-site/test/`, the release wiring, the docs (root README index, CLAUDE.md, CONTRIBUTING,
+  PUBLISHING), AD-18, `pr-body.md`, `.agent-notes/monorepo-layout.md`. No assertion, vector, golden or ref changed;
+  path-only edits are journaled.
+- **Not as planned.**
+  - Vitest projects keep cwd at the repository root, so two engine test files failed at import and 1,660 tests
+    vanished from the count without a failure; found by a per-file count diff against T1 (T5 `finding`).
+  - T4 needed three files outside its write-set (VitePress walked the moved Markdown fixtures), T5 twelve; the
+    maintainer approved both and the twelve were added to T5's write-set.
+  - The vector cache held `main`'s key for 1 of 44 programs; that entry was carried over, the rest record afresh.
+  - The task file's dry run cannot run on an unpushed branch; the fallback plus a scratch-clone rehearsal with `main`
+    merged in proved `v1.1.2` (the branch predates it).
+  - Commits are signed with a PIN-protected key the agent's shell cannot use, so the maintainer ran each commit
+    script.
+  - One `npm run release --dry-run` slip in T6 ran nothing (journaled with evidence).
+- **Gates.** Branch tip: coverage 1,260 files, 52,055 tests (T1's 52,046 + 9 new), 98.88 / 97.04 / 98.67 / 98.92,
+  equal to T1; typecheck, complexity, codeql, docs build and link check, publish check, pack smoke green. Load-induced
+  timeouts (machine load from other repositories) were re-run, not edited.
+- **Hand-off.** Merge `main` in before landing; `npm ci` after pulling; the `.claude/` updates listed in `pr-body.md`;
+  watch the first Release run (D8); PR 2 (`packages/elk-svg`).
+- **Planning lesson.** In a vitest-projects root, a test count that drops without a failure is the signal; diff
+  per-file counts against a baseline report after any runner change.
