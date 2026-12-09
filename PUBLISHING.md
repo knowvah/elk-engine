@@ -17,14 +17,14 @@ hand again.
 
 ## What is in place
 
-| Piece                           | State                                                                                               |
-| ------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `.releaserc.json`               | Branch `main`, tags `v<version>`, plugins commit-analyzer, release-notes-generator, npm, github     |
-| `.github/workflows/release.yml` | Runs on every push to `main`, job limited to `main`, environment `release`                          |
-| `package.json` `publishConfig`  | `access: public`; `registry` and `@knowvah:registry` both `https://registry.npmjs.org/` (see below) |
-| `npm run publish:check`         | Typecheck, build, `npm pack --dry-run`: shows exactly what would ship                               |
-| `npm run pack:smoke`            | Packs the tarball, installs it in a clean project, imports it; with `--entry`, lays out a graph     |
-| `prepublishOnly`                | Typecheck and build before any publish, so a stale `dist/` cannot ship                              |
+| Piece                                              | State                                                                                               |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `packages/elk-engine/.releaserc.json`              | Branch `main`, tags `v<version>`, plugins commit-analyzer, release-notes-generator, npm, github     |
+| `.github/workflows/release.yml`                    | Runs on every push to `main`, job limited to `main`, environment `release`                          |
+| `packages/elk-engine/package.json` `publishConfig` | `access: public`; `registry` and `@knowvah:registry` both `https://registry.npmjs.org/` (see below) |
+| `npm run publish:check`                            | Typecheck, build, `npm pack --dry-run`: shows exactly what would ship                               |
+| `npm run pack:smoke`                               | Packs the tarball, installs it in a clean project, imports it; with `--entry`, lays out a graph     |
+| `prepublishOnly`                                   | Typecheck and build before any publish, so a stale `dist/` cannot ship                              |
 
 **Why the two registry pins matter.** The repository's `.npmrc` maps the `@knowvah` scope to GitHub Packages, because
 the docs theme installs from there. npm prefers a scope registry over `registry`, so without
@@ -33,6 +33,8 @@ The pin was checked with npm's own resolver (`npm-registry-fetch` `pickRegistry`
 `https://npm.pkg.github.com`, with them `https://registry.npmjs.org/`.
 
 ## Bootstrap (once, maintainer only)
+
+Done for 1.0.0, before the monorepo layout (AD-18). Run again today, its commands run in `packages/elk-engine/`.
 
 ### 1. Rule on the export surface
 

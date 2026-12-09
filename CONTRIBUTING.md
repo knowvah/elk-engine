@@ -2,6 +2,22 @@
 
 # Contributing
 
+## Repository layout
+
+The repository is an npm-workspaces monorepo (AD-18). The root is private and never published.
+
+| Path                   | Holds                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| `packages/elk-engine/` | `@knowvah/elk-engine`: `src/` with colocated tests, `test/` (goldens, corpus, fitness), `tools/` |
+| `docs-site/`           | the VitePress site, with its own tests in `docs-site/test/`                                      |
+| `docs/`                | architecture, conformance and translation-rule documents                                         |
+| `plans/`               | mission briefs and decision journals                                                             |
+| `scripts/`             | docs-site helpers (translation status and hashes)                                                |
+
+Run every command below from the repository root; the engine's scripts delegate to the package. After pulling a change
+to any `package.json`, run `npm ci` at the root: it installs every workspace into the one root `node_modules/`. A
+`src/`, `test/` or `tools/` path in prose is relative to its package.
+
 ## Quality gates
 
 Run these in order before you push and keep them green. They are the same commands CI runs (job
@@ -137,7 +153,7 @@ The project is EPL-2.0, the same as upstream ELK.
 
 - Every code file carries an SPDX header: `// SPDX-License-Identifier: EPL-2.0` (`#` for sh/yml,
   `<!-- -->` for md). A fitness test enforces it for `.ts`, `.mjs`, `.java` and `.sh` files under
-  `src/`, `test/` and `tools/`.
+  the engine's `src/`, `test/` and `tools/`, and under `docs-site/test/`.
 - Dev dependencies must be EPL-2.0 compatible (no GPL-only licenses such as GPL-3.0-only).
 - Never read or copy OpenJDK source (AD-9). Implement `src/java/` shims only from the
   Javadoc-specified algorithms, and prove them against JVM-generated vectors.

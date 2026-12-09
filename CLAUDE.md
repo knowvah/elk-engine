@@ -4,79 +4,68 @@
 
 ## Mission
 
-A faithful TypeScript port of [Eclipse ELK](https://github.com/eclipse-elk/elk)
-(package `@knowvah/elk-engine`). The Java at `$ELK_SOURCE_DIR` (default
-`../elk`), pinned to commit `8bca22f4afa3371562d2f702d59929818f7f7b71`
-(AD-2), is the **canonical specification**. The port is consumed as a library
-and must run in a browser.
+A faithful TypeScript port of [Eclipse ELK](https://github.com/eclipse-elk/elk) (package `@knowvah/elk-engine`). The
+Java at `$ELK_SOURCE_DIR` (default `../elk`), pinned to commit `8bca22f4afa3371562d2f702d59929818f7f7b71` (AD-2), is
+the **canonical specification**. The port is consumed as a library and must run in a browser.
 
-Keep the `plans/` contents — they are the archaeology of this effort. Never
-delete or rewrite them; append to the active mission's `decision-journal.md`.
-Locked decisions (AD-1…AD-17) live in `plans/elk-engine-skeleton/decisions.md`.
+The repository is an npm-workspaces monorepo (AD-18): the engine is the package `packages/elk-engine/`, and the private
+root holds the docs site, formatting and the coverage config. A `src/`, `test/` or `tools/` path in this file and in
+prose elsewhere (`docs/`, `plans/`, `.agent-notes/`) is relative to its package, here `packages/elk-engine/`.
+
+Keep the `plans/` contents — they are the archaeology of this effort. Never delete or rewrite them; append to the
+active mission's `decision-journal.md`. Locked decisions (AD-1…AD-18) live in `plans/elk-engine-skeleton/decisions.md`.
 
 ## The Java Is Sacred
 
 Years of user-reported bugs and layout quirks are encoded in the Java. Rules:
 
-- **Do not optimize or simplify algorithms.** If the Java looks redundant or
-  odd, preserve it — the oddity is almost certainly load-bearing.
+- **Do not optimize or simplify algorithms.** If the Java looks redundant or odd, preserve it — the oddity is almost
+  certainly load-bearing.
 - **Port every branch.** Special cases exist because someone hit them.
-- **Keep method boundaries.** Split or merge only where TypeScript forces it
-  (e.g., no overloading by type, no inner-class access to outer privates).
-- **Do not reorder logic.** Side-effect order is often intentional; note any
-  deviation explicitly.
-- **Port the JUnit tests too.** Each encodes a known correct behavior; port
-  them alongside the code they test.
+- **Keep method boundaries.** Split or merge only where TypeScript forces it (e.g., no overloading by type, no
+  inner-class access to outer privates).
+- **Do not reorder logic.** Side-effect order is often intentional; note any deviation explicitly.
+- **Port the JUnit tests too.** Each encodes a known correct behavior; port them alongside the code they test.
 
-**Carve-out, prose only.** A typo in ELK's human-readable text (a
-description, label, or message string nothing branches on) is corrected
-proactively, not reproduced: fix it at the port site with a comment naming the
-upstream text, assert the corrected string in the ported test, and list the
-case under "upstream typos" in `docs/conformance.md`. Behaviour, identifiers,
-and anything compared against the oracle stay verbatim.
+**Carve-out, prose only.** A typo in ELK's human-readable text (a description, label, or message string nothing
+branches on) is corrected proactively, not reproduced: fix it at the port site with a comment naming the upstream text,
+assert the corrected string in the ported test, and list the case under "upstream typos" in `docs/conformance.md`.
+Behaviour, identifiers, and anything compared against the oracle stay verbatim.
 
-When in doubt, read the Java. Still in doubt: keep the Java behavior and
-journal the question. On any divergence, instrument the oracle and dump actual
-values before hypothesizing — the default stance is "my port differs — find where."
+When in doubt, read the Java. Still in doubt: keep the Java behavior and journal the question. On any divergence,
+instrument the oracle and dump actual values before hypothesizing — the default stance is "my port differs — find
+where."
 
 ## Verification
 
-- Oracle = ELK **built from source** by `tools/oracle/build.sh`: a detached git
-  worktree of `$ELK_SOURCE_DIR` at the sha in `tools/oracle/ELK_COMMIT`, plus
-  `tools/oracle/patches/*.patch` (AD-3). Never use elkjs as an oracle (GWT
+- Oracle = ELK **built from source** by `tools/oracle/build.sh`: a detached git worktree of `$ELK_SOURCE_DIR` at the
+  sha in `tools/oracle/ELK_COMMIT`, plus `tools/oracle/patches/*.patch` (AD-3). Never use elkjs as an oracle (GWT
   emulation differs from the JVM and cannot carry our patches).
-- Conformance bar (AD-4): ids, element counts, edge-section topology,
-  bend-point counts, and non-numeric values match exactly; numeric
-  coordinates/sizes match within absolute tolerance **1e-6**. A last-ulp
-  `Math.*` case is a known divergence only with a demonstrated HotSpot-vs-V8
-  mechanism and an effect at or below **0.01 px** on every position and size,
-  pinned per case (AD-4 amendment, `docs/conformance.md` § 2). AD-17 exempts one
-  planned suite from 1e-6: the Graphviz end-to-end suite (issue #95), which uses
-  dot-engine's bar.
-- Goldens (AD-5): curated oracle outputs under `test/golden/refs/elk/` with
-  `_meta.json`; JVM vectors under `test/golden/refs/java/`; comparator
-  `test/golden/compare-json.ts`. Regenerate refs by script, never by hand, and
+- Conformance bar (AD-4): ids, element counts, edge-section topology, bend-point counts, and non-numeric values match
+  exactly; numeric coordinates/sizes match within absolute tolerance **1e-6**. A last-ulp `Math.*` case is a known
+  divergence only with a demonstrated HotSpot-vs-V8 mechanism and an effect at or below **0.01 px** on every position
+  and size, pinned per case (AD-4 amendment, `docs/conformance.md` § 2). AD-17 exempts one planned suite from 1e-6: the
+  Graphviz end-to-end suite (issue #95), which uses dot-engine's bar.
+- Goldens (AD-5): curated oracle outputs under `test/golden/refs/elk/` with `_meta.json`; JVM vectors under
+  `test/golden/refs/java/`; comparator `test/golden/compare-json.ts`. Regenerate refs by script, never by hand, and
   journal the regeneration with the patch id.
-- Gates before any commit: `npm run typecheck` clean, `npm run coverage`
-  green (90% lines/branches/functions/statements), golden suite green,
-  `npm run complexity` clean (plain lizard skips functions; never trust its exit code),
-  `npm run codeql` clean (every finding of GitHub Code Quality's CodeQL suites is
-  accepted in `tools/codeql/accepted.json` with a reason, such as a Java-faithful quirk).
+- Gates before any commit, run from the repository root (the names are unchanged by AD-18; the engine's delegate to
+  the package): `npm run typecheck` clean, `npm run coverage` green (90% lines/branches/functions/statements), golden
+  suite green, `npm run complexity` clean (plain lizard skips functions; never trust its exit code), `npm run codeql`
+  clean (every finding of GitHub Code Quality's CodeQL suites is accepted in `tools/codeql/accepted.json` with a reason,
+  such as a Java-faithful quirk).
 - Journal every fix in the active mission's `decision-journal.md`.
 
 ## Tests Are Immutable (AD-13)
 
-Expected values come from the oracle, JVM vectors, or the Java source
-**before** the implementation is written. Once written, an assertion is
-frozen: a failing test means the implementation is wrong.
+Expected values come from the oracle, JVM vectors, or the Java source **before** the implementation is written. Once
+written, an assertion is frozen: a failing test means the implementation is wrong.
 
-**STOP rule:** if a test can only pass by changing its assertion (or a vector
-or golden), STOP. Journal the case in `decision-journal.md` and wait for the
-user. Never loosen a tolerance, delete a case, or regenerate a ref to get green.
+**STOP rule:** if a test can only pass by changing its assertion (or a vector or golden), STOP. Journal the case in
+`decision-journal.md` and wait for the user. Never loosen a tolerance, delete a case, or regenerate a ref to get green.
 
-**Counts are not frozen** (AD-13 amendment, 2026-11-26): an assertion that
-counts or lists evidence (rows in a ref, pinned row ids, stamping recorders)
-may change with the evidence, journaled with old value, new value and reason.
+**Counts are not frozen** (AD-13 amendment, 2026-11-26): an assertion that counts or lists evidence (rows in a ref,
+pinned row ids, stamping recorders) may change with the evidence, journaled with old value, new value and reason.
 
 ## Translation Rules
 
@@ -112,35 +101,31 @@ copying it into an EPL-2.0 codebase is forbidden. Implement `src/java/` shims
 only from the Javadoc-specified algorithms, and prove them against JVM-generated
 vectors (`tools/vectors/JavaVectors.java`).
 
-## Layout & Naming (AD-7)
+## Layout & Naming (AD-7, AD-18)
 
-- `src/` mirrors Java packages minus `org/eclipse/elk/`:
-  `org.eclipse.elk.alg.layered.p1cycles.GreedyCycleBreaker` →
-  `src/alg/layered/p1cycles/GreedyCycleBreaker.ts`.
-- **One class per file, named exactly as the Java class (PascalCase).** This
-  deviates from kebab-case on purpose, for traceability to the Java.
+- Packages live under `packages/`; the engine is `packages/elk-engine/` with its own `src/`, `test/`, `tools/`. The docs
+  site and its tests are `docs-site/` at the root.
+- `src/` mirrors Java packages minus `org/eclipse/elk/`: `org.eclipse.elk.alg.layered.p1cycles.GreedyCycleBreaker` →
+  `src/alg/layered/p1cycles/GreedyCycleBreaker.ts` (in `packages/elk-engine/`).
+- **One class per file, named exactly as the Java class (PascalCase).** This deviates from kebab-case on purpose, for
+  traceability to the Java.
 - Java runtime shims live in `src/java/<package>/` (e.g. `src/java/util/Random.ts`).
 - Tests are colocated as `<Name>.test.ts`; shared helpers go in `test/helpers/`.
-- Every ported symbol carries `/** @see <bundle>/src/<path>.java */`; shims cite
-  the Javadoc spec URL.
-- Symbols keep Java names (`camelCase` methods, `PascalCase` classes,
-  `UPPER_SNAKE_CASE` constants).
+- Every ported symbol carries `/** @see <bundle>/src/<path>.java */`; shims cite the Javadoc spec URL.
+- Symbols keep Java names (`camelCase` methods, `PascalCase` classes, `UPPER_SNAKE_CASE` constants).
 
 ## Boundaries
 
-- Fitness functions (AD-8) in `test/architecture/` enforce: bundle dependency
-  direction from `test/architecture/bundle-deps.json` (derived from
-  `Require-Bundle`; an algorithm never imports another algorithm unless the
-  Java does); SPDX headers; no module-level mutable `let` outside the allowlist.
-  `src/java` imports nothing from ELK directories.
-- **Browser-safe `src/`**: no Node built-ins, no `process.env`, ES modules only.
-  If the Java reads a file, take the data as a parameter.
-- **Zero runtime dependencies.** Dev dependencies must be EPL-2.0 compatible
-  (no GPL-3.0-only).
-- **YAGNI, strictly**: add no APIs, options, or patterns the Java does not
-  have. The public contract is the ElkGraph object model plus `ElkGraphUtil`
-  factories; ELK JSON is an I/O adapter; idiomatic wrappers are a separate later
-  layer (AD-14). `src/java/*` is internal; `src/index.ts` exports the accepted surface (`docs/architecture/public-api.md`, 72 exports, frozen at 1.0.0): the Java-named model, engine, options and ELK JSON adapter, plus the one port-local async `layout(json, options?)` (N3 of `plans/npm-1-0-release/decisions.md`).
+- Fitness functions (AD-8) in `test/architecture/` enforce: bundle dependency direction from
+  `test/architecture/bundle-deps.json` (derived from `Require-Bundle`; an algorithm never imports another algorithm
+  unless the Java does); SPDX headers; no module-level mutable `let` outside the allowlist. `src/java` imports nothing
+  from ELK directories.
+- **Browser-safe `packages/elk-engine/src/`**: no Node built-ins, no `process.env`, ES modules only. If the Java reads a
+  file, take the data as a parameter.
+- **Zero runtime dependencies.** Dev dependencies must be EPL-2.0 compatible (no GPL-3.0-only).
+- **YAGNI, strictly**: add no APIs, options, or patterns the Java does not have. The public contract is the ElkGraph
+  object model plus `ElkGraphUtil` factories; ELK JSON is an I/O adapter; idiomatic wrappers are a separate later layer
+  (AD-14). `src/java/*` is internal; `src/index.ts` exports the accepted surface (`docs/architecture/public-api.md`, 72 exports, frozen at 1.0.0): the Java-named model, engine, options and ELK JSON adapter, plus the one port-local async `layout(json, options?)` (N3 of `plans/npm-1-0-release/decisions.md`).
 - Architecture overview: [`docs/architecture/overview.md`](docs/architecture/overview.md).
   Conformance detail: [`docs/conformance.md`](docs/conformance.md).
 
@@ -193,7 +178,8 @@ like any other source.
 
 ## External Directories
 
-Defaults are relative to the repo root (AD-15); never hardcode absolute paths.
+Defaults are relative to the repository root (AD-15), resolved through `REPO_ROOT` (`tools/lib/repo-root.sh`,
+`tools/repo-root.ts`; AD-18), not the package directory; never hardcode absolute paths.
 
 | Variable         | Default                        | Holds                                                                   |
 | ---------------- | ------------------------------ | ----------------------------------------------------------------------- |
@@ -201,11 +187,10 @@ Defaults are relative to the repo root (AD-15); never hardcode absolute paths.
 | `ELK_ORACLE_DIR` | `../elk-oracle`                | detached worktree + built oracle                                        |
 | `ELK_MODELS_DIR` | `../../eclipse-elk/elk-models` | corpus, pinned `ac5af2ba…` in `test/corpus/manifest.json`, not vendored |
 
-Only `tools/` and `test/` read these variables. Library code in `src/` never
-reads env vars. The oracle needs Maven ≥ 3.9 and JDK 21 (fallback JDK 17).
+Only `tools/` and `test/` read these variables. Library code in `src/` never reads env vars. The oracle needs Maven ≥
+3.9 and JDK 21 (fallback JDK 17).
 
 ## License
 
-EPL-2.0 (same as upstream). Every code file carries an SPDX header:
-`// SPDX-License-Identifier: EPL-2.0` (`#` for sh/yml, `<!-- -->` for md) —
-enforced by a fitness test. Do not add dependencies incompatible with EPL-2.0.
+EPL-2.0 (same as upstream). Every code file carries an SPDX header: `// SPDX-License-Identifier: EPL-2.0` (`#` for
+sh/yml, `<!-- -->` for md) — enforced by a fitness test. Do not add dependencies incompatible with EPL-2.0.
