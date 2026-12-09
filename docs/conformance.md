@@ -6,7 +6,7 @@
 source. A TypeScript layout is **conformant** with the oracle when, after both
 are parsed as ELK JSON, the structure and every non-numeric value are exactly
 equal and every finite number agrees within an absolute tolerance of `1e-6`.
-The comparator is [`test/golden/compare-json.ts`](../test/golden/compare-json.ts);
+The comparator is [`test/golden/compare-json.ts`](../packages/elk-engine/test/golden/compare-json.ts);
 this document describes what it implements. Port rules live in
 [`docs/translation-rules.md`](translation-rules.md).
 

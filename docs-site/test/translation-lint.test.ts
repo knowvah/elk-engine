@@ -66,7 +66,7 @@ function contextFor(root: string, prefix: string): LinkContext {
   };
 }
 
-const manifest = JSON.parse(readFileSync(`${REPO}test/corpus/manifest.json`, 'utf8')) as {
+const manifest = JSON.parse(readFileSync(`${REPO}packages/elk-engine/test/corpus/manifest.json`, 'utf8')) as {
   golden: { id: string; algorithm: string; note: string }[];
 };
 const goldenEntries = manifest.golden.map((g) => ({ id: g.id, algorithm: g.algorithm, description: g.note }));

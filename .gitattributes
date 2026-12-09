@@ -1,16 +1,16 @@
 * text=auto eol=lf
 *.jar binary
 # Byte-meaningful vector inputs (CRLF/CR line tests): never normalise.
-tools/vectors/elkt-*-scenarios/*.elkt -text
+packages/elk-engine/tools/vectors/elkt-*-scenarios/*.elkt -text
 # Same for the .elkj vector scenarios (CR/CRLF/BOM/invalid-UTF-8 inputs; lenient .json/.elkt files in the write batch).
-tools/vectors/elkj-*-scenarios/** -text
+packages/elk-engine/tools/vectors/elkj-*-scenarios/** -text
 # Same for the .elkr vector scenarios and lexer cases (CR/CRLF inputs).
-tools/vectors/elkr-*-scenarios/** -text
-tools/vectors/elkr-lexer-cases.txt -text
+packages/elk-engine/tools/vectors/elkr-*-scenarios/** -text
+packages/elk-engine/tools/vectors/elkr-lexer-cases.txt -text
 # Vendored elk-models inputs: hashed byte-for-byte against the oracle refs.
-test/corpus/elkt-curated/** -text
-test/corpus/elkj-curated/** -text
+packages/elk-engine/test/corpus/elkt-curated/** -text
+packages/elk-engine/test/corpus/elkj-curated/** -text
 # Same for the DOT vector inputs (graphviz-dot): scenarios, lexer cases and the Graphviz output fixtures are byte-meaningful.
-tools/vectors/dot-*-scenarios/** -text
-tools/vectors/dot-graphviz-output/** -text
-tools/vectors/dot-lexer-cases.txt -text
+packages/elk-engine/tools/vectors/dot-*-scenarios/** -text
+packages/elk-engine/tools/vectors/dot-graphviz-output/** -text
+packages/elk-engine/tools/vectors/dot-lexer-cases.txt -text

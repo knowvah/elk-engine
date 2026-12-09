@@ -41,9 +41,9 @@ const REWRITES: [string, string][] = [
   ['](../docs/architecture/overview.md)', '](/guide/architecture)'],
   ['](plans/a/b.md)', `](${GH}/plans/a/b.md)`],
   ['](../plans/a/b.md)', `](${GH}/plans/a/b.md)`],
-  ['](test/corpus/m.json)', `](${GH}/test/corpus/m.json)`],
-  ['](./test/corpus/m.json)', `](${GH}/test/corpus/m.json)`],
-  ['](../test/corpus/m.json)', `](${GH}/test/corpus/m.json)`],
+  ['](test/corpus/m.json)', `](${GH}/packages/elk-engine/test/corpus/m.json)`],
+  ['](./test/corpus/m.json)', `](${GH}/packages/elk-engine/test/corpus/m.json)`],
+  ['](../test/corpus/m.json)', `](${GH}/packages/elk-engine/test/corpus/m.json)`],
 ];
 
 const UNCHANGED = ['](/already/absolute)', '](#anchor)', '](https://example.com/plans/x.md)'];

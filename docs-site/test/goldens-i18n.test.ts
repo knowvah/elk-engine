@@ -164,7 +164,9 @@ describe('GoldenGallery strings', () => {
 });
 
 describe('shipped English goldens', () => {
-  const MANIFEST_REAL = readJson<{ golden: { id: string }[] }>('../../test/corpus/manifest.json').golden;
+  const MANIFEST_REAL = readJson<{ golden: { id: string }[] }>(
+    '../../packages/elk-engine/test/corpus/manifest.json',
+  ).golden;
   const EN = readJson<Record<string, unknown>>('../.vitepress/locales/goldens/en.json');
 
   it('describes every manifest id with a non-blank string', () => {
@@ -195,9 +197,9 @@ const FROZEN_GOLDEN_IDS: readonly string[] = [
 
 describe('registered locales translate every frozen golden id', () => {
   it('freezes ids that still exist in the manifest', () => {
-    const manifestIds = readJson<{ golden: { id: string }[] }>('../../test/corpus/manifest.json').golden.map(
-      (g) => g.id,
-    );
+    const manifestIds = readJson<{ golden: { id: string }[] }>(
+      '../../packages/elk-engine/test/corpus/manifest.json',
+    ).golden.map((g) => g.id);
     expect(FROZEN_GOLDEN_IDS.filter((id) => !manifestIds.includes(id))).toEqual([]);
     expect(FROZEN_GOLDEN_IDS).toHaveLength(4);
   });

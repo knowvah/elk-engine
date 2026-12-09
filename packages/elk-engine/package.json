@@ -1,0 +1,82 @@
+{
+  "name": "@knowvah/elk-engine",
+  "version": "0.0.0-development",
+  "description": "Faithful TypeScript port of the Eclipse Layout Kernel (ELK) — no Java, no WASM. Oracle-verified against the Java implementation, runs in the browser.",
+  "keywords": [
+    "elk",
+    "eclipse-layout-kernel",
+    "graph",
+    "layout",
+    "layered",
+    "diagram",
+    "visualization",
+    "typescript",
+    "browser"
+  ],
+  "license": "EPL-2.0",
+  "author": "Scott Seely",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/",
+    "@knowvah:registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/knowvah/elk-engine.git",
+    "directory": "packages/elk-engine"
+  },
+  "homepage": "https://elk-engine.knowvah.com/",
+  "bugs": {
+    "url": "https://github.com/knowvah/elk-engine/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts",
+    "NOTICE.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "complexity": "tsx tools/complexity/check.ts",
+    "codeql": "bash tools/codeql/scan.sh",
+    "melk:generate": "tsx tools/melk/generate.ts",
+    "test": "vitest run",
+    "build": "npm run build:js && npm run build:types",
+    "build:js": "esbuild src/index.ts --bundle --format=esm --sourcemap --outfile=dist/index.js",
+    "build:types": "tsc -p tsconfig.build.json",
+    "publish:check": "npm run typecheck && npm run build && npm pack --dry-run",
+    "pack:smoke": "tsx tools/release/pack-smoke.ts",
+    "prepublishOnly": "npm run typecheck && npm run build"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "devDependencies": {
+    "@semantic-release/commit-analyzer": "^13.0.1",
+    "@semantic-release/github": "^12.0.11",
+    "@semantic-release/npm": "^13.2.0",
+    "@semantic-release/release-notes-generator": "^14.1.1",
+    "@types/node": "^22.0.0",
+    "@vitest/coverage-v8": "^5.0.3",
+    "esbuild": "^0.28.2",
+    "oxc-parser": "^0.154.0",
+    "prettier": "^3.9.10",
+    "semantic-release": "^25.0.9",
+    "tsx": "^4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "^5.0.3"
+  },
+  "volta": {
+    "node": "26.3.1"
+  }
+}

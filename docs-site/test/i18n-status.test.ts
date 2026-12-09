@@ -58,7 +58,8 @@ const XX_STATUS: Status = {
   noHash: ['guide/contributing.md'],
   orphaned: ['guide/gone.md'],
 };
-const GOLDEN_ENTRIES = JSON.parse(readFileSync(join(ROOT, 'test/corpus/manifest.json'), 'utf8')).golden as unknown[];
+const GOLDEN_ENTRIES = JSON.parse(readFileSync(join(ROOT, 'packages/elk-engine/test/corpus/manifest.json'), 'utf8'))
+  .golden as unknown[];
 const CONFORMANCE_BYTES = '# Conformance\n\nEnglish conformance body.\n';
 
 const withTempCopy = (run: (tmp: string) => void): void => {

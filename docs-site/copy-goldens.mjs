@@ -41,8 +41,9 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url)); // docs-site/
 const REPO = join(HERE, '..'); // repo root
-const MANIFEST = join(REPO, 'test/corpus/manifest.json');
-const REFS_DIR = join(REPO, 'test/golden/refs/elk');
+const ENGINE = join(REPO, 'packages/elk-engine'); // the engine package (AD-18)
+const MANIFEST = join(ENGINE, 'test/corpus/manifest.json');
+const REFS_DIR = join(ENGINE, 'test/golden/refs/elk');
 const LOCALES_DIR = join(HERE, '.vitepress/locales');
 const LOCALE_GOLDENS_DIR = join(LOCALES_DIR, 'goldens');
 const SHOWCASE_KEY = '$showcase';

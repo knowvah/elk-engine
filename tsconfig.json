@@ -1,20 +1,14 @@
 {
+  "//": "Workspace root (AD-18): type-checks the docs site's tests; each package has its own tsconfig.json.",
   "compilerOptions": {
     "strict": true,
     "target": "ES2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "outDir": "dist",
-    "rootDir": ".",
-    "declaration": true,
-    "declarationMap": true,
-    "sourceMap": true,
+    "noEmit": true,
     "esModuleInterop": true,
     "skipLibCheck": false,
-    "types": ["node"],
-    "paths": {
-      "@knowvah/elk-engine": ["./src/index.ts"]
-    }
+    "types": ["node"]
   },
-  "include": ["src/**/*", "test/**/*", "tools/**/*.ts", "docs-site/test/**/*"]
+  "include": ["docs-site/test/**/*"]
 }

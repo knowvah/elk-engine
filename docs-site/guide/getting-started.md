@@ -22,7 +22,7 @@ The package has no runtime dependencies and runs in Node 22 or newer and in the 
 A graph is a tree of `ElkNode`s with `ElkEdge`s between them, exactly as in Eclipse ELK. `ElkGraphUtil` creates the
 elements, `setProperty` sets layout options, and `RecursiveGraphLayoutEngine` computes the layout in place.
 
-<<< @/../test/docs/examples/build-and-layout.ts
+<<< @/../packages/elk-engine/test/docs/examples/build-and-layout.ts
 
 Three things to notice:
 
@@ -64,18 +64,18 @@ API; everything else keeps its Java name. The test `src/layout.test.ts` checks i
 If your graph is already [ELK JSON](https://eclipse.dev/elk/documentation/tooldevelopers/graphdatastructure/jsonformat.html),
 `ElkGraphJson` reads and writes it. Layout options are plain strings there, so no enum needs importing.
 
-<<< @/../test/docs/examples/json-roundtrip.ts
+<<< @/../packages/elk-engine/test/docs/examples/json-roundtrip.ts
 
 This is the input the test feeds it, a client talking to a server that contains two nodes:
 
-<<< @/../test/golden/examples-inputs/json-roundtrip.json
+<<< @/../packages/elk-engine/test/golden/examples-inputs/json-roundtrip.json
 
 ## Another algorithm
 
 Every ported algorithm is used the same way: register its provider and name it in `CoreOptions.ALGORITHM`. Here is
 Mr. Tree laying out a small reporting tree.
 
-<<< @/../test/docs/examples/tree-layout.ts
+<<< @/../packages/elk-engine/test/docs/examples/tree-layout.ts
 
 The algorithms and their option classes are listed in the [API reference](/reference/).
 

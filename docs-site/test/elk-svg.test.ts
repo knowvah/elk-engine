@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { renderElkSvg, type ElkGraphJson } from '../.vitepress/theme/elkSvg.js';
 
 function loadGolden(name: string): ElkGraphJson {
-  const url = new URL(`../../test/golden/refs/elk/${name}.json`, import.meta.url);
+  const url = new URL(`../../packages/elk-engine/test/golden/refs/elk/${name}.json`, import.meta.url);
   return JSON.parse(readFileSync(url, 'utf8')) as ElkGraphJson;
 }
 

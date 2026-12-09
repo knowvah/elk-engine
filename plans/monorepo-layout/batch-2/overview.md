@@ -7,4 +7,4 @@ is committed and green.
 
 | ID | Description | Agent | Writes | Depends On | Done |
 | -- | ----------- | ----- | ------ | ---------- | ---- |
-| [T5](T5-move.md) | Move the engine into `packages/elk-engine/`; workspace root; tarball identity | inline | see task file | T1, T3, T4 | [ ] |
+| [T5](T5-move.md) | Move the engine into `packages/elk-engine/`; workspace root; tarball identity | inline | see task file | T1, T3, T4 | [x] |

@@ -43,7 +43,7 @@ export const TRANSLATABLE_EXCLUDES = [
 // The site's own tests and fixtures (docs-site/test/, AD-18 D3); same value as SITE_TEST_DIR in i18n.ts.
 export const SITE_TEST_DIR = 'test';
 const HASHES_FILE = `${SITE_DIR}/.vitepress/i18n-hashes.json`;
-const MANIFEST_FILE = 'test/corpus/manifest.json';
+const MANIFEST_FILE = 'packages/elk-engine/test/corpus/manifest.json';
 const LOCALES_DIR = `${SITE_DIR}/.vitepress/locales`;
 
 /** True when `relPath` matches an exclude (trailing `/` = directory, `*` = within a segment). */
