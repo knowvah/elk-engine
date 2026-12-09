@@ -1,28 +1,16 @@
 // SPDX-License-Identifier: EPL-2.0
-import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-// The package name resolves to the entry module, as tsconfig.json `paths` does, so tests and examples import it the
-// way a consumer does.
-const PACKAGE_ENTRY = fileURLToPath(new URL('./src/index.ts', import.meta.url));
-
+// The workspace root (AD-18): each package and the docs site is a vitest project with its own config; coverage is
+// configured here because vitest allows it only at the root. `npm test` and `npm run coverage` run every project.
 export default defineConfig({
-  resolve: {
-    alias: { '@knowvah/elk-engine': PACKAGE_ENTRY },
-  },
   test: {
-    include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
+    projects: ['packages/*', 'docs-site'],
     passWithNoTests: true,
-    // Ported JUnit tests have no timeout (plain `@Test`), and some run seconds under coverage, so vitest's 5 s default
-    // fails them as the suite grows (`NetworkSimplexTest.testDeltas`, 4.2 s on CI before; #164). 60 s is the explicit
-    // timeout the suite's slow tests already pass, and still stops a hang.
-    testTimeout: 60_000,
-    // Java `assert` statements are enabled for the suite, as in ELK's Tycho build (dev-assert D4).
-    setupFiles: ['test/setup/dev-assertions.ts'],
     coverage: {
       provider: 'v8',
-      include: ['src/**', 'tools/melk/**/*.ts'],
-      exclude: ['src/**/*.test.ts'],
+      include: ['packages/*/src/**', 'packages/elk-engine/tools/melk/**/*.ts'],
+      exclude: ['**/*.test.ts'],
       reporter: ['text', 'json-summary', 'cobertura'],
       thresholds: {
         statements: 90,

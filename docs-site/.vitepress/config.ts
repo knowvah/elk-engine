@@ -10,6 +10,7 @@ import {
   LOCALES,
   navFor,
   sidebarFor,
+  SITE_TEST_DIR,
   TRANSLATABLE_EXCLUDES,
 } from './i18n.js';
 
@@ -188,6 +189,8 @@ export default defineConfigWithTheme<SiteThemeConfig>({
   description: pkg.description,
   lang: 'en-US',
   cleanUrls: true,
+  // docs-site/test/ holds the site's tests and Markdown fixtures (AD-18 D3), not pages.
+  srcExclude: [`${SITE_TEST_DIR}/**`],
   locales: localesConfig(),
   markdown: {
     anchor: {

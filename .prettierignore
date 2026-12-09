@@ -3,29 +3,29 @@ dist/
 coverage/
 node_modules/
 package-lock.json
-test/golden/
-test/corpus/
+packages/elk-engine/test/golden/
+packages/elk-engine/test/corpus/
 # Vector inputs: malformed/lenient JSON whose exact bytes are the test input
-tools/vectors/graph-json-scenarios/
-tools/vectors/transfer-scenarios/
+packages/elk-engine/tools/vectors/graph-json-scenarios/
+packages/elk-engine/tools/vectors/transfer-scenarios/
 # ELK text-format vector inputs: .elkt/.txt have no Prettier parser; ignoring keeps the recorded
 # inputs byte-stable under future formatter upgrades (AD-13)
-tools/vectors/elkt-parse-scenarios/
-tools/vectors/elkt-validate-scenarios/
-tools/vectors/elkt-write-scenarios/
-tools/vectors/elkt-lexer-cases.txt
+packages/elk-engine/tools/vectors/elkt-parse-scenarios/
+packages/elk-engine/tools/vectors/elkt-validate-scenarios/
+packages/elk-engine/tools/vectors/elkt-write-scenarios/
+packages/elk-engine/tools/vectors/elkt-lexer-cases.txt
 # ELK JSON text (.elkj) vector inputs: byte-meaningful (lenient/malformed JSON, CR/CRLF, BOM, invalid UTF-8)
-tools/vectors/elkj-parse-scenarios/
-tools/vectors/elkj-validate-scenarios/
-tools/vectors/elkj-write-scenarios/
-tools/vectors/elkj-lexer-cases.txt
+packages/elk-engine/tools/vectors/elkj-parse-scenarios/
+packages/elk-engine/tools/vectors/elkj-validate-scenarios/
+packages/elk-engine/tools/vectors/elkj-write-scenarios/
+packages/elk-engine/tools/vectors/elkj-lexer-cases.txt
 # Random graph text (.elkr) vector inputs: byte-meaningful (CR/CRLF, junk characters)
-tools/vectors/elkr-parse-scenarios/
-tools/vectors/elkr-validate-scenarios/
-tools/vectors/elkr-generate-scenarios/
-tools/vectors/elkr-lexer-cases.txt
+packages/elk-engine/tools/vectors/elkr-parse-scenarios/
+packages/elk-engine/tools/vectors/elkr-validate-scenarios/
+packages/elk-engine/tools/vectors/elkr-generate-scenarios/
+packages/elk-engine/tools/vectors/elkr-lexer-cases.txt
 # Written by tools/bundle-deps.ts; the fitness test compares it byte-for-byte
-test/architecture/bundle-deps.json
+packages/elk-engine/test/architecture/bundle-deps.json
 # Written by tools/corpus/parity-report.ts; its staleness check compares it byte-for-byte
 docs/parity-report.md
 

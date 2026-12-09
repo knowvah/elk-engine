@@ -125,6 +125,9 @@ export const ALL_LOCALE_PREFIXES: readonly string[] = [
  * The conformance and parity reports and the generated reference pages stay
  * English and are linked unprefixed; `showcase/` is generated.
  */
+/** The site's own tests and their fixtures (`docs-site/test/`, AD-18 D3): not pages, never built or translated. */
+export const SITE_TEST_DIR = 'test';
+
 export const TRANSLATABLE_EXCLUDES: readonly string[] = [
   'conformance.md',
   'parity.md',
@@ -207,11 +210,11 @@ function isExcluded(relPath: string, excludes: readonly string[]): boolean {
 /** Every translatable English page under `root`, relative and sorted. */
 function englishPages(root: string, excludes: readonly string[], localeDirs: readonly string[]): string[] {
   const pages: string[] = [];
-  // VitePress internals, static assets, every locale's own tree, and excluded directories.
+  // VitePress internals, static assets, the site's tests, every locale's own tree, and excluded directories.
   const skipDir = (name: string, rel: string, relPath: string): boolean =>
     name.startsWith('.') ||
     name === 'public' ||
-    (rel === '' && localeDirs.includes(name)) ||
+    (rel === '' && (name === SITE_TEST_DIR || localeDirs.includes(name))) ||
     isExcluded(`${relPath}/`, excludes);
   const walk = (dir: string, rel: string): void => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

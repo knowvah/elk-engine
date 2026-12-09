@@ -17,6 +17,8 @@ const GITHUB_BLOB = 'https://github.com/knowvah/elk-engine/blob/main';
 const MIRROR_COMMENT =
   '<!-- Mirrored from docs/parity-report.md by docs-site/copy-reports.mjs at docs build time. Edit the source report, not this copy. -->';
 const SITE_DIR = 'docs-site';
+// The engine package (AD-18): repository-relative `test/corpus/` links point into it.
+const ENGINE_DIR = 'packages/elk-engine';
 // Optional prefix a link may carry: same dir, or up-and-back-into docs/.
 const DOCS_PREFIX = String.raw`(?:\.\/|\.\.\/docs\/)?`;
 const REPO_PREFIX = String.raw`(?:\.\/|\.\.\/)?`;
@@ -30,7 +32,10 @@ const REWRITES = [
   [new RegExp(String.raw`\]\(${DOCS_PREFIX}architecture\/overview\.md\)`, 'g'), '](/guide/architecture)'],
   [new RegExp(String.raw`\]\(${DOCS_PREFIX}architecture\/(port-map|inventory)\.md\)`, 'g'), '](/guide/$1)'],
   [new RegExp(String.raw`\]\(${REPO_PREFIX}plans\/([^)]+)\)`, 'g'), `](${GITHUB_BLOB}/plans/$1)`],
-  [new RegExp(String.raw`\]\(${REPO_PREFIX}test\/corpus\/([^)]+)\)`, 'g'), `](${GITHUB_BLOB}/test/corpus/$1)`],
+  [
+    new RegExp(String.raw`\]\(${REPO_PREFIX}test\/corpus\/([^)]+)\)`, 'g'),
+    `](${GITHUB_BLOB}/${ENGINE_DIR}/test/corpus/$1)`,
+  ],
 ];
 
 export class MissingReportSourceError extends Error {

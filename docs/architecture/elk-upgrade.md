@@ -8,7 +8,7 @@ rulings happen between them. `test/docs/elk-upgrade-runbook.test.ts` fails when 
 `tools/` is not named here, or when this page names a `tools/` path that does not exist.
 
 Decisions: `plans/elk-upgrade-runbook/decisions.md` (UP1-UP9). Related runbooks: the oracle build
-([`tools/oracle/README.md`](../../tools/oracle/README.md)), the corpus sweep and parity report
+([`tools/oracle/README.md`](../../packages/elk-engine/tools/oracle/README.md)), the corpus sweep and parity report
 ([parity-dashboard.md § 7](parity-dashboard.md#parity-dashboard-runbook)), label sizing
 ([text-sizing-seam.md § 4](text-sizing-seam.md#text-sizing-runbook)), metadata
 ([melk-codegen.md § 6](melk-codegen.md#regenerating)) and the oracle failure table
@@ -124,7 +124,7 @@ stops at the first patch that fails and leaves the new worktree in place).
   ([conformance.md](../conformance.md#carried-upstream-patches)) ends: the port already follows the patched Java, so
   dropping it changes no ref beyond the `patches` arrays.
 - **Conflicts**: the patch is rebased in the oracle worktree and re-exported with `git format-patch`
-  ([`tools/oracle/README.md`](../../tools/oracle/README.md) "Add a seam patch").
+  ([`tools/oracle/README.md`](../../packages/elk-engine/tools/oracle/README.md) "Add a seam patch").
 
 Dropping, rebasing or renumbering a patch is the maintainer's decision (AD-3). Journal the patch id and the reason; the
 `patches` array of every `_meta.json` and the vector cache salt change with the series.
