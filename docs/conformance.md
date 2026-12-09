@@ -2592,7 +2592,10 @@ No `ts-only-throw` and no `ts-aborted` case exists in this run.
    `JAVA_TOOL_OPTIONS="-XX:+UnlockExperimentalVMOptions -XX:hashCode=2" nice -n 10 tools/oracle/sweep.sh`.
 2. TS sweep, all algorithms, `min(cores, 8)` shards, 120 s per case; it exits 1 while findings exist:
    `npx tsx tools/corpus/ts-layout-compare.ts --out "$TMPDIR/ts-final.json"`. Narrower or slower runs take
-   `--algorithms radial,box`, `--filter examples/`, `--shards 4` and `--timeout-ms 300000`.
+   `--algorithms radial,box`, `--filter examples/`, `--shards 4` and `--timeout-ms 300000`. `--assertions on|off`
+   (off by default; any other value is a tool error, exit 2) chooses whether the workers run the restored Java asserts.
+   An `on` run is a diagnostic run, not a parity run: a firing assert counts as a finding, so it exits 1, and step 3
+   refuses its summary (#137).
 3. Write the report, then check that it is current (exit 0 current or written, 1 stale, 2 usage or tool error):
    `npx tsx tools/corpus/parity-report.ts --write --ts-summary "$TMPDIR/ts-final.json"`, then the same command without
    `--write`.

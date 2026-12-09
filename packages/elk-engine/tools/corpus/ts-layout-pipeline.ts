@@ -37,6 +37,7 @@ import { ElkGraphText } from '../../src/graph/text/ElkGraphText.js';
 import { loadManifest } from '../../test/corpus/corpus.js';
 import { applyOverlay } from '../../test/helpers/graph-overlay.js';
 import { exportLikeOracle } from '../../test/helpers/graph-json-oracle.js';
+import { withEndLabelRule } from '../../test/helpers/unsized-end-labels.js';
 import { readPinnedCommit } from '../elk-pin.js';
 import { type Census, COMMITTED_CENSUS_RELATIVE, DEFAULT_ORACLE_RELATIVE, caseOutputName } from './census.js';
 import { type CaseDeps, type SweepRow, overlayAlgorithm } from './ts-layout-classify.js';
@@ -90,12 +91,23 @@ export function registerTreeAlgorithms(): void {
   }
 }
 
-/** Mirrors `tools/oracle/harness/CaseRunner.java`: read, overlay, lay out, export. */
-export function layoutToJson(graphText: string, source: string, row: SweepRow): string {
+/** The read and overlay steps of `layoutToJson`: the graph as the oracle's `CaseRunner` hands it to the engine. */
+export function loadOverlaid(graphText: string, source: string, row: SweepRow): ElkNode {
   registerTreeAlgorithms();
   const graph = loadElk(source, graphText);
   applyOverlay(graph, overlayAlgorithm(row), row.variant);
-  new RecursiveGraphLayoutEngine().layout(graph, new BasicProgressMonitor());
+  return graph;
+}
+
+/**
+ * Mirrors `tools/oracle/harness/CaseRunner.java`: read, overlay, lay out, export. A graph with an unsized end label
+ * lays out with assertions off (`withEndLabelRule`, #127), as the oracle without `-ea` does; every other graph runs
+ * under the caller's switch.
+ */
+export function layoutToJson(graphText: string, source: string, row: SweepRow): string {
+  const graph = loadOverlaid(graphText, source, row);
+  // After the overlay, whose options can set a label's placement: #127's rule for EndLabelPreprocessor.java:377.
+  withEndLabelRule(graph, () => new RecursiveGraphLayoutEngine().layout(graph, new BasicProgressMonitor()));
   return exportLikeOracle(graph);
 }
 

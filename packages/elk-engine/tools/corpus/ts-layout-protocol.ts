@@ -25,6 +25,19 @@ export interface OutcomeMessage {
  */
 export const WORKER_DEPS_MODULE_ENV = 'TS_LAYOUT_WORKER_DEPS_MODULE';
 
+/**
+ * The worker's assertion switch (#137): the parent always sets it, from `--assertions on|off`, so a value exported
+ * in the shell never reaches a worker. Only {@link ASSERTIONS_ON} turns the restored Java asserts on.
+ */
+export const WORKER_ASSERTIONS_ENV = 'TS_LAYOUT_WORKER_ASSERTIONS';
+export const ASSERTIONS_ON = 'on';
+export const ASSERTIONS_OFF = 'off';
+
+/** Whether a worker given `value` in {@link WORKER_ASSERTIONS_ENV} runs with assertions on: only for exactly `on`. */
+export function workerAssertionsEnabled(value: string | undefined): boolean {
+  return value === ASSERTIONS_ON;
+}
+
 function hasType(message: unknown, type: string): boolean {
   return typeof message === 'object' && message !== null && (message as { type?: unknown }).type === type;
 }

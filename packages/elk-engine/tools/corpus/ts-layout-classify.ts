@@ -336,8 +336,16 @@ export interface TsSweepSummary extends Summary<Category> {
   readonly shards: number;
   readonly timeoutMs: number | null;
   readonly wallMs: number;
+  /**
+   * Present, and true, only for a run with `--assertions on` (#137): its workers ran the restored Java asserts, so
+   * it is a diagnostic run, not a parity run, and the parity report refuses it.
+   */
+  readonly assertions?: true;
   readonly cases: readonly CaseOutcome[];
 }
+
+/** The `TsSweepSummary` key an `--assertions on` run writes and `parseTsSummary` refuses (#137, D3). */
+export const ASSERTIONS_KEY = 'assertions' satisfies keyof TsSweepSummary;
 
 /** The run facts a `TsSweepSummary` records besides the outcomes. */
 export type SweepMeta = Omit<TsSweepSummary, 'byAlgorithm' | 'findings' | 'cases'>;

@@ -13,6 +13,7 @@ import { REPO_ROOT } from '../repo-root.js';
 import { readPinnedCommit } from '../elk-pin.js';
 import { COMMITTED_CENSUS_RELATIVE, ORACLE_DIR_ENV } from './census.js';
 import {
+  ASSERTIONS_KEY,
   type CaseOutcome,
   type Summary,
   buildSweepSummary,
@@ -22,6 +23,7 @@ import {
   summarize,
 } from './ts-layout-classify.js';
 import { type Dirs, liveDeps, resolveSweepDir } from './ts-layout-pipeline.js';
+import { ASSERTIONS_OFF, ASSERTIONS_ON, WORKER_ASSERTIONS_ENV } from './ts-layout-protocol.js';
 import { DEFAULT_TIMEOUT_MS, MAX_DEFAULT_SHARDS, type ShardOptions, runSharded } from './ts-layout-shards.js';
 
 export type {
@@ -50,7 +52,14 @@ export {
   summarizeSweep,
 } from './ts-layout-classify.js';
 export type { Dirs } from './ts-layout-pipeline.js';
-export { inputOf, layoutToJson, liveDeps, registerTreeAlgorithms, resolveSweepDir } from './ts-layout-pipeline.js';
+export {
+  inputOf,
+  layoutToJson,
+  liveDeps,
+  loadOverlaid,
+  registerTreeAlgorithms,
+  resolveSweepDir,
+} from './ts-layout-pipeline.js';
 
 /** Every algorithm the oracle sweep lists, by short name. */
 export const DEFAULT_ALGORITHMS: readonly string[] = [
@@ -79,15 +88,34 @@ export interface Options {
   readonly shards?: number;
   /** Present only when `--timeout-ms` is given. */
   readonly timeoutMs?: number;
+  /**
+   * Present only when `--assertions on|off` is given (#137). Sharded path only: the workers run the restored Java
+   * asserts when true and never otherwise. The in-process `execute` / `runComparison` ignore it, as they ignore
+   * `shards` and `timeoutMs`, and run under the caller's switch.
+   */
+  readonly assertions?: boolean;
 }
 
 const RESULTS_FILE = 'results.jsonl';
-const FLAG_VALUES: readonly string[] = ['--out', '--sweep-dir', '--algorithms', '--filter', '--shards', '--timeout-ms'];
+const FLAG_VALUES: readonly string[] = [
+  '--out',
+  '--sweep-dir',
+  '--algorithms',
+  '--filter',
+  '--shards',
+  '--timeout-ms',
+  '--assertions',
+];
 
 function positiveInteger(flag: string, value: string): number {
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed < 1) throw new Error(`${flag} requires a positive integer, got ${value}`);
   return parsed;
+}
+
+function onOff(flag: string, value: string): boolean {
+  if (value !== ASSERTIONS_ON && value !== ASSERTIONS_OFF) throw new Error(`${flag} requires on or off, got ${value}`);
+  return value === ASSERTIONS_ON;
 }
 
 export function parseArgs(argv: readonly string[]): Options {
@@ -102,6 +130,7 @@ export function parseArgs(argv: readonly string[]): Options {
   const algorithms = values.get('--algorithms')?.split(',') ?? DEFAULT_ALGORITHMS;
   const shards = values.get('--shards');
   const timeoutMs = values.get('--timeout-ms');
+  const assertions = values.get('--assertions');
   return {
     out: values.get('--out'),
     sweepDir: values.get('--sweep-dir'),
@@ -109,6 +138,7 @@ export function parseArgs(argv: readonly string[]): Options {
     filter: values.get('--filter'),
     ...(shards === undefined ? {} : { shards: positiveInteger('--shards', shards) }),
     ...(timeoutMs === undefined ? {} : { timeoutMs: positiveInteger('--timeout-ms', timeoutMs) }),
+    ...(assertions === undefined ? {} : { assertions: onOff('--assertions', assertions) }),
   };
 }
 
@@ -152,6 +182,8 @@ function runOptions(opts: Options, dirs: Dirs, io: ShardedIo): ShardOptions {
     timeoutMs: opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     dirs,
     ...io.worker,
+    // Always set, so the flag (default off) wins over the shell and a test's env (#137, D1).
+    env: { ...io.worker?.env, [WORKER_ASSERTIONS_ENV]: opts.assertions === true ? ASSERTIONS_ON : ASSERTIONS_OFF },
   };
 }
 
@@ -184,8 +216,11 @@ export async function executeSharded(argv: readonly string[], root: string, io: 
     shards: run.shards,
     timeoutMs: run.timeoutMs,
     wallMs: Math.round(performance.now() - started),
+    ...(opts.assertions === true ? { [ASSERTIONS_KEY]: true as const } : {}),
   });
   if (opts.out !== undefined) io.writeFile(opts.out, `${JSON.stringify(summary, null, 2)}\n`);
+  // Code review: stdout of an `--assertions on` run is identical to a parity run; only the `--out` summary carries
+  // `assertions: true`. Revisit if on-runs are routinely run without `--out` or their stdout is pasted into issues.
   io.stdout(report(summary));
   return summary.findings.length === 0 ? 0 : 1;
 }

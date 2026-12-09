@@ -24,15 +24,22 @@ import {
   summarizeSweep,
 } from '../../tools/corpus/ts-layout-compare.js';
 import {
+  ASSERTIONS_OFF,
+  ASSERTIONS_ON,
+  WORKER_ASSERTIONS_ENV,
   WORKER_DEPS_MODULE_ENV,
   handleCase,
   isCaseMessage,
   isOutcomeMessage,
   isReadyMessage,
   loadWorkerDeps,
+  workerAssertionsEnabled,
 } from '../../tools/corpus/ts-layout-protocol.js';
 import { runSharded, shardItems } from '../../tools/corpus/ts-layout-shards.js';
-import { SAME_OUTPUT } from '../helpers/ts-layout-worker-deps.js';
+import { caseOutputName } from '../../tools/corpus/census.js';
+import { parseTsSummary } from '../../tools/corpus/parity-report-ts.js';
+import { withAssertions } from '../helpers/with-assertions.js';
+import { ASSERT_MARK, SAME_OUTPUT } from '../helpers/ts-layout-worker-deps.js';
 import { PINNED_COMMIT_RELATIVE } from '../../tools/elk-pin.js';
 
 const ALG = 'org.eclipse.elk.box';
@@ -151,6 +158,12 @@ describe('worker protocol', () => {
     expect(hooked.runTs(row('x'))).toBe(SAME_OUTPUT);
     const noExport = fileURLToPath(new URL('../helpers/graph-overlay.ts', import.meta.url));
     await expect(loadWorkerDeps(dirs, noExport, () => live)).rejects.toThrow('does not export createDeps');
+  });
+
+  it('turns the worker assertions on only for the exact value on (#137, D1)', () => {
+    expect([WORKER_ASSERTIONS_ENV, ASSERTIONS_ON, ASSERTIONS_OFF]).toEqual(['TS_LAYOUT_WORKER_ASSERTIONS', 'on', 'off']);
+    expect(workerAssertionsEnabled('on')).toBe(true);
+    for (const value of [undefined, '', 'off', '1', 'ON', 'on ', 'true']) expect(workerAssertionsEnabled(value)).toBe(false);
   });
 });
 
@@ -330,6 +343,110 @@ describe('executeSharded over a fixture sweep', () => {
     };
     expect(await executeSharded(['--sweep-dir', dirs.sweepDir, '--algorithms', 'box', '--shards', '1'], dirs.root, io)).toBe(0);
     expect(writes).toEqual([]);
+    expect(liveForkedPids()).toEqual([]);
+  }, SLOW_TEST_MS);
+});
+
+/**
+ * Reads a sharded run's `--out` summary through the report's boundary parser: `assertions` is taken out first (the
+ * parser refuses it, D3) and returned beside the validated rest.
+ */
+function readSummary(file: string): { assertions: unknown; summary: TsSweepSummary } {
+  const { assertions, ...rest }: Record<string, unknown> = JSON.parse(readFileSync(file, 'utf8'));
+  return { assertions, summary: parseTsSummary(JSON.stringify(rest)) };
+}
+
+/** The `[caseId, category, detail]` triples of a summary's cases, in case-id order. */
+const triples = (summary: TsSweepSummary): string[][] => summary.cases.map((c) => [c.caseId, c.category, c.detail]);
+
+describe('executeSharded with --assertions (#137, D1, D3)', () => {
+  /** Runs one shard over a fixture sweep of one row whose id holds the hook's assert mark; returns the summary. */
+  async function runAssertCase(
+    flags: readonly string[],
+    env: Record<string, string>,
+  ): Promise<{ assertions: unknown; summary: TsSweepSummary }> {
+    const { dirs } = fixture();
+    writeSweep(dirs, [row(`r/${ASSERT_MARK}`)], new Map());
+    const out = path.join(path.dirname(dirs.root), 'summary.json');
+    const io = {
+      modelsDir: dirs.modelsDir,
+      oracleEnv: undefined,
+      stdout: () => undefined,
+      writeFile: (file: string, text: string) => writeFileSync(file, text),
+      worker: { execArgv: TSX, env: { ...HOOK_ENV, ...env } },
+    };
+    const argv = ['--sweep-dir', dirs.sweepDir, '--algorithms', 'box', '--shards', '1', ...flags, '--out', out];
+    await executeSharded(argv, dirs.root, io);
+    expect(liveForkedPids()).toEqual([]);
+    return readSummary(out);
+  }
+
+  it('runs the worker with assertions on and records the run in the summary', async () => {
+    const { assertions, summary } = await runAssertCase(['--assertions', 'on'], {});
+    expect(triples(summary)).toEqual([[`r/${ASSERT_MARK}`, 'ts-only-throw', 'TS threw AssertionError']]);
+    expect(assertions).toBe(true);
+  }, SLOW_TEST_MS);
+
+  it('keeps the worker off without the flag, even when the inherited environment says on', async () => {
+    const { assertions, summary } = await runAssertCase([], { [WORKER_ASSERTIONS_ENV]: ASSERTIONS_ON });
+    expect(triples(summary)).toEqual([[`r/${ASSERT_MARK}`, 'ok', '']]);
+    expect(assertions).toBeUndefined();
+  }, SLOW_TEST_MS);
+
+  it('runs the live pipeline in the worker under the flag, with the end-label rule (D1, D4)', async () => {
+    const { dirs } = fixture();
+    // knowvah/elk#32's repro: LGraphUtil.java:907's `assert false` under -ea, IllegalArgumentException without it.
+    const externalPort = [
+      'hierarchyHandling: INCLUDE_CHILDREN',
+      'node n {',
+      '  portConstraints: FIXED_SIDE',
+      '  port p',
+      '  node inner',
+      '  edge n.p -> inner',
+      '}',
+    ].join('\n');
+    // ts-layout-compare.test.ts's #127 graph: EndLabelPreprocessor.java:377 fires under -ea without the rule.
+    const endLabel = ['elk.direction: DOWN', 'node N1', 'node N2', 'edge N1 -> N2 { label "t" { edgeLabels.placement: TAIL } }'].join('\n');
+    const layered = (name: string): SweepRow =>
+      row(`retarget/layered/default/tests/${name}`, { algorithm: 'org.eclipse.elk.layered', modelId: `tests/${name}` });
+    const [portRow, labelRow] = [layered('port'), layered('label')] as [SweepRow, SweepRow];
+    writeFileSync(path.join(dirs.modelsDir, 'tests', 'port.elkt'), externalPort);
+    writeFileSync(path.join(dirs.modelsDir, 'tests', 'label.elkt'), endLabel);
+    writeFileSync(
+      path.join(dirs.root, 'test', 'corpus', 'census.json'),
+      JSON.stringify({ models: [{ id: 'tests/port', source: 'elkt' }, { id: 'tests/label', source: 'elkt' }] }),
+    );
+    // The oracle laid both out without -ea; only the end-label graph's output is compared, the other case throws.
+    const oracleLabel = withAssertions(false, () => layoutToJson(endLabel, 'elkt', labelRow));
+    writeSweep(
+      dirs,
+      [portRow, labelRow],
+      new Map([
+        [caseOutputName(portRow.caseId), oracleLabel],
+        [caseOutputName(labelRow.caseId), oracleLabel],
+      ]),
+    );
+    const run = async (flags: readonly string[]): Promise<string[][]> => {
+      const out = path.join(path.dirname(dirs.root), `summary-${flags.join('-')}.json`);
+      const io = {
+        modelsDir: dirs.modelsDir,
+        oracleEnv: undefined,
+        stdout: () => undefined,
+        writeFile: (file: string, text: string) => writeFileSync(file, text),
+        worker: { execArgv: TSX },
+      };
+      const argv = ['--sweep-dir', dirs.sweepDir, '--algorithms', 'layered', '--shards', '1', ...flags, '--out', out];
+      await executeSharded(argv, dirs.root, io);
+      return triples(readSummary(out).summary);
+    };
+    expect(await run(['--assertions', 'on'])).toEqual([
+      [labelRow.caseId, 'ok', ''],
+      [portRow.caseId, 'ts-only-throw', 'TS threw AssertionError'],
+    ]);
+    expect(await run(['--assertions', 'off'])).toEqual([
+      [labelRow.caseId, 'ok', ''],
+      [portRow.caseId, 'ts-only-throw', 'TS threw IllegalArgumentException'],
+    ]);
     expect(liveForkedPids()).toEqual([]);
   }, SLOW_TEST_MS);
 });

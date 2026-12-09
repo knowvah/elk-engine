@@ -5071,3 +5071,44 @@ review of the commit (verdict APPROVE; 8 findings, all fixed in this commit) was
 
 **Filed.** Nothing: no `follow-up`, no `needs-ruling`, no `knowvah/elk` issue. #136 stays open for the maintainer to
 close.
+
+## Revision 2026-12-09 (parity-worker-asserts)
+
+Appended; no earlier line is edited. Source: issue #137 (corpus parity: no run of `ts-layout-compare` enables the
+restored asserts), and D1-D7 in `plans/parity-worker-asserts/decisions.md`; the journal is
+`plans/parity-worker-asserts/decision-journal.md`. Where this section conflicts with the text above, this section
+wins. Task ids are T1-T3; the base is `f49395a278c7e5ea485b943390df2f704155affa`.
+
+**The switch (D1, D3, D6).** `tools/corpus/ts-layout-compare.ts` takes `--assertions on|off`, off by default. The parent
+always sets `TS_LAYOUT_WORKER_ASSERTIONS` (`on` or `off`) in its workers' environment, so a value exported in the shell
+never reaches a worker, and the worker calls `setAssertionsEnabled` before it loads its dependencies and sends `ready`.
+An `on` run writes `assertions: true` in its `TsSweepSummary`, and `parseTsSummary` refuses such a summary: it is a
+diagnostic run, not a parity run. The in-process `execute` / `runComparison` ignore the flag. No outcome category was
+added (D2): a firing assert is `ts-only-throw` / `TS threw AssertionError`, or `mismatch` / `oracle threw <Class>, TS
+threw AssertionError`.
+
+**The rule (D4).** `layoutToJson` now runs the engine inside `withEndLabelRule` (#127), after the overlay. A post-T1
+off-run equals the base off-run in all 18,930 cases (`category`, `detail`, `optionsOnly`), so a plain parity run is
+unchanged: `findings=611` before and after.
+
+**First run with assertions on.** Against an off-run over the same oracle sweep, one case of 18,930 changed:
+`native/layered/hierarchy-include/tests/core/label_placement/port_labels/variants`, from `both-throw`
+(`IllegalArgumentException`) to `mismatch`, with the assert at `LGraphUtilExternalPorts.ts:193`
+(`LGraphUtil.java:907`, `assert false : finalExternalPortSide`). The oracle under `-ea` throws `AssertionError:
+UNDEFINED` at the same line (JVM stack, and `-Xlog:exceptions` with `javap -l` for the corpus case). Ruling R2: the
+`devAssert` stays, and knowvah/elk#32 carries a 6-line repro (`INCLUDE_CHILDREN`, a `FIXED_SIDE` port without a side,
+one edge into the children), the mechanism at `CompoundGraphPreprocessor.java:750-751` and the history (`629b5f4c`).
+The 94 cases planning saw at `EndLabelPreprocessor.java:377` are covered by the rule and do not appear.
+
+**For #138.** Over the 18,557 runnable rows the rule selects 587 (layered 224, random 27, the other twelve algorithms 28
+each); 94 of them, all layered, throw `AssertionError` at `:377` without it. The numbers are a comment on #138; no
+ruling was asked.
+
+**Gates.** 1-7 green on the final tree: 1,257 test files and 52,031 tests passed (52,025 before: T1's six new tests,
+R1), 9 files and 92 tests skipped, 0 failed; coverage 98.92 / 97.04 / 98.67 / 98.88 (lines / branches / functions /
+statements), as before; `docs:build` with 200 typedoc warnings (as before); CodeQL as journaled; gate 7's diff of
+`test/golden/refs/` and `tools/vectors/` is empty. The oracle stamp is `8bca22f4` with patches 0001-0004, current, and
+`git -C ../elk log 8bca22f4..HEAD -- plugins` is empty.
+
+**Filed.** knowvah/elk#32 (R2, `queue:ready`). A comment on #138 (the rule count). No `follow-up`, no `needs-ruling`.
+#137 stays open for the maintainer to close.

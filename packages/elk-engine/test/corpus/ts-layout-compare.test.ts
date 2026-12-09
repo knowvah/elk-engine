@@ -4,6 +4,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LayoutMetaDataService } from '../../src/core/data/LayoutMetaDataService.js';
+import { RecursiveGraphLayoutEngine } from '../../src/core/RecursiveGraphLayoutEngine.js';
+import { BasicProgressMonitor } from '../../src/core/util/BasicProgressMonitor.js';
+import { AssertionError } from '../../src/java/lang/AssertionError.js';
+import { assertionsEnabled } from '../../src/java/lang/DevAssert.js';
 import {
   type CaseDeps,
   type CaseOutcome,
@@ -16,6 +20,7 @@ import {
   inputOf,
   layoutToJson,
   lenientParse,
+  loadOverlaid,
   neutraliseIdentity,
   overlayAlgorithm,
   execute,
@@ -29,6 +34,7 @@ import {
   summarize,
 } from '../../tools/corpus/ts-layout-compare.js';
 import { PINNED_COMMIT_RELATIVE } from '../../tools/elk-pin.js';
+import { withAssertions } from '../helpers/with-assertions.js';
 
 const ALG = 'org.eclipse.elk.box';
 const row = (over: Partial<SweepRow> = {}): SweepRow => ({
@@ -276,6 +282,19 @@ describe('parseArgs and selectRows', () => {
     expect(() => parseArgs(['--out'])).toThrow('--out requires a value');
   });
 
+  it('parses --assertions on and off, and rejects any other value (#137, D1)', () => {
+    expect(parseArgs(['--assertions', 'on'])).toMatchObject({ assertions: true });
+    expect(parseArgs(['--assertions', 'off'])).toMatchObject({ assertions: false });
+    expect(() => parseArgs(['--assertions', 'yes'])).toThrow('--assertions requires on or off, got yes');
+    expect(() => parseArgs(['--assertions'])).toThrow('--assertions requires a value');
+  });
+
+  it('takes the last of a repeated --assertions, as for every other value flag (#137)', () => {
+    expect(parseArgs(['--assertions', 'on', '--assertions', 'off'])).toMatchObject({ assertions: false });
+    expect(parseArgs(['--assertions', 'off', '--assertions', 'on'])).toMatchObject({ assertions: true });
+    expect(() => parseArgs(['--assertions', 'on', '--assertions', 'yes'])).toThrow('--assertions requires on or off, got yes');
+  });
+
   it('keeps the rows of the wanted algorithms and filter, and rejects malformed rows', () => {
     const lines = [row(), row({ caseId: 'c2', algorithm: 'org.eclipse.elk.layered' }), row({ caseId: 'zz' })]
       .map((r) => JSON.stringify(r))
@@ -429,6 +448,30 @@ describe('layoutToJson', () => {
 
   it('rejects an elkt graph with errors', () => {
     expect(() => layoutToJson('node {', 'elkt', row())).toThrow('elkt load failed');
+  });
+
+  it('runs a graph with an unsized end label with assertions off (the #127 rule, #137 D4)', () => {
+    // Shrunk from tests/layered/edge_label_placement/labelStacking_down_up.elkt: the unsized tail label's empty cell
+    // fails EndLabelPreprocessor.java:377 under -ea.
+    const text = [
+      'algorithm: layered',
+      'elk.direction: DOWN',
+      'node N1',
+      'node N2',
+      'edge N1 -> N2 { label "t" { edgeLabels.placement: TAIL } }',
+    ].join('\n');
+    const before = assertionsEnabled();
+    const layered = row({ algorithm: 'org.eclipse.elk.layered', caseId: 'native/layered/default/m', tier: 'native' });
+    // layoutToJson's own read and overlay, then the layout without withEndLabelRule.
+    const withoutRule = (): void => {
+      new RecursiveGraphLayoutEngine().layout(loadOverlaid(text, 'elkt', layered), new BasicProgressMonitor());
+    };
+    expect(() => withAssertions(true, withoutRule)).toThrow(AssertionError);
+    const out = withAssertions(true, () => JSON.parse(layoutToJson(text, 'elkt', layered))) as {
+      children: { id: string }[];
+    };
+    expect(out.children.map((c) => c.id)).toEqual(['N1', 'N2']);
+    expect(assertionsEnabled()).toBe(before);
   });
 });
 

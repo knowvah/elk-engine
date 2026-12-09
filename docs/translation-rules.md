@@ -507,6 +507,8 @@ with `PATTERN='\b(Lists|Maps|Sets|Iterables|Iterators|Strings|DoubleMath|Joiner|
   of `test/architecture/module-globals.fitness.test.ts`. `src/` reads no environment. The test suite enables it in
   `test/setup/dev-assertions.ts` (vitest `setupFiles`), as ELK's Tycho build runs JUnit with
   `<enableAssertions>true` (`build/pom.xml:361`); `ELK_DEV_ASSERTIONS=off` runs the suite with the production default.
+  The corpus parity workers (`tools/corpus/ts-layout-compare.ts`) run with it off unless the sweep is given
+  `--assertions on`, a diagnostic run whose summary the parity report refuses (#137).
 - Site: `assert e;` -> `devAssert(() => e);` and `assert e : m;` -> `devAssert(() => e, () => m);` at the Java
   statement's position, `e` translated like the code around it. A thunk only reads. After `assert false`, what
   follows in the Java stays as it is. CLAUDE.md row confirmed: `ElkSpacings.java:80`. HIGH.
@@ -523,6 +525,9 @@ with `PATTERN='\b(Lists|Maps|Sets|Iterables|Iterators|Strings|DoubleMath|Joiner|
   (`test/helpers/assertion-error-of.ts`). For `EndLabelPreprocessor.java:377` the replay runners decide per model:
   `withEndLabelRule` (`test/helpers/unsized-end-labels.ts`) lays a model out with assertions off when it has an end
   label without a size, as the recording JVM did. No expected value differs between the two modes.
+  The corpus sweep applies the same rule. Its first run with assertions on (#137, 2026-12-09, 18,930 cases) changed one
+  case against an off-run: `LGraphUtil.java:907` fires on `port_labels/variants.elkt` under `INCLUDE_CHILDREN`, as the
+  oracle does under `-ea`. The assert stays (ruling R2, knowvah/elk#32).
 
 ### 6.9 `Optional`, streams, `Iterable` laziness
 

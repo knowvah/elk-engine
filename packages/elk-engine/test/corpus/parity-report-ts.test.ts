@@ -294,6 +294,19 @@ describe("parseTsSummary", () => {
     expect(() => parseTsSummary(JSON.stringify(value))).toThrow(message);
   });
 
+  it.each([false, null, "on"])("refuses the assertions key whatever its value: %s (#137, D3)", (assertions) => {
+    expect(() => parseTsSummary(JSON.stringify({ ...good(), assertions }))).toThrow(
+      "TS summary: assertions must be absent (a sweep run with --assertions on is not a parity run)",
+    );
+  });
+
+  it("refuses a summary of a sweep run with --assertions on (#137, D3)", () => {
+    const text = JSON.stringify({ ...good(), assertions: true });
+    expect(() => parseTsSummary(text, SUMMARY)).toThrow(
+      "TS summary: assertions must be absent (a sweep run with --assertions on is not a parity run)",
+    );
+  });
+
   it("throws for a non-object document", () => {
     expect(() => parseTsSummary("[]")).toThrow("TS summary: the document must be an object");
   });
