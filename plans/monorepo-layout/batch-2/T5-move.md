@@ -39,6 +39,12 @@ tarball is byte-identical.
 - `.github/workflows/ci.yml:29` typedoc lock path; any CI step not covered by root scripts
 - `package-lock.json`: regenerate with `npm install` (no version changes: `git diff` of resolved versions must be
   empty apart from workspace entries)
+- Added at execution (maintainer ruling 2026-12-09, journal): `.gitattributes` (engine paths of the `-text` rules);
+  resolving Markdown links in `docs/conformance.md`, `docs/architecture/elk-upgrade.md` and the package `README.md`;
+  `docs-site/guide/getting-started.md` (`<<<` snippet imports); `scripts/docs-i18n-status.mjs` (`MANIFEST_FILE`);
+  in the package, paths re-anchored for vitest projects' repository-root cwd: `src/index.test.ts`,
+  `src/alg/layered/LayeredLoopsVectors.test.ts`, `test/architecture/{coverage-gate,oracle-build}.test.ts`,
+  `test/architecture/spdx-header.fitness.test.ts`, `tools/coverage-gate/run.sh`
 
 ## Read-set
 
