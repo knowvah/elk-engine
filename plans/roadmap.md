@@ -5369,3 +5369,22 @@ covers that file only.
 proved: `:406 if[1]` with only non-negative coordinates (none in 150,000 sampled graphs) and a span emptied by
 consumption without exactly equal coordinates (none in about 820,000 sampled two-column graphs). No row depends on
 either, and no search mission is planned.
+
+## Revision 2026-12-10 (stamp-unstamped-recorders)
+
+Appended; no earlier line is edited. Source: issue #173 and the maintainer's ruling there (2026-12-10: the count of
+stamping recorders follows the recorders and is not frozen, as standing ruling R1 also says). The journal is
+`plans/stamp-unstamped-recorders/decision-journal.md`.
+
+**Stamps.** `LastUlpVectors.java` and the six Graphviz DOT recorders (`DotJdkVectors`, `DotLexerVectors`,
+`DotParseVectors`, `DotWriteVectors`, `DotExportVectors`, `DotImportVectors`) now call `elkCommit()` and write the pin
+as each ref's `oracle` header key. This supersedes the partial of `last-ulp-bar` T3 and decision D7 of `graphviz-dot`.
+`EXPECTED_STAMPING_RECORDERS` in `test/architecture/elk-pin.fitness.test.ts` goes from 41 to 48 (R1: old 41, new 48,
+the seven recorders).
+
+**Refs.** `last-ulp.json` and the six `graphviz-dot-*.json` were re-recorded cold by `last-ulp-vectors.sh` and
+`dot-vectors.sh` on the reference platform (oracle `8bca22f4` + 0001-0004, JDK 21.0.1, arm64). Each gains one header
+line and no row changes.
+
+**Not covered.** `LabelSizingVectors`, `LayeredLabelMetricsVectors` and `LayeredRoutingSweep` do not stamp either;
+whether that is deliberate was not checked.

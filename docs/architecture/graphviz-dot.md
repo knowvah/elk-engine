@@ -221,8 +221,8 @@ compared byte for byte, model dumps exactly, coordinates and sizes within 1e-6, 
 (class only where the message is JDK wording). The real Graphviz outputs in `tools/vectors/dot-graphviz-output/` are
 inputs: the JVM records what ELK does with them, so the Graphviz version enters no comparison.
 
-The refs carry no `oracle` pin stamp (D7): the recorders do not call `elkCommit()` while issue #173 is open. The
-script still refuses to run unless the oracle was built from `tools/oracle/ELK_COMMIT`.
+Each ref carries an `oracle` pin stamp: since issue #173 every recorder calls `elkCommit()`, replacing D7. The script
+also refuses to run unless the oracle was built from `tools/oracle/ELK_COMMIT`.
 
 **Local export sweep.** `tools/oracle/dot-export-sweep.sh` writes, for each of the 898 elk-models `.elkt`, the
 oracle's unformatted exporter text under default properties and the oracle's parse of that text.

@@ -6,9 +6,8 @@
 // new GraphvizDotStandaloneSetup().createInjectorAndDoEMFRegistration(), then resource.load(stream, null). This program
 // only CALLS ELK and Xtext and records results; it embeds no ELK implementation.
 // Run: tools/vectors/dot-vectors.sh <outDir>  (java -cp ... DotParseVectors.java <outDir> <tools/vectors dir>)
-// The file carries no `oracle` stamp and this program never reads the pin (D7, issue #173: the landed fitness test
-// test/architecture/elk-pin.fitness.test.ts freezes the number of recorders that stamp it). The script still refuses
-// to run unless the oracle was built from tools/oracle/ELK_COMMIT.
+// The file carries an `oracle` stamp: the pinned ELK commit, read with elkCommit() from the -Delk.commit property that
+// the script passes (issue #173). The script also refuses to run unless the oracle was built from tools/oracle/ELK_COMMIT.
 // Inputs (bytes, loaded as they are; the resource decodes them):
 //   <vectors dir>/dot-parse-scenarios/<family>-<what>.dot    id = file name minus ".dot", source "scenario".
 //     Families: grammar-* (every rule and option of GraphvizDot.xtext), dotid-* (each DotID alternative in each
@@ -22,7 +21,7 @@
 //   XtextSyntaxDiagnostic carrying that code, syntax otherwise. The grammar has no cross-references and no validator.
 // Output <outDir>/graphviz-dot-parse.json, 2-space indent for the top level, one compact JSON case per line, trailing
 // newline (non-ASCII and control characters as JSON u-escapes):
-//   { jdk, arch, xtextVersion, rowCounts: { scenario, fixture }, cases: [case...] }   scenarios first, then fixtures.
+//   { jdk, oracle, arch, xtextVersion, rowCounts: { scenario, fixture }, cases: [case...] }   scenarios first, then fixtures.
 //   case = { id, source, input, hasSyntaxErrors, contents, rootIsParseResult, diagnostics, model }
 //     input = the file decoded as UTF-8 (a BOM stays as U+FEFF); hasSyntaxErrors = getParseResult().hasSyntaxErrors();
 //     contents = resource.getContents().size(); rootIsParseResult = getContents().get(0) is the parse result's root
@@ -68,6 +67,16 @@ import org.eclipse.xtext.resource.XtextResourceSet;
 import org.eclipse.xtext.resource.XtextSyntaxDiagnostic;
 
 public class DotParseVectors {
+    /** The pinned ELK commit: the recorder script passes tools/oracle/ELK_COMMIT as -Delk.commit (issue #173). */
+    private static String elkCommit() {
+        String commit = System.getProperty("elk.commit");
+        if (commit == null || !commit.matches("[0-9a-f]{40}")) {
+            throw new IllegalStateException("system property elk.commit is " + commit
+                + ", not a 40-digit sha; run this recorder through its tools/vectors/*-vectors.sh script");
+        }
+        return commit;
+    }
+
     static final String CONVERSION_CODE = "dot.vectors.ValueConversion";
     static final String SCENARIO_DIR = "dot-parse-scenarios", FIXTURE_DIR = "dot-graphviz-output";
     static final String EXTENSION = ".dot", OUTPUT = "graphviz-dot-parse.json", RESOURCE_URI = "input.graphviz_dot";
@@ -153,6 +162,8 @@ public class DotParseVectors {
         StringBuilder sb = new StringBuilder("{\n");
         sb.append("  \"jdk\": ");
         Json.write(sb, System.getProperty("java.version"));
+        sb.append(",\n  \"oracle\": ");
+        Json.write(sb, elkCommit());
         sb.append(",\n  \"arch\": ");
         Json.write(sb, System.getProperty("os.arch"));
         sb.append(",\n  \"xtextVersion\": ");

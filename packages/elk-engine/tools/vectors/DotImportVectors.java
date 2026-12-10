@@ -5,16 +5,15 @@
 // Run: tools/vectors/dot-vectors.sh <outDir>  (jp_run java -cp ... DotImportVectors.java <outDir> <tools/vectors dir>)
 // A MULTI-FILE program (issue #50, tools/vectors/java-program.sh): this entry file plus tools/vectors/DotImportVectors/
 //   (DotImportVectorsDumps <- DotImportVectors, a superclass chain), split only for the 500-line file limit.
-// The ref carries no `oracle` stamp and this program does not read the pin (D7, issue #173): the landed fitness test
-// test/architecture/elk-pin.fitness.test.ts pins the number of stamping recorders. The script still refuses to run unless
-// the oracle was built from tools/oracle/ELK_COMMIT.
+// The ref carries an `oracle` stamp: the pinned ELK commit, read with elkCommit() from the -Delk.commit property that
+// the script passes (issue #173). The script also refuses to run unless the oracle was built from tools/oracle/ELK_COMMIT.
 // Registry: LayoutMetaDataService.getInstance(new ClassLoader(null) { }) first (CoreOptions only, G3).
 // Inputs: dot-import-scenarios/<name>.dot, sorted by file name. Each is loaded as GraphvizLayoutProvider.readDotGraph loads
 //   Graphviz output: XtextResource "input.graphviz_dot" of the GraphvizDotStandaloneSetup injector, resource.load(bytes,
 //   null). transform runs on the parse result whatever the errors (Xtext's recovered model); no parse result, no rows
 //   past parseErrors.
 // FILE: 2-space top level, one compact JSON row per line, trailing newline:
-//   { jdk, arch, registry: "core", xtextVersion, rowCounts: { import }, rows: [row...] }
+//   { jdk, oracle, arch, registry: "core", xtextVersion, rowCounts: { import }, rows: [row...] }
 // ROW { id: "import/<name>", input: "dot-import-scenarios/<name>.dot", parseErrors: [{ line, message }], parsed: bool,
 //       graphs: [GRAPH], messages: [string], layout: [GRAPH], afterTransfer: { text, formatted, model } } (+ throws, the
 //       transform's exception { class (binary name), message }, or transferThrows, transferLayout's; textThrows /
@@ -73,6 +72,16 @@ import org.eclipse.xtext.serializer.ISerializer;
 
 @SuppressWarnings("deprecation") // SaveOptions.Builder.noValidation is what GraphvizLayoutProvider calls
 public class DotImportVectors extends DotImportVectorsDumps {
+    /** The pinned ELK commit: the recorder script passes tools/oracle/ELK_COMMIT as -Delk.commit (issue #173). */
+    private static String elkCommit() {
+        String commit = System.getProperty("elk.commit");
+        if (commit == null || !commit.matches("[0-9a-f]{40}")) {
+            throw new IllegalStateException("system property elk.commit is " + commit
+                + ", not a 40-digit sha; run this recorder through its tools/vectors/*-vectors.sh script");
+        }
+        return commit;
+    }
+
     static final String OUTPUT = "graphviz-dot-import.json", SCENARIOS = "dot-import-scenarios", DOT = ".dot";
 
     public static void main(String[] args) throws IOException {
@@ -96,6 +105,8 @@ public class DotImportVectors extends DotImportVectorsDumps {
         StringBuilder sb = new StringBuilder("{\n");
         sb.append("  \"jdk\": ");
         Json.write(sb, System.getProperty("java.version"));
+        sb.append(",\n  \"oracle\": ");
+        Json.write(sb, elkCommit());
         sb.append(",\n  \"arch\": ");
         Json.write(sb, System.getProperty("os.arch"));
         sb.append(",\n  \"registry\": \"core\",\n  \"xtextVersion\": ");

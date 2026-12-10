@@ -5,9 +5,8 @@
 // no JDK or ELK implementation. The TS shims are written from the Javadoc and proven against these rows (never from
 // OpenJDK source, AD-9).
 // Run: tools/vectors/dot-vectors.sh <outDir>   (java -cp ... DotJdkVectors.java <outDir> <tools/vectors dir>)
-// The file carries no `oracle` stamp and this program never reads the pin (D7, issue #173: the landed fitness test
-// test/architecture/elk-pin.fitness.test.ts freezes the number of recorders that stamp it). The script still refuses
-// to run unless the oracle was built from tools/oracle/ELK_COMMIT.
+// The file carries an `oracle` stamp: the pinned ELK commit, read with elkCommit() from the -Delk.commit property that
+// the script passes (issue #173). The script also refuses to run unless the oracle was built from tools/oracle/ELK_COMMIT.
 //
 // CALL SITES (grep of the pinned sources) and what proves each:
 //   java.util.StringTokenizer, two-argument constructor only (returnDelims never passed), members hasMoreTokens() and
@@ -30,8 +29,8 @@
 //   f32 mul), KVector.parse (ELK code, ported with its own refs).
 //
 // FILE: 2-space top level, one compact JSON row per line, trailing newline:
-//   { jdk, arch, classOnlyMessages, rowCounts: { <family>: n }, rows: [row...] }   (rows grouped by family, in the
-//   order below; ids unique). jdk = java.version, arch = os.arch. classOnlyMessages = the families whose exception
+//   { jdk, oracle, arch, classOnlyMessages, rowCounts: { <family>: n }, rows: [row...] }   (rows grouped by family, in the
+//   order below; ids unique). jdk = java.version, oracle = the pin, arch = os.arch. classOnlyMessages = the families whose exception
 //   messages are JDK-version text: the TS side compares the exception class only, the msg is recorded for reference.
 //   An exception is { cls, msg }: cls = binary class name, msg = getMessage().
 // ROWS:
@@ -63,6 +62,16 @@ import java.util.*;
 import java.util.function.Supplier;
 
 public class DotJdkVectors {
+    /** The pinned ELK commit: the recorder script passes tools/oracle/ELK_COMMIT as -Delk.commit (issue #173). */
+    private static String elkCommit() {
+        String commit = System.getProperty("elk.commit");
+        if (commit == null || !commit.matches("[0-9a-f]{40}")) {
+            throw new IllegalStateException("system property elk.commit is " + commit
+                + ", not a 40-digit sha; run this recorder through its tools/vectors/*-vectors.sh script");
+        }
+        return commit;
+    }
+
     private static final String OUT = "graphviz-dot-jdk.json";
     private static final String ID = "id", FAMILY = "family", INPUT = "input", OUTPUT = "output";
     private static final String F_TOKENIZER = "tokenizer", F_PARSE_FLOAT = "parseFloat", F_FLOAT_TO_STRING = "floatToString";
@@ -335,6 +344,8 @@ public class DotJdkVectors {
         StringBuilder sb = new StringBuilder("{\n");
         sb.append("  \"jdk\": ");
         Json.string(sb, System.getProperty("java.version"));
+        sb.append(",\n  \"oracle\": ");
+        Json.string(sb, elkCommit());
         sb.append(",\n  \"arch\": ");
         Json.string(sb, System.getProperty("os.arch"));
         sb.append(",\n  \"classOnlyMessages\": ");

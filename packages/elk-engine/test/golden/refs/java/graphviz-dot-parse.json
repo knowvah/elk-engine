@@ -1,5 +1,6 @@
 {
   "jdk": "21.0.1",
+  "oracle": "8bca22f4afa3371562d2f702d59929818f7f7b71",
   "arch": "aarch64",
   "xtextVersion": "2.36.0",
   "rowCounts": {"scenario":61,"fixture":14},

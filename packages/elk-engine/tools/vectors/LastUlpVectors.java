@@ -21,10 +21,10 @@
 //   cbee772a79738d47f1dff2e61debb90f815f498eeca81cf63e612656316553ff  repo:test/golden/inputs/tests/layered/splines/sloppy_overlaps_2.elkt
 //
 // FILE: 2-space top level, one compact JSON row per line, trailing newline, strict JSON (Gson JsonReader):
-//   { jdk, arch, rowCounts: { math, layout }, rows: [row...] }
-//   jdk = java.version, arch = os.arch of the recording JVM. The file carries no `oracle` stamp (issue #173): the landed
-//   fitness test test/architecture/elk-pin.fitness.test.ts pins the number of recorders that stamp the pin, and AD-13 freezes that
-//   number. The script still refuses to run unless the oracle was built from tools/oracle/ELK_COMMIT.
+//   { jdk, oracle, arch, rowCounts: { math, layout }, rows: [row...] }
+//   jdk = java.version, arch = os.arch of the recording JVM; oracle = the pinned ELK commit, read with elkCommit() from the
+//   -Delk.commit property the script passes (issue #173). The script also refuses to run unless the oracle was built from
+//   tools/oracle/ELK_COMMIT.
 //
 // ROW: ids are unique. Every double is a 16-hex-digit lowercase string, Long.toHexString(Double.doubleToLongBits(d)) zero-padded
 //   (a NaN fails the recording).
@@ -89,6 +89,16 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 public class LastUlpVectors {
+    /** The pinned ELK commit: the recorder script passes tools/oracle/ELK_COMMIT as -Delk.commit (issue #173). */
+    private static String elkCommit() {
+        String commit = System.getProperty("elk.commit");
+        if (commit == null || !commit.matches("[0-9a-f]{40}")) {
+            throw new IllegalStateException("system property elk.commit is " + commit
+                + ", not a 40-digit sha; run this recorder through its tools/vectors/*-vectors.sh script");
+        }
+        return commit;
+    }
+
     static final String OUTPUT = "last-ulp.json";
     static final String INPUTS = "last-ulp-inputs.txt";
     static final String PROGRAM = "tools/vectors/LastUlpVectors.java";
@@ -402,6 +412,7 @@ public class LastUlpVectors {
 
     static String file(List<String> math, List<String> layout) {
         StringBuilder out = new StringBuilder("{\n  \"jdk\": ").append(str(System.getProperty("java.version")));
+        out.append(",\n  \"oracle\": \"").append(elkCommit()).append("\"");
         out.append(",\n  \"arch\": ").append(str(System.getProperty("os.arch")));
         out.append(",\n  \"rowCounts\": {\"").append(G_MATH).append("\": ").append(math.size());
         out.append(", \"").append(G_LAYOUT).append("\": ").append(layout.size()).append("},\n  \"rows\": [\n");
