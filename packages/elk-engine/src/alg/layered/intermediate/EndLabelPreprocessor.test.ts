@@ -177,8 +177,9 @@ describe('EndLabelPreprocessor (oracle rows)', () => {
 
 describe('EndLabelPreprocessor under -ea', () => {
   // `labelStacking_down_up.elkt` has nine edge labels and no label size; the oracle with `JAVA_TOOL_OPTIONS=-ea` throws
-  // at `EndLabelPreprocessor.removeLabelOverlaps` (:377) on it (issue #112, row 32). The row's replay runs with
-  // assertions off (`withEndLabelRule`), so only the preprocessor of this test runs with them on.
+  // at `EndLabelPreprocessor.removeLabelOverlaps` (:377) on it (issue #112, row 32). The row's replay runs its
+  // `END_LABEL_PREPROCESSOR` entry with assertions off (`withEndLabelRule` in `runRoutingPrefix`, #127, #138), so only
+  // this test, which runs the preprocessor under `assertionErrorOf`, runs it with them on.
   const UNSIZED_END_LABEL_ROW = `models/edge_label_placement-labelStacking_down_up/root/${PRE}/default`;
 
   it('throws AssertionError for the empty cell of an end label without a size (EndLabelPreprocessor.java:377)', () => {

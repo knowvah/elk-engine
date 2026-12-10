@@ -522,11 +522,14 @@ with `PATTERN='\b(Lists|Maps|Sets|Iterables|Iterators|Strings|DoubleMath|Joiner|
 - Tests that pin a JVM without `-ea`: ten restored asserts reject an input that a unit test or a recorded JVM row
   drives on purpose (#112 row 32, #113). The step that violates the assert runs inside `withAssertions(false, …)`
   (`test/helpers/with-assertions.ts`), and a second test pins the `AssertionError` with assertions on
-  (`test/helpers/assertion-error-of.ts`). For `EndLabelPreprocessor.java:377` the replay runners decide per model:
-  `withEndLabelRule` (`test/helpers/unsized-end-labels.ts`) lays a model out with assertions off when it has an end
-  label without a size, as the recording JVM did. No expected value differs between the two modes.
-  The corpus sweep applies the same rule. Its first run with assertions on (#137, 2026-12-09, 18,930 cases) changed one
-  case against an off-run: `LGraphUtil.java:907` fires on `port_labels/variants.elkt` under `INCLUDE_CHILDREN`, as the
+  (`test/helpers/assertion-error-of.ts`). For `EndLabelPreprocessor.java:377` the replay runners decide per model
+  (`hasUnsizedEndLabel`, `test/helpers/unsized-end-labels.ts`): for a model with an end label without a size,
+  assertions are off only while `EndLabelPreprocessor` runs, as the recording JVM ran it, and live for every other
+  processor (#138). A full layout scopes the switch through a `TestController` listener (`withEndLabelProcessorRule`,
+  `layoutWithEndLabelRule`); the routing prefix runs its one `END_LABEL_PREPROCESSOR` entry inside `withEndLabelRule`.
+  No expected value differs between the two modes. The corpus sweep applies the same processor-scoped rule
+  (`layoutWithEndLabelRule`). Its first run with assertions on (#137, 2026-12-09, 18,930 cases) changed one case against
+  an off-run: `LGraphUtil.java:907` fires on `port_labels/variants.elkt` under `INCLUDE_CHILDREN`, as the
   oracle does under `-ea`. The assert stays (ruling R2, knowvah/elk#32).
 
 ### 6.9 `Optional`, streams, `Iterable` laziness

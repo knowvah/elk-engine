@@ -5112,3 +5112,51 @@ statements), as before; `docs:build` with 200 typedoc warnings (as before); Code
 
 **Filed.** knowvah/elk#32 (R2, `queue:ready`). A comment on #138 (the rule count). No `follow-up`, no `needs-ruling`.
 #137 stays open for the maintainer to close.
+
+## Revision 2026-12-09 (end-label-rule-scope)
+
+Appended; no earlier line is edited. Source: issue #138 (#127's end-label rule switches every assert off for a whole
+layout, though only `EndLabelPreprocessor.java:377` needs it), option 2, and D1-D7 in
+`plans/end-label-rule-scope/decisions.md`; the journal is `plans/end-label-rule-scope/decision-journal.md`. Where this
+section conflicts with the text above, this section wins. Task ids are T1-T3; the base is
+`07d73bea27681477e316628c105c679f8f763897`.
+
+**The helper (D2, D6).** `test/helpers/unsized-end-labels.ts` gains `endLabelRuleListener` (a `TestController`
+listener that saves the switch and turns it off when an `EndLabelPreprocessor` is about to run, and restores it when
+that processor finishes), `withEndLabelProcessorRule(root, controller, body)` (adds the listener for a selected root
+and restores the switch in a `finally`, since a throwing processor never reports `finished`; one controller per run,
+because the ported `removeLayoutExecutionListener` adds) and `layoutWithEndLabelRule(root)` (no controller for an
+unselected root, as before). `withEndLabelRule` and its three tests are unchanged. Seven new tests, written first,
+pin it on `labelStacking_down_up.elkt`, which a plain layout rejects at `:377` with assertions on.
+
+**The runners (D3).** `runRow` (compound) uses the row's own controller; `replayCase` (labels sweep),
+`runPlainFullRow` and the corpus `layoutToJson` use `layoutWithEndLabelRule`; `runRoutingPrefix` wraps only its
+`END_LABEL_PREPROCESSOR` entry in `withEndLabelRule`. `hasUnsizedEndLabel` is not narrowed.
+
+**Evidence (D4).** With `ELK_DEV_ASSERTIONS=off` the full suite gives the off-mode base's counts (52,043 passed, 92
+skipped), and the corpus off-run equals the base off-run in all 18,930 cases (`findings=611`): a controller changes no
+layout. With assertions on the suite is green, the labels, compound and loops sweeps pass at stride 1 (0 mismatches),
+and the corpus on-run equals the base on-run in all 18,930 cases (`findings=612`, the one `LGraphUtil.java:907` case of
+#137). Counted with a temporary counter (R1): the 145 selected sweep cases and the 587 selected corpus rows now switch
+assertions off only inside `EndLabelPreprocessor` (223 of the 587 run it); in the suite 607 tests reach a runner with the
+predicate true, 523 now switch off only inside the processor, and 84 (routing prefixes without the entry) never switch
+it off (523 corrected from 524 by the review below).
+
+**D5.** No assert that came live fired: no fallback id set, no R2 issue, no `follow-up`.
+
+**Gates.** 1-7 green on the final tree: 1,257 test files and 52,043 tests passed (52,036 before: T1's seven new tests,
+R1), 9 files and 92 tests skipped, 0 failed; coverage 98.92 / 97.04 / 98.67 / 98.88 (lines / branches / functions /
+statements); `docs:build` with 200 typedoc warnings (as before); CodeQL with every finding accepted and no new entry;
+gate 7's diff of `test/golden/refs/` and `tools/vectors/` is empty. The oracle stamp is `8bca22f4` with patches
+0001-0004, and `git -C ../elk log 8bca22f4..HEAD -- plugins` is empty; the oracle was not run.
+
+**Filed.** A closing-evidence comment on #138, which stays open until the branch merges (`Refs: #138`).
+
+**Review (2026-12-09).** `/code-review` of the mission commit: APPROVE, 19 items (17 Suggestions, 2 Notes), all fixed
+and amended into the one commit. A recount of D4.5 with the same counter gives 523 scoped tests, not 524, and 521 that
+run the processor, not 522 (by test name, as counted; by vitest id 621 selected and 537 scoped). Of the 364 selected
+corpus rows that never run the processor, one is layered: `hierarchy-separate/.../edge_label_placement/hierarchy01`,
+whose end labels sit only on hierarchy-crossing edges that the flat importer skips. Six new tests pin the wiring of
+`runRow` and `runRoutingPrefix`, a real throwing processor run, a selected non-layered root and the fixture's JVM
+coordinates: the suite is 52,049 passed and 92 skipped; gates 1-7, both corpus runs (0 cases differ from base) and the
+three sweeps at stride 1 are green again.

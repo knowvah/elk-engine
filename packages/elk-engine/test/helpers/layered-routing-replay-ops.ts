@@ -6,6 +6,7 @@
 // tested before the enum arm or the registry that constructs it is wired. `SplineSegment`, `Rectangle` and `NubSpline`
 // are recognised by shape (their ports land after this file), so a summary never imports them.
 import type { LGraph } from '../../src/alg/layered/graph/LGraph.js';
+import { IntermediateProcessorStrategy } from '../../src/alg/layered/intermediate/IntermediateProcessorStrategy.js';
 import type { ILayoutProcessor } from '../../src/core/alg/ILayoutProcessor.js';
 import { KVector } from '../../src/core/math/KVector.js';
 import { Direction } from '../../src/core/options/Direction.js';
@@ -30,6 +31,8 @@ import {
 import { withEndLabelRule } from './unsized-end-labels.js';
 
 const PHASE_SEPARATOR = '/';
+/** The one prefix entry #127's rule covers: `EndLabelPreprocessor.java:377` runs inside it. */
+const END_LABEL_PREPROCESSOR = IntermediateProcessorStrategy.END_LABEL_PREPROCESSOR.name();
 const PHASES: ReadonlySet<string> = new Set([
   'P1_CYCLE_BREAKING',
   'P2_LAYERING',
@@ -56,8 +59,9 @@ function runPrefixEntry(entry: string, graph: LGraph, factories: Factories): voi
 }
 
 /**
- * Replays a model row: import, `normalise`, then the recorded `prefix` in order (cf. `runPlacementPrefix`). The prefix
- * of a model with an unsized end label runs with assertions off, as the recording JVM did (`withEndLabelRule`).
+ * Replays a model row: import, `normalise`, then the recorded `prefix` in order (cf. `runPlacementPrefix`). For a model
+ * with an unsized end label, the `END_LABEL_PREPROCESSOR` entry runs with assertions off, as the recording JVM did
+ * (`withEndLabelRule`, #127); every other entry runs with the suite's setting (#138).
  */
 export function runRoutingPrefix(row: RoutingRow, factories: Factories): LGraph {
   const { prefix } = row;
@@ -67,9 +71,13 @@ export function runRoutingPrefix(row: RoutingRow, factories: Factories): LGraph 
   const root = prepareRoot(row);
   const graph = importTarget(root, row.target);
   normalise(graph);
-  withEndLabelRule(root, () => {
-    prefix.forEach((entry) => runPrefixEntry(entry, graph, factories));
-  });
+  for (const entry of prefix) {
+    if (entry === END_LABEL_PREPROCESSOR) {
+      withEndLabelRule(root, () => runPrefixEntry(entry, graph, factories));
+    } else {
+      runPrefixEntry(entry, graph, factories);
+    }
+  }
   return graph;
 }
 

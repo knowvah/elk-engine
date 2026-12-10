@@ -6,17 +6,15 @@
 // the options no registered provider parses (`dropUnresolvedOptions`, `LayeredLabelsVectors.java`), so does this one.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { RecursiveGraphLayoutEngine } from '../../src/core/RecursiveGraphLayoutEngine.js';
 import { CoreOptions } from '../../src/core/options/CoreOptions.js';
 import { Direction } from '../../src/core/options/Direction.js';
 import { LayoutOptionProxy } from '../../src/core/util/internal/LayoutOptionProxy.js';
-import { BasicProgressMonitor } from '../../src/core/util/BasicProgressMonitor.js';
 import type { ElkGraphElement } from '../../src/graph/ElkGraphElement.js';
 import type { ElkNode } from '../../src/graph/ElkNode.js';
 import { ElkGraphText } from '../../src/graph/text/ElkGraphText.js';
 import { registerLayered } from './layered-framework-replay.js';
 import { elkDump, pipelineHash } from './layered-pipeline-sweep.js';
-import { withEndLabelRule } from './unsized-end-labels.js';
+import { layoutWithEndLabelRule } from './unsized-end-labels.js';
 
 export { isOk, isThrows, readSweep, STATUS_REFUSED, STATUS_TIMEOUT, type SweepLine } from './layered-phase-sweep.js';
 export const labelsHash = pipelineHash;
@@ -82,17 +80,16 @@ function loadModel(line: LabelsSweepCase, modelsDir: string): ElkNode {
 }
 
 /**
- * The canonical tree of a case replayed through the port. A model with an unsized end label is laid out with
- * assertions off, as the oracle's sweep ran it (no `-ea`): `EndLabelPreprocessor.java:377` rejects its empty label
- * cells in the directions that put them on an overlap-removal side (`withEndLabelRule`, issue #127).
+ * The canonical tree of a case replayed through the port. A model with an unsized end label runs
+ * `EndLabelPreprocessor` with assertions off, as the oracle's sweep ran it (no `-ea`): `EndLabelPreprocessor.java:377`
+ * rejects its empty label cells in the directions that put them on an overlap-removal side. The rest of the layout runs
+ * with the suite's setting (`layoutWithEndLabelRule`, issues #127, #138).
  */
 export function replayCase(line: LabelsSweepCase, modelsDir: string): { [key: string]: unknown } {
   const root = loadModel(line, modelsDir);
   if (line.variant !== VARIANT_DEFAULT) {
     root.setProperty(CoreOptions.DIRECTION, Direction.valueOf(line.variant));
   }
-  withEndLabelRule(root, () => {
-    new RecursiveGraphLayoutEngine().layout(root, new BasicProgressMonitor());
-  });
+  layoutWithEndLabelRule(root);
   return elkDump(root);
 }

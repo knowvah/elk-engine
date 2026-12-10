@@ -86,13 +86,17 @@ use. `main` calls `executeSharded`. The pieces:
   (`on` or `off`) in every worker's environment, so a value exported in the shell never reaches a worker. The worker calls
   `setAssertionsEnabled` before it loads its dependencies and sends `ready`. Sharded path only: `execute` and `runComparison`
   ignore the flag, as they ignore `--shards` and `--timeout-ms`, and run under the caller's switch (on under vitest).
-- **End-label rule (#127).** `layoutToJson` lays a graph with an unsized end label (`hasUnsizedEndLabel`, evaluated after the
-  overlay) out with assertions off, as the oracle without `-ea` does. With assertions off it changes nothing.
+- **End-label rule (#127, #138).** `layoutToJson` lays a graph with an unsized end label (`hasUnsizedEndLabel`, evaluated after
+  the overlay) out through `layoutWithEndLabelRule`: a layered `TestController` listener turns assertions off while
+  `EndLabelPreprocessor` runs, as the oracle without `-ea` does, and puts the switch back when it finishes. Every other graph
+  runs with no controller. With assertions off it changes nothing.
 - Test-only hook: the env var `TS_LAYOUT_WORKER_DEPS_MODULE` replaces the live pipeline in the worker. The CLI never sets it.
 
 **Diagnostic run.** `--assertions on` runs the cases with the restored Java asserts (translation rules § 6.8), as a JVM under
-`-ea` would, except a graph with an unsized end label: the end-label rule above lays it out with every assert off (587 of the
-18,557 runnable rows at the first run), so an on-run checks no assert on those rows. It is a diagnostic run, not a parity run:
+`-ea` would, except inside `EndLabelPreprocessor` for a graph with an unsized end label: the end-label rule above runs that one
+processor with assertions off (587 of the 18,557 runnable rows select it; 223 of them run the processor), and every other
+assert stays live on those rows. Since the rule was scoped (#138, 2026-12-09), an on-run equals the on-run before it in all
+18,930 cases, with no assert firing on a selected row. It is a diagnostic run, not a parity run:
 the oracle sweep ran without `-ea`. A firing assert has no category of its own. It shows as `ts-only-throw` with detail
 `TS threw AssertionError` when the oracle laid out, and as `mismatch` with detail `oracle threw <Class>, TS threw AssertionError`
 when the oracle threw. The detail names no site: to find it, rerun the differing cases in process with assertions on and read
