@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { loadManifest, repoRoot, resolveModelsDir } from '../../test/corpus/corpus.js';
 import { REPO_ROOT } from '../repo-root.js';
 import { readPinnedCommit } from '../elk-pin.js';
+import { isRecord } from './sweep-oracle.js';
 
 export type Folder = 'examples' | 'tests' | 'tickets' | 'realworld';
 export type Source = 'json' | 'elkt';
@@ -59,10 +60,6 @@ const OUTPUT_SEPARATOR = '__';
 const MAX_BUFFER = 256 * 1024 * 1024;
 
 type Json = Record<string, unknown>;
-
-function isRecord(value: unknown): value is Json {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function records(value: unknown): Json[] {
   return Array.isArray(value) ? value.filter(isRecord) : [];
@@ -244,13 +241,16 @@ function readParsed(scratch: string, result: OracleResult | undefined, id: strin
   return JSON.parse(readFileSync(file, 'utf8')) as unknown;
 }
 
-function resolveScratch(): string {
+/** The oracle directory: `ELK_ORACLE_DIR` when set and non-empty, else the AD-15 default under `REPO_ROOT` (AD-18). */
+export function resolveOracleDir(): string {
   const override = process.env[ORACLE_DIR_ENV];
-  const oracle =
-    override !== undefined && override !== ''
-      ? path.resolve(override)
-      : path.resolve(REPO_ROOT, DEFAULT_ORACLE_RELATIVE);
-  return path.join(oracle, CENSUS_SCRATCH_DIR);
+  return override !== undefined && override !== ''
+    ? path.resolve(override)
+    : path.resolve(REPO_ROOT, DEFAULT_ORACLE_RELATIVE);
+}
+
+function resolveScratch(): string {
+  return path.join(resolveOracleDir(), CENSUS_SCRATCH_DIR);
 }
 
 function readCommitted(): Census | undefined {

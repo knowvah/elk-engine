@@ -23,6 +23,7 @@ has no new component. Decisions are `plans/ts-parity-dashboard/decisions.md` (TP
 ```plantuml
 @startuml
 actor Maintainer as o
+database "$ELK_ORACLE_DIR/oracle-build.json" as build
 participant "sweep.sh / sweep.ts" as sweep
 participant "run.sh (JVM, hashCode=2)" as jvm
 database "$ELK_ORACLE_DIR/sweep/<elk>-<models>" as cache
@@ -33,17 +34,21 @@ participant "parity-report.ts" as report
 database "docs/parity-report.md" as md
 participant "copy-reports.mjs (docs:build)" as site
 o -> sweep : full sweep
+sweep -> build : read commit, patches; refuse a commit other than the pin
 sweep -> jvm : every case, two JVMs
-jvm --> cache : results.jsonl, summary.json, run-a/*.json
+jvm --> cache : results.jsonl, run-a/*.json
+sweep --> cache : summary.json (with oracle: commit, patches)
 o -> parent : --out ts-final.json
-parent -> cache : read results.jsonl
+parent -> build : read commit, patches
+parent -> cache : check summary.json oracle (exit 2 on mismatch), then read results.jsonl
 parent -> child : fork, then one case message at a time
 child --> parent : ready (once), then one outcome per case
 child -> cache : read run-a/<case>.json
 parent -> child : SIGKILL after --timeout-ms (ts-aborted)
 parent --> summary : byAlgorithm, findings, cases
 o -> report : --write --ts-summary ts-final.json
-report -> cache : results.jsonl, summary.json
+report -> build : read commit, patches
+report -> cache : check summary.json oracle (exit 2 on mismatch), then results.jsonl
 report -> summary : parse and validate
 report -> report : ts-findings.json annotations
 report --> md : matrix, TS sweep, TS findings
@@ -54,6 +59,8 @@ site --> o : docs build
 
 The oracle sweep (`tools/oracle/sweep.sh`) is the input: the TS sweep reads `results.jsonl` and the `run-a/` outputs of the
 default directory (or `--sweep-dir`). Nothing from a sweep is committed (AD-5); the committed record is the generated report.
+The cache key names only the ELK and models commits, so `summary.json` records the oracle's commit and patch list, and
+both readers refuse a sweep whose oracle differs from `oracle-build.json` (#139, `tools/corpus/sweep-oracle.ts`).
 
 ## 2. Runner {#parity-dashboard-runner}
 

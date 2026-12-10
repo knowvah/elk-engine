@@ -11,7 +11,8 @@ import { pathToFileURL } from 'node:url';
 import { loadManifest, repoRoot, resolveModelsDir } from '../../test/corpus/corpus.js';
 import { REPO_ROOT } from '../repo-root.js';
 import { readPinnedCommit } from '../elk-pin.js';
-import { COMMITTED_CENSUS_RELATIVE, ORACLE_DIR_ENV } from './census.js';
+import { COMMITTED_CENSUS_RELATIVE, ORACLE_DIR_ENV, resolveOracleDir } from './census.js';
+import { ORACLE_BUILD_FILE, SWEEP_SUMMARY_FILE, readCheckedSweep, readUtf8 } from './sweep-oracle.js';
 import {
   ASSERTIONS_KEY,
   type CaseOutcome,
@@ -226,12 +227,24 @@ export async function executeSharded(argv: readonly string[], root: string, io: 
 }
 
 /* v8 ignore start -- process wiring: environment, stdio and exit code */
+/** #139: refuses a sweep (default or `--sweep-dir`) whose `summary.json` names another oracle than the live one. */
+function assertLiveSweep(argv: readonly string[], root: string, oracleEnv: string | undefined): void {
+  const sweepDir = resolveSweepDir(root, parseArgs(argv).sweepDir, oracleEnv, REPO_ROOT);
+  // Code review: assertLiveSweep resolves the sweep dir from the injected oracleEnv but reads oracle-build.json
+  // through resolveOracleDir() (process.env), two routes to the same directory that agree only because main passes
+  // process.env. Revisit if assertLiveSweep or main is called with an oracleEnv other than process.env[ORACLE_DIR_ENV].
+  const oracleBuildFile = path.join(resolveOracleDir(), ORACLE_BUILD_FILE);
+  readCheckedSweep(readUtf8, path.join(sweepDir, SWEEP_SUMMARY_FILE), oracleBuildFile);
+}
+
 async function main(argv: readonly string[]): Promise<number> {
   const resolved = resolveModelsDir();
   if ('skip' in resolved) throw new Error(resolved.skip);
+  const oracleEnv = process.env[ORACLE_DIR_ENV];
+  assertLiveSweep(argv, repoRoot(), oracleEnv);
   return executeSharded(argv, repoRoot(), {
     modelsDir: resolved.dir,
-    oracleEnv: process.env[ORACLE_DIR_ENV],
+    oracleEnv,
     stdout: (text) => process.stdout.write(text),
     writeFile: (file, text) => writeFileSync(file, text),
   });

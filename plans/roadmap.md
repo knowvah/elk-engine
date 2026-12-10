@@ -5160,3 +5160,48 @@ whose end labels sit only on hierarchy-crossing edges that the flat importer ski
 `runRow` and `runRoutingPrefix`, a real throwing processor run, a selected non-layered root and the fixture's JVM
 coordinates: the suite is 52,049 passed and 92 skipped; gates 1-7, both corpus runs (0 cases differ from base) and the
 three sweeps at stride 1 are green again.
+
+## Revision 2026-12-09 (sweep-cache-oracle-identity)
+
+Appended; no earlier line is edited. Source: issue #139 (the corpus sweep cache and `docs/parity-report.md` predate
+oracle patch 0004, because the cache key names only the ELK and models commits), items 1 and 2, and D1-D6 in
+`plans/sweep-cache-oracle-identity/decisions.md`; the journal is `plans/sweep-cache-oracle-identity/decision-journal.md`.
+Where this section conflicts with the text above, this section wins. Task ids are T1-T3; the base is
+`f1c94a90d7f5655094d99bfbb33b1d49cc4bea28`.
+
+**The oracle identity (D2, D3).** A new pure module `tools/corpus/sweep-oracle.ts` reads `{ commit, patches }` from an
+`oracle-build.json` text (`oracleIdentityOf`), checks that the oracle was built at the pin (`assertOracleAtPin`), and
+compares a sweep's recorded oracle with the live one (`assertSweepOracle`: no `oracle` field, or a different commit or
+ordered patch list, throws with both sides and "rerun tools/oracle/sweep.sh"). `sweep.ts` refuses an oracle at another
+commit and writes `oracle` into `summary.json`; `parity-report.ts` and `ts-layout-compare.ts` (also with `--sweep-dir`)
+check the sweep before reading `results.jsonl`. The directory key is unchanged. `resolveOracleDir()` is now one export
+of `tools/corpus/census.ts` (it was copied in `sweep.ts` and `parity-report.ts`, and `sweep.ts` sat at the 500-line
+limit). Thirteen new tests, written first; every existing test is byte-identical.
+
+**The fresh sweep and report (D1).** The full oracle sweep on 8bca22f4 with patches 0001-0004 (18,930 cases, 111 s,
+exit 0) changes exactly one verdict from the 2026-11-18 cache:
+`retarget/sporeOverlap/default/realworld/ptolemy/hierarchical/pn_brockackerman_BrockAckerman` `throws` → `ok`, so
+`sporeOverlap` is 880 `ok` and 26 `throws`. The TS sweep against it gives `findings=1` (the radial case of #68; it was
+611 against the stale cache), with `sporeOverlap` 880 `ok` and 26 `both-throw`. `docs/parity-report.md` was regenerated
+by script; its diff is the patch line, those two `sporeOverlap` rows and the timing cells.
+
+**Docs (D5).** `docs/conformance.md` § 1 (carried patches: the report is no longer stale) and § 3 (the sweep records
+its oracle and the readers refuse another), and the data-flow diagram of `docs/architecture/parity-dashboard.md`.
+
+**Gates.** 1-7 green on the final tree: 1,258 test files and 52,062 tests passed (52,049 before: T1's 13 new tests,
+R1), 9 files and 92 tests skipped, 0 failed; coverage 98.92 / 97.04 / 98.67 / 98.88 (lines / branches / functions /
+statements); `docs:build` with 200 typedoc warnings (as before); CodeQL with every finding accepted and no new entry;
+gate 7's diff of `test/golden/refs/` and `tools/vectors/` is empty. § 6: census exit 0, generated graphs byte-stable.
+The oracle stamp is `8bca22f4` with patches 0001-0004, and `git -C ../elk log 8bca22f4..HEAD -- plugins` is empty.
+
+**Filed.** #208 (`cause:tooling`: the TS sweep summary records no oracle identity) and #209 (`cause:stale-doc`: the
+report header calls 0004 a seam patch). Comments on #108 (26 `NaN` throws with 0004) and #139, which stays open until
+the branch merges (`Refs: #139`).
+
+**Review fixes (same commit).** A `/code-review` of the mission (verdict APPROVE, 14 Suggestions and 4 Notes) is
+applied: the readers' and writer's file reads go through tested helpers in `tools/corpus/sweep-oracle.ts`
+(`readCheckedSweep`, `readOracleAtPin`, `renderSweepSummary`; `parity-report.ts` `readSweepInputs`), a missing or
+corrupt `summary.json` or `oracle-build.json` names its path and remedy, every refusal names the files it compared, and
+`docs/conformance.md` § 5 gains a runbook row. Tests: 33 in `sweep-oracle.test.ts` and 4 in the new
+`sweep-oracle-callers.test.ts`, so the suite is 52,086 passed (R1); every pre-existing test file is byte-identical.
+Gates 1-7 and § 6 are green again.

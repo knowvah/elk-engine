@@ -150,6 +150,9 @@ write_manifest() {
   jars="$(jars_json)" || exit 3
   patches="$(patches_json)"
   jdk="$(java -version 2>&1 | head -n1)"
+  # Code review: the jdk field is written with only double quotes escaped, so a java -version first line containing a
+  # backslash yields invalid JSON that oracleIdentityOf now rejects in sweep.ts, parity-report.ts and
+  # ts-layout-compare.ts. Revisit if oracle-build.json is built where the first version line contains a backslash.
   printf '{"commit":"%s","patches":[%s],"jdk":"%s","builtAt":"%s","jars":{%s}}\n' \
     "$COMMIT" "$patches" "${jdk//\"/\\\"}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$jars" \
     >"$ELK_ORACLE_DIR/oracle-build.json"
