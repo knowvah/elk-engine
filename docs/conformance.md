@@ -1542,7 +1542,9 @@ Decisions: `plans/layered-pipeline/decisions.md` (F1–F16, FX1–FX8).
   every port position is compared) and at the end of the plan (`…/end`). Layered sizes nodes through
   `NodeDimensionCalculation`, never `NodeMicroLayout`, so this evidence belongs here and not in
   `node-micro-layout.json`. An unset side is placed DISTRIBUTED (`NodeContext.getPortAlignment` reads the `CoreOptions`
-  default, not the JUSTIFIED default `LayeredOptions` declares); the rows record it.
+  default, not the JUSTIFIED default `LayeredOptions` declares, which has had no effect since `3982275e` (2017): an
+  upstream defect sent to the fork queue, ruling R2, knowvah/elk#33, a case of the open upstream class
+  eclipse-elk/elk#104 and a regression of eclipse-elk/elk#232); the rows record it.
 - SC4: the 2,351 `models` rows of the 7b–7e refs replay through the real driver with plan equality, 2 pinned (FX6);
   `normalise` and the real configurator are state-equal on all of them.
 - 28 Java suites ported with their own assertions (allocation in `plans/layered-pipeline/suite-allocation.md`: 7f 28,

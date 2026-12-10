@@ -5248,3 +5248,46 @@ warnings (as before); CodeQL with every finding accepted and no new entry; gate 
 
 **Filed.** #210 (`cause:stale-doc`: the locale architecture pages lack `681df9d6`'s overview change). A comment on
 #140, which stays open until the branch merges (`Refs: #140`).
+
+## Revision 2026-12-09 (layered-port-alignment-default)
+
+Appended; no earlier line is edited. Source: issue #142 (ELK Layered declares `portAlignment.default = JUSTIFIED`,
+but node sizing places an unset side DISTRIBUTED; the maintainer's ruling: "yes, report upstream and create a commit.
+remember to raise the issue locally first") and D1-D4 in `plans/layered-port-alignment-default/decisions.md`; the
+journal is `plans/layered-port-alignment-default/decision-journal.md`. Where this section conflicts with the text
+above, this section wins. Task ids are T1-T4; the base is `db1692fb8ac9eb3d14eb08a0292c5abcc0ffc042`.
+
+**The fork issue (ruling R2, D1, D2).** knowvah/elk#33, `queue:ready`, branch `fix/layered-port-alignment-default`.
+The minimal oracle repro is one 100 × 80 node with two ports and no options: the ports land at y 53.33 and 26.67
+unset and with node-level DISTRIBUTED, at y 80 and 0 with node-level JUSTIFIED. `NodeContext.java:237` is the only
+reader of `PORT_ALIGNMENT_DEFAULT` (`ast-grep`, with a control) and reads the `CoreOptions` default, DISTRIBUTED since
+`3982275e` (2017, eclipse-elk/elk#247); `Layered.melk:144` has said JUSTIFIED since `3090bc47` (2016). The issue
+cites eclipse-elk/elk#104 (the class) and #232 (the same mismatch, fixed by `74374701` a day before `3982275e`
+reopened it), and suggests, without choosing, setting the layered declaration to DISTRIBUTED. Nothing was filed on
+`eclipse-elk`, and no elk-engine issue or `needs-ruling` was opened.
+
+**The port (D3).** Unchanged: `NodeContext.ts` reads `CoreOptions.PORT_ALIGNMENT_DEFAULT` as the Java does, and the
+`scenarios/PortAlignment/*` rows of `layered-pipeline.json` already pin the effective placement. A scratch run of the
+repro and its siblings through the port matched the oracle exactly; no test, vector or ref was added.
+
+**Docs.** `docs/conformance.md` and `docs/architecture/alg-layered-pipeline.md` name knowvah/elk#33 where they state
+that an unset side is placed DISTRIBUTED.
+
+**Gates.** 1-7 green on the final tree: `format:check`, `typecheck` and `complexity` clean (no violation); 1,268 test
+files, 52,135 tests passed and 83 skipped (as at planning); coverage 98.92 / 97.05 / 98.67 / 98.88 (lines / branches /
+functions / statements); `docs:build` with 200 typedoc warnings (as before); CodeQL with every finding accepted and no
+new entry; gate 7 reran no recorder (no input changed), and `test/golden/refs/` is unchanged against the base. The
+oracle stamp is `8bca22f4` with patches 0001-0004, and `git -C ../elk log 8bca22f4..HEAD` over `alg.layered`,
+`alg.common` and `core` is empty.
+
+**When knowvah/elk#33 lands.** The fix reaches the port only as a carried oracle patch or through a pin move, never
+from the fork branch alone; the brief's README lists what then flips (a DISTRIBUTED declaration: the regenerated
+`LayeredOptions.ts` and the two layered `portAlignment.default` rows of `test/golden/refs/java/metadata.json`, rows
+unchanged; layered reading its own property: the unset-side `scenarios/PortAlignment/*` rows) and the two doc clauses
+to reword.
+
+**Not scheduled.** An audit of other algorithm-declared defaults that shared code reads through `CoreOptions` (the
+class of eclipse-elk/elk#104) is deliberately left out: no second case is known, and the fork issue lists it as not
+checked.
+
+**Filed.** knowvah/elk#33. Comments on #142, which stays open until the branch merges (`Refs: #142`).

@@ -67,7 +67,9 @@ One recorder, `tools/vectors/LayeredPipelineVectors.java` (a JDK 21 single-file 
   plan, whose dump shows ports only through bend points and margins. Layered sizes nodes through
   `NodeDimensionCalculation` (`LabelAndNodeSizeProcessor`), never through `NodeMicroLayout`; both share
   `PortPlacementCalculator`. A side with no alignment set is placed DISTRIBUTED, because
-  `NodeContext.getPortAlignment` reads the `CoreOptions` default and not the JUSTIFIED default of `LayeredOptions`.
+  `NodeContext.getPortAlignment` reads the `CoreOptions` default and not the JUSTIFIED default of `LayeredOptions`,
+  which has had no effect since `3982275e` (2017): an upstream defect sent to the fork queue (ruling R2,
+  knowvah/elk#33).
 
 **The F4 hash check.** The four manifest goldens (`refs/elk/ptolemy-*`) were recorded without `-XX:hashCode=2`; the
 flagged recorder reproduces them byte for byte, so the flagged rows are trustworthy against them.
