@@ -124,10 +124,12 @@ reaches are in § 9.
 
 ## 3. The recorder and its rows (H2) {#part-i-rows}
 
-One recorder, `tools/vectors/LayeredCompoundVectors.java` (a JDK 21 single-file launcher, 3,668 lines at T14, limit 5,000;
-core copied from 7g's `LayeredLoopsVectors.java`, origin cited in its header; run by `tools/vectors/layered-compound-vectors.sh`
-under `-XX:hashCode=2`), writes one ref, `test/golden/refs/java/layered-compound.json` (12,575,221 bytes, limit 16 MiB), with
-four groups; the counts equal the header's `rowCounts`, 557 rows in all:
+One recorder, `tools/vectors/LayeredCompoundVectors.java` (written as a JDK 21 single-file launcher, 3,668 lines at T14, limit
+5,000; since issue #143 a multi-file program, the entry file plus seven helper sources in
+`tools/vectors/LayeredCompoundVectors/`, built by `tools/vectors/java-program.sh`; core copied from 7g's
+`LayeredLoopsVectors.java`, origin cited in its header; run by `tools/vectors/layered-compound-vectors.sh` under
+`-XX:hashCode=2`), writes one ref, `test/golden/refs/java/layered-compound.json` (12,575,221 bytes, limit 16 MiB), with four
+groups; the counts equal the header's `rowCounts`, 557 rows in all:
 
 | Group       | Rows | What                                                                                                                                                                            |
 | ----------- | ---: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -440,18 +442,18 @@ carries `org.eclipse.elk.graph.json.test` (issue #97). Check `uptime` before a J
 (load above 12: wait) and start long runs in the background with `nice`. `--force` is needed after any run that set
 `COMPOUND_SWEEP_ONLY` or `COMPOUND_SWEEP_DUMP_DIR`, because the stamp does not cover them.
 
-| Failure                                          | Detection                                                                                   | Fix                                                                                                                                                 |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A coordinate differs by more than 1e-6           | a row, sweep or anchored-case diff                                                          | a port defect: `--dump` the case and trace the first departure to its Java line; check the four dump rules (`.agent-notes/layered-labels.md`) first |
-| Every diff is a value encoding, no number        | `{t:'int',v:0}` against `{t:'int',v:0}`, a list as `[{"ref":…}]` against `{"t":"list",…}`   | a helper form map (§ 6), not the port: both sides are the same value in two encodings                                                               |
-| A tree differs only in a shared port's edge list | `ports[…].incoming` or `.outgoing` in another order, export equal                           | the `:89` key order (§ 5): the port must iterate the multimap in insertion order                                                                    |
-| A tree has no node object after the layering     | `layerlessNodes` empty on a laid-out graph                                                  | read `layerNodes`, the recorder's field for nodes that sit in layers                                                                                |
-| A hash-order difference on a new row             | a mismatch the flagged oracle does not reproduce, or a container above 10 entries           | never silent: add a reversal twin, measure, take a decision (stop 17); the sites are in § 5                                                         |
-| A logged row prints `LinkedHashMultimap@…`       | a `crossHierarchyMap` line with an object hash                                              | the multimap `toString` of `src/guava/Multimap.ts` (T14 `fix`) is missing                                                                           |
-| A refusal                                        | the recorder or the sweep exits 1 naming the row                                            | a later mission's processor reached the plan; it belongs to that mission                                                                            |
-| An `elk.stress` input appears                    | a recorder audit line `out of scope (algorithm)`, or a runner suite that reads such a model | recorders: never a row. A runner suite: vendor it under `compound/` with a manifest row and its label texts in the metrics table (issue #58)        |
-| A site row passes but a mutation survives        | `unreached.md`, issue #60                                                                   | the row reaches the arm without observing it; a discriminating oracle graph is needed                                                               |
-| A cap exceeded                                   | the recorder's size or line check                                                           | 16 MiB per ref, 5,000 lines per launcher: a decision                                                                                                |
+| Failure                                          | Detection                                                                                   | Fix                                                                                                                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A coordinate differs by more than 1e-6           | a row, sweep or anchored-case diff                                                          | a port defect: `--dump` the case and trace the first departure to its Java line; check the four dump rules (`.agent-notes/layered-labels.md`) first                               |
+| Every diff is a value encoding, no number        | `{t:'int',v:0}` against `{t:'int',v:0}`, a list as `[{"ref":…}]` against `{"t":"list",…}`   | a helper form map (§ 6), not the port: both sides are the same value in two encodings                                                                                             |
+| A tree differs only in a shared port's edge list | `ports[…].incoming` or `.outgoing` in another order, export equal                           | the `:89` key order (§ 5): the port must iterate the multimap in insertion order                                                                                                  |
+| A tree has no node object after the layering     | `layerlessNodes` empty on a laid-out graph                                                  | read `layerNodes`, the recorder's field for nodes that sit in layers                                                                                                              |
+| A hash-order difference on a new row             | a mismatch the flagged oracle does not reproduce, or a container above 10 entries           | never silent: add a reversal twin, measure, take a decision (stop 17); the sites are in § 5                                                                                       |
+| A logged row prints `LinkedHashMultimap@…`       | a `crossHierarchyMap` line with an object hash                                              | the multimap `toString` of `src/guava/Multimap.ts` (T14 `fix`) is missing                                                                                                         |
+| A refusal                                        | the recorder or the sweep exits 1 naming the row                                            | a later mission's processor reached the plan; it belongs to that mission                                                                                                          |
+| An `elk.stress` input appears                    | a recorder audit line `out of scope (algorithm)`, or a runner suite that reads such a model | recorders: never a row. A runner suite: vendor it under `compound/` with a manifest row and its label texts in the metrics table (issue #58)                                      |
+| A site row passes but a mutation survives        | `unreached.md`, issue #60                                                                   | the row reaches the arm without observing it; a discriminating oracle graph is needed                                                                                             |
+| A cap exceeded                                   | the recorder's size or line check                                                           | 16 MiB per ref; a helper source under 1,000 lines where a class boundary allows (recorder-splits D2; the 5,000-line cap was for the single-file launcher before #143): a decision |
 
 ## What still throws
 

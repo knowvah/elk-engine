@@ -3,20 +3,23 @@
 # Records the JVM behaviour of the org.eclipse.elk.alg.layered driver and its first full-pipeline users (ElkLayered,
 # GraphConfigurator, the components package, GraphTransformer, HierarchicalPortOrthogonalEdgeRouter, EndLabelSorter,
 # HypernodesProcessor, ConstraintsPostprocessor) (mission 7f, T1, F1, F3, F4, AD-13): runs
-# tools/vectors/LayeredPipelineVectors.java as a single-file source program against the source-built oracle jars (AD-3) plus the
-# third-party bundles graph.text needs (Xtext standalone). The program is invoked as
-#   java -cp <classpath> LayeredPipelineVectors.java <outDir> <tools/vectors dir>
+# tools/vectors/LayeredPipelineVectors.java and its helper sources in tools/vectors/LayeredPipelineVectors/ (a multi-file program,
+# issue #143) against the source-built oracle jars (AD-3) plus the third-party bundles graph.text needs (Xtext standalone). The
+# program is started by jp_run of java-program.sh, which compiles a multi-file program with javac and runs its class, from the line
+#   jp_run java -cp <classpath> LayeredPipelineVectors.java <outDir> <tools/vectors dir>
 # and writes <outDir>/layered-pipeline.json itself. A level whose plan names a member outside the 7b-7f sets makes the program exit 1
 # naming the row (F1) unless the row is listed in its ACCEPTED_REFUSALS.
 # Usage: layered-pipeline-vectors.sh <outDir>   (the landed output lives in test/golden/refs/java)
+#        layered-pipeline-vectors.sh --plan-dump <tools/vectors dir> <modelsDir> <path>... [-o CONSTANT=value]...   (diagnosis: passed to
+#        the program as is, never cached, after the input check below)
 # Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle) and P2_BUNDLES. The cache salt does not cover the vendored
 # inputs the program reads (under test/golden/inputs), so before every run (warm or cold) this script checks
 # the SHA-256 table embedded in the program against the files on disk and fails naming each missing or changed file.
 # Results are cached by salted input hash under $ELK_ORACLE_DIR/vector-cache/layered-pipeline/ (vector-cache.sh) and
 # the run prints one "cache: ..." line. ELK_VECTORS_CACHE=off runs it cold, touching no cache.
 # Diagnosis aids (environment): PIPELINE_FILTER, PIPELINE_DISCOVER, PIPELINE_MARKERS, PIPELINE_CROSSCHECK, PIPELINE_STATS,
-# PIPELINE_CAP_MB (see the program header); the plan dump is `java ... LayeredPipelineVectors.java --plan-dump ...`.
-# the run prints one "cache: ..." line. ELK_VECTORS_CACHE=off runs it cold, touching no cache.
+# PIPELINE_CAP_MB (see the program header); the plan dump is the --plan-dump mode above (the program is multi-file:
+# `java ... LayeredPipelineVectors.java` does not compile).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -99,6 +102,15 @@ check_models() { # every "<sha256>  repo:<path>" line of the program's table mus
 export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-XX:+UnlockExperimentalVMOptions -XX:hashCode=2 -XX:-OmitStackTraceInFastThrow"
 
 main() {
+  case "${1:-}" in
+    --plan-dump) # the plan dump: the program decides; never cached
+      check_models
+      local cp
+      cp="$(build_classpath)"
+      jp_run java -cp "$cp" "$PROGRAM" "$@"
+      exit # with the status of the program (a failed compile: javac's)
+      ;;
+  esac
   [ "$#" -eq 1 ] || die "usage: layered-pipeline-vectors.sh <outDir>"
   check_models
   [ -f "$ELK_ORACLE_DIR/oracle-build.json" ] ||

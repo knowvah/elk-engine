@@ -3,7 +3,8 @@
 // (`tests/layered`, `tickets/layered`, `examples`) laid out through `RecursiveGraphLayoutEngine`, at the file's own options
 // (`default`) or with a `Direction` set on the root, and dumped in the oracle's canonical form (`elkDump` of
 // `LayeredLabelsVectors.java`, header "Sweep", the same tree as 7f's: `layered-pipeline-sweep.ts`). The oracle's loader drops
-// the options no registered provider parses (`dropUnresolvedOptions`, `LayeredLabelsVectors.java`), so does this one.
+// the options no registered provider parses (`dropUnresolvedOptions`,
+// `LayeredLabelsVectors/LayeredLabelsVectorsInputs.java`), so does this one.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { CoreOptions } from '../../src/core/options/CoreOptions.js';

@@ -4,9 +4,10 @@
 # $ELK_MODELS_DIR/{tests/layered,tickets/layered,examples} at the file's own options and with elk.direction RIGHT, LEFT, DOWN, UP,
 # and writes one line per case to test/corpus/.labels-sweep/results.jsonl (gitignored): the SHA-256 of the canonical laid-out
 # graph, or a refused / throws / timeout status. test/corpus/labels-sweep.test.ts replays the cases through the port. Line
-# format: see the header of tools/vectors/LayeredLabelsVectors.java, whose --sweep and --dump modes this runs (single-file
-# source launcher).
-# Skipped when the sweep dir is fresh: same oracle build, same recorder source, same models commit, same input hash.
+# format: see the header of tools/vectors/LayeredLabelsVectors.java, whose --sweep and --dump modes this runs (through jp_run of
+# tools/vectors/java-program.sh: a multi-file program since issue #143).
+# Skipped when the sweep dir is fresh: same oracle build, same recorder sources (every file jp_sources lists) and java-program.sh,
+# which decides how they are built, same models commit, same input hash.
 # Uses the classpath and JVM flags of tools/vectors/layered-labels-vectors.sh (constant identity hash).
 # Usage: labels-sweep.sh [--force]   (LABELS_SWEEP_DIR overrides the output directory)
 # Diagnosis of one case: labels-sweep.sh --dump <case id> <outDir>  (writes the canonical form the hash is taken over)
@@ -34,6 +35,9 @@ die() {
   echo "error: $1" >&2
   exit 1
 }
+
+# shellcheck source=tools/vectors/java-program.sh
+. "$ROOT/tools/vectors/java-program.sh"
 
 oracle_jars() { # every oracle jar, one per line
   node -e '
@@ -78,9 +82,11 @@ models_present() { # every sweep directory exists
   done
 }
 
-compute_stamp() { # oracle build + recorder + models commit + hash of every input
+compute_stamp() { # oracle build + recorder sources + the build helper + models commit + hash of every input
   {
-    cat "$ELK_ORACLE_DIR/oracle-build.json" "$PROGRAM"
+    cat "$ELK_ORACLE_DIR/oracle-build.json"
+    jp_cat_sources "$PROGRAM"
+    cat "$VC_JAVA_PROGRAM"
     git -C "$ELK_MODELS_DIR" rev-parse HEAD
     model_files | while IFS= read -r f; do
       echo "$f $(shasum -a 256 "$ELK_MODELS_DIR/$f" | cut -d' ' -f1)"
@@ -92,10 +98,10 @@ compute_stamp() { # oracle build + recorder + models commit + hash of every inpu
 # order; the top frame of a repeated NullPointerException stays in the trace.
 export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-XX:+UnlockExperimentalVMOptions -XX:hashCode=2 -XX:-OmitStackTraceInFastThrow"
 
-run_program() { # run_program <mode args>...; the recorder's sweep and dump modes, run as a source program
+run_program() { # run_program <mode args>...; the recorder's sweep and dump modes, through jp_run
   local cp
   cp="$(build_classpath)"
-  java -cp "$cp" "$PROGRAM" "$@"
+  jp_run java -cp "$cp" "$PROGRAM" "$@"
 }
 
 dump_case() { # dump_case <case id> <outDir>
@@ -121,7 +127,8 @@ main() {
   fi
   rm -rf "$SWEEP_DIR"
   mkdir -p "$SWEEP_DIR"
-  run_program --sweep "$ELK_MODELS_DIR" "$SWEEP_DIR" || die "$(basename "$PROGRAM") --sweep failed"
+  run_program --sweep "$ELK_MODELS_DIR" "$SWEEP_DIR" ||
+    die "$(basename "$PROGRAM") build or --sweep failed (javac's messages, if any, are above)"
   [ -s "$SWEEP_DIR/results.jsonl" ] || die "the sweep produced no results"
   echo "$stamp" >"$STAMP_FILE"
   echo "wrote $(wc -l <"$SWEEP_DIR/results.jsonl" | tr -d ' ') results to ${SWEEP_DIR#"$ROOT"/}" >&2

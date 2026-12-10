@@ -109,7 +109,7 @@ describe('applyOptions and prepareRoot', () => {
   });
 
   // Re-anchored (D4): the recorder writes SEPARATE_CONNECTED_COMPONENTS=false into the options of pipeline rows only
-  // (LayeredPhaseVectors.java:1489); a step row's graph has no such property set.
+  // (LayeredPhaseVectors/LayeredPhaseVectorsRows.java:183); a step row's graph has no such property set.
   it('applies only the row options: B3 arrives through them, never unconditionally', () => {
     expect(prepareRoot(fileRow(MODEL)).getProperty(LayeredOptions.SEPARATE_CONNECTED_COMPONENTS)).toBe(true);
     const options = { 'org.eclipse.elk.separateConnectedComponents': { t: 'bool', v: false } };
@@ -118,7 +118,8 @@ describe('applyOptions and prepareRoot', () => {
     );
   });
 
-  // The recorder sets a row's options on the node it imports (LayeredPhaseVectors.java:1299-1300), not on the root.
+  // The recorder sets a row's options on the node it imports
+  // (LayeredPhaseVectors/LayeredPhaseVectorsSteps.java:385-386), not on the root.
   it('sets the options on the imported target, leaving the root as loaded', () => {
     const options = { 'org.eclipse.elk.layered.cycleBreaking.strategy': 'MODEL_ORDER' };
     const root = prepareRoot(fileRow(TICKET_600, { options, target: 'N1' }));

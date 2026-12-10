@@ -158,8 +158,9 @@ export function applyOptions(root: ElkNode, options: Readonly<Record<string, unk
 
 /**
  * The row's prepared root: the input, then the row's options set on the node the row imports (its `target`, else the
- * root), as the recorder does (`LayeredPhaseVectors.java:1299-1300`). B3 (SEPARATE_CONNECTED_COMPONENTS=false) arrives
- * through `options` of the pipeline rows that carry it (`:1489`); step rows have none and add none.
+ * root), as the recorder does (`LayeredPhaseVectors/LayeredPhaseVectorsSteps.java:385-386`). B3
+ * (SEPARATE_CONNECTED_COMPONENTS=false) arrives through `options` of the pipeline rows that carry it
+ * (`LayeredPhaseVectors/LayeredPhaseVectorsRows.java:183`); step rows have none and add none.
  */
 export function prepareRoot(row: PhaseRow): ElkNode {
   const root = loadInput(row.input);

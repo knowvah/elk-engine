@@ -144,7 +144,7 @@ abstract class LayeredLoopsVectorsBuilders extends LayeredLoopsVectorsSteps {
     }
 
 
-    // Builders copied from LayeredRoutingVectors.java (7e lines 1,860-1,912 and 2,164-2,181)
+    // Builders copied from LayeredRoutingVectors.java (7e lines 1,860-1,912 and 2,164-2,181 of the single file before #143)
 
     /** Edges e0..: "a>b" or "a>b:CONSTANT=value" (one option). */
     static String eds(String... spec) {

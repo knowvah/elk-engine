@@ -1,7 +1,8 @@
 # shellcheck shell=bash
 # SPDX-License-Identifier: EPL-2.0
-# Result cache for the vector scripts (mission 4e, C4; decisions D1, D3, D4). Sourced by elkt-vectors.sh and
-# elkj-vectors.sh after their own definitions; not executed. A program's results are reused only when everything they
+# Result cache for the vector scripts (mission 4e, C4; decisions D1, D3, D4). Sourced, after their own definitions, by
+# every tools/vectors/*-vectors.sh that runs its programs through vc_run (elkt-vectors.sh, elkj-vectors.sh and the
+# recorder scripts); not executed. A program's results are reused only when everything they
 # depend on is byte-identical, so a warm run proves the refs equal the cached outputs (a cold run or a miss proves
 # they equal the oracle).
 #   salt   = sha256 over the program's entry source, the calling script, this file, $ELK_ORACLE_DIR/oracle-build.json,
@@ -92,6 +93,8 @@ vc_init() { # vc_init <lang>; once per script run, before the first vc_run
   VC_JAVA_VERSION="$(java -version 2>&1 | grep -v '^Picked up ')"
 }
 
+# Code review: the split changes every recorder source, so caches and stamps invalidate once and the first run is cold.
+# Revisit if a cold-run time budget is enforced in CI.
 vc_salt() { # vc_salt <callingScript> <classpath> <program>
   local helpers=() source
   while IFS= read -r source; do
@@ -127,6 +130,8 @@ vc_run() { # vc_run <callingScript> <classpath> <program> <outDir>; runs (or reu
 
 vc_run_whole() { # vc_run_whole <classpath> <program> <outDir> <Program> <entryDir>
   local cp="$1" program="$2" out="$3" name="$4" entry="$5" stage rc f
+  # Code review: vector cache hits are not digest-verified. Revisit if the cache directory is ever shared across
+  # machines or CI jobs.
   if [ -f "$entry/.done" ]; then
     for f in "$entry"/*; do
       cp "$f" "$out/" || return

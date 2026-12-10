@@ -5291,3 +5291,64 @@ class of eclipse-elk/elk#104) is deliberately left out: no second case is known,
 checked.
 
 **Filed.** knowvah/elk#33. Comments on #142, which stays open until the branch merges (`Refs: #142`).
+
+## Revision 2026-12-10 (recorder-splits)
+
+Appended; no earlier line is edited. Source: issue #143 (split the JVM recorders of 1,800 lines or more into
+multi-file programs, as pure moves, or decline one with a journaled reason) and D1-D8 in
+`plans/recorder-splits/decisions.md`; the journal is `plans/recorder-splits/decision-journal.md`. Where this section
+conflicts with the text above, this section wins. Task ids are T1-T18; the base is
+`512e9bdeaf56721eacb90fda490be569bd3f9aa4`.
+
+**Split (D2).** Thirteen recorders are now multi-file programs built by `tools/vectors/java-program.sh` (#50): each
+entry file `tools/vectors/<P>.java` keeps its header, `elkCommit()`, the SHA-256 model table the scripts grep, `main`,
+its exception classes and any nested class a ref names, and a chain of `abstract class <P><Suffix>` helpers in
+`tools/vectors/<P>/` holds the rest in the order of the former file. Lines before → entry, helpers (largest):
+`LayeredSiteVectors` 4,753 → 324, 9 (655); `LayeredCompoundVectors` 3,838 → 403, 7 (592); `LayeredPipelineVectors`
+3,766 → 323, 8 (681); `LayeredLabelsVectors` 3,748 → 427, 7 (580); `LayeredRoutingVectors` 3,104 → 304, 5 (641);
+`LayeredOrderVectors` 3,048 → 323, 5 (664); `LayeredPlacementVectors` 3,034 → 285, 6 (570); `LayeredPhaseVectors`
+2,786 → 228, 7 (513); `SporeLayoutVectors` 2,053 → 233, 4 (555); `DiscoVectors` 1,880 → 219, 4 (612);
+`LayeredFrameworkVectors` 1,877 → 206, 3 (689); `RectPackingVectors` 1,829 → 203, 3 (612); `ForceVectors` 1,819 →
+190, 4 (639). The scripts and sweep drivers that launched them with `java <P>.java` now go through `jp_run` or compile
+`jp_sources` (labels, pipeline, compound, routing, order, placement and phase sweeps; the routing sweep's subclass;
+the order arm-search `instrument.sh` and its patch), and their stamps hash every source.
+
+**Declined (D1).** `JavaVectors` (1,845 lines) stays one file: 214 of its member declarations are `private`, which a
+subclass does not inherit and another top-level class cannot reach (JLS 6.6.1, 8.2), so a scratch cut gave 183
+`has private access` errors that no move fixes. A later split needs a separate, journaled change of the modifiers.
+
+**Proof (D3, D6).** A `javac` control of every recorder before cutting (13 refs `cmp`-equal, the two unpinned ones
+twice). Per split: an insert-only check that rebuilds the bodies in the original order and allows only the inserted
+qualifiers, `()` and imports; a static-initializer reachability check (`parseLongArg` moved beside the `MAX_BYTES`
+initializer that calls it, in labels, pipeline, compound, routing and placement, a journaled departure from
+D2's section boundaries); overload and name-capture review; a cold run with every ref `cmp`-equal. The seven sweeps of split
+recorders (labels, pipeline, compound, routing, order, placement, phase) gave `results.jsonl` `cmp`-equal to
+before-sides taken at the base, and the picked `--dump` cases are equal; one pipeline dump's stderr differs because
+the JDK source launcher masked a worker-thread exception before the split (controlled run, journaled). Then every
+cached script once into `test/golden/refs/java` (28 scripts; every split program `recorded`) and `java-vectors.sh`:
+`git diff 512e9bde -- packages/elk-engine/test/golden/refs/` is empty.
+
+**Docs.** The runbook (`docs/architecture/elk-upgrade.md` § 7.1) marks the multi-file scripts and lists every
+multi-file program and the declined one, with the traps; eight algorithm docs say how each recorder is built; seven
+stale line citations into the phase and SPOrE recorders point at the helper lines (commented on #201).
+
+**Gates.** 1-7 green on the final tree: `format:check`, `typecheck` and `complexity` clean (no violation); coverage 98.92 /
+97.04 / 98.67 / 98.88 (lines / branches / functions / statements) with the sweep dirs off, 52,125 tests passed and 92
+skipped (the base's 52,135 and 83 less the nine sweep files, checked); the seven split sweeps and the loops control
+passed on the real dirs; `docs:build` with 200 typedoc warnings (as before); CodeQL with every finding accepted and no
+new entry (0 Java results over 143 `tools/vectors/` files); gate 7 empty. The oracle stamp is `8bca22f4` with patches
+0001-0004, and `git -C ../elk log 8bca22f4..HEAD` is empty. elkj's row cache was cold for a reason outside this
+mission (`a1c71a98`, the AD-18 move, edited `elkj-vectors.sh`); its full run took 3 h 50 min.
+
+**Follow-up.** #211 (`cause:tooling`): share one LGraph `Dump` and `Encoder` across the ten layered recorders, after a
+diff of the copies (D5).
+
+**Review (2026-12-10).** A `/code-review` of `512e9bde..HEAD` raised 42 items (3 Warning, 33 Suggestion, 6 Note).
+38 are fixed in the mission commit and 4 are refuted with source evidence (#1, #26 and #43 by locked decisions of #50
+and D3; #36's count of 143 is right: 142 `.java` files and one `.mjs`). The fixes include framed sources in every sweep
+stamp (`jp_cat_sources`), javac's exit status and message on a failed build, `--dump` for the phase, order and
+placement sweeps, two runbook bullets (changing a split recorder; a failed build) and tests that pin the runbook's
+multi-file list, the sweep stamps and the arm-search patch. The two-line note of #44 makes every entry of the 13
+splits two lines longer than this section's counts (ForceVectors 192, DiscoVectors 221). Editing `java-program.sh`
+moved every salt and stamp, so every recorder re-recorded cold with no ref byte changed, and the eight sweeps reran
+`cmp`-equal to their before-sides. Rows: `plans/recorder-splits/decision-journal.md`, phase `review`.

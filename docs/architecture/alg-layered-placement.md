@@ -166,14 +166,16 @@ tools/vectors/layered-placement-vectors.sh test/golden/refs/java   # layered-pla
 git status --short test/golden/refs/java                           # must show nothing for a same-JDK re-record
 tools/oracle/placement-sweep.sh [--force]                          # test/corpus/.placement-sweep/results.jsonl (≈40 s JVM, gitignored)
 PLACEMENT_SWEEP_STRIDE=1 npx vitest run test/corpus/placement-sweep.test.ts   # every ok case (≈25 s; stride 2 ≈12 s)
-java -cp <classpath> tools/vectors/LayeredPlacementVectors.java --dump <case id> $ELK_MODELS_DIR <outDir>   # one full row for a mismatch
+tools/oracle/placement-sweep.sh --dump <case id> <outDir>          # one full row for a mismatch (the sweep's classpath and JVM flags)
 MODELS_REPO=$ELK_MODELS_DIR bash tools/oracle/java-tests.sh org.eclipse.elk.alg.layered.p4nodes.BasicNodePlacementTest   # runs=8008 failures=0 (≈50–100 s)
 ```
 
-The recorder is one JDK 21 single-file launcher of at most 3,000 lines (2,972 after T11; the `sites` group reuses the
-scenario builders) and runs with `-XX:+UnlockExperimentalVMOptions -XX:hashCode=2` as the 7b and 7c ones do. Its
-diagnosis aids (`PLACEMENT_FILTER`, `PLACEMENT_DISCOVER`, `PLACEMENT_MARKERS`, `PLACEMENT_CROSSCHECK`, `PLACEMENT_STATS`,
-`PLACEMENT_CAP_MB` for measuring only) are documented in its header.
+The recorder was one JDK 21 single-file launcher of at most 3,000 lines (2,972 after T11; the `sites` group reuses the scenario
+builders); since issue #143 it is a multi-file program, the entry file plus six helper sources in
+`tools/vectors/LayeredPlacementVectors/`, built by `tools/vectors/java-program.sh`. It runs with
+`-XX:+UnlockExperimentalVMOptions -XX:hashCode=2` as the 7b and 7c ones do. Its diagnosis aids (`PLACEMENT_FILTER`,
+`PLACEMENT_DISCOVER`, `PLACEMENT_MARKERS`, `PLACEMENT_CROSSCHECK`, `PLACEMENT_STATS`, `PLACEMENT_CAP_MB` for measuring only) are
+documented in its header.
 
 | Failure                                       | Detection                                                                              | Fix                                                                                                                                                                                   |
 | --------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

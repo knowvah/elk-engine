@@ -1,7 +1,9 @@
 # shellcheck shell=bash
 # SPDX-License-Identifier: EPL-2.0
 # How a recorder program of tools/vectors is built and started (issue #50; plans/vector-recorder-debts D1). Sourced by
-# vector-cache.sh, layered-loops-vectors.sh and tools/oracle/loops-sweep.sh; not executed.
+# vector-cache.sh (so by every tools/vectors/*-vectors.sh that sources it), by the tools/oracle sweeps that start a
+# recorder (compound, labels, loops, order, phase, pipeline, placement and routing-sweep.sh) and by
+# tools/arm-search/instrument.sh; not executed.
 # A program tools/vectors/<P>.java is one of two kinds:
 #   single-file  no directory tools/vectors/<P>/ exists. It runs through the JDK's source launcher,
 #                `java [<option>...] -cp <classpath> <P>.java <argument>...`, exactly as before this helper existed:
@@ -16,10 +18,15 @@
 # compile; it uses the JDK's default source level, as the launcher does. Its stdout goes to stderr.
 #   jp_sources <program.java>   the program's sources, one path per line: the entry, then the helpers in C-locale path
 #                               order. Salts and stamps hash this list.
+#   jp_cat_sources <program.java>
+#                               every file jp_sources lists, in that order, each framed as one line
+#                               `<path relative to the program's directory> <byte count>` followed by its bytes: the
+#                               part of a sweep stamp that covers the program (issue #143). The framing keeps a move of
+#                               code between two helpers, or a renamed helper, from leaving a stamp unchanged.
 #   jp_run java <command line>  runs a source-launcher command line: `jp_run java -cp "$cp" "$program" "$@"`. Every
 #                               JVM option before the program is one word, except -cp/-classpath/--class-path, which
 #                               takes the next word. Returns the program's exit status (a failed compile: javac's).
-# VC_JAVA_PROGRAM is this file's path: it decides how a program is built, so vc_salt and the loops sweep stamp hash it.
+# VC_JAVA_PROGRAM is this file's path: it decides how a program is built, so vc_salt and every sweep stamp hash it.
 # Expects nothing from the caller but bash and PATH.
 
 # shellcheck disable=SC2034 # read by the scripts that source this file
@@ -32,6 +39,15 @@ jp_sources() { # jp_sources <program.java>
   echo "$program"
   [ -d "$dir" ] || return 0
   find "$dir" -type f -name '*.java' | LC_ALL=C sort
+}
+
+jp_cat_sources() { # jp_cat_sources <program.java>
+  local program="$1" base listed source
+  base="$(dirname "$program")/"
+  listed="$(jp_sources "$program")" || return
+  while IFS= read -r source; do
+    printf '%s %s\n' "${source#"$base"}" "$(wc -c <"$source" | tr -d ' ')" && cat "$source" || return
+  done <<<"$listed"
 }
 
 jp_usage() { # jp_usage <message>
@@ -52,7 +68,10 @@ jp_run() { # jp_run java [<option>...] [-cp <classpath>] <program.java> [<argume
         ;;
     esac
   done
-  case "${argv[program_at]}" in *.java) ;; *) program_at=-1 ;; esac
+  # Index only a word the loop found: bash 3.2 rejects the subscript -1 before the usage message could be printed.
+  if [ "$program_at" -gt 0 ]; then
+    case "${argv[program_at]}" in *.java) ;; *) program_at=-1 ;; esac
+  fi
   [ "$program_at" -gt 0 ] || { jp_usage "found no <Program>.java in: $*"; return; }
   if [ ! -d "${argv[program_at]%.java}" ]; then
     "$@"
@@ -61,8 +80,16 @@ jp_run() { # jp_run java [<option>...] [-cp <classpath>] <program.java> [<argume
   jp_run_compiled "$cp_at" "$program_at" "$@"
 }
 
+jp_compile_failed() { # jp_compile_failed <program.java>; called right after javac failed, exits with javac's status
+  local rc=$?
+  echo "error: javac failed for $(basename "$1") (exit $rc); its messages are above" >&2
+  exit "$rc"
+}
+
 # jp_run_compiled <index of the classpath word, or -1> <index of the program word> <java command line>
 # A subshell, so that its EXIT trap removes the classes however the program ends and no trap of the caller is replaced.
+# Code review: JVM runs as a child of the jp_run_compiled subshell, so a signal to the subshell can orphan the JVM or
+# leak the classes dir. Revisit if recorders are run under timeouts or CI cancellation that signals the subshell.
 jp_run_compiled() (
   cp_at="$1" program_at="$2"
   shift 2
@@ -75,12 +102,14 @@ jp_run_compiled() (
   classes="$(mktemp -d "${TMPDIR:-/tmp}/java-program.XXXXXX")" || exit
   trap 'rm -rf "$classes"' EXIT
   if [ "$cp_at" -gt 0 ]; then
-    javac "${JP_JAVAC_OPTIONS[@]}" -cp "${argv[cp_at]}" -d "$classes" "${sources[@]}" >&2 || exit
-    argv[cp_at]="$classes:${argv[cp_at]}"
+    javac "${JP_JAVAC_OPTIONS[@]}" -cp "${argv[cp_at]}" -d "$classes" "${sources[@]}" >&2 ||
+      jp_compile_failed "$program"
+    # An empty classpath word adds no entry: a trailing ':' would put the current directory on the classpath.
+    argv[cp_at]="$classes${argv[cp_at]:+:${argv[cp_at]}}"
     argv[program_at]="$(basename "$program" .java)"
     "${argv[@]}"
   else
-    javac "${JP_JAVAC_OPTIONS[@]}" -d "$classes" "${sources[@]}" >&2 || exit
+    javac "${JP_JAVAC_OPTIONS[@]}" -d "$classes" "${sources[@]}" >&2 || jp_compile_failed "$program"
     "${argv[@]:0:program_at}" -cp "$classes" "$(basename "$program" .java)" "${argv[@]:program_at+1}"
   fi
 )

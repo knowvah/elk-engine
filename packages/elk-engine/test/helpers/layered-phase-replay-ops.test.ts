@@ -90,7 +90,8 @@ describe('runSteps', () => {
   });
 
   // The recorder runs the X4 pattern without touching the layerless list, as Java `LNode.setLayer` does
-  // (LayeredPhaseVectors.java:1217-1228): all recorded `layers` rows keep the layered nodes in `expected.layerless`.
+  // (LayeredPhaseVectors/LayeredPhaseVectorsSteps.java:303-314): all recorded `layers` rows keep the layered nodes in
+  // `expected.layerless`.
   it('builds layers in order from the listed node paths and keeps the nodes layerless', () => {
     const graph = runSteps(row([IMPORT, ['layers', [['g0/n1'], ['g0/n0', 'g0/n2']]]]), new Recorder().factories);
     const dump = dumpOf(graph);

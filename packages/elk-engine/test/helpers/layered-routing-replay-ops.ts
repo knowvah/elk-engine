@@ -151,7 +151,9 @@ function built<K extends keyof CallConstructors>(context: DecodeContext, kind: K
 
 const elementArg: Decoder = ({ graph }, [path]) => elementAt(graph, path as string);
 
-/** One decoder per argument kind of the recorder (LayeredRoutingVectors.java `callArg`). */
+/**
+ * One decoder per argument kind of the recorder (LayeredRoutingVectors/LayeredRoutingVectorsScenarios.java `callArg`).
+ */
 const DECODERS: Readonly<Record<string, Decoder>> = {
   port: elementArg,
   node: elementArg,

@@ -336,7 +336,7 @@ tools/vectors/layered-phase-vectors.sh test/golden/refs/java     # layered-phase
 git status --short test/golden/refs/java                         # must show nothing for a same-JDK re-record
 tools/oracle/phase-sweep.sh [--force]                            # test/corpus/.phase-sweep/results.jsonl (8–9 min, gitignored)
 PHASE_SWEEP_STRIDE=1 npx vitest run test/corpus/phase-sweep.test.ts   # every ok case (≈8 min; stride 2 ≈4 min)
-java -cp <classpath> tools/vectors/LayeredPhaseVectors.java --dump <case id> $ELK_MODELS_DIR <outDir>   # one full row for a mismatch
+tools/oracle/phase-sweep.sh --dump <case id> <outDir>            # one full row for a mismatch (the sweep's classpath and JVM flags)
 ```
 
 The recorder runs the JVM with `-XX:+UnlockExperimentalVMOptions -XX:hashCode=2` so that identity-hashed `HashSet`s
@@ -348,7 +348,7 @@ a new refusal is stop 5 of the mission brief, not a row to drop.
 | -------------------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | TDZ after wiring a strategy or processor arm | `Cannot access 'X' before initialization` when a layered module is imported first | a module-level read of an enum or phase class: make it lazy (8.4) and probe `import()` of every enum and the metadata provider; never add an entry-order import to a test                            |
 | A phase or processor never terminates        | a replay row or sweep case times out                                              | first check the Java: `StretchWidthLayerer` hangs on zero-height nodes and on self-loops, the SCC breakers stall past id 127 — faithful; a port-only hang is an `Integer ==` or `HashSet` order site |
-| Replay mismatch on a non-root level          | model-order strategies throw or reverse nothing on `N*` targets                   | the options belong on the imported node, not the root (`LayeredPhaseVectors.java:1299`)                                                                                                              |
+| Replay mismatch on a non-root level          | model-order strategies throw or reverse nothing on `N*` targets                   | the options belong on the imported node, not the root (`LayeredPhaseVectors/LayeredPhaseVectorsSteps.java:385-386`)                                                                                  |
 
 ## 9. Part c: crossing minimization (mission 7c) {#part-c}
 
@@ -470,13 +470,14 @@ tools/vectors/layered-order-vectors.sh test/golden/refs/java       # layered-ord
 git status --short test/golden/refs/java                           # must show nothing for a same-JDK re-record
 tools/oracle/order-sweep.sh [--force]                              # test/corpus/.order-sweep/results.jsonl (≈40 s JVM, gitignored)
 ORDER_SWEEP_STRIDE=1 npx vitest run test/corpus/order-sweep.test.ts   # every ok case (≈90 s; stride 2 ≈50 s)
-java -cp <classpath> tools/vectors/LayeredOrderVectors.java --dump <case id> $ELK_MODELS_DIR <outDir>   # one full row for a mismatch
+tools/oracle/order-sweep.sh --dump <case id> <outDir>              # one full row for a mismatch (the sweep's classpath and JVM flags)
 bash tools/oracle/java-tests.sh org.eclipse.elk.alg.layered.p3order.BarycenterHeuristicTest …   # JUnit 4 on the oracle: one line per class, runs= failures= (≈0.5 s each)
 ```
 
-The recorder is one JDK 21 single-file launcher of at most 3,000 lines (stop 13; the `sites` group is a compact
-`id|root|nodes|edges|steps` table with macros) and runs with `-XX:+UnlockExperimentalVMOptions -XX:hashCode=2` as the
-7b one does.
+The recorder was one JDK 21 single-file launcher of at most 3,000 lines (stop 13; the `sites` group is a compact
+`id|root|nodes|edges|steps` table with macros); since issue #143 it is a multi-file program, the entry file plus five helper
+sources in `tools/vectors/LayeredOrderVectors/`, built by `tools/vectors/java-program.sh`. It runs with
+`-XX:+UnlockExperimentalVMOptions -XX:hashCode=2` as the 7b one does.
 
 | Failure                                    | Detection                                                                                        | Fix                                                                                                                                                                                                                                                                                               |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

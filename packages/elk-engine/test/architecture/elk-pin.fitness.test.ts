@@ -7,7 +7,8 @@
  * with a stale sha after a pin move.
  *
  * 1. The pin occurs in no file under `tools/` apart from PIN_HOLDERS.
- * 2. No `tools/vectors/*.java` holds a quoted 40-hex literal (a copy at an older pin, which rule 1 cannot see).
+ * 2. No `.java` file under `tools/vectors`, at any depth, holds a quoted 40-hex literal (a copy at an older pin, which
+ *    rule 1 cannot see): the helper sources of a multi-file program (`tools/vectors/<Program>/`, issue #143) too.
  * 3. Every recorder that calls `elkCommit()` is run by a `tools/vectors/*-vectors.sh` that passes `-Delk.commit=`,
  *    on its own `java` lines or through `vc_run` of `vector-cache.sh`, whose `java` lines all pass it.
  */
@@ -112,6 +113,11 @@ function listFiles(root: string, dir: string, name: RegExp): string[] {
 const root = repoRoot();
 const pin = readPinnedCommit(root);
 const programs = readAll(root, listFiles(root, VECTORS_DIR, RECORDER_PROGRAM));
+/** Every Java source under tools/vectors, the helpers of the multi-file programs included (rule 2). */
+const recorderSources = readAll(
+  root,
+  walk(root, VECTORS_DIR).filter((file) => RECORDER_PROGRAM.test(file)),
+);
 const vectorScripts = readAll(root, listFiles(root, VECTORS_DIR, VECTOR_SCRIPT));
 
 describe('fitness: the pinned ELK commit has one source under tools/ (issue #96)', () => {
@@ -125,7 +131,8 @@ describe('fitness: the pinned ELK commit has one source under tools/ (issue #96)
   });
 
   it('finds no quoted 40-hex literal in a recorder', () => {
-    const holders = quotedShaHolders(programs);
+    expect(recorderSources.size).toBeGreaterThan(programs.size);
+    const holders = quotedShaHolders(recorderSources);
     expect(holders, `read the pin with elkCommit(), never a literal:\n${holders.join('\n')}`).toEqual([]);
   });
 

@@ -57,7 +57,8 @@ function elementsOf(node: ElkNode): ElkGraphElement[] {
 }
 
 /**
- * `LayeredLabelsVectors.java` `dropUnresolvedOptions`: a `.elkt` value no registered option parses (an enum constant the Java
+ * `LayeredLabelsVectors/LayeredLabelsVectorsInputs.java` `dropUnresolvedOptions`: a `.elkt` value no registered option
+ * parses (an enum constant the Java
  * lacks, e.g. `edgeLabels.placement: UNDEFINED`, `portLabels.placement: FIXED`) stays a `LayoutOptionProxy`; the recorder
  * removes those right after loading, so the export omits them.
  */

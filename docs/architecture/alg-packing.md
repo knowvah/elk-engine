@@ -145,9 +145,12 @@ TV -> TV : compare at 1e-6, ids exact\n(jitter rows: invariants)
 | `spore-layout.json` (3,147,042 B)    | `SporeLayoutVectors.java`, `spore-layout-vectors.sh`      |   339 |  113 |    60 |      4 | minst 95, jitter 4, objects 63 |
 | `topdownpacking.json` (2,798,698 B)  | `TopdownPackingVectors.java`, `topdownpacking-vectors.sh` |   898 |  296 |   288 |     18 | predicted 296                  |
 
-The launchers are single-file JVM programs copied from `tools/vectors/DiscoVectors.java` (the row format, scenarios, seeds and
-stop contract are in each program header). A cold rerun (`ELK_VECTORS_CACHE=off`) of each recorder by the orchestrator is
-`cmp`-identical to its committed ref, and so is the rerun after each additive extension below.
+The launchers were single-file JVM programs copied from `tools/vectors/DiscoVectors.java`; since issue #143 the rectpacking and
+SPOrE recorders are multi-file programs (the entry file plus three and four helper sources in
+`tools/vectors/RectPackingVectors/` and `tools/vectors/SporeLayoutVectors/`, built by `tools/vectors/java-program.sh`), as
+`DiscoVectors` is. The row format, scenarios, seeds and stop contract are in each program header. A cold rerun
+(`ELK_VECTORS_CACHE=off`) of each recorder by the orchestrator is `cmp`-identical to its committed ref, and so is the rerun
+after each additive extension below.
 
 **Stop names.** rectpacking: `begin`, `after:NodeSizeReorderer`, `after:InteractiveNodeReorderer` (with `CURRENT_POSITION`),
 `after:MinSizePreProcessor`, `after:GreedyWidthApproximator` (with `state.drawing`, recomputed by
@@ -405,11 +408,11 @@ twins installed equals the port on 200 trees, and `growAt` with the twin `drawTr
 was red (`RangeError`) before the change. Reversing the child order at any site, or dropping the `break`, fails the tests
 (negative controls).
 
-**The oracle's depth, measured again.** The input is the recorder's chain (`SporeLayoutVectors.java:1870-1877`), whose spanning
-tree is a path, through `tools/oracle/run.sh` (a case thread with the JVM's default 2 MB stack). The oracle's limit moves with
-JIT warm-up, as it did for the trees and for force and disco: a cold JVM throws `StackOverflowError` on the 2,000-node
-sporeCompaction chain, and a JVM that first runs shallower chains (a ladder from 250 or 500) completes it. The ladders ascend in
-one JVM:
+**The oracle's depth, measured again.** The input is the recorder's chain
+(`SporeLayoutVectors/SporeLayoutVectorsScenarios.java:388-395`), whose spanning tree is a path, through `tools/oracle/run.sh` (a
+case thread with the JVM's default 2 MB stack). The oracle's limit moves with JIT warm-up, as it did for the trees and for force
+and disco: a cold JVM throws `StackOverflowError` on the 2,000-node sporeCompaction chain, and a JVM that first runs shallower
+chains (a ladder from 250 or 500) completes it. The ladders ascend in one JVM:
 
 | Algorithm       | Oracle, deepest chain completed                                                                                             | Unconverted port             | Bar                                                                               |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------- |

@@ -50,10 +50,12 @@ tally is 7b 10, 7c 10, 7d 5, 7e 6, 7f 6, 7f2 12, 7g 9, 7h 1: **49 arms ported, 1
 
 ## 2. Rows and the bar (G2, G3) {#part-g-rows}
 
-One recorder, `tools/vectors/LayeredLabelsVectors.java` (a JDK 21 single-file launcher, 3,748 lines, core copied from
-7f's), writes one ref, `test/golden/refs/java/layered-labels.json` (14,400,879 bytes), with four groups, counts equal
-to the header's `rowCounts` (`{"full": 399, "models": 640, "scenarios": 224, "sites": 47}`; 42 site rows and
-14,315,720 bytes at 7f2, two rows appended by issue #48, three by issue #125):
+One recorder, `tools/vectors/LayeredLabelsVectors.java` (written as a JDK 21 single-file launcher of 3,748 lines, core copied
+from 7f's; since issue #143 a multi-file program, the entry file plus seven helper sources in
+`tools/vectors/LayeredLabelsVectors/`, built by `tools/vectors/java-program.sh`), writes one ref,
+`test/golden/refs/java/layered-labels.json` (14,400,879 bytes), with four groups, counts equal to the header's `rowCounts`
+(`{"full": 399, "models": 640, "scenarios": 224, "sites": 47}`; 42 site rows and 14,315,720 bytes at 7f2, two rows appended by
+issue #48, three by issue #125):
 
 - **`full`** (399): a model is read, options applied and laid out with `RecursiveGraphLayoutEngine`, with the plan of
   every level. Families: `labels` 194, `label-options` 114, `comments` 6, `unzipping` 12, `interactive` 56, `issues` 14,
@@ -149,20 +151,20 @@ bash tools/vectors/layered-labels-vectors.sh test/golden/refs/java            # 
 bash tools/vectors/layered-label-metrics-vectors.sh test/golden/refs/java     # label metrics (append-only, G8)
 bash tools/oracle/labels-sweep.sh [--force]                                   # test/corpus/.labels-sweep/ (gitignored)
 LABELS_SWEEP_STRIDE=1 npx vitest run test/corpus/labels-sweep.test.ts         # every ok case (stride 1 is the default)
-java ... LayeredLabelsVectors.java --dump <case id> <modelsDir> <outDir>      # one case's dump for a mismatch (see the header)
+tools/oracle/labels-sweep.sh --dump <case id> <outDir>                      # one case's dump for a mismatch (see the header)
 MODELS_REPO=$ELK_MODELS_DIR bash tools/oracle/java-tests.sh <the suites of java-baseline.md>
 ```
 
-| Failure                                        | Detection                                                                          | Fix                                                                                                                     |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| A coordinate differs by more than 1e-6         | a row, sweep or anchored-case diff                                                 | a port defect: `--dump` the case and trace the first departure to its Java line; first check the four dump rules of § 3 |
-| A hash-order difference                        | a mismatch the flagged oracle does not reproduce, or a hashed container            | never silent: measure it (§ 5) and take a decision (stop 17); `END_LABELS` and group order are the known sites          |
-| A refusal outside 7g and 7h                    | the recorder or the sweep exits 1 naming the row                                   | a later mission's processor reached the plan; it belongs to that mission                                                |
-| The entry-point dead zone                      | `ReferenceError … before initialization` in `layered-entry-points.fitness.test.ts` | the E1 recipe (cached static getters, lazy enum reads); never an entry-order import                                     |
-| A cap exceeded                                 | the recorder's size or line check                                                  | 16 MiB per ref, 5,000 lines per launcher: a decision                                                                    |
-| A label-metrics entry changes                  | the append-only test                                                               | stop 20; an unknown text throws naming it: append it under G8's proof                                                   |
-| `layout` throws `… is ported in mission 7g/7h` | self loops, `MULTI_EDGE` wrapping, post compaction (7g); `INCLUDE_CHILDREN` (7h)   | expected until that mission; since 7h no layered layout throws it                                                       |
-| A sweep cache that ignores `LABELS_FILTER`     | stale `results.jsonl` after a filtered run                                         | `--force`; the cache salt does not cover `LABELS_FILTER`                                                                |
+| Failure                                        | Detection                                                                          | Fix                                                                                                                                                                               |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A coordinate differs by more than 1e-6         | a row, sweep or anchored-case diff                                                 | a port defect: `--dump` the case and trace the first departure to its Java line; first check the four dump rules of § 3                                                           |
+| A hash-order difference                        | a mismatch the flagged oracle does not reproduce, or a hashed container            | never silent: measure it (§ 5) and take a decision (stop 17); `END_LABELS` and group order are the known sites                                                                    |
+| A refusal outside 7g and 7h                    | the recorder or the sweep exits 1 naming the row                                   | a later mission's processor reached the plan; it belongs to that mission                                                                                                          |
+| The entry-point dead zone                      | `ReferenceError … before initialization` in `layered-entry-points.fitness.test.ts` | the E1 recipe (cached static getters, lazy enum reads); never an entry-order import                                                                                               |
+| A cap exceeded                                 | the recorder's size or line check                                                  | 16 MiB per ref; a helper source under 1,000 lines where a class boundary allows (recorder-splits D2; the 5,000-line cap was for the single-file launcher before #143): a decision |
+| A label-metrics entry changes                  | the append-only test                                                               | stop 20; an unknown text throws naming it: append it under G8's proof                                                                                                             |
+| `layout` throws `… is ported in mission 7g/7h` | self loops, `MULTI_EDGE` wrapping, post compaction (7g); `INCLUDE_CHILDREN` (7h)   | expected until that mission; since 7h no layered layout throws it                                                                                                                 |
+| A sweep cache that ignores `LABELS_FILTER`     | stale `results.jsonl` after a filtered run                                         | `--force`; the cache salt does not cover `LABELS_FILTER`                                                                                                                          |
 
 ## What still throws
 

@@ -203,7 +203,8 @@ export function runStopRow<S extends DriverState, E, D>(
   const { prefix } = row;
   const { graph, importDump } = importRow(row as unknown as PhaseRow);
   const state = driver.prepareLayoutTest(graph);
-  // the `changed` baseline follows preparation, as the recorders do (`LayeredPipelineVectors.java` `runPipeline`; 7b's
+  // the `changed` baseline follows preparation, as the recorders do
+  // (`LayeredPipelineVectors/LayeredPipelineVectorsSteps.java` `runPipeline`; 7b's
   // `normalise` ended with it): the configurator's property writes are not the effect of a step
   rebaseline(graph);
   const plan = Array.from(driver.getLayoutTestConfiguration(state)).slice(0, prefix.length);
@@ -225,7 +226,8 @@ export function runStopRow<S extends DriverState, E, D>(
 }
 
 // ------------------------------------------------------------------------------------------------------------
-// step rows with component ops (LayeredPipelineVectors.java `runSteps`, header "NEW STEP OPS")
+// step rows with component ops (LayeredPipelineVectors/LayeredPipelineVectorsSteps.java `runSteps`; header "NEW STEP
+// OPS" of LayeredPipelineVectors.java)
 
 /** What the replay of a step row ended on: the target graph, the component list after a split, and how the row ends. */
 export interface PipelineStepsResult {

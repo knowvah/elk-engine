@@ -3,9 +3,10 @@
 # Records the JVM behaviour of org.eclipse.elk.alg.force (mission 8b alg-force-disco, T1, FD1, FD3, AD-13): ForceLayoutProvider and
 # StressLayoutProvider step by step (import, split, initialize, iteration checkpoints, recombine, applyLayout; stress: force pass,
 # apsp/w, execute, label refresh), every throw path an input reaches, and Math.log (EadesModel.attractive). Runs
-# tools/vectors/ForceVectors.java as a single-file source program against the source-built oracle jars (AD-3) plus the third-party
-# bundles graph.text needs. ORIGIN: tools/vectors/force-vectors.sh. Invoked as
-#   java -cp <classpath> ForceVectors.java <outDir> <tools/vectors dir>
+# tools/vectors/ForceVectors.java and its helper sources in tools/vectors/ForceVectors/ (a multi-file program, issue #143) against the
+# source-built oracle jars (AD-3) plus the third-party bundles graph.text needs. ORIGIN: tools/vectors/force-vectors.sh. The program is
+# started by jp_run of java-program.sh, which compiles a multi-file program with javac and runs its class, from the line
+#   jp_run java -cp <classpath> ForceVectors.java <outDir> <tools/vectors dir>
 # and writes <outDir>/force.json and <outDir>/stress.json itself (the repository copies live in test/golden/refs/java/). The row
 # format, the scenarios and the seeds are documented in the program header. After the run both outputs are parsed again by node's
 # strict JSON.parse.

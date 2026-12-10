@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
-// How a row of the compound ref is run (mission 7h, T2): the TS twin of `LayeredCompoundVectors.java` `layoutOnce` / `runFull` /
+// How a row of the compound ref is run (mission 7h, T2): the TS twin of
+// `LayeredCompoundVectors/LayeredCompoundVectorsModels.java` `layoutOnce` / `runFull` /
 // `runModels` / `runScenario`. Every row (full, models, scenarios): load the input (an `.elkt` input has its unresolved options
 // dropped, as the recorder's `loadFile` does), apply `options` to the ROOT ElkNode (a `null` value removes the property), check that
 // no level has random seed 0, then `new RecursiveGraphLayoutEngine().layout(root, controller, new BasicProgressMonitor())` with a

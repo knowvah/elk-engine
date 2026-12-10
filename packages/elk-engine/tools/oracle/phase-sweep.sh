@@ -4,11 +4,14 @@
 # every realworld/ptolemy model under $ELK_MODELS_DIR, once per strategy, and writes one line per case to
 # test/corpus/.phase-sweep/results.jsonl (gitignored): the SHA-256 of the canonical phase dump, or a refused / throws /
 # timeout status. test/corpus/phase-sweep.test.ts replays the cases through the port. Line format: see the "Sweep and
-# dump modes" comment of tools/vectors/LayeredPhaseVectors.java.
-# Skipped when the sweep dir is fresh: same oracle build, same recorder source, same models commit, same input hash.
+# dump modes" comment of tools/vectors/LayeredPhaseVectors/LayeredPhaseVectorsSweep.java. The program is a multi-file one
+# since issue #143: this script starts it through jp_run of tools/vectors/java-program.sh.
+# Skipped when the sweep dir is fresh: same oracle build, same recorder sources (every file jp_sources lists) and
+# java-program.sh, which decides how they are built, same models commit, same input hash.
 # Uses the classpath and JVM flags of tools/vectors/layered-phase-vectors.sh (constant identity hash, see its header).
-# Usage: phase-sweep.sh [--force]
-# Diagnosis of one case: java -cp <classpath> LayeredPhaseVectors.java --dump <case id> <modelsDir> <outDir>
+# Usage: phase-sweep.sh [--force] | --dump <case id> <outDir>
+# Diagnosis of one case: phase-sweep.sh --dump <case id> <outDir>  (the recorder's --dump mode, with the classpath and
+#   JVM flags of the sweep)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -21,6 +24,8 @@ SWEEP_DIR="${PHASE_SWEEP_DIR:-$ROOT/test/corpus/.phase-sweep}"
 STAMP_FILE="$SWEEP_DIR/.stamp"
 PROGRAM="$ROOT/tools/vectors/LayeredPhaseVectors.java"
 PTOLEMY_DIR="realworld/ptolemy"
+# The JVM flags of layered-phase-vectors.sh: a constant identity hash makes HashSet<LNode> iterate in insertion order.
+SWEEP_JVM_FLAGS="-XX:+UnlockExperimentalVMOptions -XX:hashCode=2"
 # Same list as layered-phase-vectors.sh.
 THIRD_PARTY=(com.google.gson com.google.guava com.google.guava.failureaccess
   org.eclipse.emf.common org.eclipse.emf.ecore org.eclipse.emf.ecore.xmi
@@ -66,13 +71,18 @@ build_classpath() {
   printf '%s' "$cp"
 }
 
+# shellcheck source=tools/vectors/java-program.sh
+. "$ROOT/tools/vectors/java-program.sh"
+
 model_files() { # one model path (relative to the models dir) per line, C-locale order
   (cd "$ELK_MODELS_DIR" && find "$PTOLEMY_DIR" -type f -name '*.json' | LC_ALL=C sort)
 }
 
-compute_stamp() { # oracle build + recorder + models commit + hash of every input
+compute_stamp() { # oracle build + recorder sources + the build helper + models commit + hash of every input
   {
-    cat "$ELK_ORACLE_DIR/oracle-build.json" "$PROGRAM"
+    cat "$ELK_ORACLE_DIR/oracle-build.json"
+    jp_cat_sources "$PROGRAM"
+    cat "$VC_JAVA_PROGRAM"
     git -C "$ELK_MODELS_DIR" rev-parse HEAD
     model_files | while IFS= read -r f; do
       echo "$f $(shasum -a 256 "$ELK_MODELS_DIR/$f" | cut -d' ' -f1)"
@@ -80,8 +90,22 @@ compute_stamp() { # oracle build + recorder + models commit + hash of every inpu
   } | shasum -a 256 | cut -d' ' -f1
 }
 
+dump_case() { # dump_case <case id> <outDir>: the recorder's --dump mode, as the sweep runs the recorder
+  local cp
+  [ -d "$ELK_MODELS_DIR/$PTOLEMY_DIR" ] || die "$ELK_MODELS_DIR/$PTOLEMY_DIR missing; run test/corpus/fetch.sh"
+  cp="$(build_classpath)"
+  JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }$SWEEP_JVM_FLAGS" \
+    jp_run java -cp "$cp" "$PROGRAM" --dump "$1" "$ELK_MODELS_DIR" "$2" ||
+    die "$(basename "$PROGRAM") build or --dump failed (javac's messages, if any, are above)"
+}
+
 main() {
   local force=0 stamp cp
+  if [ "${1:-}" = "--dump" ]; then
+    [ "$#" -eq 3 ] || die "usage: phase-sweep.sh --dump <case id> <outDir>"
+    dump_case "$2" "$3"
+    return 0
+  fi
   [ "${1:-}" = "--force" ] && force=1
   [ -d "$ELK_MODELS_DIR/$PTOLEMY_DIR" ] || die "$ELK_MODELS_DIR/$PTOLEMY_DIR missing; run test/corpus/fetch.sh"
   [ -f "$ELK_ORACLE_DIR/oracle-build.json" ] ||
@@ -94,10 +118,9 @@ main() {
   cp="$(build_classpath)"
   rm -rf "$SWEEP_DIR"
   mkdir -p "$SWEEP_DIR"
-  # Same JVM flags as layered-phase-vectors.sh: a constant identity hash makes HashSet<LNode> iterate in insertion order.
-  JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-XX:+UnlockExperimentalVMOptions -XX:hashCode=2" \
-    java -cp "$cp" "$PROGRAM" --sweep "$ELK_MODELS_DIR" "$SWEEP_DIR" ||
-    die "$(basename "$PROGRAM") --sweep failed"
+  JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }$SWEEP_JVM_FLAGS" \
+    jp_run java -cp "$cp" "$PROGRAM" --sweep "$ELK_MODELS_DIR" "$SWEEP_DIR" ||
+    die "$(basename "$PROGRAM") build or --sweep failed (javac's messages, if any, are above)"
   [ -s "$SWEEP_DIR/results.jsonl" ] || die "the sweep produced no results"
   echo "$stamp" >"$STAMP_FILE"
   echo "wrote $(wc -l <"$SWEEP_DIR/results.jsonl" | tr -d ' ') results to ${SWEEP_DIR#"$ROOT"/}" >&2

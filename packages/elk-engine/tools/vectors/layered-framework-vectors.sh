@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: EPL-2.0
 # Records the JVM behaviour of the org.eclipse.elk.alg.layered framework (LGraph model, ElkGraph <-> LGraph transform,
 # NodeDimensionCalculation over LGraphAdapters, layered metadata) for mission 7a (L3, L4, AD-13): runs
-# tools/vectors/LayeredFrameworkVectors.java as a single-file source program against the source-built oracle jars (AD-3)
-# plus the third-party bundles graph.text needs (Xtext standalone). The program is invoked as
-#   java -cp <classpath> LayeredFrameworkVectors.java <outDir> <tools/vectors dir>
+# tools/vectors/LayeredFrameworkVectors.java and its helper sources in tools/vectors/LayeredFrameworkVectors/ (a multi-file
+# program, issue #143) against the source-built oracle jars (AD-3) plus the third-party bundles graph.text needs (Xtext
+# standalone). The program is started by jp_run of java-program.sh, which compiles a multi-file program with javac and
+# runs its class, from the line
+#   jp_run java -cp <classpath> LayeredFrameworkVectors.java <outDir> <tools/vectors dir>
 # and writes <outDir>/layered-framework.json itself.
 # Usage: layered-framework-vectors.sh <outDir>
 # Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle) and P2_BUNDLES. The cache salt does not cover the model files,

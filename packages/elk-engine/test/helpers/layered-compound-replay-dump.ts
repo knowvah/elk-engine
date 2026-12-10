@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
-// The TS twin of the whole-tree dump of tools/vectors/LayeredCompoundVectors.java (`Dump.treeDump`; mission 7h, T2, H2). One tree
-// dump is
+// The TS twin of the whole-tree dump of tools/vectors/LayeredCompoundVectors/LayeredCompoundVectorsEncoding.java
+// (`Dump.treeDump`; mission 7h, T2, H2). One tree dump is
 //   { graphs: [ <graph> ... ], crossHierarchyMap: null | [ { origEdge, segments: [ { edge, graph, type } ] } ] }
 // where <graph> is the landed per-graph dump (`dumpWithPropertyValues`, layered-site-replay-dump.ts: the recorder's positional paths
 // `g<k>` in pre-order, `g<k>/n<i>`, ports, labels, layers and edges, which `assignPaths` numbers as the recorder does: an edge that two

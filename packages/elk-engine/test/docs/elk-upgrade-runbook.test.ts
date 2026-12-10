@@ -61,6 +61,43 @@ export function unreachedPrograms(
   return programs.filter((program) => !named.has(program) && !inScript(program));
 }
 
+/** The sentence of § 7.1 that lists the multi-file programs, up to the next sentence (issue #143, D8). */
+const MULTI_FILE_LIST = /The\s+multi-file\s+programs:([^]*?)\.\s+Each\s+entry\s+file/;
+const PROGRAM_NAME = /`([A-Z]\w*Vectors)`/g;
+/**
+ * A table row of § 7.1 whose script runs a multi-file program:
+ * `| \`tools/vectors/<script>.sh "$REFS"\` (multi-file) |`.
+ */
+const MARKED_ROW = /^\| `(tools\/vectors\/[\w-]+\.sh) [^`]*` \(multi-file\)/gm;
+const SCRIPT_PROGRAM = /^PROGRAM="\$VECTORS_DIR\/(\w+)\.java"$/m;
+
+/** The programs the runbook lists as multi-file, sorted. */
+export function listedMultiFilePrograms(markdown: string): string[] {
+  const list = MULTI_FILE_LIST.exec(markdown)?.[1] ?? '';
+  return [...list.matchAll(PROGRAM_NAME)].map((match) => match[1] ?? '').sort();
+}
+
+/** The scripts whose table row the runbook marks `(multi-file)`, sorted. */
+export function markedMultiFileScripts(markdown: string): string[] {
+  return [...markdown.matchAll(MARKED_ROW)].map((match) => match[1] ?? '').sort();
+}
+
+/** The programs `tools/vectors/<P>.java` with a directory `tools/vectors/<P>/` beside them: what jp_run compiles. */
+function multiFilePrograms(root: string): string[] {
+  return listFiles(root, VECTORS_DIR, RECORDER_PROGRAM)
+    .map((file) => path.basename(file, '.java'))
+    .filter((name) => existsSync(path.join(root, VECTORS_DIR, name)))
+    .sort();
+}
+
+/** The vector scripts whose one `PROGRAM=` is a program of `multiFile`, sorted. */
+function scriptsOfPrograms(root: string, scripts: readonly string[], multiFile: readonly string[]): string[] {
+  return scripts.filter((script) => {
+    const program = SCRIPT_PROGRAM.exec(readFileSync(path.join(root, script), 'utf8'))?.[1];
+    return program !== undefined && multiFile.includes(program);
+  });
+}
+
 const root = repoRoot();
 const runbook = readFileSync(path.join(REPO_ROOT, RUNBOOK_RELATIVE), 'utf8');
 const vectorScripts = listFiles(root, VECTORS_DIR, VECTOR_SCRIPT);
@@ -104,6 +141,35 @@ describe('elk upgrade runbook: script inventory (UP5)', () => {
 
   it('names only tools/ paths that exist', () => {
     expect(danglingPaths(runbook, root)).toEqual([]);
+  });
+});
+
+// Issue #143 review (D8): § 7.1 lists the multi-file programs and marks their scripts; the directories decide.
+describe('elk upgrade runbook: the multi-file programs (issue #143)', () => {
+  const multiFile = multiFilePrograms(root);
+
+  it('finds the multi-file programs on disk', () => {
+    expect(multiFile).toContain('LayeredLoopsVectors');
+    expect(multiFile).toContain('DotWriteVectors');
+  });
+
+  it('lists exactly the programs that have a helper directory', () => {
+    expect(listedMultiFilePrograms(runbook)).toEqual(multiFile);
+  });
+
+  it('marks exactly the scripts whose program has a helper directory', () => {
+    expect(markedMultiFileScripts(runbook)).toEqual(scriptsOfPrograms(root, vectorScripts, multiFile));
+  });
+
+  it('reads the list sentence and the marked rows, and nothing else', () => {
+    const text = [
+      'The\nmulti-file programs: `AVectors` (issue #1), and `BVectors`. Each entry\nfile names `CVectors`.',
+      '| `tools/vectors/a-vectors.sh "$REFS"` (multi-file) | `a.json` |',
+      '| `tools/vectors/c-vectors.sh "$REFS"`              | `c.json` |',
+      '| `tools/vectors/d-vectors.sh "$REFS"` (three programs multi-file) | `d.json` |',
+    ].join('\n');
+    expect(listedMultiFilePrograms(text)).toEqual(['AVectors', 'BVectors']);
+    expect(markedMultiFileScripts(text)).toEqual(['tools/vectors/a-vectors.sh']);
   });
 });
 

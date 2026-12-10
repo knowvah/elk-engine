@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // The dump and comparison of a labels stop row (mission 7f2, G2): 7f's `pipelineDump` / `comparePipeline` plus what the
-// recorder adds (LayeredLabelsVectors.java `geometry`, `terminalDump`):
+// recorder adds (LayeredLabelsVectors/LayeredLabelsVectorsInputs.java `geometry`, LayeredLabelsVectorsSteps.java
+// `terminalDump`):
 //   geometry.labels      path -> { pos } for EVERY label of the baseline (`Base.labels()`, sorted by path), not only those of
 //                        nodes and ports, on the stops that carry it (the expected side decides, as for splines in 7e);
 //   geometry.labelSizes  path -> [width, height] as raw IEEE hex for the same label set, only on the 12 label/comment arms;
@@ -47,7 +48,8 @@ function labelsByPath(graph: LGraph): [string, LLabel][] {
 }
 
 /**
- * `LayeredLabelsVectors.java` `phaseDump`: after the ports of the listed nodes, every baseline (import) port not met yet,
+ * `LayeredLabelsVectors/LayeredLabelsVectorsInputs.java` `phaseDump`: after the ports of the listed nodes, every
+ * baseline (import) port not met yet,
  * so a port a processor detached (`CommentPreprocessor`'s box ports) keeps its geometry entry; ports the import did not
  * have (`new/p<k>`, or `x/p<k>` once they left the graph) appear only on a listed node.
  */

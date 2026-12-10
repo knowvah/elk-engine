@@ -37,7 +37,8 @@
 //   (ElkGraphImporter.java:262-264); both edges end at external port dummies, so SBIM's longEdgeTargetNodePreprocessing
 //   finds no target node and does not unbox the missing MODEL_ORDER (SBIM:109-130, :139-155). Constructed state.
 // The rows with a `layers` step get isolated filler nodes up to 10 imported nodes: below 10 the recorder also stores
-// the full dump (LayeredOrderVectors.java FULL_DUMP_BELOW), whose layerless nodes hold TARGET_NODE_MODEL_ORDER as
+// the full dump (LayeredOrderVectors/LayeredOrderVectorsEncoding.java FULL_DUMP_BELOW), whose layerless nodes hold
+// TARGET_NODE_MODEL_ORDER as
 // {class: HashMap} in Java and {class: Map} in the port, which the full-dump comparison does not map.
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -50,7 +51,10 @@ type Side = 'EAST' | 'WEST';
 
 const NODE_SIZE = 30;
 const PORT_SIZE = 4;
-/** LayeredOrderVectors.java FULL_DUMP_BELOW: a step row with fewer imported nodes also stores the full dump. */
+/**
+ * LayeredOrderVectors/LayeredOrderVectorsEncoding.java FULL_DUMP_BELOW: a step row with fewer imported nodes also stores
+ * the full dump.
+ */
 const FULL_DUMP_BELOW = 10;
 const MODEL_ORDER_ROOT = { 'considerModelOrder.strategy': 'NODES_AND_EDGES' };
 const FIXED_SIDE = { portConstraints: 'FIXED_SIDE' };

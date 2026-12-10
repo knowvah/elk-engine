@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: EPL-2.0
 // Sweep and dump modes of the layered edge routing recorder (mission 7e, T12, R11, B6): the oracle's SHA-256 of the
 // canonical routing dump at four stops of every edge-bearing level of every realworld/ptolemy model under a models dir.
-// Run: tools/oracle/routing-sweep.sh (it compiles this file together with LayeredRoutingVectors.java and runs
+// Run: tools/oracle/routing-sweep.sh (it compiles this file together with every source of the recorder: since issue
+// #143 LayeredRoutingVectors.java plus its helpers in tools/vectors/LayeredRoutingVectors/, as jp_sources lists them;
+// then it runs
 //   java -cp <classes>:<classpath> LayeredRoutingSweep --sweep <modelsDir> <outDir>
 //   java -cp <classes>:<classpath> LayeredRoutingSweep --dump <case id> <modelsDir> <outDir>).
 //
-// WHY A SECOND FILE (deviation from the T12 brief): LayeredRoutingVectors.java is at 2,986 of its 3,000 lines (cap raised to 5,000 on 2026-11-03) and the
-// sweep needs its whole pipeline (Base, Dump, Encoder, runPipeline, Spec, Refusal, the option builders). Single-file
-// launchers cannot share code (B7), so this class extends the recorder and is compiled with it (javac, one class
-// loader); it inherits the recorder's package-private statics by simple name and adds only the sweep. The recorder's
-// source, and with it the vector-cache salt of layered-routing-vectors.sh, is untouched.
+// WHY A SECOND FILE (deviation from the T12 brief): when this file was written, LayeredRoutingVectors.java was one
+// single-file launcher at 2,986 of its 3,000 lines (cap raised to 5,000 on 2026-11-03), and the sweep needs its whole
+// pipeline (Base, Dump, Encoder, runPipeline, Spec, Refusal, the option builders). Single-file launchers cannot share
+// code (B7), so this class extends the recorder and is compiled with it (javac, one class loader); it inherits the
+// recorder's package-private statics by simple name and adds only the sweep. The recorder became a multi-file program
+// in issue #143 (the line cap above is history); this subclass stayed a separate file, outside the recorder's sources,
+// so the vector-cache salt of layered-routing-vectors.sh does not hash it.
 //
 // Cases (R11): for every ptolemy model, every level with edges (the recorder's levels() rule, the 7d targets()), four
 // cases with the options of the recorder's rows (SEPARATE_CONNECTED_COMPONENTS=false and the router):

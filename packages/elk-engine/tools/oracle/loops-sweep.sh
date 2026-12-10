@@ -97,12 +97,9 @@ models_present() { # every directory a part reads exists
 }
 
 compute_stamp() { # oracle build + recorder sources + the build helper + models commit + hash of every input
-  local source
   {
     cat "$ELK_ORACLE_DIR/oracle-build.json"
-    while IFS= read -r source; do
-      cat "$source"
-    done < <(jp_sources "$PROGRAM")
+    jp_cat_sources "$PROGRAM"
     cat "$VC_JAVA_PROGRAM"
     git -C "$ELK_MODELS_DIR" rev-parse HEAD
     model_files | while IFS= read -r f; do
@@ -145,7 +142,8 @@ main() {
   fi
   rm -rf "$SWEEP_DIR"
   mkdir -p "$SWEEP_DIR"
-  run_program --sweep "$ELK_MODELS_DIR" "$SWEEP_DIR" || die "$(basename "$PROGRAM") --sweep failed"
+  run_program --sweep "$ELK_MODELS_DIR" "$SWEEP_DIR" ||
+    die "$(basename "$PROGRAM") build or --sweep failed (javac's messages, if any, are above)"
   [ -s "$SWEEP_DIR/results.jsonl" ] || die "the sweep produced no results"
   echo "$stamp" >"$STAMP_FILE"
   echo "wrote $(wc -l <"$SWEEP_DIR/results.jsonl" | tr -d ' ') results to ${SWEEP_DIR#"$ROOT"/}" >&2

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: EPL-2.0
 # Records the JVM behaviour of the org.eclipse.elk.alg.layered cycle breakers, layerers and the ten 7b intermediate
-# processors (mission 7b, T1, B1-B9, AD-13): runs tools/vectors/LayeredPhaseVectors.java as a single-file source program
-# against the source-built oracle jars (AD-3) plus the third-party bundles graph.text needs (Xtext standalone). The
-# program is invoked as
-#   java -cp <classpath> LayeredPhaseVectors.java <outDir> <tools/vectors dir>
+# processors (mission 7b, T1, B1-B9, AD-13): runs tools/vectors/LayeredPhaseVectors.java and its helper sources in
+# tools/vectors/LayeredPhaseVectors/ (a multi-file program, issue #143) against the source-built oracle jars (AD-3) plus
+# the third-party bundles graph.text needs (Xtext standalone). The program is started by jp_run of java-program.sh, which
+# compiles a multi-file program with javac and runs its class, from the line
+#   jp_run java -cp <classpath> LayeredPhaseVectors.java <outDir> <tools/vectors dir>
 # and writes <outDir>/layered-phases.json itself. A pipeline row whose processor prefix leaves the 7b set makes the
 # program exit 1 naming the row (B4).
 # Usage: layered-phase-vectors.sh <outDir>   (the landed output lives in test/golden/refs/java)

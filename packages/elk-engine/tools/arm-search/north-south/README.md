@@ -20,7 +20,7 @@ Northern external ports are routed by the south-to-north strategy and southern o
 
 - `generate.ts`: builds the four graphs. Nothing is random; its header derives each graph from the guard of its arm.
 - `candidates.json`: the generator's output, in the format of `tools/arm-search/screen.spec.ts` (kind `compound`: a
-  `run` row of `SITE_ROWS` in `tools/vectors/LayeredCompoundVectors.java`).
+  `run` row of `SITE_ROWS` in `tools/vectors/LayeredCompoundVectors/LayeredCompoundVectorsSites.java`).
 - `instrument/north-south-routing.patch`: logging lines for scratch copies of `OrthogonalRoutingGenerator.java` and the
   two strategies (the segments of a hierarchical port routing, the critical threshold and dependency count, and one
   line in each of the three arms). It is not an oracle patch; `instrument.sh apply` applies it to a scratch copy only.

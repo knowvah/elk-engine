@@ -186,11 +186,12 @@ MODELS_REPO=$ELK_MODELS_DIR bash tools/oracle/java-tests.sh org.eclipse.elk.alg.
   org.eclipse.elk.alg.layered.intermediate.LayerSizeAndGraphHeigthCalculatorTest org.eclipse.elk.alg.layered.issues.Issue726Test   # 550/550/1, 0 failures (≈40 s)
 ```
 
-The recorder is one JDK 21 single-file launcher of at most 3,000 lines (2,998 after T13: the next change needs a
-decision) with `-XX:+UnlockExperimentalVMOptions -XX:hashCode=2 -XX:-OmitStackTraceInFastThrow`; the sweep and dump
-modes are a subclass compiled together with it by `routing-sweep.sh`. Its diagnosis aids (`ROUTING_FILTER`,
-`ROUTING_DISCOVER`, `ROUTING_MARKERS`, `ROUTING_CROSSCHECK`, `ROUTING_STATS`, `ROUTING_CAP_MB`) are documented in its
-header.
+The recorder was one JDK 21 single-file launcher of at most 3,000 lines (2,998 after T13: the next change needed a decision);
+since issue #143 it is a multi-file program, the entry file plus five helper sources in `tools/vectors/LayeredRoutingVectors/`,
+built by `tools/vectors/java-program.sh`. It runs with
+`-XX:+UnlockExperimentalVMOptions -XX:hashCode=2 -XX:-OmitStackTraceInFastThrow`; the sweep and dump modes are a subclass
+compiled together with all of its sources by `routing-sweep.sh`. Its diagnosis aids (`ROUTING_FILTER`, `ROUTING_DISCOVER`, `ROUTING_MARKERS`, `ROUTING_CROSSCHECK`,
+`ROUTING_STATS`, `ROUTING_CAP_MB`) are documented in its header.
 
 | Failure                                              | Detection                                                                     | Fix                                                                                                                                                                                   |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

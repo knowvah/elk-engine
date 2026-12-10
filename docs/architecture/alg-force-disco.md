@@ -134,8 +134,10 @@ TV -> TV : compare at 1e-6, ids exact
 | `stress.json` (5,284,738 B)          | the same launcher, second output  |    431 |  320 |   108 |      3 |        |
 | `disco.json` (3,393,594 B)           | `tools/vectors/DiscoVectors.java` |    185 |   92 |    88 |      5 |        |
 
-`ForceVectors.java` is 1,809 lines, `DiscoVectors.java` 1,867; the PostToolUse complexity hook flags both as over 500 lines. They
-are single-file JVM launchers (FD1's cap for them is 5,000) and `npm run complexity` does not measure `tools/vectors/*.java`.
+`ForceVectors.java` (1,809 lines) and `DiscoVectors.java` (1,867) were single-file JVM launchers (FD1's cap for them is
+5,000). Since issue #143 each is a multi-file program built by `tools/vectors/java-program.sh`: an entry file of 192 and 221
+lines plus four helper sources in `tools/vectors/ForceVectors/` and `tools/vectors/DiscoVectors/` (265 to 639 lines). The
+PostToolUse complexity hook flags a file over 500 lines, and `npm run complexity` does not measure `tools/vectors/*.java`.
 Three cold runs by the recording agent and one by the orchestrator (`ELK_VECTORS_CACHE=off`) are `cmp`-identical to each
 committed ref. Each force and stress row runs from the re-imported input, from the original graph and (flat graphs) through the
 reflective drive, and the recorder fails on any disagreement; each disco `stops` row must equal a plain `DisCoLayoutProvider.

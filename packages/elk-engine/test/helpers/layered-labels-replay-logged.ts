@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // The G3 comparator for the graphs logged through `BasicProgressMonitor.logGraph`, in the shape the recorder writes
-// (LayeredLabelsVectors.java `logged`): `{ tags, dot, json }`, one entry per logged DOT/JSON pair, `tags[i]` the shared tag.
+// (LayeredLabelsVectors/LayeredLabelsVectorsSteps.java `logged`): `{ tags, dot, json }`, one entry per logged DOT/JSON
+// pair, `tags[i]` the shared tag.
 // DOT is compared line by line, exactly. The Java JSON debug output is NOT valid JSON (`},,` occurs), so it is compared as
 // text: the lines of a `"properties": {` block are an unordered multiset of entry lines (the trailing comma is stripped
 // first: the last entry has none and the order decides which one that is), every other line is exact and in order. Both

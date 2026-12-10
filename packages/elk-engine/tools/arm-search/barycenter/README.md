@@ -31,9 +31,12 @@ npx tsx tools/arm-search/barycenter/generate.ts             # rewrites candidate
 # the port: the candidate takes arm 24 once
 tools/arm-search/screen.sh --each tools/arm-search/barycenter/candidates.json
 
-# the oracle: a scratch copy of the order recorder with the row appended after siteScenarios() in scenarioSpecs:
+# the oracle: a scratch copy of the order recorder (a multi-file program: the entry file and its helper directory
+# LayeredOrderVectors/, copied together) with the row appended after siteScenarios() in scenarioSpecs, which is in
+# LayeredOrderVectors/LayeredOrderVectorsScenarios.java:
 #   sc("ForsterConstraintResolver/equalFloatBarycenter", "<the candidate's elk as one JSON string>")
 #       .base().procs(SIC, LES, PSP, PLS, SBI).p3("LAYER_SWEEP").done();
+cp -R tools/vectors/LayeredOrderVectors{,.java} "$scratch/"
 tools/arm-search/instrument.sh apply "$scratch/src" tools/arm-search/barycenter/instrument/forster.patch
 tools/arm-search/instrument.sh build "$scratch/src" "$scratch/classes"
 ORDER_FILTER=ForsterConstraintResolver/equalFloatBarycenter tools/arm-search/instrument.sh run "$scratch/classes" \

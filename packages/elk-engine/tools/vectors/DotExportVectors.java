@@ -5,7 +5,7 @@
 // verbatim copy of org.eclipse.elk.alg.graphviz.layouter.LayoutDotExporter (the layouter bundle is not in the oracle; its
 // GraphvizMetaDataProvider options are re-declared in Gv with the ids and defaults of Graphviz.melk; algorithm-specific
 // defaults the layout engine would apply are not applied).
-// Run: tools/vectors/dot-vectors.sh <outDir>  (java -cp ... DotExportVectors.java <outDir> <tools/vectors dir>)
+// Run: tools/vectors/dot-vectors.sh <outDir>  (jp_run java -cp ... DotExportVectors.java <outDir> <tools/vectors dir>)
 // A MULTI-FILE program (issue #50, tools/vectors/java-program.sh): this entry file plus tools/vectors/DotExportVectors/
 //   (DotExportVectorsDumps <- DotExportVectorsMimic <- DotExportVectorsProfiles <- DotExportVectors, one superclass chain,
 //   so a helper's members are named without a qualifier), split only for the 500-line file limit.

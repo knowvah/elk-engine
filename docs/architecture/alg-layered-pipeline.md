@@ -43,8 +43,10 @@ because only `INCLUDE_CHILDREN` plans it. The processor enum's tally is 7b 10, 7
 
 ## 2. Rows and the bar (F3, F4) {#part-f-rows}
 
-One recorder, `tools/vectors/LayeredPipelineVectors.java` (a JDK 21 single-file launcher, 3,651 lines, core copied from
-7e's), writes one ref, `test/golden/refs/java/layered-pipeline.json` (9,182,521 bytes), with four groups:
+One recorder, `tools/vectors/LayeredPipelineVectors.java` (written as a JDK 21 single-file launcher of 3,651 lines, core copied
+from 7e's; since issue #143 a multi-file program, the entry file plus eight helper sources in
+`tools/vectors/LayeredPipelineVectors/`, built by `tools/vectors/java-program.sh`), writes one ref,
+`test/golden/refs/java/layered-pipeline.json` (9,182,521 bytes), with four groups:
 
 - **`full`** (199): read a model, apply options, lay it out with `RecursiveGraphLayoutEngine`, export as `CaseRunner`
   does, plus the ordered plan of every hierarchy level. TS replays through the same engine and compares with
@@ -139,18 +141,18 @@ bash tools/vectors/layered-pipeline-vectors.sh test/golden/refs/java          # 
 bash tools/vectors/layered-label-metrics-vectors.sh test/golden/refs/java     # the runner's label metrics (JDK only)
 bash tools/oracle/pipeline-sweep.sh [--force]                                 # test/corpus/.pipeline-sweep/results.jsonl (gitignored)
 PIPELINE_SWEEP_STRIDE=1 npx vitest run test/corpus/pipeline-sweep.test.ts     # every ok case (about 3 min; stride 2 about 75 s)
-java ... LayeredPipelineVectors.java --dump <case id> <modelsDir> <outDir>    # one case's dump for a mismatch (see the header)
+tools/oracle/pipeline-sweep.sh --dump <case id> <outDir>                    # one case's dump for a mismatch (see the header)
 MODELS_REPO=$ELK_MODELS_DIR bash tools/oracle/java-tests.sh <the 7f suites of suite-allocation.md>
 ```
 
 The S1 suites live in `org.eclipse.elk.alg.common.test` and `org.eclipse.elk.core.test`, which `java-tests.sh` carries
 (issue #97): the same command runs them (1, 2, 24 and 4 runs, `failures=0`).
 
-| Failure                                            | Detection                                                                                                                   | Fix                                                                                                                              |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| A coordinate differs by more than 1e-6             | a row, sweep or anchored-case diff                                                                                          | a port defect: `--dump` the case and trace the first departure to its Java line; a cause outside the mission's classes is a stop |
-| A hash-order difference                            | a mismatch that the flagged sweep does not reproduce, or one tied to a hashed container                                     | never a silent remedy: measure it (FX3 shows how) and take a decision                                                            |
-| A refusal outside the categories                   | the recorder exits 1 naming the row                                                                                         | a later mission's processor reached the plan: it belongs to that mission                                                         |
-| `ReferenceError … before initialization`           | the entry-point fitness test                                                                                                | the E1 recipe (cached static getters, lazy enum reads); never an entry-order import                                              |
-| A cap exceeded                                     | the recorder's size or line check                                                                                           | 16 MiB per ref, 5,000 lines per launcher: a decision                                                                             |
-| `layout` throws `… is ported in mission 7f2/7g/7h` | edge labels, comment boxes, `layerUnzipping`, logging (7f2); self loops, wrapping, compaction (7g); `INCLUDE_CHILDREN` (7h) | expected until that mission; since 7h no layered layout throws it                                                                |
+| Failure                                            | Detection                                                                                                                   | Fix                                                                                                                                                                               |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A coordinate differs by more than 1e-6             | a row, sweep or anchored-case diff                                                                                          | a port defect: `--dump` the case and trace the first departure to its Java line; a cause outside the mission's classes is a stop                                                  |
+| A hash-order difference                            | a mismatch that the flagged sweep does not reproduce, or one tied to a hashed container                                     | never a silent remedy: measure it (FX3 shows how) and take a decision                                                                                                             |
+| A refusal outside the categories                   | the recorder exits 1 naming the row                                                                                         | a later mission's processor reached the plan: it belongs to that mission                                                                                                          |
+| `ReferenceError … before initialization`           | the entry-point fitness test                                                                                                | the E1 recipe (cached static getters, lazy enum reads); never an entry-order import                                                                                               |
+| A cap exceeded                                     | the recorder's size or line check                                                                                           | 16 MiB per ref; a helper source under 1,000 lines where a class boundary allows (recorder-splits D2; the 5,000-line cap was for the single-file launcher before #143): a decision |
+| `layout` throws `… is ported in mission 7f2/7g/7h` | edge labels, comment boxes, `layerUnzipping`, logging (7f2); self loops, wrapping, compaction (7g); `INCLUDE_CHILDREN` (7h) | expected until that mission; since 7h no layered layout throws it                                                                                                                 |
