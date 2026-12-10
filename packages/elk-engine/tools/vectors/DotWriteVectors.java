@@ -6,9 +6,8 @@
 // semantic sequencer, GraphvizDotSyntacticSequencer and the value converters run (Xtext 2.36.0). This program only CALLS
 // the serializer and the parser; it embeds no ELK or Xtext implementation.
 // Run: tools/vectors/dot-vectors.sh <outDir>  (jp_run java -cp ... DotWriteVectors.java <outDir> <tools/vectors dir>)
-// The file carries no `oracle` stamp and this program never reads the pin (D7, issue #173: the landed fitness test
-// test/architecture/elk-pin.fitness.test.ts freezes the number of recorders that stamp it). The script still refuses
-// to run unless the oracle was built from tools/oracle/ELK_COMMIT.
+// The file carries an `oracle` stamp: the pinned ELK commit, read with elkCommit() from the -Delk.commit property that
+// the script passes (issue #173). The script also refuses to run unless the oracle was built from tools/oracle/ELK_COMMIT.
 // Inputs:
 //   <vectors dir>/dot-parse-scenarios/*.dot (source "scenario", id "parsed/<name>") and, if the directory exists,
 //   <vectors dir>/dot-graphviz-output/*.dot (source "fixture", id "fixture/<name>"), each sorted by file name, loaded as
@@ -27,7 +26,7 @@
 //   Built models are serialized detached only.
 // Output <outDir>/graphviz-dot-write.json, 2-space indent for the top level, one compact JSON row per line, trailing
 // newline (non-ASCII and control characters as JSON u-escapes):
-//   { jdk, arch, xtextVersion, maxLineWidth: 255, rowCounts: { scenario, fixture, built }, skipped: [id...],
+//   { jdk, oracle, arch, xtextVersion, maxLineWidth: 255, rowCounts: { scenario, fixture, built }, skipped: [id...],
 //     rows: [row...] }   rows: parsed scenarios, then fixtures, then built models in table order.
 //   row = { id, source, attached?: { formatted: T, unformatted: T, log? }, detached: { formatted: T, unformatted: T,
 //           save: T, log? }, reparse: { formatted: R, unformatted: R } }
@@ -77,6 +76,16 @@ import org.eclipse.xtext.resource.XtextResourceSet;
 import org.eclipse.xtext.serializer.ISerializer;
 
 public class DotWriteVectors {
+    /** The pinned ELK commit: the recorder script passes tools/oracle/ELK_COMMIT as -Delk.commit (issue #173). */
+    private static String elkCommit() {
+        String commit = System.getProperty("elk.commit");
+        if (commit == null || !commit.matches("[0-9a-f]{40}")) {
+            throw new IllegalStateException("system property elk.commit is " + commit
+                + ", not a 40-digit sha; run this recorder through its tools/vectors/*-vectors.sh script");
+        }
+        return commit;
+    }
+
     static final String SCENARIO_DIR = "dot-parse-scenarios", FIXTURE_DIR = "dot-graphviz-output";
     static final String EXTENSION = ".dot", OUTPUT = "graphviz-dot-write.json";
     static final String INPUT_URI = "input.graphviz_dot", OUTPUT_URI = "output.graphviz_dot";
@@ -268,6 +277,7 @@ public class DotWriteVectors {
             throws IOException {
         StringBuilder sb = new StringBuilder("{\n");
         header(sb, "jdk", System.getProperty("java.version"));
+        header(sb, "oracle", elkCommit());
         header(sb, "arch", System.getProperty("os.arch"));
         header(sb, "xtextVersion", xtextVersion());
         header(sb, "maxLineWidth", MAX_LINE_WIDTH);

@@ -2730,9 +2730,8 @@ the ref.
 The Graphviz outputs under `tools/vectors/dot-graphviz-output/` are inputs: the JVM records what ELK does with them,
 so the Graphviz version enters no comparison.
 
-**No pin stamp.** The six refs carry no `oracle` field: their recorders do not call `elkCommit()` while issue #173
-(the frozen count of stamping recorders) is open. `dot-vectors.sh` still refuses to run unless `oracle-build.json`
-names `tools/oracle/ELK_COMMIT`. Provenance: oracle `8bca22f4afa3371562d2f702d59929818f7f7b71` with patches
+**Pin stamp.** Each of the six refs carries an `oracle` field, the pinned ELK commit: since issue #173 each recorder
+calls `elkCommit()`. `dot-vectors.sh` also refuses to run unless `oracle-build.json` names `tools/oracle/ELK_COMMIT`. Provenance: oracle `8bca22f4afa3371562d2f702d59929818f7f7b71` with patches
 0001-0004, JDK 21.0.1, arm64 (`plans/graphviz-dot/decision-journal.md`).
 
 **Local export sweep.** `tools/oracle/dot-export-sweep.sh` (CoreOptions-only registry) and

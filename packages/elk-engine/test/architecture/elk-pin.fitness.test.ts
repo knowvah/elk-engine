@@ -43,7 +43,7 @@ const CACHE_RUN = /\bvc_run\b/;
 const COMMENT_LINE = /^\s*#/;
 /** `java` as a command word followed by an option; `java -version` and `java -XshowSettings` run no recorder. */
 const JAVA_LAUNCH = /(?:^|[\s{(])java\s+-(?!version\b|XshowSettings\b)/;
-const EXPECTED_STAMPING_RECORDERS = 41;
+const EXPECTED_STAMPING_RECORDERS = 48;
 const EXPECTED_CACHE_LAUNCHES = 3;
 
 type Texts = ReadonlyMap<string, string>;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // The built DOT models of DotWriteVectors.java (its header describes the families and how rows are recorded): helper
 // source of that multi-file recorder program (tools/vectors/java-program.sh). Models are made with DotFactory.eINSTANCE
-// only. No `oracle` stamp, no pin read (D7, issue #173).
+// only. The entry file stamps the pin (issue #173).
 import java.util.*;
 import java.util.function.Supplier;
 import org.eclipse.elk.alg.graphviz.dot.dot.*;

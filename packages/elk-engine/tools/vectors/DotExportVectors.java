@@ -9,9 +9,8 @@
 // A MULTI-FILE program (issue #50, tools/vectors/java-program.sh): this entry file plus tools/vectors/DotExportVectors/
 //   (DotExportVectorsDumps <- DotExportVectorsMimic <- DotExportVectorsProfiles <- DotExportVectors, one superclass chain,
 //   so a helper's members are named without a qualifier), split only for the 500-line file limit.
-// The ref carries no `oracle` stamp and this program does not read the pin (D7, issue #173): the landed fitness test
-// test/architecture/elk-pin.fitness.test.ts pins the number of stamping recorders. The script still refuses to run unless
-// the oracle was built from tools/oracle/ELK_COMMIT.
+// The ref carries an `oracle` stamp: the pinned ELK commit, read with elkCommit() from the -Delk.commit property that
+// the script passes (issue #173). The script also refuses to run unless the oracle was built from tools/oracle/ELK_COMMIT.
 // Registry: LayoutMetaDataService.getInstance(new ClassLoader(null) { }) first (CoreOptions only, G3, ORACLE_REGISTRY=core).
 // Inputs: dot-export-scenarios/<scenario>.elkt, loaded as tools/oracle/harness/ElkModelReader.readElkt does (a fresh load per
 //   row, since transform mutates the graph); dot-export-scenarios/layout/<name>.dot (hand-written laid-out DOT) and
@@ -21,7 +20,7 @@
 //   DotTransformationData before transform; graph = properties set on the root ElkNode, edges = on every edge of the
 //   graph (recursively, containment order), both before transform. Values are given as String.valueOf text.
 // FILE: 2-space top level, one compact JSON row per line, trailing newline:
-//   { jdk, arch, registry: "core", xtextVersion, rowCounts: { export, transfer }, rows: [row...] }
+//   { jdk, oracle, arch, registry: "core", xtextVersion, rowCounts: { export, transfer }, rows: [row...] }
 // ROW export   { id: "export/<scenario>/<profile>", family, scenario, profile, exporter, data, graph, edges,
 //                text, formatted, model, source } | { ..., throws, source }
 //   text      = ISerializer.serialize(model, SaveOptions.newBuilder().noValidation()) with the model alone in a fresh
@@ -83,6 +82,16 @@ import org.eclipse.xtext.serializer.ISerializer;
 
 @SuppressWarnings("deprecation") // SaveOptions.Builder.noValidation is what GraphvizLayoutProvider calls
 public class DotExportVectors extends DotExportVectorsProfiles {
+    /** The pinned ELK commit: the recorder script passes tools/oracle/ELK_COMMIT as -Delk.commit (issue #173). */
+    private static String elkCommit() {
+        String commit = System.getProperty("elk.commit");
+        if (commit == null || !commit.matches("[0-9a-f]{40}")) {
+            throw new IllegalStateException("system property elk.commit is " + commit
+                + ", not a 40-digit sha; run this recorder through its tools/vectors/*-vectors.sh script");
+        }
+        return commit;
+    }
+
     public static void main(String[] args) throws IOException {
         LayoutMetaDataService.getInstance(new ClassLoader(null) { });
         ElkGraphStandaloneSetup.doSetup();
@@ -122,6 +131,8 @@ public class DotExportVectors extends DotExportVectorsProfiles {
         StringBuilder sb = new StringBuilder("{\n");
         sb.append("  \"jdk\": ");
         Json.write(sb, System.getProperty("java.version"));
+        sb.append(",\n  \"oracle\": ");
+        Json.write(sb, elkCommit());
         sb.append(",\n  \"arch\": ");
         Json.write(sb, System.getProperty("os.arch"));
         sb.append(",\n  \"registry\": \"core\",\n  \"xtextVersion\": ");

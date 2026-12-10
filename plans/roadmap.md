@@ -5352,3 +5352,39 @@ multi-file list, the sweep stamps and the arm-search patch. The two-line note of
 splits two lines longer than this section's counts (ForceVectors 192, DiscoVectors 221). Editing `java-program.sh`
 moved every salt and stamp, so every recorder re-recorded cold with no ref byte changed, and the eight sweeps reran
 `cmp`-equal to their before-sides. Rows: `plans/recorder-splits/decision-journal.md`, phase `review`.
+
+## Revision 2026-12-10 (layered-edge-routing-erratum)
+
+Appended; no earlier line is edited. Source: issue #141 and the maintainer's ruling there (2026-12-10: (a) yes to an
+appended erratum pointer, (b) the two open points are closed as searched). The journal is
+`plans/layered-edge-routing-erratum/decision-journal.md`.
+
+**Erratum.** `plans/layered-edge-routing/unreached.md` gains one appended section that points to
+`plans/layered-evidence-gaps/unreached.md` § "Corrections to earlier records": the three Medium splitter arms
+(`HyperEdgeSegmentSplitter.ts:220 if[1]`, `:400 if[1]`, `:406 if[1]`) are S, the `:105` argument does not hold, and
+`:31` should say three arms. This is the one exception to the rule that earlier `plans/` files are not edited, and it
+covers that file only.
+
+**Open points closed as searched.** Both open points of `plans/layered-evidence-gaps/unreached.md` are closed, not
+proved: `:406 if[1]` with only non-negative coordinates (none in 150,000 sampled graphs) and a span emptied by
+consumption without exactly equal coordinates (none in about 820,000 sampled two-column graphs). No row depends on
+either, and no search mission is planned.
+
+## Revision 2026-12-10 (stamp-unstamped-recorders)
+
+Appended; no earlier line is edited. Source: issue #173 and the maintainer's ruling there (2026-12-10: the count of
+stamping recorders follows the recorders and is not frozen, as standing ruling R1 also says). The journal is
+`plans/stamp-unstamped-recorders/decision-journal.md`.
+
+**Stamps.** `LastUlpVectors.java` and the six Graphviz DOT recorders (`DotJdkVectors`, `DotLexerVectors`,
+`DotParseVectors`, `DotWriteVectors`, `DotExportVectors`, `DotImportVectors`) now call `elkCommit()` and write the pin
+as each ref's `oracle` header key. This supersedes the partial of `last-ulp-bar` T3 and decision D7 of `graphviz-dot`.
+`EXPECTED_STAMPING_RECORDERS` in `test/architecture/elk-pin.fitness.test.ts` goes from 41 to 48 (R1: old 41, new 48,
+the seven recorders).
+
+**Refs.** `last-ulp.json` and the six `graphviz-dot-*.json` were re-recorded cold by `last-ulp-vectors.sh` and
+`dot-vectors.sh` on the reference platform (oracle `8bca22f4` + 0001-0004, JDK 21.0.1, arm64). Each gains one header
+line and no row changes.
+
+**Not covered.** `LabelSizingVectors`, `LayeredLabelMetricsVectors` and `LayeredRoutingSweep` do not stamp either;
+whether that is deliberate was not checked.

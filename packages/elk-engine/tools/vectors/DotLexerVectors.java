@@ -4,9 +4,8 @@
 // GraphvizDot.xtext (org.eclipse.elk.alg.graphviz.dot, Xtext 2.36.0) do at the pinned ELK commit. This program only
 // CALLS them and records results; it embeds no ELK/Xtext implementation.
 // Run: tools/vectors/dot-vectors.sh <outDir>   (java -cp ... DotLexerVectors.java <outDir> <tools/vectors dir>)
-// The file carries no `oracle` stamp and this program never reads the pin (D7, issue #173: the landed fitness test
-// test/architecture/elk-pin.fitness.test.ts freezes the number of recorders that stamp it). The script still refuses
-// to run unless the oracle was built from tools/oracle/ELK_COMMIT.
+// The file carries an `oracle` stamp: the pinned ELK commit, read with elkCommit() from the -Delk.commit property that
+// the script passes (issue #173). The script also refuses to run unless the oracle was built from tools/oracle/ELK_COMMIT.
 // Setup: new GraphvizDotStandaloneSetup().createInjectorAndDoEMFRegistration(). The lexer is the class the injector
 //   binds as the runtime lexer (Lexer @Named(LexerBindings.RUNTIME); its class name is recorded as runtimeLexer, and
 //   the recording fails unless it is InternalGraphvizDotLexer), instantiated here as a subclass that notes reportError.
@@ -20,7 +19,7 @@
 //   .toString(typed input, rule)). toString inputs are typed: "<null>", "str:<text>", "int:<n>", "double:<d>".
 // Output <outDir>/graphviz-dot-lexer.json, 2-space indent for the top level, one compact JSON row per line, trailing
 // newline (non-ASCII and control characters are written as JSON u-escapes so lone surrogates survive):
-//   { jdk, arch, xtextVersion, runtimeLexer, hiddenTokens, classOnlyMessages, rowCounts: { <family>: n },
+//   { jdk, oracle, arch, xtextVersion, runtimeLexer, hiddenTokens, classOnlyMessages, rowCounts: { <family>: n },
 //     tokens:     [ { id, family, input, tokens: [ { type, text, line, column, start, stop, channel, grammarHidden } ],
 //                     lexError } ],
 //     converters: [ { id, family: "conv", rule, op, input, output } | { id, family, rule, op, input,
@@ -60,6 +59,16 @@ import org.eclipse.xtext.parser.antlr.Lexer;
 import org.eclipse.xtext.parser.antlr.LexerBindings;
 
 public class DotLexerVectors {
+    /** The pinned ELK commit: the recorder script passes tools/oracle/ELK_COMMIT as -Delk.commit (issue #173). */
+    private static String elkCommit() {
+        String commit = System.getProperty("elk.commit");
+        if (commit == null || !commit.matches("[0-9a-f]{40}")) {
+            throw new IllegalStateException("system property elk.commit is " + commit
+                + ", not a 40-digit sha; run this recorder through its tools/vectors/*-vectors.sh script");
+        }
+        return commit;
+    }
+
     private static final String CASES = "dot-lexer-cases.txt";
     private static final String OUT = "graphviz-dot-lexer.json";
     private static final String NULL_INPUT = "<null>";
@@ -85,6 +94,7 @@ public class DotLexerVectors {
         }
         StringBuilder out = new StringBuilder("{\n");
         header(out, "jdk", System.getProperty("java.version"));
+        header(out, "oracle", elkCommit());
         header(out, "arch", System.getProperty("os.arch"));
         header(out, "xtextVersion", xtextVersion());
         header(out, "runtimeLexer", runtimeLexer);

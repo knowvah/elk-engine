@@ -12,7 +12,7 @@
 # programs that would run (sorted) and exits without running them. DOT_VECTORS_ONLY="DotLexerVectors DotParseVectors"
 # runs only the named programs (for work on one recorder; the landed refs come from an unfiltered run).
 # Refuses to run unless oracle-build.json names tools/oracle/ELK_COMMIT and records the alg.graphviz.dot jar (D8).
-# The programs do not stamp their refs with the pin (D7, issue #173); vc_run still passes -Delk.commit.
+# Each program stamps its ref with the pin, which vc_run passes as -Delk.commit (issue #173).
 # Results are cached by salted input hash under $ELK_ORACLE_DIR/vector-cache/dot/ (vector-cache.sh): a program
 # whose inputs are byte-identical to an earlier run's is not run again, and each program prints one "cache: ..."
 # line. ELK_VECTORS_CACHE=off runs every program cold and touches no cache.
