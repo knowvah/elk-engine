@@ -111,6 +111,8 @@
 //   ElkGraphElement, null. Doubles elsewhere (the full dump) are 16 lowercase hex digits of Double.doubleToLongBits (issue #72).
 //
 // Rows. models/<model>/<target or root>/<stop>/<variant>: every vendored model at every hierarchy level with edges.
+//   A tenth ptolemy model, ptango_cookies_Cookies (vendored under test/golden/inputs/order/ for #140), has edges that
+//   leave a WEST port or enter an EAST port of a side-fixed node, so InvertedPortProcessorTest's assertions run on it.
 //   P3 x {LAYER_SWEEP, MEDIAN_LAYER_SWEEP, INTERACTIVE, NONE} with default options on every level; every processor stop
 //   (the eight and ONE_/TWO_SIDED_GREEDY_SWITCH) on every level; on the three smallest flattened ptolemy models and
 //   every vendored .elkt (the "variant set") also greedySwitch.type {ONE_SIDED, TWO_SIDED, OFF} x thoroughness {1, 7},
@@ -233,6 +235,8 @@ public class LayeredOrderVectors {
     static final String SEED_PROPERTY = "org.eclipse.elk.graph.json.exportSeed";
     static final String REPO_PREFIX = "repo:";
     static final String PTOLEMY = "test/golden/inputs/realworld/ptolemy/";
+    /** Ptolemy models vendored for this recorder only, outside the realworld/ tree other consumers read (#140). */
+    static final String ORDER_PTOLEMY = "test/golden/inputs/order/realworld/ptolemy/";
     static final String LAYERED_TESTS = "test/golden/inputs/tests/layered/";
     static final String TICKETS = "test/golden/inputs/tickets/layered/";
     static final int MAX_DEPTH = 8;
@@ -331,6 +335,7 @@ e9894ed5bad47cf33cddd18b8b87c8ca33b179e0a9e7a901033c12ad19adcecf  repo:test/gold
 fcde69b053e5fa8b6fa07258d3643424e6138006bfe90bf41db1936fcf0ddcfc  repo:test/golden/inputs/tests/layered/preserve_order/timedAutomatonMoreEdges.elkt
 cb807106bcc45392159b3639411327ff7d42f0de23c379d8247e5d769c68e747  repo:test/golden/inputs/tickets/layered/528_nodeEdgeOverlap.elkt
 3a9699d4b375f33a855e4794e6f748bc1d7b94d878edf4367bb1ee10d02d61be  repo:test/golden/inputs/tickets/layered/528_violatedNodeOrder.elkt
+706fe0196b1d3a31a870f1069dc2ddc64f8ec192b7e63518a87203593b80d925  repo:test/golden/inputs/order/realworld/ptolemy/flattened/ptango_cookies_Cookies.json
 """;
 
     // ------------------------------------------------------------------------------------------------------------
@@ -1638,6 +1643,12 @@ cb807106bcc45392159b3639411327ff7d42f0de23c379d8247e5d769c68e747  repo:test/gold
             {"flattened/pthales_dynamic_ThalesDynamicModalModelPN.json", "thalesdynamicmodalmodelpn"}};
         for (String[] p : ptolemy) {
             files.add(new ModelFile("ptolemy-" + p[1], PTOLEMY + p[0], p[0].startsWith("flattened/"), KIND_PTOLEMY));
+        }
+        // Code review: ptolemy-cookies (13 nodes) is outside the "three smallest flattened" variant set only because the
+        // five older flattened models have 11 nodes, so it gets no greedySwitch variant rows. Revisit if a flattened
+        // ptolemy model smaller than 13 nodes is vendored or one is removed.
+        for (String[] p : new String[][] {{"flattened/ptango_cookies_Cookies.json", "cookies"}}) {
+            files.add(new ModelFile("ptolemy-" + p[1], ORDER_PTOLEMY + p[0], p[0].startsWith("flattened/"), KIND_PTOLEMY));
         }
         for (String n : List.of("01", "02", "03", "emptyLayerFirst", "emptyLayerLast", "emptyLayerMid")) {
             files.add(new ModelFile("layer_constraints-" + n, LAYERED_TESTS + "layer_constraints/" + n + ".elkt", false,

@@ -53,7 +53,7 @@ taşınmıştır (görev 7b: on bir döngü kırıcı, dokuz katmanlayıcı ve �
 ve 32.652 vakalık bir tarama ile kanıtlandı;
 [alg-layered.md § 8](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered.md#part-b)).
 Üçüncü aşaması taşınmıştır (görev 7c: sayaçlarıyla çaprazlama en aza indirme, greedy switch, model sırası
-karşılaştırıcıları ve P2 ile P3 arasındaki sekiz işlemci; 808 oracle sıra satırı ve 6.728 vakalık bir tarama ile
+karşılaştırıcıları ve P2 ile P3 arasındaki sekiz işlemci; 820 oracle sıra satırı ve 6.728 vakalık bir tarama ile
 kanıtlandı; [alg-layered.md § 9](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered.md#part-c)).
 Dördüncü aşaması taşınmıştır (görev 7d: Brandes-Köpf'lü dört düğüm yerleştirici ve bir P4 durağının ihtiyaç duyduğu
 beş işlemci; geometrili 610 oracle yerleştirme satırı ve 8.410 vakalık bir tarama ile kanıtlandı;

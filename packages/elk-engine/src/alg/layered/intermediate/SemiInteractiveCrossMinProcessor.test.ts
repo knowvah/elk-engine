@@ -32,6 +32,7 @@ const ROW_NAMES: readonly string[] = [
   'models/ptolemy-router/root/SEMI_INTERACTIVE_CROSSMIN_PROCESSOR/semi-interactive',
   'models/ptolemy-producer/root/SEMI_INTERACTIVE_CROSSMIN_PROCESSOR/semi-interactive',
   'models/ptolemy-thalesdynamicmodalmodelpn/root/SEMI_INTERACTIVE_CROSSMIN_PROCESSOR/semi-interactive',
+  'models/ptolemy-cookies/root/SEMI_INTERACTIVE_CROSSMIN_PROCESSOR/semi-interactive',
   'models/layer_constraints-01/root/SEMI_INTERACTIVE_CROSSMIN_PROCESSOR/semi-interactive',
   'models/layer_constraints-02/root/SEMI_INTERACTIVE_CROSSMIN_PROCESSOR/semi-interactive',
   'models/layer_constraints-03/root/SEMI_INTERACTIVE_CROSSMIN_PROCESSOR/semi-interactive',

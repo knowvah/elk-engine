@@ -55,7 +55,7 @@ premières phases sont portées (mission 7b : les onze briseurs de cycles, les n
 processeurs qui les entourent, prouvés par 651 lignes de phase de l’oracle et un balayage de 32 652 cas ;
 [alg-layered.md § 8](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered.md#part-b)).
 Sa troisième phase est portée (mission 7c : la minimisation des croisements avec ses compteurs, le greedy switch, les
-comparateurs d’ordre du modèle et les huit processeurs entre P2 et P3, prouvés par 808 lignes d’ordre de l’oracle et
+comparateurs d’ordre du modèle et les huit processeurs entre P2 et P3, prouvés par 820 lignes d’ordre de l’oracle et
 un balayage de 6 728 cas ;
 [alg-layered.md § 9](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered.md#part-c)).
 Sa quatrième phase est portée (mission 7d : les quatre placeurs de nœuds avec Brandes-Köpf et les cinq processeurs

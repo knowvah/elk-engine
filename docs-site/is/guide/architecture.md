@@ -54,7 +54,7 @@ Fyrstu tvö stig þess eru yfirfærð (verkefni 7b: hringrofarnir ellefu, lagski
 í kringum þau, sannað með 651 véfréttarstigsröð og 32.652 tilvika sweep;
 [alg-layered.md § 8](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered.md#part-b)).
 Þriðja stig þess er yfirfært (verkefni 7c: minnkun skurðpunkta með teljurum sínum, greedy switch,
-líkanaraðarsamanburðarföllin og vinnsluhlutarnir átta milli P2 og P3, sannað með 808 véfréttarröðunarröðum og
+líkanaraðarsamanburðarföllin og vinnsluhlutarnir átta milli P2 og P3, sannað með 820 véfréttarröðunarröðum og
 6.728 tilvika sweep;
 [alg-layered.md § 9](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered.md#part-c)).
 Fjórða stig þess er yfirfært (verkefni 7d: hnútastaðsetjararnir fjórir með Brandes-Köpf og vinnsluhlutarnir

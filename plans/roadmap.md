@@ -5205,3 +5205,46 @@ corrupt `summary.json` or `oracle-build.json` names its path and remedy, every r
 `docs/conformance.md` § 5 gains a runbook row. Tests: 33 in `sweep-oracle.test.ts` and 4 in the new
 `sweep-oracle-callers.test.ts`, so the suite is 52,086 passed (R1); every pre-existing test file is byte-identical.
 Gates 1-7 and § 6 are green again.
+
+## Revision 2026-12-09 (inverted-port-ptolemy-row)
+
+Appended; no earlier line is edited. Source: issue #140 (the 13 ptolemy rows of `InvertedPortProcessorTest` reach no
+assertion; the maintainer's ruling: "add a ptolemy row") and D1-D5 in `plans/inverted-port-ptolemy-row/decisions.md`;
+the journal is `plans/inverted-port-ptolemy-row/decision-journal.md`. Where this section conflicts with the text above,
+this section wins. Task ids are T1-T4; the base is `da7bce7c8d34287ab6b57b65fb7968749f2b060f`.
+
+**The test (D5).** The ptolemy block of `InvertedPortProcessorTest.test.ts` gains `runs assertions on at least one
+row` and, per row, a positive count of asserted edges where the recorded input has an edge leaving a WEST port or
+entering an EAST port of a side-fixed node (the rule the non-ptolemy block already used). Written first, it was red on
+the old ref (0 of 13 rows).
+
+**The model (D1-D3).** The elk-models file `realworld/ptolemy/flattened/ptango_cookies_Cookies.json` (13 nodes, 16
+edges, 4 inverted) is vendored by byte copy from elk-models `ac5af2ba` to
+`test/golden/inputs/order/realworld/ptolemy/flattened/` (sha-256
+`706fe019…`). No `.elkg` converter was needed: the corpus ships a `.json` beside every `.elkg`, and the nine earlier
+ptolemy inputs are byte copies of it, which corrects #140's body and `plans/layered-evidence-gaps/decisions.md` D1.
+`LayeredOrderVectors.java` records it as `ptolemy-cookies` (flattened, after the nine ptolemy models); the variant set
+(`producer`, `thalesdynamicmodalmodelpn`, `randomwalk`) is unchanged.
+
+**The ref (D4).** `layered-order.json` gains 12 rows and nothing else: 808 → 820 rows, `models` 657 → 669, 3,761,948
+→ 3,890,355 bytes; the id-keyed diff shows no removed or changed row, and `jdk` and `oracle` are unchanged. On
+`models/ptolemy-cookies/root/INVERTED_PORT_PROCESSOR/default` the oracle inserted 16 dummies and the ported test asserts
+on 10 edges; every new row replays at the AD-4 bar with no `src/` change.
+
+**R1 edits.** `LAYERED_ORDER_INPUTS` 24 → 25 and its title; the recorder script comment 45 → 46 files; six `ROW_NAMES`
+pins (`InvertedPortProcessor`, `LongEdgeSplitter`, `PortListSorter`, `PortSideProcessor`,
+`SemiInteractiveCrossMinProcessor`, `SortByInputModelProcessor`) 13 → 14 ids each.
+
+**Docs.** `docs/conformance.md` and `docs/architecture/alg-layered.md` (counts, bytes, oracle `8aaa3c14` → `8bca22f4`,
+the tenth model); `docs/architecture/overview.md` and the 23 locale architecture pages (808 → 820; their `sourceHash`
+is left stale on purpose, #210); the `LayeredOrderVectors.java:127-132` citation in
+`tools/arm-search/barycenter/generate.ts`, moved by the recorder's new header lines.
+
+**Gates.** 1-7 green on the final tree: 1,268 test files, 52,135 tests passed (52,096 before, R1) and 83 skipped;
+coverage 98.92 / 97.05 / 98.67 / 98.88 (lines / branches / functions / statements); `docs:build` with 200 typedoc
+warnings (as before); CodeQL with every finding accepted and no new entry; gate 7's rerun of
+`layered-order-vectors.sh` leaves `test/golden/refs/` unchanged. The oracle stamp is `8bca22f4` with patches
+0001-0004, and `git -C ../elk log 8bca22f4..HEAD` over `alg.layered` and `core` is empty.
+
+**Filed.** #210 (`cause:stale-doc`: the locale architecture pages lack `681df9d6`'s overview change). A comment on
+#140, which stays open until the branch merges (`Refs: #140`).

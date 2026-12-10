@@ -55,7 +55,7 @@ ensimmäistä vaihetta on porttattu (tehtävä 7b: yksitoista syklinkatkaisijaa,
 ympäröivää prosessoria, todistettu 651 oraakkelin vaiheriviltä ja 32 652 tapauksen sweepillä;
 [alg-layered.md § 8](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered.md#part-b)).
 Kolmas vaihe on porttattu (tehtävä 7c: risteysten minimointi laskureineen, ahne vaihto, mallijärjestyksen
-vertailijat ja kahdeksan P2:n ja P3:n välissä olevaa prosessoria, todistettu 808 oraakkelin järjestysrivillä ja
+vertailijat ja kahdeksan P2:n ja P3:n välissä olevaa prosessoria, todistettu 820 oraakkelin järjestysrivillä ja
 6 728 tapauksen sweepillä;
 [alg-layered.md § 9](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered.md#part-c)).
 Neljäs vaihe on porttattu (tehtävä 7d: neljä solmusijoittelijaa Brandes-Köpfeineen ja viisi prosessoria, joita P4-

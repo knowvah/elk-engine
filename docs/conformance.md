@@ -1265,25 +1265,30 @@ Decisions: `plans/layered-crossing-min/decisions.md` (C1–C13).
 
 **Evidence.**
 
-- `test/golden/refs/java/layered-order.json` (3,761,948 bytes; JDK 21.0.1; oracle `8aaa3c14`; recorder
-  `tools/vectors/layered-order-vectors.sh`, JVM flag `-XX:hashCode=2`): 808 rows, byte-stable; `models` 657 (the nine
-  vendored ptolemy models at every hierarchy level and 24 `.elkt` models vendored from elk-models — `north_south_ports`,
-  `preserve_order`, ticket 528 — run through the real Java pipeline to a P3 strategy, a greedy-switch processor or one
-  of the eight processors, the processor `prefix` recorded), `scenarios` 89 (the Java tests' hand-built graphs as step
-  rows), `sites` 62 (step rows for the T9 branch scenarios). `LayeredOrderVectors.test.ts` replays all 808 at the AD-4
-  bar, with the port order of every node (`ports`) compared exactly; step rows under ten nodes also match the full 7a
-  dump.
+- `test/golden/refs/java/layered-order.json` (3,890,355 bytes; JDK 21.0.1; oracle `8bca22f4`; recorder
+  `tools/vectors/layered-order-vectors.sh`, JVM flag `-XX:hashCode=2`): 820 rows, byte-stable; `models` 669 (the nine
+  vendored ptolemy models at every hierarchy level plus the flat `ptango_cookies_Cookies`, and 24 `.elkt` models
+  vendored from elk-models — `north_south_ports`, `preserve_order`, ticket 528 — run through the real Java pipeline to a
+  P3 strategy, a greedy-switch processor or one of the eight processors, the processor `prefix` recorded), `scenarios`
+  89 (the Java tests' hand-built graphs as step rows), `sites` 62 (step rows for the T9 branch scenarios).
+  `LayeredOrderVectors.test.ts` replays all 820 at the AD-4 bar, with the port order of every node (`ports`) compared
+  exactly; step rows under ten nodes also match the full 7a dump.
 - Ten JUnit invariant tests (`BasicCrossingMinimizationTest`, `ForsterConstraintResolverTest`,
   `ModelOrderBarycenterHeuristicTest`, `PortListSorterTest`, `LongEdgeSplitterTest`, `InvertedPortProcessorTest`,
   `PortSideProcessorTest`, `NorthSouthPortPreprocessorTest`, `SortByInputModelProcessorTest`,
   `BasicConsiderModelOrderTest`) ported verbatim over the replayed rows of their Java configurations.
-  `InvertedPortProcessorTest.testValidNodeOrder` reaches no assertion on its 13 ptolemy rows (the nine vendored ptolemy
-  inputs have no edge leaving a WEST port or entering an EAST port of a side-fixed node), so since 2026-11-21 (issue
-  #49) the port of the test also runs on the 16 other rows that end at `INVERTED_PORT_PROCESSOR` behind
-  `PORT_SIDE_PROCESSOR`: six of them execute assertions (`scenarios/InvertedPortProcessor/inverted-ports` 5 edges,
-  `…/long-edges` 3, `sites/HeadLabels/invertedPort/{short, both}` and `sites/HeadLabels/westOutput` 1 each,
-  `models/ticket-528-violatedNodeOrder/root` 1) and pass. `sites/InvertedPortProcessor/freePorts` omits
-  `PORT_SIDE_PROCESSOR` on purpose and is outside the Java test's contract.
+  `InvertedPortProcessorTest.testValidNodeOrder` reaches no assertion on 13 of its 14 ptolemy rows (the nine vendored
+  ptolemy inputs under `test/golden/inputs/realworld/` have no edge leaving a WEST port or entering an EAST port of a
+  side-fixed node). Since 2026-11-21 (issue #49) the port of the test also runs on the 16 other rows that end at
+  `INVERTED_PORT_PROCESSOR` behind `PORT_SIDE_PROCESSOR`: six of them execute assertions
+  (`scenarios/InvertedPortProcessor/inverted-ports` 5 edges, `…/long-edges` 3,
+  `sites/HeadLabels/invertedPort/{short, both}` and `sites/HeadLabels/westOutput` 1 each,
+  `models/ticket-528-violatedNodeOrder/root` 1) and pass.
+  `sites/InvertedPortProcessor/freePorts` omits `PORT_SIDE_PROCESSOR` on purpose and is outside the Java test's
+  contract. Since 2026-12-09 (issue #140) a tenth ptolemy model, `ptango_cookies_Cookies`, a byte copy of the corpus
+  `.json` vendored under `test/golden/inputs/order/realworld/` for this recorder, has four such edges: on its row
+  `models/ptolemy-cookies/root/INVERTED_PORT_PROCESSOR/default` the test asserts on 10 edges and passes, and the port
+  of the test requires a positive count there.
 - Breadth sweep (B6, gitignored): 6,728 oracle cases at the P3 stop over the 1,682 edge-bearing hierarchy levels of
   all 550 ptolemy models, once per `CrossingMinimizationStrategy` (6,280 ok, 448 refused, 0 throws, 0 timeouts); the
   port's canonical order-dump hash equals the oracle's for every ok case (stride 1).

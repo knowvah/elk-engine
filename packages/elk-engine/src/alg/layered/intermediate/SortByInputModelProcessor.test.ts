@@ -33,6 +33,7 @@ const ROW_NAMES: readonly string[] = [
   'models/ptolemy-router/root/SORT_BY_INPUT_ORDER_OF_MODEL/PREFER_EDGES',
   'models/ptolemy-producer/root/SORT_BY_INPUT_ORDER_OF_MODEL/PREFER_EDGES',
   'models/ptolemy-thalesdynamicmodalmodelpn/root/SORT_BY_INPUT_ORDER_OF_MODEL/PREFER_EDGES',
+  'models/ptolemy-cookies/root/SORT_BY_INPUT_ORDER_OF_MODEL/PREFER_EDGES',
   'models/layer_constraints-01/root/SORT_BY_INPUT_ORDER_OF_MODEL/PREFER_EDGES',
   'models/layer_constraints-02/root/SORT_BY_INPUT_ORDER_OF_MODEL/PREFER_EDGES',
   'models/layer_constraints-03/root/SORT_BY_INPUT_ORDER_OF_MODEL/PREFER_EDGES',

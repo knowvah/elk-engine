@@ -31,6 +31,7 @@ const ROW_NAMES: readonly string[] = [
   'models/ptolemy-router/root/LONG_EDGE_SPLITTER/default',
   'models/ptolemy-producer/root/LONG_EDGE_SPLITTER/default',
   'models/ptolemy-thalesdynamicmodalmodelpn/root/LONG_EDGE_SPLITTER/default',
+  'models/ptolemy-cookies/root/LONG_EDGE_SPLITTER/default',
   'models/layer_constraints-01/root/LONG_EDGE_SPLITTER/default',
   'models/layer_constraints-02/root/LONG_EDGE_SPLITTER/default',
   'models/layer_constraints-03/root/LONG_EDGE_SPLITTER/default',

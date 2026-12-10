@@ -59,15 +59,61 @@ function testValidNodeOrder(lGraph: LGraph): number {
   return asserted;
 }
 
+function sideFixed(node: LNode): boolean {
+  return node.getProperty(LayeredOptions.PORT_CONSTRAINTS).isSideFixed();
+}
+
+/** Memo of `inputHasInvertedEdge`: each block asks it twice per row (its guard and its per-row case). */
+const invertedInput = new Map<OrderRow, boolean>();
+
+/**
+ * True when an edge of the imported input leaves a WEST port or enters an EAST port of a node with side-fixed port
+ * constraints. Read from the row's recorded input (import only, no processor ran), not from the port's output.
+ *
+ * Both blocks below use it with one rule: only positivity is derivable from the input. P1 may reverse an edge, which
+ * can bring an edge to a WEST source or EAST target that the input does not have (528_violatedNodeOrder), so a false
+ * predicate asserts nothing, and a true one requires a positive count of asserted edges.
+ */
+function inputHasInvertedEdge(row: OrderRow): boolean {
+  let inverted = invertedInput.get(row);
+  if (inverted === undefined) {
+    inverted = importRow(row)
+      .graph.getLayerlessNodes()
+      .some(
+        (node) =>
+          sideFixed(node) &&
+          ([...node.getOutgoingEdges()].some((edge) => edge.getSource()!.getSide() === PortSide.WEST) ||
+            [...node.getIncomingEdges()].some((edge) => edge.getTarget()!.getSide() === PortSide.EAST)),
+      );
+    invertedInput.set(row, inverted);
+  }
+  return inverted;
+}
+
 describe('InvertedPortProcessorTest on the replayed rows', () => {
   it('selects the ptolemy INVERTED_PORT_PROCESSOR rows', () => {
     expect(rows.length).toBeGreaterThan(0);
   });
 
+  // Issue #140: this guard and the per-row check below together prove that assertions run on a ptolemy row. The guard
+  // finds a row whose input has an inverted edge on a side-fixed node; the per-row check requires a positive count of
+  // asserted edges on every such row.
+  it('runs assertions on at least one row', () => {
+    const scanned = `ptolemy rows scanned: ${rows.map((row) => row.id).join(', ')}`;
+    expect(rows.filter(inputHasInvertedEdge).length, scanned).toBeGreaterThanOrEqual(1);
+  });
+
   it.each(rows.map((row) => [row.id, row] as const))('%s: testValidNodeOrder', (_id, row) => {
     const graph = runOrderPrefix(row, ORDER_PHASE_FACTORIES);
     expect([...graph].length).toBeGreaterThan(0);
-    testValidNodeOrder(graph);
+    const asserted = testValidNodeOrder(graph);
+    // Only positivity follows from the input (the rule stated at inputHasInvertedEdge).
+    // Code review: the predicate reads the input before P1/edge reversal, which swaps edge end ports, so a true
+    // predicate can still give asserted == 0. Revisit if the cookies model, the oracle patch series or the P1 cycle
+    // breaker changes and this assertion starts failing.
+    if (inputHasInvertedEdge(row)) {
+      expect(asserted).toBeGreaterThan(0);
+    }
   });
 });
 
@@ -93,25 +139,6 @@ function replay(row: OrderRow): LGraph {
   return row.steps === null ? runOrderPrefix(row, ORDER_PHASE_FACTORIES) : runSteps(row, ORDER_PHASE_FACTORIES);
 }
 
-function sideFixed(node: LNode): boolean {
-  return node.getProperty(LayeredOptions.PORT_CONSTRAINTS).isSideFixed();
-}
-
-/**
- * True when an edge of the imported input leaves a WEST port or enters an EAST port of a node with side-fixed port
- * constraints. Read from the row's recorded input (import only, no processor ran), not from the port's output.
- */
-function inputHasInvertedEdge(row: OrderRow): boolean {
-  return importRow(row)
-    .graph.getLayerlessNodes()
-    .some(
-      (node) =>
-        sideFixed(node) &&
-        ([...node.getOutgoingEdges()].some((edge) => edge.getSource()!.getSide() === PortSide.WEST) ||
-          [...node.getIncomingEdges()].some((edge) => edge.getTarget()!.getSide() === PortSide.EAST)),
-    );
-}
-
 describe('InvertedPortProcessorTest on the non-ptolemy rows', () => {
   it('selects the other INVERTED_PORT_PROCESSOR rows', () => {
     expect(pipelineRows.length).toBeGreaterThan(0);
@@ -127,8 +154,7 @@ describe('InvertedPortProcessorTest on the non-ptolemy rows', () => {
 
   it.each(pipelineRows.map((row) => [row.id, row] as const))('%s: testValidNodeOrder', (_id, row) => {
     const asserted = testValidNodeOrder(replay(row));
-    // Only positivity is derivable from the input: P1 may reverse an edge, which can bring an edge to a WEST source or
-    // EAST target that the input does not have (528_violatedNodeOrder), so a false predicate asserts nothing.
+    // Only positivity is derivable from the input (the rule stated at inputHasInvertedEdge).
     if (inputHasInvertedEdge(row)) {
       expect(asserted).toBeGreaterThan(0);
     }

@@ -54,7 +54,7 @@ esimest faasi on portitud (missioon 7b: üksteist tsükli murdjat, üheksa kihis
 protsessorit, tõestatud 651 oraakli faasireaga ja 32 652 juhtumiga sweepiga;
 [alg-layered.md § 8](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered.md#part-b)).
 Kolmas faas on portitud (missioon 7c: ristumiste minimeerimine loendurite, ahne vahetuse, mudelijärjestuse
-komparaatorite ja kaheksa P2 ja P3 vahele jääva protsessoriga, tõestatud 808 oraakli järjestusreaga ja 6728
+komparaatorite ja kaheksa P2 ja P3 vahele jääva protsessoriga, tõestatud 820 oraakli järjestusreaga ja 6728
 juhtumiga sweepiga;
 [alg-layered.md § 9](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered.md#part-c)).
 Neljas faas on portitud (missioon 7d: neli sõlmepaigutajat koos Brandes-Köpfiga ja viis protsessorit, mida P4
