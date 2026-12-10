@@ -21,6 +21,9 @@ Planning-time notes are in `run-lines-name-scripts-planning.md`. Journal:
 
 ## Observation: the vector cache's inputs digest can be printed without running a recorder
 
+> **Superseded (2026-12-10, mission vector-cache-key, #183):** `vc_inputs_digest` now takes the paths to hash, and
+> each whole program declares its own on `// vector-cache inputs:` lines. See `.agent-notes/vector-cache-key.md`.
+
 - **Context**: D3 says any edit under `tools/vectors/` changes the key of every cached `vc_run` namespace; T3 wanted
   the two digests as evidence.
 - **Finding**: `ROOT="$R" VECTORS_DIR="$R/tools/vectors" bash -c '. "$VECTORS_DIR/vector-cache.sh"; vc_inputs_digest'`

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: none
 // ORIGIN: tools/vectors/MrTreeVectors.java (output envelope, strict parse) and the mission 8a T12/T15 scratch probes (OrderBalanceProbe, EdgeRouterProbe).
 // Generates frozen JVM reference vectors (AD-5, AD-13, mission 8a T15 follow-up) for org.eclipse.elk.alg.mrtree units that the whole-pipeline
 // ref (mrtree.json) cannot reach, at the pinned ELK commit. This program only CALLS ELK and JDK APIs and records results; it embeds no ELK

@@ -9,9 +9,9 @@
 #   jp_run java -cp <classpath> LayeredFrameworkVectors.java <outDir> <tools/vectors dir>
 # and writes <outDir>/layered-framework.json itself.
 # Usage: layered-framework-vectors.sh <outDir>
-# Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle) and P2_BUNDLES. The cache salt does not cover the model files,
-# so before every run (warm or cold) this script checks the SHA-256 table embedded in the program against the files on
-# disk and fails naming each missing or changed model. Results are cached by salted input hash under
+# Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle) and P2_BUNDLES. The cache key covers the model files through the program's
+# "// vector-cache inputs:" line, and before every run (warm or cold) this script also checks the SHA-256 table embedded in the
+# program against the files on disk and fails naming each missing or changed model. Results are cached by salted input hash under
 # $ELK_ORACLE_DIR/vector-cache/layered-framework/ (vector-cache.sh) and the program prints one "cache: ..." line.
 # ELK_VECTORS_CACHE=off runs it cold, touching no cache.
 set -euo pipefail

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: tools/vectors/dot-graphviz-output tools/vectors/dot-parse-scenarios
 // Generates frozen JVM reference vectors (AD-13, D4 and D6 of plans/graphviz-dot/decisions.md) for the Graphviz DOT
 // parser: what org.eclipse.elk.alg.graphviz.dot (GraphvizDot.xtext, the generated InternalGraphvizDotParser, the value
 // converters bound for the grammar) and Xtext 2.36.0 do at the pinned ELK commit when a DOT text is loaded exactly as

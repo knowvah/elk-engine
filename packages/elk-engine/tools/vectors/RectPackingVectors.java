@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/corpus/elkt-curated/examples/user-hints/interactive-constraints/interactiveLayout_mixedHierarchy.elkt
+// vector-cache inputs: test/corpus/elkt-curated/examples/user-hints/interactive-constraints/interactiveRectpacking_oneBigNode.elkt
 // Generates frozen JVM reference vectors (AD-13, mission 8c alg-packing, T1, PK1, PK7) for org.eclipse.elk.alg.rectpacking: what
 // RectPackingLayoutProvider.layout does at the pinned ELK commit, stop by stop. This program only CALLS ELK APIs (and reads private state
 // by reflection) and records results; it embeds no ELK implementation.

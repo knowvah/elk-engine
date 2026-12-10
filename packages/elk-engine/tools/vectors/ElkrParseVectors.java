@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: tools/vectors/elkr-parse-scenarios
 // Generates frozen JVM reference vectors (AD-13) for the random-graph text (.elkr) parser: what the Xtext language
 // org.eclipse.elk.core.debug.grandom (GRandomStandaloneSetup, the generated InternalGRandomParser, the default value
 // converters for INT/STRING and the ecore EIntegerObject/EDoubleObject conversions) and Xtext 2.36.0 do at the pinned ELK

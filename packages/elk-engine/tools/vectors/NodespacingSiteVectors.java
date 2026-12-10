@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: none
 // Generates frozen JVM reference vectors (AD-13, mission 6c, D1-D7, E1-E3) for the scenarios of
 // org.eclipse.elk.alg.common.nodespacing whose hand-derived TS expectations were corrected after a first failure in
 // mission 6b (the five flagged sites), plus the scenarios that cover the T4 branches the 326-row node-micro-layout.json

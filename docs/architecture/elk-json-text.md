@@ -273,16 +273,22 @@ pinned ELK commit and the Xtext version.
    **Cache** (vector-cache-and-key-line T3; `tools/vectors/vector-cache.sh`, shared with `elkt-vectors.sh`):
    entries live under `$ELK_ORACLE_DIR/vector-cache/elkj/<Program>/<salt>/`, outside the repo and never pruned;
    `rm -rf "$ELK_ORACLE_DIR/vector-cache"` clears them. The salt is a sha256 over the program source, the calling
-   script, `vector-cache.sh`, `oracle-build.json`, the classpath and the `java -version` output (without the JVM's
-   `Picked up JAVA_TOOL_OPTIONS` banner, so heap flags do not turn a run cold): a recorder edit, an oracle rebuild or
-   a JDK change starts afresh. The whole-program recorders (inverse, lexer, parse, validate) are keyed by the salt
-   plus a hash of every file under `tools/vectors/`, `test/corpus/elkt-curated/` and `test/corpus/elkj-curated/`.
+   script, `vector-cache.sh`, `oracle-build.json` without its `builtAt` (issue #183), the classpath and the
+   `java -version` output (without the JVM's `Picked up JAVA_TOOL_OPTIONS` banner, so heap flags do not turn a run
+   cold): a recorder edit, a new oracle commit, patch, JDK or jar starts afresh, while `build.sh --record-only` does
+   not. The whole-program recorders (inverse, lexer, parse, validate) are keyed by the salt plus a hash of the files
+   under the paths each declares on its `// vector-cache inputs:` lines (`elkj-parse-scenarios`, the lexer cases,
+   `elkj-validate-scenarios`).
    The per-row recorders (`ElkjRoundTripVectors`, `ElkjWriteVectors`) get `<salt>/rows` as their `<cacheDir>` and
    key each row by `sha256(id NUL text)`, so a new scenario records one row. Each program prints one stderr line:
    `cache: <Program> hit`, `cache: <Program> recorded` or `cache: <Program> rows <hit>/<recorded>`.
    `ELK_VECTORS_CACHE=off` reads and writes no cache. Evidence rule (D3): a warm run proves the refs equal the cached
-   outputs; a cold run or a miss proves they equal the oracle, so a mission that changes `tools/vectors/` or the
-   oracle relies on a cold run made after its last such change.
+   outputs; a cold run or a miss proves they equal the oracle, so a mission that changes a program's salt or declared
+   inputs relies on a run made after its last such change. A warm run is also valid evidence after a change outside
+   them (another recorder, an undeclared file, a `builtAt`-only re-record), as far as the declarations are complete:
+   `test/architecture/vector-cache-inputs.fitness.test.ts` holds them to each program's path literals, not to paths
+   built at run time. Not keyed at all: `$ELK_MODELS_DIR`, the environment (issue #215) and the content behind a patch
+   name or a jar path in `oracle-build.json`; a run that changes one of those sets `ELK_VECTORS_CACHE=off`.
 
    **Cost** (vector-cache-and-key-line T4, 2026-10-21, `nice 10`,
    `JAVA_TOOL_OPTIONS="-XX:+UseSerialGC -Xmn3g -Xmx16g"`): a cold run took 3 h 58 min wall (14,285 s;

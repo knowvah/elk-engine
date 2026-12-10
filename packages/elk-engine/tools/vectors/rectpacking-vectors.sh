@@ -13,7 +13,8 @@
 # Usage: rectpacking-vectors.sh <outDir>
 # Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle), P2_BUNDLES and ELK_MODELS_DIR (default <repo>/../../eclipse-elk/elk-models, read
 # only: one corpus model is not vendored). The SHA-256 of every corpus input in the program's table ("repo:" vendored, "models:" under
-# ELK_MODELS_DIR) is checked before every run (the cache salt does not cover them). Results are cached by salted input hash under
+# ELK_MODELS_DIR) is checked before every run (the cache key covers the "repo:" ones too, through the program's
+# "// vector-cache inputs:" lines; the "models:" one is not keyed). Results are cached by salted input hash under
 # $ELK_ORACLE_DIR/vector-cache/rectpacking/ (vector-cache.sh); ELK_VECTORS_CACHE=off runs cold.
 # RECTPACKING_UNPINNED=1 drops -XX:hashCode=2 (an evidence run; never for the committed ref; use with ELK_VECTORS_CACHE=off).
 set -euo pipefail

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/corpus/generated/vertiflex-tree-small.json
 // Generates frozen JVM reference vectors (AD-13, mission 8a alg-trees, T3, TR1-TR3) for org.eclipse.elk.alg.vertiflex: what
 // VertiFlexLayoutProvider.layout does at the pinned ELK commit, step by step. The bundle has no JUnit tests, so the oracle is its
 // behavioural spec. This program only CALLS ELK public APIs and records results; it embeds no ELK implementation.

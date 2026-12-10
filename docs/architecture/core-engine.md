@@ -358,8 +358,9 @@ tools/vectors/comment-vectors.sh test/golden/refs/java
 ELK_VECTORS_CACHE=off tools/vectors/comment-vectors.sh test/golden/refs/java   # cold, touches no cache
 ```
 
-Both recorders must be byte-stable across two runs (stop 8). Adding a file under `tools/vectors/` changes the inputs
-digest of `vector-cache.sh`, so the next `elkt`, `elkj` and `elkr` recorder runs are cold once.
+Both recorders must be byte-stable across two runs (stop 8). Adding a file under `tools/vectors/` no longer colds
+every recorder: each whole program's inputs digest covers only the paths its `// vector-cache inputs:` line declares
+(issue #183), so only a program that declares the file, or whose own sources change, runs cold.
 
 When a JDK upgrade changes `character.json` (or `regex-boundary.json`):
 

@@ -5,19 +5,36 @@
 # recorder scripts); not executed. A program's results are reused only when everything they
 # depend on is byte-identical, so a warm run proves the refs equal the cached outputs (a cold run or a miss proves
 # they equal the oracle).
-#   salt   = sha256 over the program's entry source, the calling script, this file, $ELK_ORACLE_DIR/oracle-build.json,
-#            the classpath string, `java -version` output, every other source of a multi-file program (each framed
-#            with its repository path) and java-program.sh, which decides how a program is built and started: a
-#            recorder edit, oracle rebuild or JDK change starts afresh.
+#   salt   = sha256 over the program's entry source, the calling script, this file, $ELK_ORACLE_DIR/oracle-build.json
+#            without its "builtAt" member (issue #183, vector-cache-key D1: the commit, the patch list, the JDK line and
+#            the jars map stay), the classpath string, `java -version` output, every other source of a multi-file
+#            program (each framed with its repository path) and java-program.sh, which decides how a program is built
+#            and started: a recorder edit, a new commit, patch, JDK or jar (adopting a bundle for recorders) starts
+#            afresh; a `build.sh --record-only` or a rebuild that leaves all of those as they were does not. The
+#            manifest names each patch by its file name and each jar by its path, not by content: after a patch is
+#            edited in place under the same name, or the jars are rebuilt at the same paths from other sources, run
+#            with ELK_VECTORS_CACHE=off or clear $ELK_ORACLE_DIR/vector-cache, or a warm hit returns the old outputs.
 #            The JVM's "Picked up JAVA_TOOL_OPTIONS: ..." banners are left out: heap and GC flags (the round-trip
 #            recorder needs a large heap) do not change what is recorded, and must not turn a warm run cold.
-#   inputs = sha256 over every file under tools/vectors/, test/corpus/elkt-curated/ and test/corpus/elkj-curated/
-#            (sorted relative paths and bytes).
+#   inputs = per whole program (vector-cache-key D2): sha256 over the files under the paths its entry source declares
+#            on lines `// vector-cache inputs: <path>...` (or `none`) starting in column 0, each relative to $ROOT, a
+#            directory walked at any depth (sorted relative paths and bytes); a helper source of a multi-file program
+#            carries no marker. An edit to another recorder or to an undeclared file leaves the entry warm.
+#            Adding a recorder or a read: declare every in-package file or directory the program reads, in the same
+#            change; the fitness test below sees only path literals, so a path built at run time is declared by its
+#            parent directory. A whole program with no such line (an indented one is named), an empty one, or a
+#            declared path that is absolute, has a `..` segment, ends in a slash, is `.`, is unnormalized or is missing
+#            is refused before that program launches, cache on or off: one line "error: vector-cache: <Program>: <why>",
+#            where <why> names the rule that failed, and a non-zero status (a script that loops over several programs
+#            may already have run the ones before it). test/architecture/vector-cache-inputs.fitness.test.ts holds each
+#            declaration to the program's path literals. Outside the package ($ELK_MODELS_DIR, the oracle) and the
+#            environment are not keyed (issue #215): an evidence run that sets an output-changing variable sets
+#            ELK_VECTORS_CACHE=off.
 # Layout under $ELK_ORACLE_DIR/vector-cache/<elkt|elkj>/<Program>/<salt>/:
 #   <inputs>/  whole-program entry: the program's output file(s) plus a .done marker written last (anything without
 #              .done is discarded and recorded again).
 #   rows/      per-row programs (VC_ROW_PROGRAMS): passed as the recorder's <cacheDir>; each row is keyed by
-#              sha256(id NUL text) inside the recorder, so a new scenario records one row.
+#              sha256(id NUL text) inside the recorder, so a new scenario records one row. They carry no marker.
 # Old salts are never pruned; `rm -rf "$ELK_ORACLE_DIR/vector-cache"` clears everything.
 # ELK_VECTORS_CACHE=off reads and writes no cache and passes no <cacheDir>.
 # stderr, one line per program: "cache: <Program> hit" | "cache: <Program> recorded" |
@@ -35,47 +52,97 @@
 
 VC_ROW_PROGRAMS="ElkjRoundTripVectors ElkjWriteVectors"
 VC_SELF="$VECTORS_DIR/vector-cache.sh"
-VC_INPUT_DIRS=(tools/vectors test/corpus/elkt-curated test/corpus/elkj-curated)
 VC_ROOT=""
-VC_INPUTS=""
 VC_JAVA_VERSION=""
 
-vc_digest() { # vc_digest (f:<path> | s:<string>)...; sha256 of each part framed as "<kind> <byte length>\n<bytes>"
+# vc_digest (f:<path> | o:<path> | s:<string>)...; sha256 of each part framed as "<kind> <length>\n<bytes>"
+vc_digest() {
+  # o: is oracle-build.json without its "builtAt":"<value>", member (vector-cache-key D1), framed as f: a re-record that
+  # changes nothing else keeps the salt. A file without that member in build.sh's exact form hashes as its bytes.
+  # Code review: the builtAt strip matches only the exact '"builtAt":"<v>",' form that tools/oracle/build.sh
+  # prints; any other form hashes whole and every entry goes cold with no diagnostic. Revisit if build.sh's
+  # manifest printf format or member order changes.
   node -e '
     const fs = require("fs");
     const h = require("crypto").createHash("sha256");
     for (const arg of process.argv.slice(1)) {
-      const bytes = arg.startsWith("f:") ? fs.readFileSync(arg.slice(2)) : Buffer.from(arg.slice(2), "utf8");
-      h.update(`${arg.slice(0, 1)} ${bytes.length}\n`);
+      const kind = arg.slice(0, 1);
+      let bytes = kind === "s" ? Buffer.from(arg.slice(2), "utf8") : fs.readFileSync(arg.slice(2));
+      if (kind === "o") bytes = Buffer.from(bytes.toString("latin1").replace(/"builtAt":"[^"]*",/, ""), "latin1");
+      h.update(`${kind === "o" ? "f" : kind} ${bytes.length}\n`);
       h.update(bytes);
     }
     console.log(h.digest("hex"));
   ' "$@"
 }
 
-vc_inputs_digest() { # sha256 over the sorted relative paths and bytes of every file under VC_INPUT_DIRS
+# vc_inputs_digest <path>...; sha256 over the sorted relative paths and bytes of the files under them
+vc_inputs_digest() {
   node -e '
     const fs = require("fs");
     const path = require("path");
     const root = process.argv[1];
-    const files = [];
+    const files = new Set();
     const walk = (rel) => {
+      if (!fs.statSync(path.join(root, rel)).isDirectory()) return void files.add(rel);
       for (const e of fs.readdirSync(path.join(root, rel), { withFileTypes: true })) {
         const child = path.posix.join(rel, e.name);
         if (e.isDirectory()) walk(child);
-        else if (e.isFile()) files.push(child);
+        else if (e.isFile()) files.add(child);
       }
     };
-    for (const dir of process.argv.slice(2)) walk(dir);
-    files.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    for (const rel of process.argv.slice(2)) walk(rel);
     const h = require("crypto").createHash("sha256");
-    for (const rel of files) {
+    for (const rel of [...files].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
       const bytes = fs.readFileSync(path.join(root, rel));
       h.update(`${rel}\0${bytes.length}\n`);
       h.update(bytes);
     }
     console.log(h.digest("hex"));
-  ' "$ROOT" "${VC_INPUT_DIRS[@]}"
+  ' "$ROOT" "$@"
+}
+
+# vc_declared_inputs <program>; its marker's paths, one per line, or a refusal and status 1 (vector-cache-key D2)
+vc_declared_inputs() {
+  node -e '
+    const fs = require("fs");
+    const path = require("path");
+    const [root, program] = process.argv.slice(1);
+    const marker = "// vector-cache inputs:";
+    const refuse = (why) => {
+      console.error(`error: vector-cache: ${path.basename(program, ".java")}: ${why}`);
+      process.exit(1);
+    };
+    const all = fs.readFileSync(program, "utf8").split("\n");
+    const lines = all.filter((l) => l.startsWith(marker));
+    if (lines.length === 0) {
+      const indented = all.findIndex((l) => l.trimStart().startsWith(marker));
+      refuse(`no "${marker}" line` + (indented < 0 ? "" : ` in column 0 (line ${indented + 1} is indented)`));
+    }
+    const paths = lines.flatMap((l) => l.slice(marker.length).trim().split(/\s+/).filter((w) => w !== ""));
+    if (paths.length === 0) refuse(`empty "${marker}" line`);
+    if (paths.includes("none") && paths.length > 1) refuse("\"none\" beside other inputs");
+    for (const p of paths.filter((w) => w !== "none")) {
+      // One reason per rule, checked in this order; the fitness test pathProblem gives the same reasons.
+      if (path.posix.isAbsolute(p)) refuse(`declared input ${p} is absolute`);
+      if (p.split("/").includes("..")) refuse(`declared input ${p} has a .. segment`);
+      if (p.endsWith("/")) refuse(`declared input ${p} ends in a slash`);
+      if (p === ".") refuse("declared input . names the whole package");
+      const normal = path.posix.normalize(p);
+      if (normal !== p) refuse(`declared input ${p} is not normalized (write ${normal})`);
+      if (!fs.existsSync(path.join(root, p))) refuse(`declared input ${p} does not exist`);
+      console.log(p);
+    }
+  ' "$ROOT" "$1"
+}
+
+vc_program_inputs() { # vc_program_inputs <program>; the <inputs> key of a whole program: the digest of what it declares
+  local listed paths=() p
+  listed="$(vc_declared_inputs "$1")" || return
+  while IFS= read -r p; do
+    [ -z "$p" ] || paths+=("$p")
+  done <<<"$listed"
+  vc_inputs_digest ${paths[@]+"${paths[@]}"}
 }
 
 vc_enabled() {
@@ -89,7 +156,6 @@ vc_enabled() {
 vc_init() { # vc_init <lang>; once per script run, before the first vc_run
   vc_enabled || return 0
   VC_ROOT="$ELK_ORACLE_DIR/vector-cache/$1"
-  VC_INPUTS="$(vc_inputs_digest)"
   VC_JAVA_VERSION="$(java -version 2>&1 | grep -v '^Picked up ')"
 }
 
@@ -100,7 +166,7 @@ vc_salt() { # vc_salt <callingScript> <classpath> <program>
   while IFS= read -r source; do
     helpers+=("s:${source#"$ROOT"/}" "f:$source")
   done < <(jp_sources "$3" | tail -n +2)
-  vc_digest "f:$3" "f:$1" "f:$VC_SELF" "f:$ELK_ORACLE_DIR/oracle-build.json" "s:$2" "s:$VC_JAVA_VERSION" \
+  vc_digest "f:$3" "f:$1" "f:$VC_SELF" "o:$ELK_ORACLE_DIR/oracle-build.json" "s:$2" "s:$VC_JAVA_VERSION" \
     ${helpers[@]+"${helpers[@]}"} "f:$VC_JAVA_PROGRAM"
 }
 
@@ -113,18 +179,23 @@ vc_is_row_program() { # vc_is_row_program <Program>
 }
 
 vc_run() { # vc_run <callingScript> <classpath> <program> <outDir>; runs (or reuses) one vector program
-  local script="$1" cp="$2" program="$3" out="$4" name salt
+  local script="$1" cp="$2" program="$3" out="$4" name salt inputs=""
   name="$(basename "$program" .java)"
+  # A whole program without a usable marker is refused in both modes, before it launches (vector-cache-key D2: fail
+  # closed).
+  if ! vc_is_row_program "$name"; then
+    inputs="$(vc_program_inputs "$program")" || return
+  fi
   if ! vc_enabled; then
     echo "cache: off" >&2
     jp_run java -Delk.commit="$(vc_elk_commit)" -cp "$cp" "$program" "$out" "$VECTORS_DIR"
     return
   fi
-  salt="$(vc_salt "$script" "$cp" "$program")"
+  salt="$(vc_salt "$script" "$cp" "$program")" || return
   if vc_is_row_program "$name"; then
     vc_run_rows "$cp" "$program" "$out" "$name" "$VC_ROOT/$name/$salt/rows"
   else
-    vc_run_whole "$cp" "$program" "$out" "$name" "$VC_ROOT/$name/$salt/$VC_INPUTS"
+    vc_run_whole "$cp" "$program" "$out" "$name" "$VC_ROOT/$name/$salt/$inputs"
   fi
 }
 

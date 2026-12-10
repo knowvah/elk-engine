@@ -13,11 +13,12 @@
 #        layered-compound-vectors.sh --plan-dump <tools/vectors dir> <modelsDir> <path>...   (diagnosis: passed to the program as is,
 #        never cached, after the input check below)
 # Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle), P2_BUNDLES and ELK_MODELS_DIR (default <repo>/../../eclipse-elk/elk-models; when
-# present, the program audits on stderr that every INCLUDE_CHILDREN input of the models repository is vendored or out of scope). The cache
-# salt does not cover the vendored inputs the program reads (under test/golden/inputs), so before every run (warm or cold) this script
-# checks the SHA-256 table embedded in the program against the files on disk and fails naming each missing or changed file.
-# Results are cached by salted input hash under $ELK_ORACLE_DIR/vector-cache/layered-compound/ (vector-cache.sh) and
-# the run prints one "cache: ..." line. ELK_VECTORS_CACHE=off runs it cold, touching no cache.
+# present, the program audits on stderr that every INCLUDE_CHILDREN input of the models repository is vendored or out of scope). The
+# cache key covers the vendored inputs the program reads (under test/golden/inputs) through the program's "// vector-cache inputs:"
+# line, and before every run (warm or cold) this script also checks the SHA-256 table embedded in the program against the files on
+# disk and fails naming each missing or changed file. Results are cached by salted input hash under
+# $ELK_ORACLE_DIR/vector-cache/layered-compound/ (vector-cache.sh) and the run prints one "cache: ..." line. ELK_VECTORS_CACHE=off
+# runs it cold, touching no cache.
 # Diagnosis aids (environment): COMPOUND_FILTER, COMPOUND_MARKERS, COMPOUND_STATS, COMPOUND_CAP_MB (see the program header);
 # the plan dump is the --plan-dump mode above (the program is multi-file: `java ... LayeredCompoundVectors.java` does not compile).
 set -euo pipefail

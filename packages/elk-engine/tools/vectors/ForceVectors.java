@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/corpus/generated/force-graph-small.json
 // Generates frozen JVM reference vectors (AD-13, mission 8b alg-force-disco, T1, FD1, FD3) for the force and stress algorithms of
 // org.eclipse.elk.alg.force: what ForceLayoutProvider.layout and StressLayoutProvider.layout do at the pinned ELK commit, step by
 // step, plus Math.log (EadesModel.attractive). This program only CALLS ELK public APIs (and reads private state by reflection, it is

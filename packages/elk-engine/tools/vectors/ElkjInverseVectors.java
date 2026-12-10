@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: tools/vectors/elkj-parse-scenarios
 // Generates frozen JVM reference vectors (AD-13, D13 risk 2, T12h) for the INVERSE state of .elkj lazy linking: which
 // connectable shapes hold which edges in outgoingEdges/incomingEdges after each way of touching the lazy references.
 // This program only CALLS ELK, EMF and Xtext and records results; it embeds no ELK implementation. Setup is that of

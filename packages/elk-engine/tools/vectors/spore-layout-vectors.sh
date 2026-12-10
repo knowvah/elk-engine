@@ -13,8 +13,8 @@
 # JSON.parse. ORIGIN: tools/vectors/disco-vectors.sh.
 # Usage: spore-layout-vectors.sh <outDir>
 # Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle), P2_BUNDLES. The SHA-256 of the vendored corpus inputs in the program's table
-# is checked before every run (the cache salt does not cover them). Results are cached by salted input hash under
-# $ELK_ORACLE_DIR/vector-cache/spore/ (vector-cache.sh); ELK_VECTORS_CACHE=off runs cold.
+# is checked before every run (the cache key covers them too, through the program's "// vector-cache inputs:" line). Results are
+# cached by salted input hash under $ELK_ORACLE_DIR/vector-cache/spore/ (vector-cache.sh); ELK_VECTORS_CACHE=off runs cold.
 # SPORE_UNPINNED=1 drops -XX:hashCode=2 (an evidence run; never for the committed ref; use with ELK_VECTORS_CACHE=off).
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

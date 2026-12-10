@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/golden/inputs/order/realworld/ptolemy test/golden/inputs/realworld/ptolemy
+// vector-cache inputs: test/golden/inputs/tests/layered test/golden/inputs/tickets/layered
 // Generates frozen JVM reference vectors (AD-13, mission 7c, T1, C2-C4) for the org.eclipse.elk.alg.layered crossing
 // minimization (p3order, p3order.counting), the greedy switch processors (intermediate.greedyswitch), the model order
 // comparators (intermediate.preserveorder) and the eight processors a default pipeline runs between P2 and P3. The

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/corpus/generated/sporeCompaction-graph-small.json
+// vector-cache inputs: test/corpus/generated/sporeOverlap-graph-small.json
 // Generates frozen JVM reference vectors (AD-13, mission 8c alg-packing, T2, PK1, PK4, PK5, PK6) for org.eclipse.elk.alg.spore: what
 // OverlapRemovalLayoutProvider (sporeOverlap) and ShrinkTreeLayoutProvider (sporeCompaction) do at the pinned ELK commit, stop by stop.
 // This program only CALLS ELK APIs (and reads private state by reflection) and records results; it embeds no ELK implementation.

@@ -8,10 +8,10 @@
 #   java -cp <classpath> LastUlpVectors.java <outDir> <tools/vectors dir>
 # and writes <outDir>/last-ulp.json itself (the landed copy lives in test/golden/refs/java/last-ulp.json).
 # Usage: last-ulp-vectors.sh <outDir>   the pinned recording (cached by salted input hash, vector-cache.sh)
-# Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle), P2_BUNDLES and ELK_VECTORS_CACHE=off. The cache salt does not cover the
-# model the program lays out (test/golden/inputs/tests/layered/splines/sloppy_overlaps_2.elkt), so before every run this script
-# checks the SHA-256 table embedded in the program against the file on disk. The recorded bits are those of the reference
-# platform (macOS arm64, JDK 21.0.1): never re-record on another one.
+# Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle), P2_BUNDLES and ELK_VECTORS_CACHE=off. The cache key covers the model the
+# program lays out (test/golden/inputs/tests/layered/splines/sloppy_overlaps_2.elkt) through the program's "// vector-cache inputs:"
+# line, and before every run this script also checks the SHA-256 table embedded in the program against the file on disk. The
+# recorded bits are those of the reference platform (macOS arm64, JDK 21.0.1): never re-record on another one.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

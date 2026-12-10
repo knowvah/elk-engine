@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: tools/vectors/elkr-lexer-cases.txt
 // Generates frozen JVM reference vectors (AD-13) for the .elkr lexer: what the generated ANTLR InternalGRandomLexer of
 // org.eclipse.elk.core.debug.grandom does at the pinned ELK commit (Xtext 2.36.0). This program only CALLS it and records
 // results; it embeds no ELK/Xtext implementation.

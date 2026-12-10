@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: none
 // Generates frozen JVM reference vectors (AD-13, AC3, P6) for org.eclipse.elk.alg.common: what the packages without
 // Java tests do at the pinned ELK commit (Bowyer-Watson + NaiveMinST, polyomino packing, strip overlap removal and the
 // spore helpers). The oracle is their only spec. This program only CALLS ELK public APIs and records results; it

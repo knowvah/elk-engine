@@ -15,9 +15,9 @@
 #        layered-labels-vectors.sh --sweep <modelsDir> <outDir> | --dump <case id> <modelsDir> <outDir>   (T15: passed to the program as is)
 #        layered-labels-vectors.sh --plan-dump <tools/vectors dir> <modelsDir> <path>...   (diagnosis: passed to the program as is,
 #        never cached, after the input check below)
-# Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle) and P2_BUNDLES. The cache salt does not cover the vendored
-# inputs the program reads (under test/golden/inputs), so before every run (warm or cold) this script checks
-# the SHA-256 table embedded in the program against the files on disk and fails naming each missing or changed file.
+# Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle) and P2_BUNDLES. The cache key covers the vendored inputs the program reads
+# (under test/golden/inputs) through the program's "// vector-cache inputs:" line, and before every run (warm or cold) this script
+# also checks the SHA-256 table embedded in the program against the files on disk and fails naming each missing or changed file.
 # Results are cached by salted input hash under $ELK_ORACLE_DIR/vector-cache/layered-labels/ (vector-cache.sh) and
 # the run prints one "cache: ..." line. ELK_VECTORS_CACHE=off runs it cold, touching no cache.
 # Diagnosis aids (environment): LABELS_FILTER, LABELS_DISCOVER, LABELS_MARKERS, LABELS_STATS, LABELS_CAP_MB (see the program header);

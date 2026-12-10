@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: tools/vectors/elkj-lexer-cases.txt
 // Generates frozen JVM reference vectors (AD-13, G6) for the .elkj lexer and value converters: what the generated
 // ANTLR InternalElkGraphJsonLexer and the Xtext/ELK converters of org.eclipse.elk.graph.json.text do at the pinned ELK commit
 // (Xtext 2.36.0). This program only CALLS them and records results; it embeds no ELK/Xtext implementation.

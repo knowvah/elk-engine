@@ -8,9 +8,9 @@
 # test/golden/refs/java/radial.json and test/golden/refs/java/radial-extra.json).
 # Usage: radial-vectors.sh <outDir>              the pinned recording (cached by salted input hash, vector-cache.sh)
 #        radial-vectors.sh --unpinned <outDir>   TR3 evidence run: no -XX:hashCode=2, no cache, no self-checks; never committed
-# Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle), P2_BUNDLES and ELK_VECTORS_CACHE=off. The cache salt does not cover the
-# corpus input the program reads (test/corpus/generated/radial-tree-small.json), so before every run this script checks the
-# SHA-256 table embedded in the program against the file on disk.
+# Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle), P2_BUNDLES and ELK_VECTORS_CACHE=off. The cache key covers the corpus input
+# the program reads (test/corpus/generated/radial-tree-small.json) through the program's "// vector-cache inputs:" line, and before
+# every run this script also checks the SHA-256 table embedded in the program against the file on disk.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

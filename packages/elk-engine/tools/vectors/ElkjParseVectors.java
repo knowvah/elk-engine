@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: tools/vectors/elkj-parse-scenarios
 // Generates frozen JVM reference vectors (AD-13, D2 tier 3 and linking) for the ELK JSON text (.elkj) parser, linker and
 // converters: what org.eclipse.elk.graph.json.text (ElkGraphJsonStandaloneSetup, ElkGraphJsonValueConverterService,
 // ElkGraphJsonQualifiedNameProvider, ElkGraphJsonScopeProvider) and Xtext 2.36.0 do at the pinned ELK commit when a file

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/golden/inputs/realworld/ptolemy test/golden/inputs/tests/layered
+// vector-cache inputs: test/golden/inputs/tickets/layered
 // Generates frozen JVM reference vectors (AD-13, mission 7b, T1, B1-B9) for the org.eclipse.elk.alg.layered cycle
 // breakers (p1cycles), layerers (p2layers) and the ten 7b intermediate processors. The Java is the spec; this program
 // only CALLS ELK APIs (reflection where a member is private) and records results; it embeds no ELK implementation.

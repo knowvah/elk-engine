@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/golden/inputs
 // Generates frozen JVM reference vectors (AD-13, mission 7f2 layered-labels, T1, G1, G2, G3, G5, G6, G9) for the label and comment family of
 // org.eclipse.elk.alg.layered: LabelDummyInserter, LabelDummySwitcher, LabelDummyRemover, LabelSideSelector, EndLabelPreprocessor,
 // EndLabelPostprocessor, LabelManagementProcessor (both arms), CommentPreprocessor, CommentNodeMarginCalculator, CommentPostprocessor,

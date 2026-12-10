@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/golden/inputs/realworld/ptolemy test/golden/inputs/tests/layered
+// vector-cache inputs: test/golden/inputs/tickets/layered
 // Generates frozen JVM reference vectors (AD-13, mission 7d, T1, N1-N3) for the org.eclipse.elk.alg.layered node
 // placement (p4nodes: SimpleNodePlacer, InteractiveNodePlacer, LinearSegmentsNodePlacer, NetworkSimplexPlacer;
 // p4nodes.bk: BKNodePlacer and its helpers) and the five processors a P4 stop needs: InnermostNodeMarginCalculator,

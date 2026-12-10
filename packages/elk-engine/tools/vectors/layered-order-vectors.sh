@@ -10,10 +10,10 @@
 # and writes <outDir>/layered-order.json itself. A pipeline row whose processor prefix leaves the 7b and 7c sets makes
 # the program exit 1 naming the row (B4, C2) unless the row is listed in its ACCEPTED_REFUSALS.
 # Usage: layered-order-vectors.sh <outDir>   (the landed output lives in test/golden/refs/java)
-# Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle) and P2_BUNDLES. The cache salt does not cover the vendored
-# inputs the program reads (every file of its SHA-256 table, all under test/golden/inputs), so before every run (warm
-# or cold) this script checks that table against the files on disk and fails naming each missing or changed file.
-# Results are cached by salted input hash under $ELK_ORACLE_DIR/vector-cache/layered-order/ (vector-cache.sh) and the
+# Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle) and P2_BUNDLES. The cache key covers the vendored inputs the program reads
+# (every file of its SHA-256 table, all under test/golden/inputs) through the program's "// vector-cache inputs:" line, and before
+# every run (warm or cold) this script also checks that table against the files on disk and fails naming each missing or changed
+# file. Results are cached by salted input hash under $ELK_ORACLE_DIR/vector-cache/layered-order/ (vector-cache.sh) and the
 # run prints one "cache: ..." line. ELK_VECTORS_CACHE=off runs it cold, touching no cache.
 set -euo pipefail
 

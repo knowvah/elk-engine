@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: none
 // Generates frozen JVM reference vectors (AD-13, AD-9, decision D10 of plans/graphviz-dot/decisions.md) for the pure-JDK
 // text conversions that the transforms of org.eclipse.elk.alg.graphviz.dot perform (transform/DotExporter.java,
 // transform/DotImporter.java, transform/Attributes.java). This program only CALLS JDK APIs and records results; it embeds
