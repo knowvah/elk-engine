@@ -287,3 +287,12 @@ five `*_PROCESSING_ADDITIONS` getters (`:98,:112,:129,:146,:160`), `isStraight` 
   20 of the 46 files; below 90 % only `HyperedgeDummyMerger` 77.1 (7f label dummies), `LongEdgeJoiner` 80 (two dead
   arms), `BaseRoutingDirectionStrategyForRoutingDirection` 75 (dead default + 7f), `FinalSplineBendpointsCalculator.ts`
   89.7 (`inverseOrder` 7g, the far arms), the two N/S direction strategies 0 (7f).
+
+## Erratum (2026-12-10, issue #141)
+
+Appended by the maintainer's ruling on #141; nothing above is changed. The three Medium splitter arms are reached:
+`HyperEdgeSegmentSplitter.ts:220 if[1]`, `:400 if[1]` and `:406 if[1]` moved from U to S in mission
+`layered-evidence-gaps` (#49), with layout rows and jdb counts on the oracle JVM. The argument at `:105` ("by
+construction a critical-cycle segment has a free area in its own span") does not hold, and `:31` should read three arms,
+not two. See [`plans/layered-evidence-gaps/unreached.md`](../layered-evidence-gaps/unreached.md), § "Corrections to
+earlier records", and `plans/roadmap.md`, revision 2026-12-10 (layered-edge-routing-erratum).
