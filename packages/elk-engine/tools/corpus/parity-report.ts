@@ -5,16 +5,15 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadManifest, repoRoot } from '../../test/corpus/corpus.js';
 import { REPO_ROOT } from '../repo-root.js';
+import { readPinnedCommit } from '../elk-pin.js';
 import {
   type Census,
   COMMITTED_CENSUS_RELATIVE,
-  DEFAULT_ORACLE_RELATIVE,
   ELK_ALGORITHM_PREFIX,
-  ELK_COMMIT_RELATIVE,
   MODEL_FOLDERS,
-  ORACLE_DIR_ENV,
   RUN_SCRIPT_RELATIVE,
   WRITE_FLAG,
+  resolveOracleDir,
 } from './census.js';
 import {
   assertKnownAlgorithms,
@@ -27,6 +26,16 @@ import {
   type TsReport,
   tsSections,
 } from './parity-report-ts.js';
+import {
+  type CheckedSweep,
+  ORACLE_BUILD_FILE,
+  type ReadText,
+  SWEEP_SUMMARY_FILE,
+  isRecord,
+  isStringArray,
+  readCheckedSweep,
+  readUtf8,
+} from './sweep-oracle.js';
 import type { SweepRecord, Tier, Verdict } from './sweep.js';
 
 export interface SweepSummary {
@@ -62,8 +71,6 @@ const USAGE = `usage: npx tsx tools/corpus/parity-report.ts ${TS_SUMMARY_FLAG} <
 const MS_PER_MINUTE = 60_000;
 const SWEEP_DIR = 'sweep';
 const RESULTS_FILE = 'results.jsonl';
-const SUMMARY_FILE = 'summary.json';
-const ORACLE_BUILD_FILE = 'oracle-build.json';
 const MAX_BUFFER = 16 * 1024 * 1024;
 const TIER_SET: ReadonlySet<string> = new Set(TIERS);
 const VERDICT_SET: ReadonlySet<string> = new Set(VERDICTS);
@@ -84,10 +91,6 @@ function suffixOf(algorithm: string): string {
 
 function compareStrings(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function parseRecord(value: unknown): SweepRecord | undefined {
@@ -125,25 +128,26 @@ export function parseSummary(text: string): SweepSummary {
       typeof modelsCommit === 'string' &&
       typeof cases === 'number' &&
       typeof wallMs === 'number' &&
-      Array.isArray(parseErrors) &&
-      parseErrors.every((e) => typeof e === 'string')
+      isStringArray(parseErrors)
     ) {
       return {
         elkCommit,
         modelsCommit,
         cases,
         wallMs,
-        parseErrors: parseErrors as string[],
+        parseErrors,
       };
     }
   }
-  throw new Error('summary.json does not have the shape { elkCommit, modelsCommit, cases, wallMs, parseErrors }');
+  throw new Error(
+    `${SWEEP_SUMMARY_FILE} does not have the shape { elkCommit, modelsCommit, cases, wallMs, parseErrors }`,
+  );
 }
 
 export function parsePatches(text: string): string[] {
   const value: unknown = JSON.parse(text);
   const patches = isRecord(value) ? value['patches'] : undefined;
-  if (Array.isArray(patches) && patches.every((p) => typeof p === 'string')) return patches as string[];
+  if (isStringArray(patches)) return patches;
   throw new Error(`${ORACLE_BUILD_FILE} has no string[] "patches" field`);
 }
 
@@ -273,7 +277,7 @@ export function renderReport(
   ts?: TsReport,
 ): string {
   if (summary.cases !== results.length) {
-    throw new Error(`summary.json says ${summary.cases} cases but results.jsonl has ${results.length}`);
+    throw new Error(`${SWEEP_SUMMARY_FILE} says ${summary.cases} cases but ${RESULTS_FILE} has ${results.length}`);
   }
   const groups = groupByAlgorithm(results, context.algorithms);
   if (ts !== undefined) {
@@ -294,13 +298,6 @@ export function renderReport(
     ...(ts === undefined ? [] : tsSections(ts)),
   ];
   return `${lines.join('\n').trimEnd()}\n`;
-}
-
-function resolveOracleDir(): string {
-  const override = process.env[ORACLE_DIR_ENV];
-  return override !== undefined && override !== ''
-    ? path.resolve(override)
-    : path.resolve(REPO_ROOT, DEFAULT_ORACLE_RELATIVE);
 }
 
 function listAlgorithms(script: string): string[] {
@@ -324,14 +321,30 @@ function readIfPresent(file: string): string | undefined {
   }
 }
 
+/** The sweep texts the report reads: `summary.json` and `results.jsonl` beside it, and the live `oracle-build.json`. */
+export interface SweepInputs extends CheckedSweep {
+  readonly resultsText: string;
+}
+
+/** Reads the report's sweep inputs; the oracle check (#139) refuses a sweep from another oracle before `results.jsonl`. */
+export function readSweepInputs(read: ReadText, sweepDir: string, oracleDir: string): SweepInputs {
+  const checked = readCheckedSweep(
+    read,
+    path.join(sweepDir, SWEEP_SUMMARY_FILE),
+    path.join(oracleDir, ORACLE_BUILD_FILE),
+  );
+  return { ...checked, resultsText: read(path.join(sweepDir, RESULTS_FILE)) };
+}
+
 function buildReport(root: string, tsSummaryFile: string): string {
-  const elkCommit = readFileSync(path.join(root, ELK_COMMIT_RELATIVE), 'utf8').trim();
+  const elkCommit = readPinnedCommit(root);
   const oracleDir = resolveOracleDir();
   const sweepDir = path.join(oracleDir, SWEEP_DIR, `${elkCommit}-${loadManifest().commit}`);
-  const results = parseResults(readFileSync(path.join(sweepDir, RESULTS_FILE), 'utf8'));
-  const summary = parseSummary(readFileSync(path.join(sweepDir, SUMMARY_FILE), 'utf8'));
+  const { summaryText, oracleBuildText, resultsText } = readSweepInputs(readUtf8, sweepDir, oracleDir);
+  const results = parseResults(resultsText);
+  const summary = parseSummary(summaryText);
   const census = JSON.parse(readFileSync(path.join(root, COMMITTED_CENSUS_RELATIVE), 'utf8')) as Census;
-  const patches = parsePatches(readFileSync(path.join(oracleDir, ORACLE_BUILD_FILE), 'utf8'));
+  const patches = parsePatches(oracleBuildText);
   const algorithms = listAlgorithms(path.join(root, RUN_SCRIPT_RELATIVE));
   const tsSummary = parseTsSummary(readFileSync(tsSummaryFile, 'utf8'), summary);
   const annotations = parseFindings(readFileSync(path.join(root, TS_FINDINGS_RELATIVE), 'utf8'));

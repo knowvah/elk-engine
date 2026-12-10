@@ -2,6 +2,7 @@
 import type { NEdge } from '../../common/networksimplex/NEdge.js';
 import * as DoubleMath from '../../../guava/DoubleMath.js';
 import { devAssert } from '../../../java/lang/DevAssert.js';
+import * as Int32 from '../../../java/lang/Int32.js';
 import type { LEdge } from '../graph/LEdge.js';
 import { LNode } from '../graph/LNode.js';
 import { NodeType } from '../graph/LNodeNodeType.js';
@@ -157,16 +158,18 @@ function chooseMove(leftEdge: EdgeRep, rightEdge: EdgeRep, aboveDist: number, be
   // i.e. if possible node c has to be moved by this distance (either up or down)
   // O--a--o--b--O--c--o--d--O
   const a = +length(leftEdge.left);
-  const b = -length(leftEdge.right);
-  const c = -length(rightEdge.left);
+  const b = Int32.neg(length(leftEdge.right));
+  const c = Int32.neg(length(rightEdge.left));
   const d = +length(rightEdge.right);
 
   const caseD = leftEdge.notStraightBy() > 0 && rightEdge.notStraightBy() < 0;
   const caseC = leftEdge.notStraightBy() < 0 && rightEdge.notStraightBy() > 0;
   const caseB =
-    leftEdge.left.target!.layer + leftEdge.right.delta < rightEdge.right.target!.layer + rightEdge.left.delta;
+    Int32.add(leftEdge.left.target!.layer, leftEdge.right.delta) <
+    Int32.add(rightEdge.right.target!.layer, rightEdge.left.delta);
   const caseA =
-    leftEdge.left.target!.layer + leftEdge.right.delta > rightEdge.right.target!.layer + rightEdge.left.delta;
+    Int32.add(leftEdge.left.target!.layer, leftEdge.right.delta) >
+    Int32.add(rightEdge.right.target!.layer, rightEdge.left.delta);
 
   let move = 0;
   if (!caseD && !caseC) {
@@ -248,9 +251,9 @@ export function improveTwoPath(s: NetworkSimplexPlacerState, path: Path, probe: 
   const move = chooseMove(leftEdge, rightEdge, aboveDist, belowDist);
 
   // move the center node
-  nNode.head.layer += move;
+  nNode.head.layer = Int32.add(nNode.head.layer, move);
   if (nNode.isFlexible) {
-    nNode.tail.layer += move;
+    nNode.tail.layer = Int32.add(nNode.tail.layer, move);
   }
 
   return false;
@@ -260,5 +263,6 @@ export function improveTwoPath(s: NetworkSimplexPlacerState, path: Path, probe: 
  * @return the length of the passed edge.
  */
 function length(edge: NEdge): number {
-  return Math.abs(edge.source!.layer - edge.target!.layer) - edge.delta;
+  // Math.abs(MIN_VALUE) is 2^31 here, congruent to Java's MIN_VALUE mod 2^32; Int32.sub reduces it
+  return Int32.sub(Math.abs(Int32.sub(edge.source!.layer, edge.target!.layer)), edge.delta);
 }

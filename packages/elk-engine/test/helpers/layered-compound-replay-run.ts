@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
-// How a row of the compound ref is run (mission 7h, T2): the TS twin of `LayeredCompoundVectors.java` `layoutOnce` / `runFull` /
+// How a row of the compound ref is run (mission 7h, T2): the TS twin of
+// `LayeredCompoundVectors/LayeredCompoundVectorsModels.java` `layoutOnce` / `runFull` /
 // `runModels` / `runScenario`. Every row (full, models, scenarios): load the input (an `.elkt` input has its unresolved options
 // dropped, as the recorder's `loadFile` does), apply `options` to the ROOT ElkNode (a `null` value removes the property), check that
 // no level has random seed 0, then `new RecursiveGraphLayoutEngine().layout(root, controller, new BasicProgressMonitor())` with a
@@ -33,7 +34,7 @@ import { levelPathOf } from './layered-pipeline-replay-ops.js';
 import { planNames } from './layered-pipeline-replay-names.js';
 import type { CompoundOptions, PlanMap } from './layered-compound-replay-rows.js';
 import { dumpTree } from './layered-compound-replay-dump.js';
-import { withEndLabelRule } from './unsized-end-labels.js';
+import { withEndLabelProcessorRule } from './unsized-end-labels.js';
 
 export const COMPOUND_PREPROCESSOR = 'CompoundGraphPreprocessor';
 export const COMPOUND_POSTPROCESSOR = 'CompoundGraphPostprocessor';
@@ -258,8 +259,9 @@ export function prepareRow(row: RunnableRow): ElkNode {
 
 /**
  * Runs a row through the recursive engine with a controller and a `RunRecorder`. Errors the run throws propagate, except the
- * internal abort signal (`env.abortAfter`). The layout of a model with an unsized end label runs with assertions off, as
- * the recording JVM did (`withEndLabelRule`).
+ * internal abort signal (`env.abortAfter`). For a model with an unsized end label, `EndLabelPreprocessor` runs with
+ * assertions off, as the recording JVM did, and the rest of the layout with the suite's setting
+ * (`withEndLabelProcessorRule` on the row's own controller, #127, #138).
  */
 export function runRow(row: RunnableRow, env: RunEnvironment = {}): RowRun {
   const root = prepareRow(row);
@@ -268,7 +270,7 @@ export function runRow(row: RunnableRow, env: RunEnvironment = {}): RowRun {
   controller.addLayoutExecutionListener(recorder);
   const layout = (): void => {
     try {
-      withEndLabelRule(root, () => {
+      withEndLabelProcessorRule(root, controller, () => {
         new RecursiveGraphLayoutEngine().layout(root, controller, env.monitor ?? new BasicProgressMonitor());
       });
     } catch (error) {

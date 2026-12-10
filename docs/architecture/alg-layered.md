@@ -7,8 +7,8 @@ and the ElkGraph ↔ LGraph transform are laid out, how a **staged class** (a fo
 completes) is marked, listed and replaced, how layered registers its metadata, the evidence, and a runbook. Decisions
 cited are `plans/layered-framework/decisions.md` (L1–L7, S1–S4, X1–X6); task ids (T1–T12) are in that mission's
 `decision-journal.md`; AD-n are `plans/elk-engine-skeleton/decisions.md`, M-n `plans/core-engine/decisions.md`, P-n
-`plans/alg-common/decisions.md`. Nothing here is exported from `src/index.ts` (AD-14), and no layout runs yet: the
-algorithm classes land in 7b–7h. Counts of oracle rows live in [conformance.md](../conformance.md#alg-layered-framework).
+`plans/alg-common/decisions.md`. Nothing here is exported from `src/index.ts` (AD-14), and no layout ran at 7a: the
+algorithm classes landed in 7b–7h (parts b to i below). Counts of oracle rows live in [conformance.md](../conformance.md#alg-layered-framework).
 
 | Section                                            | Answers                                                                     |
 | -------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -249,8 +249,8 @@ and keep the oracle's layout output for 7f).
 
 Mission 7b (`layered-cycles-layers`, roadmap row 7b) ported the first two phases and the processors around them.
 Decisions cited are `plans/layered-cycles-layers/decisions.md` (SC1–SC4, B1–B10, E1–E2a); task ids T1–T13 are in that
-mission's `decision-journal.md`. The pipeline still does not run: `ElkLayered` and `GraphConfigurator` stay staged for
-7f, and every phase here is proven by replaying what the oracle's pipeline recorded, not by running one.
+mission's `decision-journal.md`. At 7b the pipeline did not run yet (`ElkLayered` and `GraphConfigurator` were staged until
+7f ported them), so every phase here is proven by replaying what the oracle's pipeline recorded, not by running one.
 
 ### 8.1 Package map {#part-b-package-map}
 
@@ -336,7 +336,7 @@ tools/vectors/layered-phase-vectors.sh test/golden/refs/java     # layered-phase
 git status --short test/golden/refs/java                         # must show nothing for a same-JDK re-record
 tools/oracle/phase-sweep.sh [--force]                            # test/corpus/.phase-sweep/results.jsonl (8–9 min, gitignored)
 PHASE_SWEEP_STRIDE=1 npx vitest run test/corpus/phase-sweep.test.ts   # every ok case (≈8 min; stride 2 ≈4 min)
-java -cp <classpath> tools/vectors/LayeredPhaseVectors.java --dump <case id> $ELK_MODELS_DIR <outDir>   # one full row for a mismatch
+tools/oracle/phase-sweep.sh --dump <case id> <outDir>            # one full row for a mismatch (the sweep's classpath and JVM flags)
 ```
 
 The recorder runs the JVM with `-XX:+UnlockExperimentalVMOptions -XX:hashCode=2` so that identity-hashed `HashSet`s
@@ -348,7 +348,7 @@ a new refusal is stop 5 of the mission brief, not a row to drop.
 | -------------------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | TDZ after wiring a strategy or processor arm | `Cannot access 'X' before initialization` when a layered module is imported first | a module-level read of an enum or phase class: make it lazy (8.4) and probe `import()` of every enum and the metadata provider; never add an entry-order import to a test                            |
 | A phase or processor never terminates        | a replay row or sweep case times out                                              | first check the Java: `StretchWidthLayerer` hangs on zero-height nodes and on self-loops, the SCC breakers stall past id 127 — faithful; a port-only hang is an `Integer ==` or `HashSet` order site |
-| Replay mismatch on a non-root level          | model-order strategies throw or reverse nothing on `N*` targets                   | the options belong on the imported node, not the root (`LayeredPhaseVectors.java:1299`)                                                                                                              |
+| Replay mismatch on a non-root level          | model-order strategies throw or reverse nothing on `N*` targets                   | the options belong on the imported node, not the root (`LayeredPhaseVectors/LayeredPhaseVectorsSteps.java:385-386`)                                                                                  |
 
 ## 9. Part c: crossing minimization (mission 7c) {#part-c}
 
@@ -383,7 +383,9 @@ nested types split at Java method boundaries for the 500-line and complexity lim
 shape with one more member, `ports: { <node path>: [<port path>] }`, the port list of every node after the stop (the
 order the sweep writes back, `SweepCopy.java:93-141`):
 
-- `models/*` (657): the nine ptolemy models at every hierarchy level and the 24 inputs vendored for this mission
+- `models/*` (669): the nine vendored ptolemy models at every hierarchy level plus the flat `ptango_cookies_Cookies`
+  (`order/realworld/ptolemy/flattened/ptango_cookies_Cookies.json`, #140: its WEST-source and EAST-target edges on
+  side-fixed nodes make `InvertedPortProcessorTest` assert), and the 24 inputs vendored for this mission
   (`tests/layered/north_south_ports/*`, `tests/layered/preserve_order/*`, two ticket-528 models), run through the real
   Java pipeline to a P3 strategy (`LAYER_SWEEP` × greedy-switch type × thoroughness, `MEDIAN_LAYER_SWEEP`,
   `INTERACTIVE`, `NONE`), to a greedy-switch processor or to one of the eight processors; the `prefix` is recorded
@@ -393,7 +395,10 @@ order the sweep writes back, `SweepCopy.java:93-141`):
   carry the full 7a dump.
 - Every hierarchy level is a flat `LGraph` (per-level `target`); the nested-graph paths of the sweep driver
   (`GraphInfoHolder` children, `sweepInHierarchicalNodes`, the hierarchical greedy switch, `LayerSweepTypeDecider` past
-  the root) are U until 7h's nested rows. `edges` also lists baseline edges a processor detached (null ends): the
+  the root) are not in this ref. 7h's nested rows (`layered-compound.json`) reach them, apart from the arms that row
+  4.1a of `plans/layered-compound/unreached.md` leaves: among them `GraphInfoHolder.parentGraphData` and
+  `portPositions` and the `crossMinDeterministic()` arm of `LayerSweepTypeDecider.useBottomUp`, which only the ported
+  suites reach. `edges` also lists baseline edges a processor detached (null ends): the
   same-side self-loop dummies of `NorthSouthPortPreprocessor.java:652-653` are the first such case.
 
 ### 9.3 The sweep driver and randomness (C4) {#part-c-sweep}
@@ -441,7 +446,7 @@ comparator)` over the same insertion sequence. `GreedyPortDistributor.java:80,12
 
 | Layer                        | What                                                                                                                                                                                                                                                                                                                         | Replay / test                                                                                                                                                                                                                                                                       |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Order rows (T1, T11)         | `layered-order.json`, 808 rows (`models` 657, `scenarios` 89, `sites` 62), 3,761,948 bytes, JDK 21.0.1, oracle `8aaa3c14`, byte-stable; every class also proven on its own rows with the class injected (T4a–T7)                                                                                                             | `src/alg/layered/LayeredOrderVectors.test.ts` replays all 808 by name in about 4.5 s (T8); the eight processor tests and the P3 tests replay their rows through their own factories                                                                                                 |
+| Order rows (T1, T11)         | `layered-order.json`, 820 rows (`models` 669, `scenarios` 89, `sites` 62), 3,890,355 bytes, JDK 21.0.1, oracle `8bca22f4`, byte-stable; every class also proven on its own rows with the class injected (T4a–T7)                                                                                                             | `src/alg/layered/LayeredOrderVectors.test.ts` replays all 820 by name in about 4.5 s (T8); the eight processor tests and the P3 tests replay their rows through their own factories                                                                                                 |
 | Ported JUnit invariants (T8) | `BasicCrossingMinimizationTest`, `ForsterConstraintResolverTest`, `ModelOrderBarycenterHeuristicTest`, `PortListSorterTest`, `LongEdgeSplitterTest`, `InvertedPortProcessorTest`, `PortSideProcessorTest`, `NorthSouthPortPreprocessorTest`, `SortByInputModelProcessorTest`, `BasicConsiderModelOrderTest`, bodies verbatim | over the replayed rows of the Java tests' configurations; `PortListSorterTest.testMonotonicalCoordinates` needs P4/P5 (7f); `SortByInputModelProcessorTest` runs on two label-free graphs authored in the test (the `preserve_order` models are refused, C2)                        |
 | Breadth sweep (T10, B6)      | `tools/oracle/order-sweep.sh`: 6,728 oracle cases at the P3 stop over the 1,682 edge-bearing levels of the 550 ptolemy models, once per strategy (6,280 ok, 448 refused — all `SELF_LOOP_PREPROCESSOR` —, 0 throws, 0 timeouts), one canonical-dump SHA-256 each, gitignored                                                 | `test/corpus/order-sweep.test.ts`: 3,140 cases at stride 2 in 48 s (all 6,280 with `ORDER_SWEEP_STRIDE=1`, 89 s), 0 mismatches                                                                                                                                                      |
 | Anchored unit tests (T12a–c) | one colocated case per S item of `plans/layered-crossing-min/unreached.md` (with its T11 corrections), `// oracle: <row id>; <Java file:line>`                                                                                                                                                                               | 88 row cases over 32 files (p3order and counting 29, greedy switch and preserve order 39, the eight processors 20) plus six structural cases (`Integer.compare` arms, the Java NPE sites as `TypeError`, side ordinals); every S row of the map is cited, the U list stays untested |
@@ -465,22 +470,23 @@ tools/vectors/layered-order-vectors.sh test/golden/refs/java       # layered-ord
 git status --short test/golden/refs/java                           # must show nothing for a same-JDK re-record
 tools/oracle/order-sweep.sh [--force]                              # test/corpus/.order-sweep/results.jsonl (≈40 s JVM, gitignored)
 ORDER_SWEEP_STRIDE=1 npx vitest run test/corpus/order-sweep.test.ts   # every ok case (≈90 s; stride 2 ≈50 s)
-java -cp <classpath> tools/vectors/LayeredOrderVectors.java --dump <case id> $ELK_MODELS_DIR <outDir>   # one full row for a mismatch
+tools/oracle/order-sweep.sh --dump <case id> <outDir>              # one full row for a mismatch (the sweep's classpath and JVM flags)
 bash tools/oracle/java-tests.sh org.eclipse.elk.alg.layered.p3order.BarycenterHeuristicTest …   # JUnit 4 on the oracle: one line per class, runs= failures= (≈0.5 s each)
 ```
 
-The recorder is one JDK 21 single-file launcher of at most 3,000 lines (stop 13; the `sites` group is a compact
-`id|root|nodes|edges|steps` table with macros) and runs with `-XX:+UnlockExperimentalVMOptions -XX:hashCode=2` as the
-7b one does.
+The recorder was one JDK 21 single-file launcher of at most 3,000 lines (stop 13; the `sites` group is a compact
+`id|root|nodes|edges|steps` table with macros); since issue #143 it is a multi-file program, the entry file plus five helper
+sources in `tools/vectors/LayeredOrderVectors/`, built by `tools/vectors/java-program.sh`. It runs with
+`-XX:+UnlockExperimentalVMOptions -XX:hashCode=2` as the 7b one does.
 
-| Failure                                    | Detection                                                                                        | Fix                                                                                                                                                                                                                                                                        |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `changed g0` lists an option the row lacks | a replay diff naming a list-valued option on the root after a `getProperty` of it                | the melk default is cloneable on the TS side only: a list literal must come out of the emitter frozen (C13); never store the default by hand                                                                                                                               |
-| `edges <path>: missing`                    | a processor set an edge's ends to null (same-side self loops)                                    | the 7c `orderDump` lists baseline edges not met; the 7b `phaseDump` alone does not                                                                                                                                                                                         |
-| Full-dump mismatch on a `HashMap` property | `targetNode.modelOrder` under a hand-placed layering with `SORT_BY_INPUT_ORDER_OF_MODEL`         | `compareOrderFullDump` applies no class twins: record such rows without a hand-placed layering, or extend the twin map (follow-up in the roadmap)                                                                                                                          |
-| Randomized sweep differs by seed           | a row's `layers` match only for another `randomSeed`                                             | the first sweep randomizes every barycenter and re-seeds from the graph's `Random`: scan seeds on the port before suspecting the sweep (`Median/forwardFirst` needed seed 4)                                                                                               |
-| Greedy port distributor never runs         | `GreedyPortDistributor.ts` arms stay untaken under `p3:LAYER_SWEEP` + `greedySwitch.type`        | only the `TWO_SIDED_GREEDY_SWITCH` `CrossMinType` gets it (`ISweepPortDistributor.create`); run the greedy-switch processor after `p3:NONE`                                                                                                                                |
-| `java-tests.sh` exits before any class     | `error: bundle <bsn> not in p2 cache …`, `test bundle classes missing`, or `oracle built from …` | the classpath needs the oracle jars, both test bundles' `target/classes`, the p2 bundles of its `THIRD_PARTY` list (log4j 1.2 and `org.eclipse.equinox.common` included) and junit 4.13.2 from `~/.m2`; rebuild with `tools/oracle/build.sh` or set `P2_BUNDLES`/`M2_REPO` |
+| Failure                                    | Detection                                                                                        | Fix                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `changed g0` lists an option the row lacks | a replay diff naming a list-valued option on the root after a `getProperty` of it                | the melk default is cloneable on the TS side only: a list literal must come out of the emitter frozen (C13); never store the default by hand                                                                                                                                                      |
+| `edges <path>: missing`                    | a processor set an edge's ends to null (same-side self loops)                                    | the 7c `orderDump` lists baseline edges not met; the 7b `phaseDump` alone does not                                                                                                                                                                                                                |
+| Full-dump mismatch on a `HashMap` property | `targetNode.modelOrder` under a hand-placed layering with `SORT_BY_INPUT_ORDER_OF_MODEL`         | `compareOrderFullDump` applies no class twins: record such rows without a hand-placed layering, or extend the twin map (follow-up in the roadmap)                                                                                                                                                 |
+| Randomized sweep differs by seed           | a row's `layers` match only for another `randomSeed`                                             | the first sweep randomizes every barycenter and re-seeds from the graph's `Random`: scan seeds on the port before suspecting the sweep (`Median/forwardFirst` needed seed 4)                                                                                                                      |
+| Greedy port distributor never runs         | `GreedyPortDistributor.ts` arms stay untaken under `p3:LAYER_SWEEP` + `greedySwitch.type`        | only the `TWO_SIDED_GREEDY_SWITCH` `CrossMinType` gets it (`ISweepPortDistributor.create`); run the greedy-switch processor after `p3:NONE`                                                                                                                                                       |
+| `java-tests.sh` exits before any class     | `error: bundle <bsn> not in p2 cache …`, `test bundle classes missing`, or `oracle built from …` | the classpath needs the oracle jars, the `target/classes` of every bundle in its `TEST_BUNDLES`, the p2 bundles of its `THIRD_PARTY` list (log4j 1.2 and `org.eclipse.equinox.common` included) and junit 4.13.2 from `~/.m2`; rebuild with `tools/oracle/build.sh` or set `P2_BUNDLES`/`M2_REPO` |
 
 ## 10. Part d: node placement (mission 7d) {#part-d}
 

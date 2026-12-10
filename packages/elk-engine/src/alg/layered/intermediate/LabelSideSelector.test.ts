@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // Proof of LabelSideSelector (mission 7f2, T5): every `scenarios/LabelSideSelector/*` row and every `models` row that stops at
 // `LABEL_SIDE_SELECTOR` of `layered-labels.json`, replayed through 7f's step interpreter with the 7f2 processors injected (their
-// enum arms stay staged until T11) and the rest of the plan built from the real enums. Expectations come only from the rows
+// enum arms were staged until T11 wired them; the injection stays) and the rest of the plan built from the real enums. Expectations come only from the rows
 // (L4, AD-13); numbers within 1e-6 (AD-4).
 import { compareLabelsFullRow, runLabelsFullRow } from '../../../../test/helpers/layered-labels-replay-full.js';
 import { EdgeLabelSideSelection } from '../options/EdgeLabelSideSelection.js';
@@ -73,7 +73,7 @@ describe('LabelSideSelector (oracle rows)', () => {
 /**
  * The six `EdgeLabelSideSelection` arms: no `scenarios` or `models` row sets a mode other than the default `SMART_DOWN` and
  * `SMART_UP`, so the `full/label-options/<model>/side-<mode>` rows (a whole layout per mode) are laid out with the 7f2
- * processors injected into the enum for the duration of the suite (`create` is patched, the arms stay staged until T11).
+ * processors injected into the enum for the duration of the suite (`create` is patched as when the arms were staged; T11 wired them).
  */
 describe('LabelSideSelector (full rows, one per EdgeLabelSideSelection value)', () => {
   const sideRows = rowsByGroup('full')

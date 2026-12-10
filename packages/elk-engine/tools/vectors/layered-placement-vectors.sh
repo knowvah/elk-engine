@@ -3,9 +3,11 @@
 # Records the JVM behaviour of the org.eclipse.elk.alg.layered node placement (p4nodes, p4nodes.bk) and the five
 # processors around it (InnermostNodeMarginCalculator, LabelAndNodeSizeProcessor, InLayerConstraintProcessor,
 # HierarchicalPortDummySizeProcessor, NodePlacementRepeater) (mission 7d, T1, N1-N3, AD-13): runs
-# tools/vectors/LayeredPlacementVectors.java as a single-file source program against the source-built oracle jars
-# (AD-3) plus the third-party bundles graph.text needs (Xtext standalone). The program is invoked as
-#   java -cp <classpath> LayeredPlacementVectors.java <outDir> <tools/vectors dir>
+# tools/vectors/LayeredPlacementVectors.java and its helper sources in tools/vectors/LayeredPlacementVectors/ (a multi-file
+# program, issue #143) against the source-built oracle jars (AD-3) plus the third-party bundles graph.text needs (Xtext
+# standalone). The program is started by jp_run of java-program.sh, which compiles a multi-file program with javac and
+# runs its class, from the line
+#   jp_run java -cp <classpath> LayeredPlacementVectors.java <outDir> <tools/vectors dir>
 # and writes <outDir>/layered-placement.json itself. A pipeline row whose processor prefix leaves the 7b, 7c and 7d
 # sets makes the program exit 1 naming the row (N1) unless the row is listed in its ACCEPTED_REFUSALS.
 # Usage: layered-placement-vectors.sh <outDir>   (the landed output lives in test/golden/refs/java)

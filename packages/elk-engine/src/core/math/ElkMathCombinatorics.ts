@@ -121,7 +121,7 @@ export function binomiald(n: number, k: number): number {
 export function powd(a: number, b: number): number {
   let result = 1.0;
   let base = a;
-  let exp = b >= 0 ? b : -b;
+  let exp = b >= 0 ? b : Int32.neg(b);
   while (exp > 0) {
     if (Int32.rem(exp, 2) === 0) {
       base *= base;
@@ -146,7 +146,7 @@ export function powd(a: number, b: number): number {
 export function powf(a: number, b: number): number {
   let result = 1.0;
   let base = Float32.fromDouble(a);
-  let exp = b >= 0 ? b : -b;
+  let exp = b >= 0 ? b : Int32.neg(b);
   while (exp > 0) {
     if (Int32.rem(exp, 2) === 0) {
       base = Float32.mul(base, base);

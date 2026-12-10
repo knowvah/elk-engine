@@ -2,15 +2,17 @@
 # SPDX-License-Identifier: EPL-2.0
 # Records the JVM behaviour of the org.eclipse.elk.alg.layered crossing minimization (p3order, p3order.counting), the
 # greedy switch and model order classes and the eight processors before phase 3 (mission 7c, T1, C2-C4, AD-13): runs
-# tools/vectors/LayeredOrderVectors.java as a single-file source program against the source-built oracle jars (AD-3)
-# plus the third-party bundles graph.text needs (Xtext standalone). The program is invoked as
-#   java -cp <classpath> LayeredOrderVectors.java <outDir> <tools/vectors dir>
+# tools/vectors/LayeredOrderVectors.java and its helper sources in tools/vectors/LayeredOrderVectors/ (a multi-file
+# program, issue #143) against the source-built oracle jars (AD-3) plus the third-party bundles graph.text needs (Xtext
+# standalone). The program is started by jp_run of java-program.sh, which compiles a multi-file program with javac and
+# runs its class, from the line
+#   jp_run java -cp <classpath> LayeredOrderVectors.java <outDir> <tools/vectors dir>
 # and writes <outDir>/layered-order.json itself. A pipeline row whose processor prefix leaves the 7b and 7c sets makes
 # the program exit 1 naming the row (B4, C2) unless the row is listed in its ACCEPTED_REFUSALS.
 # Usage: layered-order-vectors.sh <outDir>   (the landed output lives in test/golden/refs/java)
 # Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle) and P2_BUNDLES. The cache salt does not cover the vendored
-# inputs the program reads (45 files under test/golden/inputs), so before every run (warm or cold) this script checks
-# the SHA-256 table embedded in the program against the files on disk and fails naming each missing or changed file.
+# inputs the program reads (every file of its SHA-256 table, all under test/golden/inputs), so before every run (warm
+# or cold) this script checks that table against the files on disk and fails naming each missing or changed file.
 # Results are cached by salted input hash under $ELK_ORACLE_DIR/vector-cache/layered-order/ (vector-cache.sh) and the
 # run prints one "cache: ..." line. ELK_VECTORS_CACHE=off runs it cold, touching no cache.
 set -euo pipefail

@@ -86,6 +86,9 @@ function reap(child: ChildProcess): Promise<void> {
 function spawnWorker(opts: ShardOptions): ChildProcess {
   return fork(opts.workerFile ?? WORKER_FILE, [JSON.stringify(opts.dirs)], {
     execArgv: [...(opts.execArgv ?? process.execArgv)],
+    // Code review: the worker inherits TS_LAYOUT_WORKER_DEPS_MODULE from the shell, so a stale export silently swaps
+    // the live pipeline for a test hook. Revisit if the sweep is run from shells or CI jobs that export that variable
+    // (pin it to '' in runOptions unless io.worker.env sets it).
     env: { ...process.env, ...opts.env },
   });
 }

@@ -325,6 +325,19 @@ describe('PortComparator', () => {
     expect(comparator.compare(a, b)).toBe(3);
   });
 
+  it('wraps the PORT_INDEX difference to the low 32 bits when it passes Integer.MAX_VALUE', () => {
+    const a = lone(PortSide.NORTH);
+    const b = lone(PortSide.NORTH);
+    a.setProperty(CoreOptions.PORT_INDEX, 2147483647);
+    b.setProperty(CoreOptions.PORT_INDEX, -1);
+    // 2147483647 - (-1) = 2147483648 wraps to -2147483648 (JLS 15.18.2)
+    expect(comparator.compare(a, b)).toBe(-2147483648);
+    a.setProperty(CoreOptions.PORT_INDEX, -2147483648);
+    b.setProperty(CoreOptions.PORT_INDEX, 1);
+    // -2147483648 - 1 = -2147483649 wraps to 2147483647 (JLS 15.18.2)
+    expect(comparator.compare(a, b)).toBe(2147483647);
+  });
+
   it('falls back to position when indices are equal or one is missing', () => {
     const a = lone(PortSide.NORTH, 1, 0);
     const b = lone(PortSide.NORTH, 2, 0);

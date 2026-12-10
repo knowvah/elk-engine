@@ -16,6 +16,7 @@ import { RecursiveGraphLayoutEngine } from '../../src/core/RecursiveGraphLayoutE
 import { BasicProgressMonitor } from '../../src/core/util/BasicProgressMonitor.js';
 import { ElkGraphJson } from '../../src/graph/json/ElkGraphJson.js';
 import { compareLayout, formatDiffs } from './compare-json.js';
+import { readPinnedCommit } from '../../tools/elk-pin.js';
 
 const ROOT = repoRoot();
 const GOLDEN_DIR = path.join(ROOT, 'test', 'golden');
@@ -23,7 +24,6 @@ const INPUTS_DIR = path.join(GOLDEN_DIR, 'inputs', 'pipeline');
 const REFS_DIR = path.join(GOLDEN_DIR, 'refs', 'elk-layered');
 const MANIFEST_FILE = path.join(GOLDEN_DIR, 'layered.json');
 const META_FILE = path.join(REFS_DIR, '_meta.json');
-const ELK_COMMIT_FILE = path.join(ROOT, 'tools', 'oracle', 'ELK_COMMIT');
 const JVM_FLAGS = '-XX:hashCode=2';
 const VARIANTS = [
   'direction-right',
@@ -115,7 +115,7 @@ describe('layered hierarchy goldens (AD-4)', () => {
   it('_meta.json names the jvm flag and the pinned commit', () => {
     const meta = readJson(META_FILE) as Record<string, unknown>;
     expect(meta['jvmFlags']).toBe(JVM_FLAGS);
-    expect(meta['elkCommit']).toBe(readFileSync(ELK_COMMIT_FILE, 'utf8').trim());
+    expect(meta['elkCommit']).toBe(readPinnedCommit(ROOT));
   });
 
   it.each(entries.map((entry) => [entry.id, entry] as const))('%s equals the oracle ref', (id, entry) => {

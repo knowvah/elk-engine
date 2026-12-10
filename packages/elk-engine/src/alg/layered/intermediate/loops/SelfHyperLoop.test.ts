@@ -73,6 +73,18 @@ describe('SelfHyperLoop', () => {
     expect(h.getRoutingSlotCount()[PortSide.SOUTH.ordinal()]).toBe(0);
   });
 
+  // SelfHyperLoop.java:246: `Math.max(slotCount[..], slot + 1)` adds in `int` (JLS 15.18.2)
+  it('wraps slot + 1 to the low 32 bits when the slot is Integer.MAX_VALUE', () => {
+    const h = holder();
+    const loop = h.getSLHyperLoops()[0]!;
+
+    loop.setRoutingSlot(PortSide.NORTH, 2147483647);
+
+    expect(loop.getRoutingSlot(PortSide.NORTH)).toBe(2147483647);
+    // 2147483647 + 1 wraps to -2147483648 (JLS 15.18.2), so the holder's count of 0 stays
+    expect(h.getRoutingSlotCount()[PortSide.NORTH.ordinal()]).toBe(0);
+  });
+
   it('keeps the leftmost and rightmost ports and the occupied sides it is given', () => {
     const loop = holder().getSLHyperLoops()[0]!;
     const [left, right] = loop.getSLPorts() as [never, never];

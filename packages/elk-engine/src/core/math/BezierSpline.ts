@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
+import * as Int32 from '../../java/lang/Int32.js';
+import { NegativeArraySizeException } from '../../java/lang/NegativeArraySizeException.js';
 import { LinkedList } from '../../java/util/LinkedList.js';
 import { StringBuilder } from '../../java/lang/StringBuilder.js';
 import { BezierCurve } from './BezierSplineBezierCurve.js';
@@ -103,7 +105,11 @@ export class BezierSpline {
    */
   getPolylineApprx(accuracy: number): KVector[] {
     // there are #accuracy points per curve, plus the additional start point
-    const apprx: KVector[] = new Array<KVector>(this.#curves.size() * accuracy + 1);
+    const size = Int32.add(Int32.mul(this.#curves.size(), accuracy), 1);
+    if (size < 0) {
+      throw new NegativeArraySizeException(String(size));
+    }
+    const apprx: KVector[] = new Array<KVector>(size);
 
     // add initial point
     apprx[0] = this.#curves.getFirst().start;

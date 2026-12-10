@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 // Proof of EndLabelSorter (mission 7f, T7): every `layered-pipeline.json` row whose plan runs `END_LABEL_SORTER` (the `models` stops and the
-// `scenarios`) replayed with the class injected for `END_LABEL_SORTER` (the enum arm stays staged until T8) and the rest of the plan
+// `scenarios`) replayed with the class injected for `END_LABEL_SORTER` (the enum arm was staged until T8 wired it; the injection stays) and the rest of the plan
 // built from the real enums, the edge routers injected for `P5_EDGE_ROUTING`. Expectations come only from the rows (L4, AD-13).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { repoRoot } from '../../../../test/corpus/corpus.js';

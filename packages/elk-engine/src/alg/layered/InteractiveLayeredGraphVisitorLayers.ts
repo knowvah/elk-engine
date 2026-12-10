@@ -5,6 +5,7 @@ import type { ElkNode } from '../../graph/ElkNode.js';
 import { isElkNode } from '../../graph/ElkNode.js';
 import { isElkPort } from '../../graph/ElkPort.js';
 import { add, sub } from '../../java/lang/Int32.js';
+import { unboxInteger } from '../../java/lang/Unbox.js';
 import {
   getChainByAllNodes,
   getElkNode,
@@ -12,6 +13,7 @@ import {
   sortRCNodes,
   stringProperty,
 } from './InteractiveLayeredGraphVisitorChains.js';
+import { ELK_NODE_PROPERTY } from './InteractiveLayeredGraphVisitorConstants.js';
 import * as JList from './InteractiveLayeredGraphVisitorLists.js';
 import { LayeredOptions } from './options/LayeredOptions.js';
 
@@ -26,6 +28,11 @@ const hasLayerChoice = (node: ElkNode): boolean => node.hasProperty(LayeredOptio
 const hasPredOf = (node: ElkNode): boolean => node.hasProperty(LayeredOptions.CROSSING_MINIMIZATION_IN_LAYER_PRED_OF);
 const hasSuccOf = (node: ElkNode): boolean => node.hasProperty(LayeredOptions.CROSSING_MINIMIZATION_IN_LAYER_SUCC_OF);
 const layerChoiceOf = (node: ElkNode): number => node.getProperty(LayeredOptions.LAYERING_LAYER_CHOICE_CONSTRAINT);
+/**
+ * The layer choice as an `int` (`:225`, `:322-323`, `:334`): Java unboxes the `Integer`, and a key that is present with a
+ * null value (`hasProperty` is `containsKey`) is its NullPointerException.
+ */
+const layerChoiceInt = (node: ElkNode): number => unboxInteger(layerChoiceOf(node), ELK_NODE_PROPERTY);
 const layerIdOf = (node: ElkNode): number => node.getProperty(LayeredOptions.LAYERING_LAYER_ID);
 
 /**
@@ -115,7 +122,7 @@ interface AssignmentLists {
 function updateListsForTarget(target: ElkNode, node: ElkNode, lists: AssignmentLists): void {
   // set layer constraint of target node
   if (!hasLayerChoice(target)) {
-    const val = layerChoiceOf(node);
+    const val = layerChoiceInt(node);
     target.setProperty(LayeredOptions.LAYERING_LAYER_CHOICE_CONSTRAINT, val);
     // node should be in the correct lists
     if (!JList.contains(lists.nodesWithRC, target)) {
@@ -241,7 +248,7 @@ function assignSingleLayer(
  */
 function assignLayersToNodesWithProperty(nodesWithLayerConstraint: ElkNode[], layering: ElkNode[][]): number {
   // Sort nodes with constraint based on their layer (`a - b` is an `int` subtraction).
-  nodesWithLayerConstraint.sort((a, b) => sub(layerChoiceOf(a), layerChoiceOf(b)));
+  nodesWithLayerConstraint.sort((a, b) => sub(layerChoiceInt(a), layerChoiceInt(b)));
 
   // Add the nodes with constraints to the their desired layer.
 
@@ -251,7 +258,7 @@ function assignLayersToNodesWithProperty(nodesWithLayerConstraint: ElkNode[], la
   // although it may not be the layer that is specified by the constraint.
   let diff = 0;
   for (const node of nodesWithLayerConstraint) {
-    const currentLayer = sub(layerChoiceOf(node), diff);
+    const currentLayer = sub(layerChoiceInt(node), diff);
     if (currentLayer < layering.length && currentLayer >= 0) {
       const nodesOfLayer = JList.get(layering, currentLayer);
       // Shift nodes to remove in-layer edges.

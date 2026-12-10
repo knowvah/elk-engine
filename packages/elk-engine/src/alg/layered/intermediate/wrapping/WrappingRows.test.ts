@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: EPL-2.0
 // Oracle rows of the four wrapping processors (mission 7g, T11): every `scenarios/<Class>/*` row and every
 // `models/*/<ARM>/*` row of BreakingPointInserter, BreakingPointProcessor, BreakingPointRemover and SingleEdgeGraphWrapper
-// whose plan names no still-unported arm, replayed with the classes injected through `factoriesWith` (the four enum arms keep
-// throwing until a later task wires them). The recorder's `breakingPoint.info` encoding is installed by
+// whose plan names no arm of `UNPORTED_ARMS`, replayed with the classes injected through `factoriesWith` (the four enum arms
+// threw until T15 wired them; the injection stays). The recorder's `breakingPoint.info` encoding is installed by
 // test/helpers/layered-loops-replay-wrapping.ts.
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -39,7 +39,7 @@ const STOPS = [
   { arm: WRAPPER_ARM, cls: 'SingleEdgeGraphWrapper' },
 ] as const;
 
-/** The arms of 7g that are still unported: a row whose plan names one is replayed by the task that ports it. */
+/** The arms of 7g that were unported at T11 (T15 wired them all): this file still leaves out a row whose plan names one. */
 const UNPORTED_ARMS: ReadonlySet<string> = new Set([
   'SELF_LOOP_PORT_RESTORER',
   'SELF_LOOP_ROUTER',
@@ -122,8 +122,8 @@ for (const stop of STOPS) {
   });
 }
 
-// The `full/wrapping/*` rows run the whole pipeline (LayeredLayoutProvider) through the enum's `create()`, whose four arms keep
-// throwing until a later task wires them. For this describe only, `create()` of the enum is patched to build the ported
+// The `full/wrapping/*` rows run the whole pipeline (LayeredLayoutProvider) through the enum's `create()`, whose four arms threw
+// until T15 wired them. For this describe only, `create()` of the enum is still patched to build the ported
 // classes (no source file is changed); it proves the wrapping, validify and SPLINES / POLYLINE routing variants end to end.
 const FULL_ROW_PREFIX = 'full/wrapping/';
 const FULL_ROWS = 156;

@@ -4336,3 +4336,1019 @@ the five comment sites (`Not a devAssert yet`) wait on knowvah/elk#27 (#4, #5), 
 (`ThresholdStrategy.java:395`, `:403`); #137 covers the non-layered algorithms; #138 the breadth of the end-label rule; #139 the
 sweep cache key. Found on the way: the red sweeps of #151 and #152 come from caches in the main checkout that predate the pin
 move; the evidence is in a comment on each.
+
+## Revision 2026-11-26 (forster-null-barycenter)
+
+Queue mission for issue #117, on `chore/issue-queue` (plan, journal and audit in `plans/forster-null-barycenter/`). It ports
+the unboxing of a null barycenter in `ForsterConstraintResolver.findViolatedConstraint`, and audits the construct (the Java
+unboxes an `Integer`, `Double` or `Boolean` that can be null) across `alg.layered`. No existing expected value, ref, vector,
+golden, oracle patch or pin changed. Oracle state: `8bca22f4` + patches 0001-0004 (built 2026-11-25T00:05:58Z);
+`git -C ~/git/knowvah/elk log 8bca22f4..HEAD -- plugins/org.eclipse.elk.alg.layered` is empty.
+
+**1. The issue's site.** `lastValue = group.getBarycenter();` (`ForsterConstraintResolver.java:240`) now goes through
+`unboxDouble` with the JVM's null-source text, so a null barycenter is a `TypeError` with HotSpot's message when assertions
+are off, and the `AssertionError` of `:239` comes first when they are on. Expected values come from a throwaway JVM probe on
+the oracle jars (four cases, without and with `-ea`), journaled before the tests were written.
+
+**2. A second site in the same method.** The brief held that `:240` dominates the class's other barycenter unboxings. It
+does not for `:260`: `:240` unboxes only the groups of the list being sorted, and a successor outside that list reaches
+`predecessor.getBarycenter().floatValue() == group.getBarycenter().floatValue()` unseen. The JVM throws the
+`Double.floatValue()` NPE there for either operand (probe); the port compared 0. `:260` is wrapped the same way. `:265`,
+`:309-310` and `:323` keep their `!`, each with a dominance proof in the journal. No layout run reaches either site: the
+pipeline passes the whole layer, and `fillInUnknownBarycenters` fills every barycenter.
+
+**3. The audit** (`unboxing-audit.md`, 70 rows over three searches: null-default boxed properties, boxed fields and locals,
+and `getProperty(…)!`).
+
+| Class | Rows |
+| ----- | ---- |
+| `shimmed` through `Unbox.ts` (2 from point 1 and 2, 6 fixed here, 1 from #83) | 9 |
+| `shimmed (inline)`: a `TypeError` with a port-local message | 4 |
+| `blocked`: the Java throws, the port goes on, and existing tests depend on it | 3 |
+| `diverges`, not fixed | 13 |
+| `non-null (key)`: guarded by `hasProperty` only | 8 |
+| `non-null` | 26 |
+| `no-unboxing` | 7 |
+
+- **`hasProperty` is `containsKey`.** An `.elkt` `key: null` (or an unparseable value) leaves the key with a null value, and
+  `copyProperties` carries it to the `LGraph`. A `hasProperty` guard therefore does not prove a non-null value for an
+  option a graph text can name. Oracle runs: `layered.spacing.baseValue: null` and `partitioning.partition: null` throw on
+  the oracle and lay out in the port. ELK JSON cannot create the state.
+- **Fixed, six rows (the brief's cap):** `InteractiveLayeredGraphVisitor.java:225`, `:322-323`, `:334`, `:575`, `:622`,
+  `:642`, the choice-constraint reads a null-valued key reaches, through `unboxInteger`, with the JVM's message from a
+  probe that parses the graph text and calls `visit`.
+- **Blocked, three rows (AD-13).** `MedianHeuristic.java:158`, `ModelOrderBarycenterHeuristic.java:85-86` and
+  `ModelOrderNodeComparator.java:268-269`: 16 existing unit tests build a state the JVM throws on and assert the order the
+  port computes while it carries the null. `MedianHeuristic.java:158` is reached by a layout run: a `MEDIAN_LAYER_SWEEP`
+  graph with `INCLUDE_CHILDREN` throws on the oracle and lays out in the port.
+
+**4. Gates.** Queue gates 1-7 green on the final tree: coverage 1,259 files, 51,988 tests (24 new, one new test file),
+98.88 / 97.05 / 98.67 / 98.92; docs build with 200 typedoc warnings as at the base; CodeQL with no new accepted entry;
+`test/golden/refs/` against the base untouched.
+
+**Open.** One `needs-ruling`, #189: may the 16 tests change (their setup, not their expected values) so the three blocked
+reads can throw as the Java does; until then the `MedianHeuristic` case is an open AD-4 difference on a valid input, and its
+ELK defect is not filed (R2 covers a defect the port reproduces). One `follow-up`, #190: the 13 unfixed rows (one reached by
+a layout run, two more of the visitor, nine that need a direct call, one a null list element from the API), the `hasProperty` family, the four inline shims, the
+recipe for the other bundles, `Map.get`/`List.get` unboxings (not searched in any bundle), and a drafted
+`docs/translation-rules.md` row, which has none for the construct.
+
+## Revision 2026-11-26 (issue457-runner)
+
+Queue mission for issue #118, on `chore/issue-queue` (plan and journal in `plans/issue457-runner/`). It moves `Issue457Test`,
+the last suite on `test/helpers/elkt-layout-harness.ts`, to `test/helpers/layout-test-runner.ts`, and retires the harness.
+No existing expected value, vector, golden, oracle patch or pin changed; one ref gained two entries. Oracle state: `8bca22f4`
++ patches 0001-0004 (built 2026-11-25T00:05:58Z); `git -C ~/git/knowvah/elk log 8bca22f4..HEAD -- test/org.eclipse.elk.core.test
+plugins/org.eclipse.elk.core` is empty.
+
+**1. The label table.** The Java suite carries `@DefaultConfiguration`, which labels the label-less nodes `n` and `ni` with
+their identifiers; the AWT table had neither text, so the runner threw before any assertion. `n` and `ni` are appended to
+`tools/vectors/layered-label-metrics-texts.txt` (append only, G8) and `test/golden/refs/java/layered-label-metrics.json` is
+re-recorded by `tools/vectors/layered-label-metrics-vectors.sh` (JDK 21.0.1, macOS arm64; a JDK-only recorder, so no patch
+id): `"n": [6.0, 11.77734375]`, `"ni": [9.0, 11.77734375]`, the 2,321 earlier entries byte-identical (2,321 → 2,323, ruling
+R1). `label-sizing-vectors.sh --remeasure-awt`, the list's second reader, re-measures all 2,323 texts through the oracle's
+`TestConfiguration` and equals the ref byte for byte.
+
+**2. The suite.** `Issue457Test.test.ts` is a `defineLayoutTest` spec with `defaultConfiguration: true`; its three `expect`
+lines are unchanged. One case, green with the AWT table and with `ELK_TEST_TEXT_MEASURER=fixed`: `n` lays out at 60 × 60 in
+both modes, so the port discrepancy #118 allowed for does not arise.
+
+**3. The harness.** Its test's three cases are ported into `layout-test-runner.test.ts` on a file graph through the real
+engine, with the harness test's literals: the configurator sees the loaded graph before layout and the check sees it laid
+out; the algorithm reaches the root and every node, and no edge (vacuous on this model, as before); a missing single model
+file yields no graphs and is rejected. `elkt-layout-harness.ts` and its test are deleted, and
+`docs/architecture/core-engine.md` §7.2 says so.
+
+**4. Gates.** Queue gates 1-7 green on the final tree: coverage 1,258 files (one fewer: the harness test), 51,988 tests
+(3 gone, 3 ported), 98.88 / 97.05 / 98.67 / 98.92; docs build with 200 typedoc warnings as at the base; CodeQL with no new
+accepted entry; `test/golden/refs/` against the base untouched apart from the label table.
+
+**Open.** Nothing: no `needs-ruling` and no `follow-up` issue was filed.
+
+## Revision 2026-11-26 (layouter-equals)
+
+Queue mission for issue #120, on `chore/issue-queue` (plan and journal in `plans/layouter-equals/`). It makes
+`LayoutMetaDataService.applyDependencies` test category membership as the Java does. No existing expected value, vector,
+golden, oracle patch or pin changed. Oracle state: `8bca22f4` + patches 0001-0004 (built 2026-11-25T00:05:58Z);
+`git -C ~/git/knowvah/elk log 8bca22f4..HEAD -- plugins/org.eclipse.elk.core plugins/org.eclipse.elk.alg.layered` is empty.
+
+**1. The defect.** The Java skips an algorithm its category already `contains` (`LayoutMetaDataService.java:494`), and
+`contains` goes through `LayoutAlgorithmData.equals`, which compares ids (`LayoutAlgorithmData.java:82-87`). The port tested
+`includes`, which is identity. A second registration of one provider builds a new instance under the same id, so the port
+listed the algorithm twice in its category where the Java lists it once and keeps the first instance.
+
+**2. The tests, first.** Two cases in `LayoutMetaDataService.test.ts`, with values from a planning probe on the oracle: a stub
+provider registering `t.x` twice (one layouter, the first instance; the map holds the second), and the issue's repro with
+`LayeredMetaDataProvider` (the id once, and not the instance the map now holds). Both failed on the old code with a count
+of 2.
+
+**3. The fix.** `LayoutMetaDataService.ts:140` reads `!category.getLayouters().some((listed) => algorithm.equals(listed))`.
+`LayoutCategoryData.getLayouters()` has two in-scope readers the issue did not list (`JsonMetaDataConverter.toJsonCategory`
+and `test/melk/helpers.ts`); neither registers twice, so no recorded output changes.
+
+**4. The guard comments.** `registerTestAlgorithms` in `test/helpers/layout-test-runner.ts` and
+`docs/architecture/alg-layered-compound.md` (H13) gave #120 as the reason for the register-once probes. They now give the
+Java's: `PlainJavaInitialization` registers its provider list once behind its `initialized` flag. The guards' code is
+unchanged.
+
+**5. Gates.** Queue gates 1-7 green on the final tree: coverage 1,258 files, 51,990 tests (two more: the new cases),
+98.88 / 97.05 / 98.67 / 98.92; docs build with 200 typedoc warnings as at the base; CodeQL with no new accepted entry;
+`test/golden/refs/` byte-identical to the base.
+
+**Open.** Nothing new: no `needs-ruling` and no `follow-up` issue was filed. The rest of the construct (Java value `equals`
+in collection calls) stays with #121 and the umbrella #185, which still waits for a ruling; #185 has a comment that its
+#120 item has landed.
+
+## Revision 2026-11-26 (value-equals-audit)
+
+Queue mission for issue #121, on `chore/issue-queue` (plan, journal and audit in `plans/value-equals-audit/`). It audits
+the rest of the construct that #47 and #120 opened: Java collection calls compare with `equals`, the port's `===`,
+`includes`, `indexOf`, `Set` and `Map` compare by identity. No existing expected value, vector, golden, oracle patch or
+pin changed. Oracle state: `8bca22f4` + patches 0001-0004 (built 2026-11-25T00:05:58Z);
+`git -C ~/git/knowvah/elk log 8bca22f4..HEAD -- plugins` is empty.
+
+**1. Both sides enumerated by type.** The Java with #47's javac Tree program, widened to every collection, stream and
+iterable call of the 18 in-scope bundles: 10,791 typed calls, 1,868 of them equality-relevant, 519 with a value or
+unresolved key or element type. The port with the native `tsc --lsp --stdio`: one hover per operand of 7,536 `===`,
+`!==`, membership, `Set`/`Map` and `equals` sites in non-test `src/`, 607 kept. The programs are in
+`plans/value-equals-audit/audit/README.md`.
+
+**2. Three tables.** `audit/1-entry-points.md` (158 rows and 18 zero-call rows: `Objects.equals`/`hash`, `Sets.*`,
+`Collectors.toSet`, `Stream.distinct`, `equals` on collections), `audit/2-containers.md` (48 containers against the
+AD-10 inventories) and `audit/3-overrides.md` (82 rows over the 21 classes in 20 files that declare `equals`). Each row
+has a Java cite, a TS cite and a verdict. Totals: `same` 177 (and the 18 zero-call rows), `handled` 80, `differs` 4,
+`unreachable-differs` 6, and 21 cross-references from item 1 to item 3.
+
+**3. One fix.** `GraphValidator.algorithmSpecificValidators` (inventory V5) is a Java `HashMap` keyed by
+`LayoutAlgorithmData` (`hashCode` and `equals` by id); the port kept a plain `Map`. So two instances with one id got two
+validators, and `getIssues()` listed the validators in creation order where the Java lists them in hash order. The oracle
+probe gave the expected values (root `b` with child `a`, and root `org.eclipse.elk.layered` with child
+`org.eclipse.elk.force`: the child's issues first; two instances with id `x`: one validator). Seven new cases in
+`GraphValidator.test.ts`, five red before the fix; `GraphValidator.ts:42` is now a `JavaHashMap` with `hashable()`.
+Nothing outside the class's own test constructs `GraphValidator` in the port, so no layout output changes.
+
+**4. One ruling asked.** `Property.equals` and `LayoutOptionData.equals` test `isIProperty`, a `getId` duck type, where
+the Java tests `instanceof IProperty<?>`; an algorithm or category object with an equal id compares equal in the port
+and not in the Java (oracle values in #191). The reach is the exported API only. The stricter guards can pass only by
+changing an existing assertion, so the two rows are left as they are and #191 (`needs-ruling`) asks which guard to use.
+
+**5. Not fixed, by decision D3.** Six `unreachable-differs` rows, each a method nothing calls in either language:
+`Maybe.equals` and `Pair.equals` (an identity shortcut the Java does not have), `Triple.equals` and `Quadruple.equals`
+(`equals(null)` throws another exception class), `KVectorChain` (no list `equals`), and identity lookups in the
+`ImmutableMap` behind `getFactors()`.
+
+**6. Draft rule.** `docs/translation-rules.md` § 6.1 covers `equals`/`hashCode` keys only. A draft rule for `contains`,
+`indexOf`, `remove(Object)`, hashed keys and values, direct `equals` against `Objects.equals`, and boxed `Double` is in
+the audit README and on #121. It is not adopted: no file under `docs/` changed.
+
+**7. Gates.** Queue gates 1-7 green on the final tree: coverage 1,258 files, 51,997 tests (seven more: the new cases),
+98.88 / 97.05 / 98.67 / 98.92; docs build with 200 typedoc warnings as at the base; CodeQL with no new accepted entry;
+`test/golden/refs/` byte-identical to the base.
+
+**Open.** #191 (`needs-ruling`, `cause:translation-gap`): the `isIProperty` guard. No `follow-up` issue and no
+`knowvah/elk` issue was filed. #121 stays open until the branch merges; the umbrella #185 still waits for a ruling and
+has a comment that both of its members have landed.
+
+## Revision 2026-11-26 (int32-wrap-audit)
+
+Queue mission for issue #122, on `chore/issue-queue` (plan, journal and tables in `plans/int32-wrap-audit/`). It audits
+the rest of the construct that #47 opened for the crossing-min directories: Java `int` `+ - *`, `op=`, `++`/`--` and
+unary `-` wrap at 32 bits, the port's `number` does not. No existing expected value, vector, golden, oracle patch or pin
+changed. Oracle state: `8bca22f4` + patches 0001-0004 (built 2026-11-25T00:05:58Z);
+`git -C ~/git/knowvah/elk log 8bca22f4..HEAD -- plugins` is empty.
+
+**1. The Java enumerated by type.** `IntOps.java` (a javac Tree program, in the planning note) lists every integral
+`+ - *`, `+= -= *=`, `++`/`--` and unary `-` of the 18 in-scope bundles with the operand types javac resolved: 2,438
+rows in 274 Java files, 2.8 s. 240 are in #47's directories and stay with `plans/linkedlist-int32-cleanup/int32-sites.md`.
+Each Java file is matched to its port files by `@see` (261 of 274 have one; the rest are generated parsers, EMF `*Impl`
+classes and the unported `alg.graphviz.layouter`).
+
+**2. One table per bundle.** `plans/int32-wrap-audit/sites/` holds 19 tables (`alg.layered` in two) and a README with
+the method, counts, summary and a draft rule. Every one of the 2,198 rows is in exactly one table row, checked by
+script. Verdicts: converted 34 (with a wrap case), converted (no seam) 82, kept 1,353, already `Int32` 374, not `int` 2,
+no port site 353. No row is blocked or deferred.
+
+**3. Conversions.** 35 source files, about 95 `Int32.add/sub/mul/neg` calls: option-fed arithmetic of `core`
+(`TopdownSizeApproximatorUtil`, the two `PortComparator`s, `ElkMath.powd/powf`), the random graph generator's sizes and
+probability sums, layer and delta arithmetic of the network simplex placer and compaction, dependency weights and
+crossing sums of the orthogonal and spline routers, the node-promotion dummy counts, the wrapping cuts, and the
+`AlternatingLayerUnzipper` offsets. 20 wrap cases in 17 test files (five new), each with a JLS-derived literal and each
+red first. The six `long` rows are `Int64` or stay below 2^53; the one `int *= double` row was already `d2i`.
+
+**4. Found on the way and fixed.** (a) `IntStream.sum()` is the same wrap behind a library call: four calls, all in
+`HyperEdgeCycleDetector`, now `Int32.add` with a wrap case (`IntCalls.java` in `.agent-notes/int32-wrap-audit.md` lists
+such calls). (b) `AbstractRandomListAccessor.getListItem(Integer.MAX_VALUE)` returned `undefined` after the conversion,
+where the Java's `list.get` throws: the range check is added, message from a JVM probe. (c) The three converted array
+sizes can be negative: the existing rule for `NegativeArraySizeException` is applied at `BezierSpline.getPolylineApprx`
+and `generateANTEGraph`.
+
+**5. Verification of the group work.** Four subagents classified and converted in parallel (D5); the orchestrator read
+every hunk beside its Java, re-derived every kept compound, `*`, unary-minus, `++`/`--` and two-operand row, and moved
+five rows from kept to converted (`NetworkSimplex` negations, `pendulumIters`, the greedy cut `offset`). Two agent cases
+that asserted a shim's own message were replaced before any commit.
+
+**6. Draft rule.** § 1.1 names `+ - *` and `op=` only. A draft that adds `++`/`--`, unary `-`, `IntStream.sum()` and
+the convert and keep-bare criteria with one precedent each is in `sites/README.md` and on #122. It is not adopted: no
+file under `docs/` changed.
+
+**7. Gates.** Queue gates 1-7 green on the final tree: coverage 1,263 files, 52,018 tests (five files and 21 tests
+more: the new cases), 98.88 / 97.05 / 98.67 / 98.92; docs build with 200 typedoc warnings as at the base; CodeQL with
+no new accepted entry; `test/golden/refs/` byte-identical to the base.
+
+**Open.** #192 (`follow-up`, `cause:translation-gap`): `Math.abs(int)` keeps `MIN_VALUE` in Java, 12 calls in 6 files,
+and rule 1.9's `Int32.abs` does not exist. #193 (`follow-up`, `needs-ruling`, `cause:translation-gap`): `Random.nextInt`
+throws `RangeError` where the JVM throws `IllegalArgumentException`; a frozen assertion pins it. No `knowvah/elk` issue
+was filed. #122 stays open until the branch merges.
+
+## Revision 2026-11-26 (unzipper-mutants)
+
+Appended; no earlier line is edited. Source: issue #125 and D1-D8 in `plans/unzipper-mutants/decisions.md`; the journal
+is `plans/unzipper-mutants/decision-journal.md`, the mutant table with verdicts, the lemma and the proofs
+`plans/unzipper-mutants/mutants.md`. Where this section conflicts with the text above, this section wins. Task ids are
+T1-T4; the base is `9826cdd35dddf8bc04c0955fed2e39ad60d75cd9`.
+
+**The open row "#125 (`follow-up`): 7f2's T17b survivors U3/U4 (`AlternatingLayerUnzipper.ts`) are called equivalent on
+the same 'one row' ground, with no kept mutant table" (§ Revision 2026-11-20, label-switcher-mutants) is answered.** No
+`src/` file changed (D7: no port defect was found), no oracle patch was added, and one ref grew by three rows.
+
+**The mutant set (D1, D2).** One kept table for the Java class `AlternatingLayerUnzipper`, which the port splits into
+`AlternatingLayerUnzipper.ts` and `AlternatingLayerUnzipperShift.ts`, and for the guard of `initialLayers` that 7f2
+called V2: planning's 62 rows and 27 more that T1 added for decision points the table missed. The kill suite is not a
+guess: a `throw` planted in the class and one full run list the seven test files that reach it (two of them
+unexpected: `DebugUtilLogged.test.ts` and `test/helpers/layered-loops-replay-rows.test.ts`), and seven for the visitor
+guard. Each mutant is one exact-string edit in a scratch copy under `$TMPDIR`, 7 s per mutant; no mutation tool was
+added.
+
+| | killed | survived |
+| --- | --- | --- |
+| Base suite (`9826cdd3`), 89 mutants | 66 | 23 |
+| After the three rows and three cases | 78 | 11, all equivalent with proofs |
+
+Of planning's 62: 53 killed, 9 equivalent. Nothing is open, and no `needs-ruling` issue was filed.
+
+**7f2's labels.** The three edits that match "U3/U4, the row's minimum split equals the default 2"
+(`getLayerSplitProperty`'s initial value, its `hasProperty` guard and `propertyUnset`) were killed at the baseline, 19
+cases each, by 7f2's own `full/unzipping/*/split-3` and `split-4` rows, the scenario rows and JUnit
+`simpleThreeSplit`. They were equivalent on the one site row only; 7f2's check ran too few test files (inference: its
+kill suite is not recorded). V2, the U-dead arm of `unreached.md:133`, is equivalent, with the proof below.
+
+**Rows added.** Three site rows, siblings of Sc15 (`sites/AlternatingLayerUnzipper/mixedSplit`), recorded by
+`tools/vectors/layered-labels-vectors.sh` at oracle `8bca22f4` with patches 0001-0004, model order
+`NODES_AND_EDGES`:
+
+- `sites/AlternatingLayerUnzipper/heuristicEdgeNode` (`spacing.edgeNodeBetweenLayers` 40; two layers of four nodes,
+  30 × 100 and 30 × 90; only the last node of each asks for `minimizeEdgeLength`): the first layer is split
+  (110 / 120 < 4 / 4.0), the second is skipped on the exact equality 110 / 110. It kills A14, A16, A19, A40, A41, A55
+  and A56. It is the first recorded layer that asks for the heuristic and is split.
+- `sites/AlternatingLayerUnzipper/heuristicSpacings` (`spacing.edgeNode` 60, `spacing.nodeNodeBetweenLayers` 100;
+  layers of 30 × 30 and 30 × 90): the first is skipped (130 / 90), the second split (130 / 150). It kills A14, A18,
+  A40, A42 and A56. The heuristic needs two graphs: 2 · `edgeNodeBetweenLayers` and `nodeNodeBetweenLayers` are
+  graph-wide and each must be the largest width term once.
+- `sites/AlternatingLayerUnzipper/lastNode` (a layer of a, the dummy of a long edge, b and c; a has two outgoing
+  edges; only c sets `layerSplit` 3 and `resetOnLongEdges` false): three sub-layers without a reset, and b's dummy
+  behind the moved dummy in the second. It kills A51, A53 and S18.
+
+Each row replays green in `LayeredLabelsVectors.test.ts` and has one anchored case in
+`AlternatingLayerUnzipperSites.test.ts`, literals copied from the row; the Sc15 case is byte-identical. The new cases
+compare edges by path: the replay dump lists imported edges before new ones, the recorder lists them by layer, and
+the replay itself keys them by path (diagnosed in T3; a test-helper order, not a port difference).
+
+**The ref change (AD-13, D4, ruling R1).** `test/golden/refs/java/layered-labels.json` is append-only: of the 1,307 base
+rows 0 changed (as parsed JSON and as raw line bytes), 0 are missing, the order is kept, and the header differs only
+in `rowCounts.sites`, 44 → 47; 1,310 rows, 14,400,879 bytes (cap 16 MiB). A cold rerun of the recorder on the final
+tree is byte-identical to the landed ref. Two inventory literals follow the header under ruling R1:
+`LayeredLabelsVectors.test.ts:123` and `test/helpers/layered-labels-replay-rows.test.ts:96`, `sites: 44` → `sites: 47`.
+
+**The eleven equivalence proofs** (`mutants.md` § Proofs; D6: from the code, for every input).
+
+- A31 (`<` against `<=` in the minimum): the arms differ only on a tie.
+- A33, A36 (`hasProperty` guards of the two boolean readers): an unset node reads the default, `true` and `false`
+  (`Layered.melk:999,1024`), which is the value that does not return.
+- S1 (`>` against `>=` in the three placement guards): the node is new, and `add(size, node)` appends.
+- S11: `edgeCount` is 0 in the fill block.
+- S5, S10, S12, S23, S29 (a placeholder more, another placeholder type, a count more or less): **Lemma L.** Every node
+  `shiftNode` handles leaves as many nodes in the first sub-layer as the loop's index then steps, and at most that
+  many in every other sub-layer. So a dummy placed at `nodeIndex + edgeCount` in a later sub-layer always goes to its
+  end, the result is fixed by the sequence of (node, target) pairs, and a mutant that keeps that sequence and the
+  invariant is equivalent. Supporting check, not the proof: 189,044 hand-built layers, 0 differences for the ten
+  unzipper mutants, 30,764 for the control S18.
+- V2 (the guard of `initialLayers`, `InteractiveLayeredGraphVisitor.java:454`): `initialLayers` is called once, with
+  `nodesWithoutC`; a node enters that list without a layer choice (`:157-170`) or from `nodesWithRC` (`:820-827`), and
+  the one write of a layer choice in between (`:226`) takes its target out of both lists (`:230,233`).
+
+No oracle probe was needed: every fact a proof uses is in the pinned source.
+
+**D8: the other T17a/T17b classes.** No table in this mission. #194 (`follow-up`, `cause:evidence-gap`) lists the
+fourteen classes without one (31 port files, 3,287 lines, about 500 decision points, against the unzipper's 236 lines
+and 87 mutants), the rows that reach each, and the measured cost. `LabelDummyRemover` and `LabelSideSelector`, which
+planning's list missed, are in it. The maintainer decides what joins the queue.
+
+**Documents.** `docs/architecture/alg-layered-labels.md` § 2 (ref size, recorder length, `sites` 47, a results row) and
+`docs/conformance.md` (an entry beside #48's) describe this ref and are updated for the three rows, as #48 did. No
+assertion reads them.
+
+**Gates (queue gates 1-7, on the final tree, 2026-11-26).** `format:check`, `typecheck`, `complexity` exit 0 (1,435
+files, 11,418 functions, no violation line). Coverage, full suite with the nine sweep directories off: 1,254 files
+passed, 9 skipped; 52,014 tests passed (the base's 52,008, plus 3 row replays and 3 anchored cases), 92 skipped, 0
+failed; statements 98.88 %, branches 97.04 %, functions 98.67 %, lines 98.92 %. `docs:build` exit 0 with 200 typedoc
+warnings, as at the base. `codeql`: every finding accepted, no new entry in `tools/codeql/accepted.json`. Gate 7:
+`git diff --stat 9826cdd3 -- test/golden/refs/` lists `layered-labels.json` only, and the append-only proof holds
+against the final tree.
+
+**Oracle.** `oracle-build.json` names `8bca22f4…` and patches 0001-0004; no rebuild.
+`git -C ../elk log --oneline 8bca22f4..HEAD` over the layered and core bundles is empty.
+
+**Open rows.** #194 (`follow-up`): mutant tables for the remaining 7f2 classes. #125 stays open until the branch
+merges. No `knowvah/elk` issue was filed: no defect of the pinned Java was found.
+
+**For later missions.** Find a kill suite by a planted throw and one full run. Before any JVM run, separate "needs a
+row" from "needs a proof" with a TS-only search of the unmutated port against the mutated one. For a bookkeeping loop
+look for one invariant instead of a proof per mutant. A brief that appends rows to `layered-labels.json` names the two
+`sites:` literals and the two documents above.
+
+## Revision 2026-11-26 (threshold-space-diagnosis)
+
+Appended; no earlier line is edited. Source: issue #128 and D1-D8 in `plans/threshold-space-diagnosis/decisions.md`;
+the journal is `plans/threshold-space-diagnosis/decision-journal.md`, the diagnosis artifact with its probe numbers
+`plans/threshold-space-diagnosis/diagnosis.md`. Where this section conflicts with the text above, this section wins.
+Task ids are T1-T4; the base is `0569fc8f8561a9a19a7d6345d53bf209a1aea523`.
+
+**The open question of #112's ruling of 2026-11-20 ("`ThresholdStrategy.java:395` / `:403` stay comments until the
+mechanism is known") is answered.** A diagnosis mission: the port's behaviour is unchanged, no test, ref, vector or
+golden changed, no oracle patch was added. In `src/` only comment text moved, in
+`alg/layered/p4nodes/bk/ThresholdStrategySimpleThresholdStrategy.ts`.
+
+**Mechanism.** The space `checkSpaceAbove` returns is not negative, it is NaN. The origin is not in BK:
+`alg.layered/…/intermediate/compaction/EdgeAwareScanlineConstraintCalculation.java:167` (with `:181`). Post-compaction
+takes the minimum spacing over the nodes of the compaction graph and maps an external port dummy to
+`Double.POSITIVE_INFINITY` to leave it out of the minimum. For a compaction graph that holds only such dummies the
+minimum is `Infinity`; the hitbox is enlarged by it and shrunk again (`:252-253`), and `Infinity - Infinity` leaves
+`y = NaN`, `height = NaN`. Such a graph arises from a hierarchical node with one port that has an inside edge and one
+that has none: the unconnected port's dummy is a connected component of its own.
+
+**Chain on the #112 case** (`realworld/ptolemy/hierarchical/tdl_activerearsteeringct_ActiveRearSteeringCT.json`,
+post-compaction on): the NaN hitbox in a component of `N79` → the component's NaN offset
+(`LGraphToCGraphTransformer.java:501-510`) → the dummy's position (`AbstractGraphPlacer.java:77-80`) → the port
+`N79.P179` → a NaN margin of `N79` in its parent `N78` → NaN block positions in `N78`'s BK run → NaN ports of `N78` in
+the root graph → `Math.min` over a NaN neighbour in `BKAlignedLayout.checkSpaceAbove` (`:199-202`) → the assert, whose
+two arms are both false for NaN. Without `-ea` the layout ends with 73 NaN values, and the port computes the same ones
+(the loops sweep row pins that hash). So it is an ELK layout defect and the assert is right to object.
+
+**Ruled out, with numbers:** an overlap before post-processing (no adjacent pair below `-EPSILON` at `postProcess`
+entry in any of the 76 `horizontalCompaction` runs of the case), an overlap made by an earlier shift (the failing call
+is its run's first), and a floating-point residue (the worst finite gaps are `-7.1e-15` and `-2.8e-14`; of 116
+`process` calls 115 get a space `>= 0` and one gets NaN).
+
+**Reach of the two sites** (the port with one site live as a scratch edit, the nine layered sweep tests at stride 1,
+56,633 replayed cases per pass, and the unit suites of `p4nodes/bk/`): `:395` fails on 2 cases, the model's
+hierarchical `EDGE_LENGTH` and `LEFT_RIGHT_CONNECTION_LOCKING` loops cases; both throw at `:395` on the unmodified
+oracle under `-ea:org.eclipse.elk.alg.layered.p4nodes.bk.ThresholdStrategy`. #112 reported one because
+`loops-sweep.test.ts` replays every second case by default. **`:403` fails on no case.**
+
+**Reach of the origin** (shadow probe on the JVM, the 256 hierarchical ptolemy models with
+`postCompaction.strategy=EDGE_LENGTH`): 226 clean; 30 with the infinite spacing, of which 19 finish with NaN
+coordinates, 10 throw `IllegalStateException` at `ScanlineConstraintCalculator.java:177` (the 20 hierarchical-ptolemy
+`throws` rows the loops sweep already records at that frame) and 1 hits the assert. No model has a NaN or either throw
+without the infinite spacing. The step from a NaN hitbox to that exception is a hypothesis, labelled so.
+
+**Routing (ruling R2).** One fork issue, **knowvah/elk#29** (`queue:ready`, branch line
+`fix/post-compaction-external-port-nan`), to the fork-issue standard: a 9-line `.elkt` that gives NaN without `-ea`, a
+30-line `.elkt` that throws at `:395` under `-ea` and exits 0 without (both minimal by element, each removal recorded),
+the history (`dc4c17d0`, `648ea22f`, `767708e4`), what was checked and what was not. R2 replaces #128's "draft it,
+don't file it"; no elk-engine issue and no `needs-ruling` exists for the defect. No existing report was found
+(eclipse-elk/elk#542 has the same exception message from another cause).
+
+**The sites stay comments** (the #112 ruling: comments until an upstream fix is carried as an oracle patch). Their text,
+the `EPSILON` note, `docs/translation-rules.md` (6.8, outcome) and `docs/architecture/alg-layered-placement.md` (N5) now
+state the mechanism and name knowvah/elk#29.
+
+**Gates (queue gates 1-7, 2026-11-26).** `format:check`, `typecheck`, `complexity` exit 0 (1,435 files, 11,418
+functions, no violation line). Coverage, full suite with the nine sweep directories off: 1,254 files passed, 9
+skipped; 52,014 tests passed (the planning baseline's count: no test was added), 92 skipped, 0 failed; statements
+98.88 %, branches 97.04 %, functions 98.67 %, lines 98.92 %. `docs:build` exit 0 with 200 typedoc warnings, as at the
+base. `codeql`: every finding accepted, no new entry in `tools/codeql/accepted.json`. Gate 7:
+`git diff --exit-code 0569fc8f -- test/golden/refs/` is empty.
+
+**Oracle.** `oracle-build.json` names `8bca22f4…` and patches 0001-0004 (built 2026-11-25); no rebuild.
+`git -C ../elk log --oneline 8bca22f4..HEAD` over the layered and core bundles is empty. Every probe ran from
+`$TMPDIR`: copies of six pinned classes with trace lines, placed first on the recorder's classpath. Nothing was written
+to `../elk` or `../elk-oracle`. The eight layered sweep caches date from 2026-11-24, before the rebuild that added
+patch 0004 (SPOrE); they were read, not rebuilt (#139).
+
+**Open rows.** #195 (`follow-up`, `cause:platform`): `layout()` rejects with a JSON `SyntaxError` when a result holds
+NaN, because it parses the exporter's text, which writes a bare `NaN`; found while laying the repro out through the
+port. #128 stays open until the branch merges. knowvah/elk#29 is the fork queue's.
+
+**For later missions.**
+
+- When a fix for knowvah/elk#29 is carried as an oracle patch: about 60 loops sweep rows change (the two
+  post-compaction strategies of the 30 models listed in `diagnosis.md`: 38 hashes that cover NaN, 20 `throws` rows,
+  the 2 rows of this model), and the two sites can be restored as `devAssert` with a local `EPSILON` (the scratch edit
+  is quoted in `diagnosis.md` § "Reach").
+- Instrument the oracle with shadow classes on the recorder classpath (`.agent-notes/threshold-space-diagnosis.md`):
+  no patch, no rebuild, hash unchanged with tracing off.
+- For a NaN seen late in a hierarchical layout, scan the LGraph for non-finite values after every processor first.
+- A sweep test at its default stride is a sample; run stride 1 with `--silent=false` before reasoning about which
+  cases fail.
+- Shrink a corpus model with a batch harness on the oracle classpath; `run.sh` under `-ea` handles one file per JVM.
+
+## Revision 2026-11-26 (switcher-m11-nan)
+
+Appended; no earlier line is edited. Source: issue #129 (the maintainer's ruling on #123 of 2026-11-20, option 3) and
+D1-D6 in `plans/switcher-m11-nan/decisions.md`; the journal is `plans/switcher-m11-nan/decision-journal.md`. Where this
+section conflicts with the text above, this section wins. Task ids are T1-T3; the base is
+`4b8ea90bae551752ce808bf80c70f187a46c5381`.
+
+**The open row "Open: M11 (#123, `needs-ruling`)" of § Revision 2026-11-20 (label-switcher-mutants) is answered.**
+M11, the initial `widestLayerWidth` of `findPotentiallyWidestLayer` changed from `0` to `-1`
+(`LabelDummySwitcherSpaceEfficient.ts:118`, `LabelDummySwitcher.java:489`), is **killed**. The switcher's table of 29
+one-edit mutants is now **27 killed, 2 equivalent (M1, M5), 0 open**. No `src/` production file changed; no recorder,
+vector, golden or ref changed; no oracle patch was added and no JVM ran.
+
+**The case.** A new `src/alg/layered/intermediate/LabelDummySwitcherSpaceEfficient.test.ts` calls the exported
+`computeSpaceEfficientAssignment` directly. Its input is the state #123's oracle probe printed at the switcher's entry
+(`direction=DOWN`, `spacing.labelLabel=NaN`): real `LGraph`, `Layer` and `LNode` objects, four layers of width 0, two
+NaN-wide label dummies, `le3` with the layer range `[1, 1]` and `le4` with `[1, 2]` through a long-edge dummy, and the
+real `LabelDummySwitcherLabelDummyInfo` constructor, whose derived ranges the case asserts first. The injected
+`assignLayer` records each call and applies `LabelDummySwitcher.java:544` to the test's `layerWidths`, as the facade
+does (D3).
+
+**The expected value comes from the Java source, not from a row** (AD-13; written before the port ran). `le3` has one
+valid layer, so `assignLayer(le3, 1)` (`:433-435`), and `:544` makes `layerWidths[1]` NaN. `le4` fits no layer
+(`0 >= NaN`, `:452-468`). In `findPotentiallyWidestLayer` (`:480-523`) layer 1 has `NaN <= NaN` false and a potential
+width NaN, `NaN > 0` false; layer 2 has `NaN <= 0` false and a potential width 0, `0 > 0` false; the leftmost layer
+stays. **Calls, in order: `le3 → 1`, `le4 → 1`**, equal to #123's probe (`[NaN, 1, 1] → 1`, `[NaN, 1, 2] → 1`). A
+second case asserts the widths the stub ends with, `[0, NaN, 0, 0]`. The port passes both on the first run.
+
+**Correction to #129's trace (D4).** The issue says layer 2's potential width is NaN "because `Math.max(0, NaN)` is
+NaN". The Java says 0: `Math.max` (`:512`) runs only for an unassigned label after the current one that covers the
+layer, and `le3` was assigned in the trivial pass. The asserted calls are the same, and the kill depends on that 0:
+under M11 layer 2's `0 > -1` sends `le4` to layer 2. The correction is in the test's header and on #129.
+
+**The scratch run (D5).** In a copy under `$TMPDIR`, #48's kill suite plus the new file (four files, the nine sweep
+dirs off): unmutated 1,425 of 1,425 pass; with M11 applied 2 fail and 1,423 pass, the two new cases and no other
+(`expected 2 to be 1`); the mutated file was restored and byte-compared, and the worktree was never mutated. A third
+run with the stub's `:544` line removed shows the calls case passing under M11: a stub that only records calls cannot
+kill it (D3). The other 28 mutants were not rerun.
+
+**What stays as it was.** The recorders' NaN guard, and so the statement that no recorded row can carry this state.
+`plans/label-switcher-mutants/mutants.md` gains `## Supersedes M11 (#129, 2026-11-26)` and its journal one `ruling`
+row, both appended; `docs/conformance.md` gains one bullet after the #125 bullet. #123 and #129 stay open for the
+maintainer to close.
+
+**Gates.** 1-7 green on the final tree: 1,255 test files and 52,016 tests passed, 92 skipped, 0 failed (the base's
+52,014 plus the two new cases); coverage 98.92 / 97.04 / 98.67 / 98.88 (lines / branches / functions / statements),
+the base's figures; `docs:build` with 200 typedoc warnings as at the base; CodeQL with no new accepted entry; gate 7's
+diff of `test/golden/refs/` is empty. Oracle stamp `8bca22f4` with patches 0001-0004, current; `git -C ../elk log
+8bca22f4..HEAD` over `alg.layered` and `core` is empty.
+
+**Filed.** #196 (`follow-up`, `cause:stale-doc`): `@see <X>.java:<line>` anchors of ported symbols that are not the
+declaration's line at the pin (10 of 18 in three of the switcher's files; a heuristic scan bounds the class at about
+56-94 anchors). No `needs-ruling`, no `knowvah/elk` issue.
+
+## Revision 2026-11-27 (staging-text-cleanup)
+
+Appended; no earlier line is edited. Source: issue #130 and its comment (two p3order test headers), and D1-D6 in
+`plans/staging-text-cleanup/decisions.md`; the journal is `plans/staging-text-cleanup/decision-journal.md`. Where this
+section conflicts with the text above, this section wins. Task ids are T1-T4; the base is
+`7e79e7b2186c77bb73f1d1388f1de4444384b566`.
+
+**What it did.** Missions 7f, 7f2, 7g and 7h ended the staged state of `alg.layered` (59 arms ported, 0 pending,
+`test/architecture/staged-classes.json` `[]`, no `// @staged` marker), but comments and docs still said "staged until
+T8", "throws until mission 7f", "U until 7h's nested rows", "keeps throwing until a later task wires it". Every such
+present-tense or future-tense claim found in the bundle, its test helpers and its architecture docs now says what the
+code does. **Comments and prose only:** no code, type, test title, string literal, assertion, vector, golden or ref
+changed; no oracle patch was added.
+
+**The rule (D1) and the counts.** A line that states a staged state a mission has since ended is rewritten after a
+read of the code it describes; a line that reports history in the past tense, or only names the task that wired
+something ("the enum arm is wired by T8"), stays. **47 rows rewritten**, about 70 comments and sentences in 44 files
+(29 under `src/`, 10 under `test/`, one recorder source, four docs): #130's five checked sites (A1-A5), its candidates
+and the two headers of its comment (B1-B14), the 17 same-class rows of the brief (C1-C17), and 11 rows the executor's
+sweep added (C19-C29: `EndLabelPreprocessor.test.ts`, `WrappingRows.test.ts`, `ComponentsProcessor.test.ts`,
+`DebugUtilLogged.test.ts` and `DebugUtilGraphs.test.ts`, `layered-pipeline-replay-names.ts`,
+`layered-compound-replay-stops.test.ts`, and doc lines of `alg-layered.md`, `alg-layered-placement.md`,
+`alg-layered-routing.md` and `alg-layered-compound.md`). **Kept:** the three "What still throws" sections (already
+current), the past-tense lines of sites.md group D, the per-mission records of `docs/conformance.md` (D5), and the
+attribution comments. C29 is item 1 of #150 ("the layouts that need another algorithm bundle … still fail to resolve
+it"), which that issue calls the same class; #150 stays open for its other items.
+
+**Two rows where the read changed the answer.** B12 (`alg-layered-placement.md`): the placement recorder did not stop
+refusing `HYPEREDGE_DUMMY_MERGER` when 7e landed; it still lists the member in `REFUSAL_CATEGORIES`, and 7e's own
+recorder records those levels (`layered-routing.json`). The line now says that, and the runbook row "expected before
+7e/7g … re-sweep when those land" says the refusal is the recorder's rule. A4, A5, B13 and B14 claim no more than
+#130's measurement: the `layered-compound.json` rows reach the nested paths of the sweep driver, but not
+`GraphInfoHolder.parentGraphData` / `portPositions` nor the `crossMinDeterministic()` arm of
+`LayerSweepTypeDecider.useBottomUp`, which only the ported suites reach.
+
+**The recorder comment (D2).** `tools/vectors/LayeredOrderVectors.java:26-27` changed in one `//` line. The recorder
+was rerun cold into scratch (`ELK_VECTORS_CACHE=off`, about 9 s, 808 rows) and its output is byte-identical to
+`test/golden/refs/java/layered-order.json` (`cmp` exit 0, 3,761,948 bytes). That satisfies gate 7 with no ref change,
+and answers #130's question whether a rerun was wanted.
+
+**The proof that nothing else changed (D4).** Check 1: of the 171 changed lines under `src`, `test` and `tools`, none
+starts with anything but a comment token. Check 2: for each of the 39 changed `.ts` files the esbuild transform with
+comments stripped is equal before and after (controls: a comment edit leaves it equal, a string-literal or identifier
+edit changes it).
+
+**Gates.** 1-7 green on the final tree: 1,255 test files and 52,016 tests passed, 92 skipped, 0 failed, the base's
+numbers exactly; coverage 98.92 / 97.04 / 98.67 / 98.88 (lines / branches / functions / statements), the base's
+figures; `docs:build` with 200 typedoc warnings as at the base; CodeQL with no new accepted entry; gate 7's diff of
+`test/golden/refs/` is empty. Oracle stamp `8bca22f4` with patches 0001-0004, current; `git -C ../elk log
+8bca22f4..HEAD` over `alg.layered` and `core` is empty.
+
+**Filed.** #197 (`follow-up`, `cause:tooling`): the staging scaffolding code that stays, in three groups: detectors
+that can no longer fire (no source throws "ported in mission"), two filters that still leave 35 and 8 rows out of
+`HorizontalGraphCompactor.test.ts` and `WrappingRows.test.ts`, and class injection the enum now equals. #198
+(`follow-up`, `cause:stale-doc`): three test titles and two skip messages that still name a staged state. No
+`needs-ruling`, no `knowvah/elk` issue. #130 stays open for the maintainer to close.
+
+## Revision 2026-11-27 (elk-pin-reader)
+
+Appended; no earlier line is edited. Source: issue #132, and D1-D5 in `plans/elk-pin-reader/decisions.md`; the journal
+is `plans/elk-pin-reader/decision-journal.md`. Where this section conflicts with the text above, this section wins.
+Task ids are T1-T3; the base is `a79afc5e709d110e8e522ee6c61b7e8e7e1d0728`.
+
+**What it did.** The pin file `tools/oracle/ELK_COMMIT` (AD-2) was named and read in separate copies in the
+TypeScript tools and tests: two exported constants (`ELK_COMMIT_RELATIVE` in `tools/corpus/census.ts`,
+`PINNED_COMMIT_RELATIVE` in `tools/bundle-deps.ts`), two readers (`readElkCommit`, `readPinnedCommit`), four more
+inline reads in tools, and tests that built the path from literals. One leaf module, `tools/elk-pin.ts`, now exports
+`PINNED_COMMIT_RELATIVE` and `readPinnedCommit(repoRoot)` (the root is required), imports only `node:fs` and
+`node:path`, and every site uses it. So no tool imports another tool for a repository fact, which is why #89 left the
+copies. **Refactor only:** every site reads the same bytes with the same `utf8` read and `trim`; no test title, case,
+assertion, expected value, ref, vector or golden changed, and `src/` is untouched.
+
+**The rows (`plans/elk-pin-reader/sites.md`).** 24 changed, 5 kept: the planning grep
+(`grep -rn "ELK_COMMIT" tools test --include=*.ts`) printed 58 lines in 27 files at the start and prints 22 in 9 now. **A1-A7**:
+the six tools (`bundle-deps.ts`, and `census`, `ts-layout-compare`, `sweep`, `parity-report`, `ts-layout-pipeline`
+under `tools/corpus/`) and the three test files that imported `readPinnedCommit` from `bundle-deps.js`; the two calls
+that used the old default root pass `REPO_ROOT`. **B1-B13**: the tests that read the real pin (six golden suites,
+`test/docs/examples`, four corpus sweeps and the census test, `test/melk/sources`, `elk-pin.fitness`). **C1-C4**: the
+tests that write a fixture pin into a temp root, which now write where the reader reads. **D kept**: the SPDX test's
+sample path, a prose fixture string, two synthetic shas named `ELK_COMMIT`, the titles and comments that name the
+file, and one row the executor added (D5: two fixture strings of synthetic Java source in `elk-pin.fitness.test.ts`
+that declare a constant named `ELK_COMMIT`). `ELK_COMMIT_RELATIVE` and `readElkCommit` are gone. `IN_SCOPE_SUFFIXES` is still `tools/bundle-deps.ts:30-49`,
+so `docs/architecture/deferred-bundles-adr.md` is unchanged.
+
+**One departure from the brief.** D2's done-grep `grep -rnE "ELK_COMMIT['\"]" tools test --include=*.ts` was to print
+exactly two lines; it prints five. The other three are `it(` titles that end in `…ELK_COMMIT'` (in
+`elk-pin.fitness.test.ts`, `module-boundaries.fitness.test.ts` and `melk/sources.test.ts`), which the same decision
+keeps (AD-13). The regex is wider than the decision; no title was changed, and with the title lines left out the grep
+prints the module's constant and the SPDX sample path, as D2 says. The second done-grep
+(`ELK_COMMIT_RELATIVE|readElkCommit`) prints nothing.
+
+**Gates.** 1-7 green on the final tree: 1,255 test files and 52,016 tests passed, 9 files and 92 tests skipped, 0
+failed, the base's numbers exactly; coverage 98.92 / 97.04 / 98.67 / 98.88 (lines / branches / functions /
+statements), the base's figures; `docs:build` with 200 typedoc warnings as at the base; CodeQL with no new accepted
+entry; gate 7's diff of `test/golden/refs/` is empty and no recorder input changed. The affected-file run (61 files,
+1,372 tests) was equal before the first edit, after T1 and after T2, and `npx tsx tools/bundle-deps.ts` still prints
+`test/architecture/bundle-deps.json` byte for byte. The mission ran no oracle, recorder or sweep; the oracle stamp is
+`8bca22f4` with patches 0001-0004, current, and `git -C ../elk log 8bca22f4..HEAD -- plugins` is empty.
+
+**Filed.** #199 (`follow-up`, `cause:tooling`): the shell half of the same construct. `vector-cache.sh` has
+`vc_elk_commit()`, and 42 other scripts read the pin inline (35 of the 38 `*-vectors.sh`, 28 of which source the cache
+layer, and 7 scripts outside `tools/vectors`). No `needs-ruling`, no `knowvah/elk` issue. #132 stays open for the
+maintainer to close.
+
+## Revision 2026-11-27 (run-lines-name-scripts)
+
+Appended; no earlier line is edited. Source: issue #134 (found by mission recorder-pin-source, #96 D3), and D1-D5 in
+`plans/run-lines-name-scripts/decisions.md`; the journal is `plans/run-lines-name-scripts/decision-journal.md`. Where
+this section conflicts with the text above, this section wins. Task ids are T1-T3; the base is
+`63c7c15e422503dee9e03fcc00dd2582e87b2a59`.
+
+**What it did.** #96 made `tools/vectors/core-jdk-vectors.sh` and `tools/vectors/guava-vectors.sh` the documented way
+to record `awt`, `regex`, `character`, `regex-boundary`, `stream-sum` and `guava.json`, but the two programs' `// Run:`
+lines still gave the bare `java` command, which skips the scripts' JDK and Guava version checks, and one sentence of
+`docs/translation-rules.md` named `GuavaVectors.java` without its script. Six sites were edited, all comments or prose:
+
+- `tools/vectors/CoreJdkVectors.java:21` and `tools/vectors/GuavaVectors.java:11`: each `// Run:` line names its
+  script, with a parenthesis that keeps on record what the script runs. Each stays one line, so no other line of
+  either program moves.
+- `docs/translation-rules.md:72-73`: `guava.json` is written by `GuavaVectors.java`, "run by
+  `tools/vectors/guava-vectors.sh`", as the same sentence says for `java-vectors.sh`.
+- Three sites the issue did not name (D2). `core-jdk-vectors.sh:4-5`, `guava-vectors.sh:6` and
+  `docs/architecture/elk-upgrade.md:358-359` justified the scripts by "the command in the program's header"; once the
+  header names the script that is circular, so each now states the command itself.
+
+No code line of a recorder or a script changed (`git diff -U0`: every changed line starts with `//` or `#`), and
+`src/` and `test/` are untouched.
+
+**Proof (AD-13).** T1, before any edit: both scripts, run into a fresh directory, wrote all six refs `cmp`-identical
+to `test/golden/refs/java/`. T2, from the edited tree, two runs, each into its own fresh directory: six of six
+identical both times. So D4 (revert a header that moves a ref) was not used, no ref changed, and no JVM flag was
+added; neither script pins `-XX:hashCode=2`, as before.
+
+**The vector cache went cold once (D3).** `vc_inputs_digest` (`tools/vectors/vector-cache.sh:55-78`) hashes every file
+under `tools/vectors/`: it was `a70b83d3…` on the base and is `3705b8c4…` now. Every cached `vc_run` namespace is keyed
+on the new digest, so the next `vc_run` recorder run is cold for that reason only; the old entries stay on disk. The
+two scripts of this mission call `java` directly and no other recorder reads the four edited files, so no other
+recorder was rerun. #183 (still `needs-ruling`) owns the cache key.
+
+**D1.** #134 ran alone. The umbrella #183 proposes to subsume it with #136 and #179; at the start #183 still carried
+`needs-ruling` and #134 was not `queue:subsumed`, so the guard did not fire.
+
+**Gates.** 1-7 green on the final tree: 1,255 test files and 52,016 tests passed, 9 files and 92 tests skipped, 0
+failed; coverage 98.92 / 97.04 / 98.67 / 98.88 (lines / branches / functions / statements); `docs:build` with 200
+typedoc warnings; CodeQL with no new accepted entry; gate 7's diff of `test/golden/refs/` is empty. All equal to the
+figures the previous mission (elk-pin-reader) recorded on the tree that is this mission's base. The oracle stamp is
+`8bca22f4` with patches 0001-0004, current, and `git -C ../elk log 8bca22f4..HEAD -- plugins/org.eclipse.elk.core`
+is empty; neither recorder loads an ELK bundle.
+
+**Filed.** #200 (`follow-up`, `cause:stale-doc`): `docs-site/guide/java-foundations.md:32` names `JavaVectors.java`
+and `GuavaVectors.java` without their scripts and has 23 translations (D5), and the `guava.json` cell of the table at
+`docs/translation-rules-collections.md:265` names the program only. No `needs-ruling`, no `knowvah/elk` issue. #134
+stays open for the maintainer to close.
+
+## Revision 2026-11-27 (alg-common-hashcode-compile)
+
+Appended; no earlier line is edited. Source: issue #135 (found by mission recorder-pin-source, #96), and D1-D5 in
+`plans/alg-common-hashcode-compile/decisions.md`; the journal is
+`plans/alg-common-hashcode-compile/decision-journal.md`. Where this section conflicts with the text above, this
+section wins. Task ids are T1-T3; the base is `5031acbe3412d3d4bf7ddd3c9665f5625e17bf74`.
+
+**What it did.** `tools/vectors/AlgCommonVectors.java` did not compile when its JVM ran with
+`-XX:+UnlockExperimentalVMOptions -XX:hashCode=2`, the flag 20 other recorder scripts pin so that a ref does not
+follow identity hashes. One site was edited (D2), at `:363-365`: a `//` line naming #135, and an explicit type witness
+on the call whose inference failed, `List.<Map.Entry<String, ICostFunction>>of(Map.entry(…), Map.entry(…))`. The file
+is one line longer. No other code line changed; `tools/vectors/alg-common-vectors.sh` is untouched, and so are `src/`
+and `test/`.
+
+**Mechanism (D5; cause: platform, below our code).** With every identity hash equal to 1, javac 21.0.1 infers
+`Entry<Object,Object>` for a `List.of(Map.entry(String, F), Map.entry(String, F))` that stands as the expression of an
+enhanced `for`, and then rejects the loop variable `Map.Entry<String, F>`. The single-file source launcher compiles
+inside the recording JVM, so the flag reaches javac and the run exits 1 before `main`. A 12-line program that uses only
+`java.util` fails the same way under `javac -J-XX:hashCode=2`
+(`.agent-notes/alg-common-hashcode-compile-planning.md`), which rules out the classpath, the launcher, ELK's types and
+the #96 edit. Why identity hashes change the inference was not traced (AD-9 keeps the JDK source closed); it is
+recorded as javac's behaviour, and nothing was reported to anyone. The witness removes the inference, so the site no
+longer depends on it.
+
+**Proof (AD-13).** T1, on the unedited tree: without the flag the script wrote `alg-common.json` `cmp`-identical to
+`test/golden/refs/java/alg-common.json`; with the flag it exited 1 with javac's `:363` "incompatible types" error and
+wrote nothing. T2, from the edited tree: plain `javac` and `javac -J-XX:+UnlockExperimentalVMOptions -J-XX:hashCode=2`
+on the script's classpath both exit 0, and four runs of `alg-common-vectors.sh`, each into a fresh directory, wrote
+`alg-common.json` `cmp`-identical to the ref: cache off without the flag, cache off with the flag through
+`JAVA_TOOL_OPTIONS`, cached and cold (`cache: AlgCommonVectors recorded`), cached again (`cache: AlgCommonVectors
+hit`). No ref changed. So `alg-common.json` does not depend on identity hashes, and pinning the flag in the script
+later would need no re-record.
+
+**D1: the flag is still not pinned.** #135 makes pinning conditional ("if the flag is ever pinned"). This mission makes
+that clause true ahead of time and leaves the decision with the maintainer; the comment on #135 carries the
+byte-identical evidence.
+
+**D4: the only site.** At planning, the 18 recorder scripts that do not pin the flag were run through a compile-only
+`java`/`javac` shim, each call on its script's own classpath, with the flag and without it: 33 of 34 calls compiled
+both ways, and `AlgCommonVectors` was the exception. The file's other `Map.entry(` calls are `list.add(Map.entry(…))`,
+which have a target type and compile under the flag. No audit issue, and no translation rule: this concerns JDK
+tooling, not a Java-to-TypeScript construct.
+
+**The vector cache went cold once (D3).** `vc_inputs_digest` (`tools/vectors/vector-cache.sh`) hashes every file under
+`tools/vectors/`: it was `3705b8c4…` on the base and is `87b7c242…` now. Every cached `vc_run` namespace is keyed on the
+new digest; the old entries stay on disk. Only `alg-common-vectors.sh` was rerun, because no other recorder reads
+`AlgCommonVectors.java`. #183 (still `needs-ruling`) owns the cache key.
+
+**Gates.** 1-7 green on the final tree: 1,255 test files and 52,016 tests passed, 9 files and 92 tests skipped, 0
+failed; coverage 98.92 / 97.04 / 98.67 / 98.88 (lines / branches / functions / statements); `docs:build` with 200
+typedoc warnings; CodeQL with no new accepted entry; gate 7's diff of `test/golden/refs/` is empty. All equal to the
+figures the previous mission (run-lines-name-scripts) recorded on the tree that is this mission's base. The oracle
+stamp is `8bca22f4` with patches 0001-0004, current, and
+`git -C ../elk log 8bca22f4..HEAD -- plugins/org.eclipse.elk.alg.common` is empty.
+
+**Filed.** #201 (`follow-up`, `cause:stale-doc`): 11 of the 32 line citations into `tools/vectors/*.java` and
+`tools/oracle/harness/*.java` no longer point at what they name, because missions edit those files and nothing checks
+the citations. `src/alg/common/TriangulationVectors.test.ts:36` is one of them (`AlgCommonVectors.java:130-131`, now
+`:139-140`, moved by #96; this mission's edit is below it and moves none). No `needs-ruling`, no `knowvah/elk` issue.
+#135 stays open for the maintainer to close.
+
+## Revision 2026-12-09 (label-sizing-classpath-comment)
+
+Appended; no earlier line is edited. Source: issue #136 (filed by mission java-tests-bundles, #97, from its D2), and
+D1-D5 in `plans/label-sizing-classpath-comment/decisions.md`; the journal is
+`plans/label-sizing-classpath-comment/decision-journal.md`. Where this section conflicts with the text above, this
+section wins. Task ids are T1-T3; the base is `74e98b4a0ae426ab666555f152ace2396b91f565`.
+
+**What it did.** Since #97, `tools/oracle/java-tests.sh` carries thirteen test bundles and
+`tools/vectors/label-sizing-vectors.sh` keeps its own two, so the recorder's header sentence "The classpath is the one
+of tools/oracle/java-tests.sh" was no longer exact. It now says the classpath is built as `java-tests.sh` builds it
+(oracle jars, the same `THIRD_PARTY` list, junit 4.13.2), but with only two of its test bundles, `alg.layered.test`
+and `alg.test` (`:11-13`, two lines longer). It claims nothing about JVM flags (D2): both scripts pin
+`-XX:hashCode=2`, but the recorder also passes `-Djava.awt.headless=true` and the text-measurer property, so the
+issue's example wording ("the JVM flags are those of java-tests.sh") was not used. The "Same list" comment (`:29`)
+and the identity-hash comment (`:113`) are unchanged and still true. The code review added a three-line
+`# Code review:` comment under `:29` (`:30-32`): no fitness test ties the two scripts' `THIRD_PARTY` lists and junit
+versions. Only comment lines of the script changed.
+
+**The second site (D5).** #136's check grepped `tools/vectors` for `java-tests.sh` and missed a present-tense copy of
+the same claim in the docs: the `java-tests.sh exits before any class` row of the troubleshooting table in
+`docs/architecture/alg-layered.md` said "both test bundles' `target/classes`". It now says "the `target/classes` of
+every bundle in its `TEST_BUNDLES`"; prettier re-padded the table one column wider. `docs/conformance.md:2656` is a
+past-tense record and stays. `git grep "both test bundles"` outside `plans/` and `.agent-notes/` now finds nothing.
+
+**Proof (AD-13, D3).** T1, unedited tree, and T2, edited tree twice, each run into a fresh directory under `$TMPDIR`:
+the default mode (119 models) wrote `label-sizing.json` `cmp`-identical to `test/golden/refs/java/label-sizing.json`,
+`--remeasure-awt` (2,323 texts) wrote `awt-remeasure.json` identical to `layered-label-metrics.json`, and `--corpus`
+(759 models, 21,753 label rows, 0 failures) wrote `label-sizing-corpus.json` identical to the oracle's sweep file,
+which was read and never written. Nine of nine identical; no ref changed.
+
+**The vector cache went cold once (D3).** `vc_inputs_digest` hashes every file under `tools/vectors/`: it was
+`cacfded5…` on the base and is `fc57dc54…` now (`e9a7a656…` before the review's comment). Every whole-program
+`vc_run` entry is keyed on the new digest and records once; the row programs (`VC_ROW_PROGRAMS`:
+`ElkjRoundTripVectors`, `ElkjWriteVectors`) keep their `rows/` cache, which the digest does not key. The old entries
+stay on disk. This script calls `java` directly, not through `vc_run`, so the comment cannot reach a cached
+recorder's input. No full cold run of the `vc_run` recorders was made: #183 owns the cache key and its proof.
+
+**D1: run alone.** Umbrella #183 (`needs-ruling`) proposes to subsume #134, #136 and #179. It was still unapproved at
+mission start and #136 was not `queue:subsumed`, so #136 ran alone, as #134 did.
+
+**Gates.** 1-7 green on the final tree: 1,257 test files and 52,025 tests passed, 9 files and 92 tests skipped, 0
+failed; coverage 98.92 / 97.04 / 98.67 / 98.88 (lines / branches / functions / statements); `docs:build` with 200
+typedoc warnings (as on the base); CodeQL with no new accepted entry; gate 7's diff of `test/golden/refs/` is empty.
+The oracle stamp is `8bca22f4` with patches 0001-0004, current, and
+`git -C ../elk log 8bca22f4..HEAD` over `core`, `alg.layered`, `alg.test` and `alg.layered.test` is empty. A code
+review of the commit (verdict APPROVE; 8 findings, all fixed in this commit) was followed by a rerun of the three-mode
+`cmp` proof and gates 1-7, with the same results.
+
+**Filed.** Nothing: no `follow-up`, no `needs-ruling`, no `knowvah/elk` issue. #136 stays open for the maintainer to
+close.
+
+## Revision 2026-12-09 (parity-worker-asserts)
+
+Appended; no earlier line is edited. Source: issue #137 (corpus parity: no run of `ts-layout-compare` enables the
+restored asserts), and D1-D7 in `plans/parity-worker-asserts/decisions.md`; the journal is
+`plans/parity-worker-asserts/decision-journal.md`. Where this section conflicts with the text above, this section
+wins. Task ids are T1-T3; the base is `f49395a278c7e5ea485b943390df2f704155affa`.
+
+**The switch (D1, D3, D6).** `tools/corpus/ts-layout-compare.ts` takes `--assertions on|off`, off by default. The parent
+always sets `TS_LAYOUT_WORKER_ASSERTIONS` (`on` or `off`) in its workers' environment, so a value exported in the shell
+never reaches a worker, and the worker calls `setAssertionsEnabled` before it loads its dependencies and sends `ready`.
+An `on` run writes `assertions: true` in its `TsSweepSummary`, and `parseTsSummary` refuses such a summary: it is a
+diagnostic run, not a parity run. The in-process `execute` / `runComparison` ignore the flag. No outcome category was
+added (D2): a firing assert is `ts-only-throw` / `TS threw AssertionError`, or `mismatch` / `oracle threw <Class>, TS
+threw AssertionError`.
+
+**The rule (D4).** `layoutToJson` now runs the engine inside `withEndLabelRule` (#127), after the overlay. A post-T1
+off-run equals the base off-run in all 18,930 cases (`category`, `detail`, `optionsOnly`), so a plain parity run is
+unchanged: `findings=611` before and after.
+
+**First run with assertions on.** Against an off-run over the same oracle sweep, one case of 18,930 changed:
+`native/layered/hierarchy-include/tests/core/label_placement/port_labels/variants`, from `both-throw`
+(`IllegalArgumentException`) to `mismatch`, with the assert at `LGraphUtilExternalPorts.ts:193`
+(`LGraphUtil.java:907`, `assert false : finalExternalPortSide`). The oracle under `-ea` throws `AssertionError:
+UNDEFINED` at the same line (JVM stack, and `-Xlog:exceptions` with `javap -l` for the corpus case). Ruling R2: the
+`devAssert` stays, and knowvah/elk#32 carries a 6-line repro (`INCLUDE_CHILDREN`, a `FIXED_SIDE` port without a side,
+one edge into the children), the mechanism at `CompoundGraphPreprocessor.java:750-751` and the history (`629b5f4c`).
+The 94 cases planning saw at `EndLabelPreprocessor.java:377` are covered by the rule and do not appear.
+
+**For #138.** Over the 18,557 runnable rows the rule selects 587 (layered 224, random 27, the other twelve algorithms 28
+each); 94 of them, all layered, throw `AssertionError` at `:377` without it. The numbers are a comment on #138; no
+ruling was asked.
+
+**Gates.** 1-7 green on the final tree: 1,257 test files and 52,031 tests passed (52,025 before: T1's six new tests,
+R1), 9 files and 92 tests skipped, 0 failed; coverage 98.92 / 97.04 / 98.67 / 98.88 (lines / branches / functions /
+statements), as before; `docs:build` with 200 typedoc warnings (as before); CodeQL as journaled; gate 7's diff of
+`test/golden/refs/` and `tools/vectors/` is empty. The oracle stamp is `8bca22f4` with patches 0001-0004, current, and
+`git -C ../elk log 8bca22f4..HEAD -- plugins` is empty.
+
+**Filed.** knowvah/elk#32 (R2, `queue:ready`). A comment on #138 (the rule count). No `follow-up`, no `needs-ruling`.
+#137 stays open for the maintainer to close.
+
+## Revision 2026-12-09 (end-label-rule-scope)
+
+Appended; no earlier line is edited. Source: issue #138 (#127's end-label rule switches every assert off for a whole
+layout, though only `EndLabelPreprocessor.java:377` needs it), option 2, and D1-D7 in
+`plans/end-label-rule-scope/decisions.md`; the journal is `plans/end-label-rule-scope/decision-journal.md`. Where this
+section conflicts with the text above, this section wins. Task ids are T1-T3; the base is
+`07d73bea27681477e316628c105c679f8f763897`.
+
+**The helper (D2, D6).** `test/helpers/unsized-end-labels.ts` gains `endLabelRuleListener` (a `TestController`
+listener that saves the switch and turns it off when an `EndLabelPreprocessor` is about to run, and restores it when
+that processor finishes), `withEndLabelProcessorRule(root, controller, body)` (adds the listener for a selected root
+and restores the switch in a `finally`, since a throwing processor never reports `finished`; one controller per run,
+because the ported `removeLayoutExecutionListener` adds) and `layoutWithEndLabelRule(root)` (no controller for an
+unselected root, as before). `withEndLabelRule` and its three tests are unchanged. Seven new tests, written first,
+pin it on `labelStacking_down_up.elkt`, which a plain layout rejects at `:377` with assertions on.
+
+**The runners (D3).** `runRow` (compound) uses the row's own controller; `replayCase` (labels sweep),
+`runPlainFullRow` and the corpus `layoutToJson` use `layoutWithEndLabelRule`; `runRoutingPrefix` wraps only its
+`END_LABEL_PREPROCESSOR` entry in `withEndLabelRule`. `hasUnsizedEndLabel` is not narrowed.
+
+**Evidence (D4).** With `ELK_DEV_ASSERTIONS=off` the full suite gives the off-mode base's counts (52,043 passed, 92
+skipped), and the corpus off-run equals the base off-run in all 18,930 cases (`findings=611`): a controller changes no
+layout. With assertions on the suite is green, the labels, compound and loops sweeps pass at stride 1 (0 mismatches),
+and the corpus on-run equals the base on-run in all 18,930 cases (`findings=612`, the one `LGraphUtil.java:907` case of
+#137). Counted with a temporary counter (R1): the 145 selected sweep cases and the 587 selected corpus rows now switch
+assertions off only inside `EndLabelPreprocessor` (223 of the 587 run it); in the suite 607 tests reach a runner with the
+predicate true, 523 now switch off only inside the processor, and 84 (routing prefixes without the entry) never switch
+it off (523 corrected from 524 by the review below).
+
+**D5.** No assert that came live fired: no fallback id set, no R2 issue, no `follow-up`.
+
+**Gates.** 1-7 green on the final tree: 1,257 test files and 52,043 tests passed (52,036 before: T1's seven new tests,
+R1), 9 files and 92 tests skipped, 0 failed; coverage 98.92 / 97.04 / 98.67 / 98.88 (lines / branches / functions /
+statements); `docs:build` with 200 typedoc warnings (as before); CodeQL with every finding accepted and no new entry;
+gate 7's diff of `test/golden/refs/` and `tools/vectors/` is empty. The oracle stamp is `8bca22f4` with patches
+0001-0004, and `git -C ../elk log 8bca22f4..HEAD -- plugins` is empty; the oracle was not run.
+
+**Filed.** A closing-evidence comment on #138, which stays open until the branch merges (`Refs: #138`).
+
+**Review (2026-12-09).** `/code-review` of the mission commit: APPROVE, 19 items (17 Suggestions, 2 Notes), all fixed
+and amended into the one commit. A recount of D4.5 with the same counter gives 523 scoped tests, not 524, and 521 that
+run the processor, not 522 (by test name, as counted; by vitest id 621 selected and 537 scoped). Of the 364 selected
+corpus rows that never run the processor, one is layered: `hierarchy-separate/.../edge_label_placement/hierarchy01`,
+whose end labels sit only on hierarchy-crossing edges that the flat importer skips. Six new tests pin the wiring of
+`runRow` and `runRoutingPrefix`, a real throwing processor run, a selected non-layered root and the fixture's JVM
+coordinates: the suite is 52,049 passed and 92 skipped; gates 1-7, both corpus runs (0 cases differ from base) and the
+three sweeps at stride 1 are green again.
+
+## Revision 2026-12-09 (sweep-cache-oracle-identity)
+
+Appended; no earlier line is edited. Source: issue #139 (the corpus sweep cache and `docs/parity-report.md` predate
+oracle patch 0004, because the cache key names only the ELK and models commits), items 1 and 2, and D1-D6 in
+`plans/sweep-cache-oracle-identity/decisions.md`; the journal is `plans/sweep-cache-oracle-identity/decision-journal.md`.
+Where this section conflicts with the text above, this section wins. Task ids are T1-T3; the base is
+`f1c94a90d7f5655094d99bfbb33b1d49cc4bea28`.
+
+**The oracle identity (D2, D3).** A new pure module `tools/corpus/sweep-oracle.ts` reads `{ commit, patches }` from an
+`oracle-build.json` text (`oracleIdentityOf`), checks that the oracle was built at the pin (`assertOracleAtPin`), and
+compares a sweep's recorded oracle with the live one (`assertSweepOracle`: no `oracle` field, or a different commit or
+ordered patch list, throws with both sides and "rerun tools/oracle/sweep.sh"). `sweep.ts` refuses an oracle at another
+commit and writes `oracle` into `summary.json`; `parity-report.ts` and `ts-layout-compare.ts` (also with `--sweep-dir`)
+check the sweep before reading `results.jsonl`. The directory key is unchanged. `resolveOracleDir()` is now one export
+of `tools/corpus/census.ts` (it was copied in `sweep.ts` and `parity-report.ts`, and `sweep.ts` sat at the 500-line
+limit). Thirteen new tests, written first; every existing test is byte-identical.
+
+**The fresh sweep and report (D1).** The full oracle sweep on 8bca22f4 with patches 0001-0004 (18,930 cases, 111 s,
+exit 0) changes exactly one verdict from the 2026-11-18 cache:
+`retarget/sporeOverlap/default/realworld/ptolemy/hierarchical/pn_brockackerman_BrockAckerman` `throws` → `ok`, so
+`sporeOverlap` is 880 `ok` and 26 `throws`. The TS sweep against it gives `findings=1` (the radial case of #68; it was
+611 against the stale cache), with `sporeOverlap` 880 `ok` and 26 `both-throw`. `docs/parity-report.md` was regenerated
+by script; its diff is the patch line, those two `sporeOverlap` rows and the timing cells.
+
+**Docs (D5).** `docs/conformance.md` § 1 (carried patches: the report is no longer stale) and § 3 (the sweep records
+its oracle and the readers refuse another), and the data-flow diagram of `docs/architecture/parity-dashboard.md`.
+
+**Gates.** 1-7 green on the final tree: 1,258 test files and 52,062 tests passed (52,049 before: T1's 13 new tests,
+R1), 9 files and 92 tests skipped, 0 failed; coverage 98.92 / 97.04 / 98.67 / 98.88 (lines / branches / functions /
+statements); `docs:build` with 200 typedoc warnings (as before); CodeQL with every finding accepted and no new entry;
+gate 7's diff of `test/golden/refs/` and `tools/vectors/` is empty. § 6: census exit 0, generated graphs byte-stable.
+The oracle stamp is `8bca22f4` with patches 0001-0004, and `git -C ../elk log 8bca22f4..HEAD -- plugins` is empty.
+
+**Filed.** #208 (`cause:tooling`: the TS sweep summary records no oracle identity) and #209 (`cause:stale-doc`: the
+report header calls 0004 a seam patch). Comments on #108 (26 `NaN` throws with 0004) and #139, which stays open until
+the branch merges (`Refs: #139`).
+
+**Review fixes (same commit).** A `/code-review` of the mission (verdict APPROVE, 14 Suggestions and 4 Notes) is
+applied: the readers' and writer's file reads go through tested helpers in `tools/corpus/sweep-oracle.ts`
+(`readCheckedSweep`, `readOracleAtPin`, `renderSweepSummary`; `parity-report.ts` `readSweepInputs`), a missing or
+corrupt `summary.json` or `oracle-build.json` names its path and remedy, every refusal names the files it compared, and
+`docs/conformance.md` § 5 gains a runbook row. Tests: 33 in `sweep-oracle.test.ts` and 4 in the new
+`sweep-oracle-callers.test.ts`, so the suite is 52,086 passed (R1); every pre-existing test file is byte-identical.
+Gates 1-7 and § 6 are green again.
+
+## Revision 2026-12-09 (inverted-port-ptolemy-row)
+
+Appended; no earlier line is edited. Source: issue #140 (the 13 ptolemy rows of `InvertedPortProcessorTest` reach no
+assertion; the maintainer's ruling: "add a ptolemy row") and D1-D5 in `plans/inverted-port-ptolemy-row/decisions.md`;
+the journal is `plans/inverted-port-ptolemy-row/decision-journal.md`. Where this section conflicts with the text above,
+this section wins. Task ids are T1-T4; the base is `da7bce7c8d34287ab6b57b65fb7968749f2b060f`.
+
+**The test (D5).** The ptolemy block of `InvertedPortProcessorTest.test.ts` gains `runs assertions on at least one
+row` and, per row, a positive count of asserted edges where the recorded input has an edge leaving a WEST port or
+entering an EAST port of a side-fixed node (the rule the non-ptolemy block already used). Written first, it was red on
+the old ref (0 of 13 rows).
+
+**The model (D1-D3).** The elk-models file `realworld/ptolemy/flattened/ptango_cookies_Cookies.json` (13 nodes, 16
+edges, 4 inverted) is vendored by byte copy from elk-models `ac5af2ba` to
+`test/golden/inputs/order/realworld/ptolemy/flattened/` (sha-256
+`706fe019…`). No `.elkg` converter was needed: the corpus ships a `.json` beside every `.elkg`, and the nine earlier
+ptolemy inputs are byte copies of it, which corrects #140's body and `plans/layered-evidence-gaps/decisions.md` D1.
+`LayeredOrderVectors.java` records it as `ptolemy-cookies` (flattened, after the nine ptolemy models); the variant set
+(`producer`, `thalesdynamicmodalmodelpn`, `randomwalk`) is unchanged.
+
+**The ref (D4).** `layered-order.json` gains 12 rows and nothing else: 808 → 820 rows, `models` 657 → 669, 3,761,948
+→ 3,890,355 bytes; the id-keyed diff shows no removed or changed row, and `jdk` and `oracle` are unchanged. On
+`models/ptolemy-cookies/root/INVERTED_PORT_PROCESSOR/default` the oracle inserted 16 dummies and the ported test asserts
+on 10 edges; every new row replays at the AD-4 bar with no `src/` change.
+
+**R1 edits.** `LAYERED_ORDER_INPUTS` 24 → 25 and its title; the recorder script comment 45 → 46 files; six `ROW_NAMES`
+pins (`InvertedPortProcessor`, `LongEdgeSplitter`, `PortListSorter`, `PortSideProcessor`,
+`SemiInteractiveCrossMinProcessor`, `SortByInputModelProcessor`) 13 → 14 ids each.
+
+**Docs.** `docs/conformance.md` and `docs/architecture/alg-layered.md` (counts, bytes, oracle `8aaa3c14` → `8bca22f4`,
+the tenth model); `docs/architecture/overview.md` and the 23 locale architecture pages (808 → 820; their `sourceHash`
+is left stale on purpose, #210); the `LayeredOrderVectors.java:127-132` citation in
+`tools/arm-search/barycenter/generate.ts`, moved by the recorder's new header lines.
+
+**Gates.** 1-7 green on the final tree: 1,268 test files, 52,135 tests passed (52,096 before, R1) and 83 skipped;
+coverage 98.92 / 97.05 / 98.67 / 98.88 (lines / branches / functions / statements); `docs:build` with 200 typedoc
+warnings (as before); CodeQL with every finding accepted and no new entry; gate 7's rerun of
+`layered-order-vectors.sh` leaves `test/golden/refs/` unchanged. The oracle stamp is `8bca22f4` with patches
+0001-0004, and `git -C ../elk log 8bca22f4..HEAD` over `alg.layered` and `core` is empty.
+
+**Filed.** #210 (`cause:stale-doc`: the locale architecture pages lack `681df9d6`'s overview change). A comment on
+#140, which stays open until the branch merges (`Refs: #140`).
+
+## Revision 2026-12-09 (layered-port-alignment-default)
+
+Appended; no earlier line is edited. Source: issue #142 (ELK Layered declares `portAlignment.default = JUSTIFIED`,
+but node sizing places an unset side DISTRIBUTED; the maintainer's ruling: "yes, report upstream and create a commit.
+remember to raise the issue locally first") and D1-D4 in `plans/layered-port-alignment-default/decisions.md`; the
+journal is `plans/layered-port-alignment-default/decision-journal.md`. Where this section conflicts with the text
+above, this section wins. Task ids are T1-T4; the base is `db1692fb8ac9eb3d14eb08a0292c5abcc0ffc042`.
+
+**The fork issue (ruling R2, D1, D2).** knowvah/elk#33, `queue:ready`, branch `fix/layered-port-alignment-default`.
+The minimal oracle repro is one 100 × 80 node with two ports and no options: the ports land at y 53.33 and 26.67
+unset and with node-level DISTRIBUTED, at y 80 and 0 with node-level JUSTIFIED. `NodeContext.java:237` is the only
+reader of `PORT_ALIGNMENT_DEFAULT` (`ast-grep`, with a control) and reads the `CoreOptions` default, DISTRIBUTED since
+`3982275e` (2017, eclipse-elk/elk#247); `Layered.melk:144` has said JUSTIFIED since `3090bc47` (2016). The issue
+cites eclipse-elk/elk#104 (the class) and #232 (the same mismatch, fixed by `74374701` a day before `3982275e`
+reopened it), and suggests, without choosing, setting the layered declaration to DISTRIBUTED. Nothing was filed on
+`eclipse-elk`, and no elk-engine issue or `needs-ruling` was opened.
+
+**The port (D3).** Unchanged: `NodeContext.ts` reads `CoreOptions.PORT_ALIGNMENT_DEFAULT` as the Java does, and the
+`scenarios/PortAlignment/*` rows of `layered-pipeline.json` already pin the effective placement. A scratch run of the
+repro and its siblings through the port matched the oracle exactly; no test, vector or ref was added.
+
+**Docs.** `docs/conformance.md` and `docs/architecture/alg-layered-pipeline.md` name knowvah/elk#33 where they state
+that an unset side is placed DISTRIBUTED.
+
+**Gates.** 1-7 green on the final tree: `format:check`, `typecheck` and `complexity` clean (no violation); 1,268 test
+files, 52,135 tests passed and 83 skipped (as at planning); coverage 98.92 / 97.05 / 98.67 / 98.88 (lines / branches /
+functions / statements); `docs:build` with 200 typedoc warnings (as before); CodeQL with every finding accepted and no
+new entry; gate 7 reran no recorder (no input changed), and `test/golden/refs/` is unchanged against the base. The
+oracle stamp is `8bca22f4` with patches 0001-0004, and `git -C ../elk log 8bca22f4..HEAD` over `alg.layered`,
+`alg.common` and `core` is empty.
+
+**When knowvah/elk#33 lands.** The fix reaches the port only as a carried oracle patch or through a pin move, never
+from the fork branch alone; the brief's README lists what then flips (a DISTRIBUTED declaration: the regenerated
+`LayeredOptions.ts` and the two layered `portAlignment.default` rows of `test/golden/refs/java/metadata.json`, rows
+unchanged; layered reading its own property: the unset-side `scenarios/PortAlignment/*` rows) and the two doc clauses
+to reword.
+
+**Not scheduled.** An audit of other algorithm-declared defaults that shared code reads through `CoreOptions` (the
+class of eclipse-elk/elk#104) is deliberately left out: no second case is known, and the fork issue lists it as not
+checked.
+
+**Filed.** knowvah/elk#33. Comments on #142, which stays open until the branch merges (`Refs: #142`).
+
+## Revision 2026-12-10 (recorder-splits)
+
+Appended; no earlier line is edited. Source: issue #143 (split the JVM recorders of 1,800 lines or more into
+multi-file programs, as pure moves, or decline one with a journaled reason) and D1-D8 in
+`plans/recorder-splits/decisions.md`; the journal is `plans/recorder-splits/decision-journal.md`. Where this section
+conflicts with the text above, this section wins. Task ids are T1-T18; the base is
+`512e9bdeaf56721eacb90fda490be569bd3f9aa4`.
+
+**Split (D2).** Thirteen recorders are now multi-file programs built by `tools/vectors/java-program.sh` (#50): each
+entry file `tools/vectors/<P>.java` keeps its header, `elkCommit()`, the SHA-256 model table the scripts grep, `main`,
+its exception classes and any nested class a ref names, and a chain of `abstract class <P><Suffix>` helpers in
+`tools/vectors/<P>/` holds the rest in the order of the former file. Lines before → entry, helpers (largest):
+`LayeredSiteVectors` 4,753 → 324, 9 (655); `LayeredCompoundVectors` 3,838 → 403, 7 (592); `LayeredPipelineVectors`
+3,766 → 323, 8 (681); `LayeredLabelsVectors` 3,748 → 427, 7 (580); `LayeredRoutingVectors` 3,104 → 304, 5 (641);
+`LayeredOrderVectors` 3,048 → 323, 5 (664); `LayeredPlacementVectors` 3,034 → 285, 6 (570); `LayeredPhaseVectors`
+2,786 → 228, 7 (513); `SporeLayoutVectors` 2,053 → 233, 4 (555); `DiscoVectors` 1,880 → 219, 4 (612);
+`LayeredFrameworkVectors` 1,877 → 206, 3 (689); `RectPackingVectors` 1,829 → 203, 3 (612); `ForceVectors` 1,819 →
+190, 4 (639). The scripts and sweep drivers that launched them with `java <P>.java` now go through `jp_run` or compile
+`jp_sources` (labels, pipeline, compound, routing, order, placement and phase sweeps; the routing sweep's subclass;
+the order arm-search `instrument.sh` and its patch), and their stamps hash every source.
+
+**Declined (D1).** `JavaVectors` (1,845 lines) stays one file: 214 of its member declarations are `private`, which a
+subclass does not inherit and another top-level class cannot reach (JLS 6.6.1, 8.2), so a scratch cut gave 183
+`has private access` errors that no move fixes. A later split needs a separate, journaled change of the modifiers.
+
+**Proof (D3, D6).** A `javac` control of every recorder before cutting (13 refs `cmp`-equal, the two unpinned ones
+twice). Per split: an insert-only check that rebuilds the bodies in the original order and allows only the inserted
+qualifiers, `()` and imports; a static-initializer reachability check (`parseLongArg` moved beside the `MAX_BYTES`
+initializer that calls it, in labels, pipeline, compound, routing and placement, a journaled departure from
+D2's section boundaries); overload and name-capture review; a cold run with every ref `cmp`-equal. The seven sweeps of split
+recorders (labels, pipeline, compound, routing, order, placement, phase) gave `results.jsonl` `cmp`-equal to
+before-sides taken at the base, and the picked `--dump` cases are equal; one pipeline dump's stderr differs because
+the JDK source launcher masked a worker-thread exception before the split (controlled run, journaled). Then every
+cached script once into `test/golden/refs/java` (28 scripts; every split program `recorded`) and `java-vectors.sh`:
+`git diff 512e9bde -- packages/elk-engine/test/golden/refs/` is empty.
+
+**Docs.** The runbook (`docs/architecture/elk-upgrade.md` § 7.1) marks the multi-file scripts and lists every
+multi-file program and the declined one, with the traps; eight algorithm docs say how each recorder is built; seven
+stale line citations into the phase and SPOrE recorders point at the helper lines (commented on #201).
+
+**Gates.** 1-7 green on the final tree: `format:check`, `typecheck` and `complexity` clean (no violation); coverage 98.92 /
+97.04 / 98.67 / 98.88 (lines / branches / functions / statements) with the sweep dirs off, 52,125 tests passed and 92
+skipped (the base's 52,135 and 83 less the nine sweep files, checked); the seven split sweeps and the loops control
+passed on the real dirs; `docs:build` with 200 typedoc warnings (as before); CodeQL with every finding accepted and no
+new entry (0 Java results over 143 `tools/vectors/` files); gate 7 empty. The oracle stamp is `8bca22f4` with patches
+0001-0004, and `git -C ../elk log 8bca22f4..HEAD` is empty. elkj's row cache was cold for a reason outside this
+mission (`a1c71a98`, the AD-18 move, edited `elkj-vectors.sh`); its full run took 3 h 50 min.
+
+**Follow-up.** #211 (`cause:tooling`): share one LGraph `Dump` and `Encoder` across the ten layered recorders, after a
+diff of the copies (D5).
+
+**Review (2026-12-10).** A `/code-review` of `512e9bde..HEAD` raised 42 items (3 Warning, 33 Suggestion, 6 Note).
+38 are fixed in the mission commit and 4 are refuted with source evidence (#1, #26 and #43 by locked decisions of #50
+and D3; #36's count of 143 is right: 142 `.java` files and one `.mjs`). The fixes include framed sources in every sweep
+stamp (`jp_cat_sources`), javac's exit status and message on a failed build, `--dump` for the phase, order and
+placement sweeps, two runbook bullets (changing a split recorder; a failed build) and tests that pin the runbook's
+multi-file list, the sweep stamps and the arm-search patch. The two-line note of #44 makes every entry of the 13
+splits two lines longer than this section's counts (ForceVectors 192, DiscoVectors 221). Editing `java-program.sh`
+moved every salt and stamp, so every recorder re-recorded cold with no ref byte changed, and the eight sweeps reran
+`cmp`-equal to their before-sides. Rows: `plans/recorder-splits/decision-journal.md`, phase `review`.

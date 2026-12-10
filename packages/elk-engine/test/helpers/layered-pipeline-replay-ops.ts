@@ -3,8 +3,8 @@
 // and compare the export and the per-level plans; `runStopRow` replays a model row through the real driver
 // (`prepareLayoutTest`, `getLayoutTestConfiguration`, `runLayoutTestStep`) rather than a hand-walked prefix; and
 // `runPipelineSteps` interprets the `componentsSplit` / `componentsCombine` and (T15) `layout` / `layoutCancelled` step ops before the landed 7b `runSteps`
-// sees the rest. The driver, the dump, the comparator and the components processor are parameters: `ElkLayered` is
-// staged until T8, the tests inject a fake, and T9/T10 pass `new ElkLayered()` with the 7b-7e dump and comparator of
+// sees the rest. The driver, the dump, the comparator and the components processor are parameters: `ElkLayered` was
+// staged until T8, so the helper's own tests inject a fake, and T9/T10 pass `new ElkLayered()` with the 7b-7e dump and comparator of
 // the row's own family. The level path of `expected.plans` is the ELK ids from the root down, joined by `/`
 // (`levelPathOf`); a graph without an id on a level path uses the empty string for it.
 import { GraphConfigurator } from '../../src/alg/layered/GraphConfigurator.js';
@@ -203,7 +203,8 @@ export function runStopRow<S extends DriverState, E, D>(
   const { prefix } = row;
   const { graph, importDump } = importRow(row as unknown as PhaseRow);
   const state = driver.prepareLayoutTest(graph);
-  // the `changed` baseline follows preparation, as the recorders do (`LayeredPipelineVectors.java` `runPipeline`; 7b's
+  // the `changed` baseline follows preparation, as the recorders do
+  // (`LayeredPipelineVectors/LayeredPipelineVectorsSteps.java` `runPipeline`; 7b's
   // `normalise` ended with it): the configurator's property writes are not the effect of a step
   rebaseline(graph);
   const plan = Array.from(driver.getLayoutTestConfiguration(state)).slice(0, prefix.length);
@@ -225,7 +226,8 @@ export function runStopRow<S extends DriverState, E, D>(
 }
 
 // ------------------------------------------------------------------------------------------------------------
-// step rows with component ops (LayeredPipelineVectors.java `runSteps`, header "NEW STEP OPS")
+// step rows with component ops (LayeredPipelineVectors/LayeredPipelineVectorsSteps.java `runSteps`; header "NEW STEP
+// OPS" of LayeredPipelineVectors.java)
 
 /** What the replay of a step row ended on: the target graph, the component list after a split, and how the row ends. */
 export interface PipelineStepsResult {

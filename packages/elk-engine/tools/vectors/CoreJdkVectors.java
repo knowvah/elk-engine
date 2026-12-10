@@ -18,7 +18,7 @@
 // supplementaryProbes: the same templates with '%' = each code point U+10000..U+10FFFF as a surrogate pair
 // (index counts template chars; ranges are code-point ranges).
 // toUpperCase / toLowerCase there are [codePoint, mapped] pairs for U+10000..U+10FFFF where the mapping differs.
-// Run: java tools/vectors/CoreJdkVectors.java test/golden/refs/java
+// Run: tools/vectors/core-jdk-vectors.sh test/golden/refs/java (`java` on this file: no classpath, no JVM flag)
 import java.awt.geom.Rectangle2D;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ElkNode } from '../../../../graph/ElkNode.js';
 import { ElkGraphUtil } from '../../../../graph/util/ElkGraphUtil.js';
+import { NegativeArraySizeException } from '../../../../java/lang/NegativeArraySizeException.js';
 import { Random } from '../../../../java/util/Random.js';
 import { GeneratorOptions } from './GeneratorOptions.js';
 import { RandVal } from './RandVal.js';
@@ -58,6 +59,17 @@ describe('generateANTEGraph', () => {
     const withIncoming = [...parent.getChildren()].filter((node) => node.getIncomingEdges().size() > 0);
     expect(withIncoming.length).toBeGreaterThanOrEqual(1);
     expect(hasCycle(parent)).toBe(false);
+  });
+
+  // RandomGraphGenerator.java:786: `new ElkNode[3 * n]` is an `int` multiplication (JLS 15.17.1)
+  it('wraps 3 * n to the low 32 bits and rejects the negative array size like the Java', () => {
+    const gen = makeGenerator(0, 0);
+    const parent = ElkGraphUtil.createGraph();
+    // 3 * 715827883 = 2147483649 wraps to -2147483647: the Java throws NegativeArraySizeException("-2147483647")
+    expect(() =>
+      generateANTEGraph(gen, parent, { n: 715827883, m: 0, planar: false, singleSource: false, hierarchyLevel: 0 }),
+    ).toThrow(new NegativeArraySizeException('-2147483647'));
+    expect(parent.getChildren().size()).toBe(0);
   });
 
   it('creates no layers and no edges for zero nodes', () => {

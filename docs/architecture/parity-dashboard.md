@@ -23,6 +23,7 @@ has no new component. Decisions are `plans/ts-parity-dashboard/decisions.md` (TP
 ```plantuml
 @startuml
 actor Maintainer as o
+database "$ELK_ORACLE_DIR/oracle-build.json" as build
 participant "sweep.sh / sweep.ts" as sweep
 participant "run.sh (JVM, hashCode=2)" as jvm
 database "$ELK_ORACLE_DIR/sweep/<elk>-<models>" as cache
@@ -33,17 +34,21 @@ participant "parity-report.ts" as report
 database "docs/parity-report.md" as md
 participant "copy-reports.mjs (docs:build)" as site
 o -> sweep : full sweep
+sweep -> build : read commit, patches; refuse a commit other than the pin
 sweep -> jvm : every case, two JVMs
-jvm --> cache : results.jsonl, summary.json, run-a/*.json
+jvm --> cache : results.jsonl, run-a/*.json
+sweep --> cache : summary.json (with oracle: commit, patches)
 o -> parent : --out ts-final.json
-parent -> cache : read results.jsonl
+parent -> build : read commit, patches
+parent -> cache : check summary.json oracle (exit 2 on mismatch), then read results.jsonl
 parent -> child : fork, then one case message at a time
 child --> parent : ready (once), then one outcome per case
 child -> cache : read run-a/<case>.json
 parent -> child : SIGKILL after --timeout-ms (ts-aborted)
 parent --> summary : byAlgorithm, findings, cases
 o -> report : --write --ts-summary ts-final.json
-report -> cache : results.jsonl, summary.json
+report -> build : read commit, patches
+report -> cache : check summary.json oracle (exit 2 on mismatch), then results.jsonl
 report -> summary : parse and validate
 report -> report : ts-findings.json annotations
 report --> md : matrix, TS sweep, TS findings
@@ -54,6 +59,8 @@ site --> o : docs build
 
 The oracle sweep (`tools/oracle/sweep.sh`) is the input: the TS sweep reads `results.jsonl` and the `run-a/` outputs of the
 default directory (or `--sweep-dir`). Nothing from a sweep is committed (AD-5); the committed record is the generated report.
+The cache key names only the ELK and models commits, so `summary.json` records the oracle's commit and patch list, and
+both readers refuse a sweep whose oracle differs from `oracle-build.json` (#139, `tools/corpus/sweep-oracle.ts`).
 
 ## 2. Runner {#parity-dashboard-runner}
 
@@ -82,7 +89,28 @@ use. `main` calls `executeSharded`. The pieces:
 - **Why processes.** A hang (issue #73) or a cubic compaction input in an in-process loop stalls all 18k cases with no bound.
   `worker_threads` was not used: `terminate` would work, but loading tsx inside a worker was unverified, and `sweep.ts` already
   shards by process.
+- **Assertion switch (#137).** `--assertions on|off`, off by default. The parent always sets `TS_LAYOUT_WORKER_ASSERTIONS`
+  (`on` or `off`) in every worker's environment, so a value exported in the shell never reaches a worker. The worker calls
+  `setAssertionsEnabled` before it loads its dependencies and sends `ready`. Sharded path only: `execute` and `runComparison`
+  ignore the flag, as they ignore `--shards` and `--timeout-ms`, and run under the caller's switch (on under vitest).
+- **End-label rule (#127, #138).** `layoutToJson` lays a graph with an unsized end label (`hasUnsizedEndLabel`, evaluated after
+  the overlay) out through `layoutWithEndLabelRule`: a layered `TestController` listener turns assertions off while
+  `EndLabelPreprocessor` runs, as the oracle without `-ea` does, and puts the switch back when it finishes. Every other graph
+  runs with no controller. With assertions off it changes nothing.
 - Test-only hook: the env var `TS_LAYOUT_WORKER_DEPS_MODULE` replaces the live pipeline in the worker. The CLI never sets it.
+
+**Diagnostic run.** `--assertions on` runs the cases with the restored Java asserts (translation rules § 6.8), as a JVM under
+`-ea` would, except inside `EndLabelPreprocessor` for a graph with an unsized end label: the end-label rule above runs that one
+processor with assertions off (587 of the 18,557 runnable rows select it; 223 of them run the processor), and every other
+assert stays live on those rows. Since the rule was scoped (#138, 2026-12-09), an on-run equals the on-run before it in all
+18,930 cases, with no assert firing on a selected row. It is a diagnostic run, not a parity run:
+the oracle sweep ran without `-ea`. A firing assert has no category of its own. It shows as `ts-only-throw` with detail
+`TS threw AssertionError` when the oracle laid out, and as `mismatch` with detail `oracle threw <Class>, TS threw AssertionError`
+when the oracle threw. The detail names no site: to find it, rerun the differing cases in process with assertions on and read
+the first `src/` frame of each stack, as the probe in `.agent-notes/parity-worker-asserts-planning.md` does. The summary records
+the run as `assertions: true`, and `parseTsSummary` refuses that summary, so it never reaches the report. The first run
+(2026-12-09, 18,930 cases) changed one case against an off-run over the same oracle sweep; § 6.8 of the translation rules gives
+its outcome.
 
 ## 3. Summary {#parity-dashboard-summary}
 
@@ -98,13 +126,16 @@ export interface TsSweepSummary extends Summary<Category> {
   readonly shards: number;
   readonly timeoutMs: number | null;
   readonly wallMs: number;
+  readonly assertions?: true; // only for a run with --assertions on (#137)
   readonly cases: readonly CaseOutcome[];
 }
 ```
 
 `parseTsSummary` (`parity-report-ts.ts`) validates it at the boundary: every field present and typed, every category known, and
-each algorithm's counts summing to its `planned`. `parity-report.ts` also requires the summary's `elkCommit` and `modelsCommit`
-to equal the oracle summary's, and every algorithm in it to exist in the oracle algorithm list; otherwise it exits 2.
+each algorithm's counts summing to its `planned`. It refuses a summary with an `assertions` key, whatever its value: a
+`--assertions on` run is not a parity run. `parity-report.ts` also requires the summary's `elkCommit` and `modelsCommit` to
+equal the oracle summary's, and every algorithm in it to exist in the oracle algorithm list. It exits 2 on any of these
+failures, the `assertions` refusal included.
 
 ## 4. Annotations {#parity-dashboard-findings}
 
@@ -149,7 +180,7 @@ copy is gitignored.
    About 2 minutes; exit 0 means no `oracle-error`. Filtered runs: add `--out <scratch dir>`.
 3. TS sweep: `npx tsx tools/corpus/ts-layout-compare.ts --out "$TMPDIR/ts-final.json"`. Under a minute with 8 shards. Exit 0: no
    findings; 1: findings (read `## TS findings` after step 4); 2: tool error. Flags: `--algorithms`, `--filter`, `--sweep-dir`,
-   `--shards`, `--timeout-ms`.
+   `--shards`, `--timeout-ms`, `--assertions` (leave it off here: an `on` run is diagnostic, and step 4 refuses its summary).
 4. Report: `npx tsx tools/corpus/parity-report.ts --write --ts-summary "$TMPDIR/ts-final.json"`; exit 0.
 5. Staleness check: the same command without `--write`; exit 0 current, 1 stale, 2 usage or tool error.
 6. Annotate new findings in `tools/corpus/ts-findings.json`, then repeat step 4.

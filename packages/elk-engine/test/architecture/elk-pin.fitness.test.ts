@@ -7,7 +7,8 @@
  * with a stale sha after a pin move.
  *
  * 1. The pin occurs in no file under `tools/` apart from PIN_HOLDERS.
- * 2. No `tools/vectors/*.java` holds a quoted 40-hex literal (a copy at an older pin, which rule 1 cannot see).
+ * 2. No `.java` file under `tools/vectors`, at any depth, holds a quoted 40-hex literal (a copy at an older pin, which
+ *    rule 1 cannot see): the helper sources of a multi-file program (`tools/vectors/<Program>/`, issue #143) too.
  * 3. Every recorder that calls `elkCommit()` is run by a `tools/vectors/*-vectors.sh` that passes `-Delk.commit=`,
  *    on its own `java` lines or through `vc_run` of `vector-cache.sh`, whose `java` lines all pass it.
  */
@@ -17,10 +18,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { repoRoot } from '../corpus/corpus.js';
 import { scriptNames } from '../helpers/recorder-scripts.js';
+import { PINNED_COMMIT_RELATIVE, readPinnedCommit } from '../../tools/elk-pin.js';
 
 const TOOLS_DIR = 'tools';
 const VECTORS_DIR = 'tools/vectors';
-const PIN_FILE = 'tools/oracle/ELK_COMMIT';
+const PIN_FILE = PINNED_COMMIT_RELATIVE;
 const CACHE_LAYER = 'tools/vectors/vector-cache.sh';
 /** The files under `tools/` that may hold the pin, each with the reason. */
 const PIN_HOLDERS: ReadonlyMap<string, string> = new Map([
@@ -109,8 +111,13 @@ function listFiles(root: string, dir: string, name: RegExp): string[] {
 }
 
 const root = repoRoot();
-const pin = readFileSync(path.join(root, PIN_FILE), 'utf8').trim();
+const pin = readPinnedCommit(root);
 const programs = readAll(root, listFiles(root, VECTORS_DIR, RECORDER_PROGRAM));
+/** Every Java source under tools/vectors, the helpers of the multi-file programs included (rule 2). */
+const recorderSources = readAll(
+  root,
+  walk(root, VECTORS_DIR).filter((file) => RECORDER_PROGRAM.test(file)),
+);
 const vectorScripts = readAll(root, listFiles(root, VECTORS_DIR, VECTOR_SCRIPT));
 
 describe('fitness: the pinned ELK commit has one source under tools/ (issue #96)', () => {
@@ -124,7 +131,8 @@ describe('fitness: the pinned ELK commit has one source under tools/ (issue #96)
   });
 
   it('finds no quoted 40-hex literal in a recorder', () => {
-    const holders = quotedShaHolders(programs);
+    expect(recorderSources.size).toBeGreaterThan(programs.size);
+    const holders = quotedShaHolders(recorderSources);
     expect(holders, `read the pin with elkCommit(), never a literal:\n${holders.join('\n')}`).toEqual([]);
   });
 
@@ -149,12 +157,12 @@ describe('fitness: the pin rules', () => {
 
   it('reports a copy of the pin outside the allowed files', () => {
     const texts = new Map([
-      ['tools/oracle/ELK_COMMIT', `${PIN}\n`],
+      [PIN_FILE, `${PIN}\n`],
       ['tools/vectors/AVectors.java', `static final String ELK_COMMIT = "${PIN}";`],
       ['tools/vectors/BVectors.java', `static final String ELK_COMMIT = "${OLDER}";`],
       ['tools/oracle/README.md', `pinned at ${PIN}`],
     ]);
-    expect(pinCopies(texts, PIN, new Set(['tools/oracle/ELK_COMMIT']))).toEqual([
+    expect(pinCopies(texts, PIN, new Set([PIN_FILE]))).toEqual([
       'tools/vectors/AVectors.java',
       'tools/oracle/README.md',
     ]);

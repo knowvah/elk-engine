@@ -55,7 +55,7 @@ portolva van (7b küldetés: a tizenegy ciklustörő, a kilenc rétegező és a 
 orákulum-fázissorral és egy 32 652 esetes sweeppel bizonyítva;
 [alg-layered.md § 8](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered.md#part-b)).
 Harmadik fázisa portolva van (7c küldetés: a keresztezések minimalizálása a számlálóival, a greedy switch, a
-modellsorrend-komparátorok és a P2 és P3 közötti nyolc processzor, 808 orákulum-sorrendsorral és egy 6 728 esetes
+modellsorrend-komparátorok és a P2 és P3 közötti nyolc processzor, 820 orákulum-sorrendsorral és egy 6 728 esetes
 sweeppel bizonyítva;
 [alg-layered.md § 9](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered.md#part-c)).
 Negyedik fázisa portolva van (7d küldetés: a négy csomópont-elhelyező a Brandes-Köpffel és az öt processzor, amelyet

@@ -70,11 +70,11 @@ cite 'alg.layered/src/.../p4nodes/NetworkSimplexPlacer.java:333'   # double offs
   [collections 2.0](translation-rules-collections.md#20-how-the-inventory-was-built).
 - Proof: JVM vectors in `test/golden/refs/java/`: `tools/vectors/JavaVectors.java` (JDK 21, run by
   `tools/vectors/java-vectors.sh`) writes all but `guava.json` (`tools/vectors/GuavaVectors.java`,
-  Guava 33.3.0-jre). `lang.json` (`round` 52, `roundFloat` 28, `floorDiv` 72, `floorMod` 72, `d2i`
-  52, `d2l` 52, `i32` 558 with ops add sub mul div rem shl shr ushr neg, `doubleCompare` 1024),
-  `random.json` (seeds 0, 1, -1, 42, 2^63-1, -2^63, 25214903917 x 32 calls: nextInt, nextIntBound,
-  nextLong, nextDouble, nextFloat, nextBoolean, nextGaussian, shuffle); the other files are cited
-  per rule.
+  run by `tools/vectors/guava-vectors.sh`, Guava 33.3.0-jre). `lang.json` (`round` 52, `roundFloat`
+  28, `floorDiv` 72, `floorMod` 72, `d2i` 52, `d2l` 52, `i32` 558 with ops add sub mul div rem shl
+  shr ushr neg, `doubleCompare` 1024), `random.json` (seeds 0, 1, -1, 42, 2^63-1, -2^63, 25214903917
+  x 32 calls: nextInt, nextIntBound, nextLong, nextDouble, nextFloat, nextBoolean, nextGaussian,
+  shuffle); the other files are cited per rule.
 - Shims live in `src/java/lang/`, `src/java/util/`, `src/guava/`; each rule below names its export.
   Javadoc base: `https://docs.oracle.com/en/java/javase/21/docs/api/java.base/`.
 - Confidence (research-sources.md): HIGH = checked this run against Javadoc/JLS/ELK source;
@@ -507,6 +507,8 @@ with `PATTERN='\b(Lists|Maps|Sets|Iterables|Iterators|Strings|DoubleMath|Joiner|
   of `test/architecture/module-globals.fitness.test.ts`. `src/` reads no environment. The test suite enables it in
   `test/setup/dev-assertions.ts` (vitest `setupFiles`), as ELK's Tycho build runs JUnit with
   `<enableAssertions>true` (`build/pom.xml:361`); `ELK_DEV_ASSERTIONS=off` runs the suite with the production default.
+  The corpus parity workers (`tools/corpus/ts-layout-compare.ts`) run with it off unless the sweep is given
+  `--assertions on`, a diagnostic run whose summary the parity report refuses (#137).
 - Site: `assert e;` -> `devAssert(() => e);` and `assert e : m;` -> `devAssert(() => e, () => m);` at the Java
   statement's position, `e` translated like the code around it. A thunk only reads. After `assert false`, what
   follows in the Java stays as it is. CLAUDE.md row confirmed: `ElkSpacings.java:80`. HIGH.
@@ -515,13 +517,20 @@ with `PATTERN='\b(Lists|Maps|Sets|Iterables|Iterators|Strings|DoubleMath|Joiner|
   `assert false; return x;` does without `-ea`), and 5 stay comments
   naming an issue, because the Java assert itself fires under `-ea` on a layout ELK runs:
   `BoxLayoutProvider.java:738, 754` and `SingleEdgeGraphWrapper.java:193` are upstream defects (#112; knowvah/elk#27 and
-  #28), and `ThresholdStrategy.java:395, 403` wait for a diagnosis (#128).
+  #28), and `ThresholdStrategy.java:395, 403` wait for the fix of an upstream defect that hands BK a NaN neighbour
+  (#128; knowvah/elk#29).
 - Tests that pin a JVM without `-ea`: ten restored asserts reject an input that a unit test or a recorded JVM row
   drives on purpose (#112 row 32, #113). The step that violates the assert runs inside `withAssertions(false, …)`
   (`test/helpers/with-assertions.ts`), and a second test pins the `AssertionError` with assertions on
-  (`test/helpers/assertion-error-of.ts`). For `EndLabelPreprocessor.java:377` the replay runners decide per model:
-  `withEndLabelRule` (`test/helpers/unsized-end-labels.ts`) lays a model out with assertions off when it has an end
-  label without a size, as the recording JVM did. No expected value differs between the two modes.
+  (`test/helpers/assertion-error-of.ts`). For `EndLabelPreprocessor.java:377` the replay runners decide per model
+  (`hasUnsizedEndLabel`, `test/helpers/unsized-end-labels.ts`): for a model with an end label without a size,
+  assertions are off only while `EndLabelPreprocessor` runs, as the recording JVM ran it, and live for every other
+  processor (#138). A full layout scopes the switch through a `TestController` listener (`withEndLabelProcessorRule`,
+  `layoutWithEndLabelRule`); the routing prefix runs its one `END_LABEL_PREPROCESSOR` entry inside `withEndLabelRule`.
+  No expected value differs between the two modes. The corpus sweep applies the same processor-scoped rule
+  (`layoutWithEndLabelRule`). Its first run with assertions on (#137, 2026-12-09, 18,930 cases) changed one case against
+  an off-run: `LGraphUtil.java:907` fires on `port_labels/variants.elkt` under `INCLUDE_CHILDREN`, as the
+  oracle does under `-ea`. The assert stays (ruling R2, knowvah/elk#32).
 
 ### 6.9 `Optional`, streams, `Iterable` laziness
 

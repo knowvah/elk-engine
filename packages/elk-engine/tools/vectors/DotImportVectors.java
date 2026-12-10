@@ -2,7 +2,7 @@
 // Generates frozen JVM reference vectors (AD-13, mission graphviz-dot D6/D10) for the DOT-to-ElkGraph transform of
 // org.eclipse.elk.alg.graphviz.dot: DotImporter.transform and DotImporter.transferLayout at the pinned ELK commit. This
 // program only CALLS ELK, EMF and Xtext and records results; it embeds no ELK implementation.
-// Run: tools/vectors/dot-vectors.sh <outDir>  (java -cp ... DotImportVectors.java <outDir> <tools/vectors dir>)
+// Run: tools/vectors/dot-vectors.sh <outDir>  (jp_run java -cp ... DotImportVectors.java <outDir> <tools/vectors dir>)
 // A MULTI-FILE program (issue #50, tools/vectors/java-program.sh): this entry file plus tools/vectors/DotImportVectors/
 //   (DotImportVectorsDumps <- DotImportVectors, a superclass chain), split only for the 500-line file limit.
 // The ref carries no `oracle` stamp and this program does not read the pin (D7, issue #173): the landed fitness test

@@ -32,7 +32,7 @@ import {
 /*
  * The entry of `CompoundGraphPreprocessor` (mission 7h, T6, H11): Java `process` (`:102-121`),
  * `setSidesOfPortsToSidesOfDummyNodes` (`:123-142`) and `transformHierarchyEdges` (`:144-240`). The facade's
- * `process` keeps throwing until T8, which points it at `processCompoundGraphPreprocessor`. The remaining methods are
+ * `process` delegates to `processCompoundGraphPreprocessor` (T8 pointed it here). The remaining methods are
  * in `CompoundGraphPreprocessorSegments.ts` (labels, inner and outer segments) and `CompoundGraphPreprocessorDummies.ts`
  * (inside self loops, segment introduction, dummies); the nested `ExternalPort` is
  * `CompoundGraphPreprocessorExternalPort.ts`. `transformHierarchyEdges` stays a recursion as in the Java: its depth is

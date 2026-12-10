@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: EPL-2.0
 # Records the JVM behaviour of the Graphviz DOT language and its ElkGraph transforms (mission graphviz-dot, issue #95
-# step 2, AD-13, D6): runs every tools/vectors/Dot*Vectors.java (sorted) as a single-file source program against the
-# source-built oracle jars (AD-3) plus the Xtext standalone third-party bundles. Each program is invoked as
-#   java -cp <classpath> <program> <outDir> <tools/vectors dir>
+# step 2, AD-13, D6): runs every tools/vectors/Dot*Vectors.java (sorted) against the source-built oracle jars (AD-3) plus
+# the Xtext standalone third-party bundles, through jp_run of java-program.sh: DotExportVectors, DotImportVectors and
+# DotWriteVectors are multi-file programs (helpers in tools/vectors/<Program>/, compiled by javac), the others single-file
+# source programs. Each program is started from the line
+#   jp_run java -cp <classpath> <program> <outDir> <tools/vectors dir>
 # and writes <outDir>/graphviz-dot-<x>.json itself (DotLexerVectors -> graphviz-dot-lexer.json, ...).
 # Usage: dot-vectors.sh <outDir>
 # Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle) and P2_BUNDLES. DOT_VECTORS_LIST=1 prints the

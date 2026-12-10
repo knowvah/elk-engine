@@ -16,6 +16,7 @@ import {
   serializeCensus,
 } from '../../tools/corpus/census.js';
 import { loadManifest, repoRoot, resolveModelsDir } from './corpus.js';
+import { readPinnedCommit } from '../../tools/elk-pin.js';
 
 const LAYERED = 'org.eclipse.elk.layered';
 const STRESS = 'org.eclipse.elk.stress';
@@ -248,7 +249,7 @@ describe('serializeCensus / diffCensus', () => {
 
 describe('committed census.json', () => {
   it('pins the manifest commit and the oracle ELK commit', () => {
-    const elk = readFileSync(path.join(repoRoot(), 'tools', 'oracle', 'ELK_COMMIT'), 'utf8').trim();
+    const elk = readPinnedCommit(repoRoot());
     expect(committed.modelsCommit).toBe(loadManifest().commit);
     expect(committed.elkCommit).toBe(elk);
   });

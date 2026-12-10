@@ -4,6 +4,7 @@ import * as Iterables from '../../guava/Iterables.js';
 import * as Iterators from '../../guava/Iterators.js';
 import * as Lists from '../../guava/Lists.js';
 import { IllegalArgumentException } from '../../java/lang/IllegalArgumentException.js';
+import * as Int32 from '../../java/lang/Int32.js';
 import { UnsupportedOperationException } from '../../java/lang/UnsupportedOperationException.js';
 import type { Ordinal } from '../../java/util/EnumSet.js';
 import { ArrayListIterator } from '../../java/util/ListIterator.js';
@@ -173,7 +174,7 @@ function findBestEdgeContainment(edge: ElkEdge | null): ElkNode | null {
   requireNonNull(edge, 'edge cannot be null');
   // We start with corner cases: an edge which is not connected to anything and an edge which is
   // connected to just one shape.
-  switch (edge.getSources().size() + edge.getTargets().size()) {
+  switch (Int32.add(edge.getSources().size(), edge.getTargets().size())) {
     case 0:
       // We need at least one to work with
       throw new IllegalArgumentException('The edge must have at least one source or target.');

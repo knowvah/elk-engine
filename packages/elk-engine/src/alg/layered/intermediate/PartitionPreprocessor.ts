@@ -2,6 +2,7 @@
 import type { ILayoutProcessor } from '../../../core/alg/ILayoutProcessor.js';
 import type { IElkProgressMonitor } from '../../../core/util/IElkProgressMonitor.js';
 import { devAssert } from '../../../java/lang/DevAssert.js';
+import * as Int32 from '../../../java/lang/Int32.js';
 import type { LEdge } from '../graph/LEdge.js';
 import type { LGraph } from '../graph/LGraph.js';
 import type { LNode } from '../graph/LNode.js';
@@ -123,7 +124,7 @@ export class PartitionPreprocessor implements ILayoutProcessor<LGraph> {
     let priority = PartitionPreprocessor.PARTITION_CONSTRAINT_EDGE_PRIORITY;
 
     if (lEdge.hasProperty(LayeredOptions.PRIORITY_DIRECTION)) {
-      priority += lEdge.getProperty(LayeredOptions.PRIORITY_DIRECTION);
+      priority = Int32.add(priority, lEdge.getProperty(LayeredOptions.PRIORITY_DIRECTION));
     }
 
     lEdge.setProperty(LayeredOptions.PRIORITY_DIRECTION, priority);

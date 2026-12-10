@@ -23,7 +23,7 @@ export function feasibleTree(state: NetworkSimplexState): void {
       const e = minimalSlack(state) as NEdge;
       let slack = Int32.sub(Int32.sub((e.getTarget() as NNode).layer, (e.getSource() as NNode).layer), e.delta);
       if ((e.getTarget() as NNode).treeNode) {
-        slack = -slack;
+        slack = Int32.neg(slack);
       }
 
       // update tree
@@ -61,7 +61,7 @@ export function exchange(state: NetworkSimplexState, leave: NEdge, enter: NEdge)
   state.treeEdges.add(enter);
   let delta = Int32.sub(Int32.sub((enter.getTarget() as NNode).layer, (enter.getSource() as NNode).layer), enter.delta);
   if (!isInHead(state, enter.getTarget() as NNode, leave)) {
-    delta = -delta;
+    delta = Int32.neg(delta);
   }
   for (const node of state.graph.nodes) {
     if (!isInHead(state, node, leave)) {

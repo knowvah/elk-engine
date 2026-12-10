@@ -3,12 +3,14 @@
 # Records the JVM behaviour of org.eclipse.elk.alg.spore (mission 8c alg-packing, T2, PK1, PK4, PK5, PK6, AD-13): sporeOverlap
 # (OverlapRemovalLayoutProvider) and sporeCompaction (ShrinkTreeLayoutProvider) stop by stop (underlying, import, scanline,
 # triangulation, tree, grow, update, compaction, end), the full run, every throw path an input reaches, the NaiveMinST tie order
-# (minst), the jitter invariants (jitter) and the same scenarios exact, since the centre shift is seeded (shift, issue #106). Runs tools/vectors/SporeLayoutVectors.java as a single-file source program
-# against the source-built oracle jars (AD-3) plus the third-party bundles. ORIGIN: tools/vectors/disco-vectors.sh. Invoked as
-#   java -cp <classpath> SporeLayoutVectors.java <outDir> <tools/vectors dir>
+# (minst), the jitter invariants (jitter) and the same scenarios exact, since the centre shift is seeded (shift, issue #106).
+# Runs tools/vectors/SporeLayoutVectors.java and its helper sources in tools/vectors/SporeLayoutVectors/ (a multi-file program,
+# issue #143) against the source-built oracle jars (AD-3) plus the third-party bundles. The program is started by jp_run of
+# java-program.sh, which compiles a multi-file program with javac and runs its class, from the line
+#   jp_run java -cp <classpath> SporeLayoutVectors.java <outDir> <tools/vectors dir>
 # and writes <outDir>/spore-layout.json itself (the repository copy lives in test/golden/refs/java/spore-layout.json). The row format,
 # the scenarios and the seeds are documented in the program header. After the run the output is parsed again by node's strict
-# JSON.parse.
+# JSON.parse. ORIGIN: tools/vectors/disco-vectors.sh.
 # Usage: spore-layout-vectors.sh <outDir>
 # Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle), P2_BUNDLES. The SHA-256 of the vendored corpus inputs in the program's table
 # is checked before every run (the cache salt does not cover them). Results are cached by salted input hash under

@@ -2,6 +2,7 @@
 import type { ElkNode } from '../../../../graph/ElkNode.js';
 import type { ElkPort } from '../../../../graph/ElkPort.js';
 import { ElkGraphUtil } from '../../../../graph/util/ElkGraphUtil.js';
+import * as Int32 from '../../../../java/lang/Int32.js';
 import { CoreOptions } from '../../../options/CoreOptions.js';
 import { PortConstraints } from '../../../options/PortConstraints.js';
 import { PortSide } from '../../../options/PortSide.js';
@@ -108,13 +109,13 @@ function randomPortSide(gen: RandomGraphGenerator, source: boolean): PortSide {
     southProb = gen.get(GeneratorOptions.INCOMING_SOUTH_SIDE);
     westProb = gen.get(GeneratorOptions.INCOMING_WEST_SIDE);
   }
-  const p = gen.random.nextInt(northProb + eastProb + southProb + westProb);
+  const p = gen.random.nextInt(Int32.add(Int32.add(Int32.add(northProb, eastProb), southProb), westProb));
   let portSide: PortSide;
   if (p < northProb) {
     portSide = PortSide.NORTH;
-  } else if (p < northProb + eastProb) {
+  } else if (p < Int32.add(northProb, eastProb)) {
     portSide = PortSide.EAST;
-  } else if (p < northProb + eastProb + southProb) {
+  } else if (p < Int32.add(Int32.add(northProb, eastProb), southProb)) {
     portSide = PortSide.SOUTH;
   } else {
     portSide = PortSide.WEST;

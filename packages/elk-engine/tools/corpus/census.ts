@@ -5,6 +5,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadManifest, repoRoot, resolveModelsDir } from '../../test/corpus/corpus.js';
 import { REPO_ROOT } from '../repo-root.js';
+import { readPinnedCommit } from '../elk-pin.js';
+import { isRecord } from './sweep-oracle.js';
 
 export type Folder = 'examples' | 'tests' | 'tickets' | 'realworld';
 export type Source = 'json' | 'elkt';
@@ -46,7 +48,6 @@ export const MODEL_FOLDERS: readonly Folder[] = ['examples', 'tests', 'tickets',
 export const MODEL_EXTENSIONS: readonly string[] = ['elkg', 'elkt', 'json'];
 export const JSON_EXTENSION = 'json';
 export const COMMITTED_CENSUS_RELATIVE = 'test/corpus/census.json';
-export const ELK_COMMIT_RELATIVE = 'tools/oracle/ELK_COMMIT';
 export const RUN_SCRIPT_RELATIVE = 'tools/oracle/run.sh';
 export const ORACLE_DIR_ENV = 'ELK_ORACLE_DIR';
 export const DEFAULT_ORACLE_RELATIVE = '../elk-oracle';
@@ -59,10 +60,6 @@ const OUTPUT_SEPARATOR = '__';
 const MAX_BUFFER = 256 * 1024 * 1024;
 
 type Json = Record<string, unknown>;
-
-function isRecord(value: unknown): value is Json {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function records(value: unknown): Json[] {
   return Array.isArray(value) ? value.filter(isRecord) : [];
@@ -244,13 +241,16 @@ function readParsed(scratch: string, result: OracleResult | undefined, id: strin
   return JSON.parse(readFileSync(file, 'utf8')) as unknown;
 }
 
-function resolveScratch(): string {
+/** The oracle directory: `ELK_ORACLE_DIR` when set and non-empty, else the AD-15 default under `REPO_ROOT` (AD-18). */
+export function resolveOracleDir(): string {
   const override = process.env[ORACLE_DIR_ENV];
-  const oracle =
-    override !== undefined && override !== ''
-      ? path.resolve(override)
-      : path.resolve(REPO_ROOT, DEFAULT_ORACLE_RELATIVE);
-  return path.join(oracle, CENSUS_SCRATCH_DIR);
+  return override !== undefined && override !== ''
+    ? path.resolve(override)
+    : path.resolve(REPO_ROOT, DEFAULT_ORACLE_RELATIVE);
+}
+
+function resolveScratch(): string {
+  return path.join(resolveOracleDir(), CENSUS_SCRATCH_DIR);
 }
 
 function readCommitted(): Census | undefined {
@@ -276,7 +276,7 @@ export function buildCensus(modelsDir: string, scratch: string): CensusRun {
     throw new Error(`Oracle harness fault: ${JSON.stringify(bad)}`);
   }
   const classified = models.map((m) => classifyModel(readParsed(scratch, byId.get(m.id), m.id), m.id, m.formats));
-  const elkCommit = readFileSync(path.join(repoRoot(), ELK_COMMIT_RELATIVE), 'utf8').trim();
+  const elkCommit = readPinnedCommit(repoRoot());
   return {
     census: assembleCensus(classified, loadManifest().commit, elkCommit),
     errors: results.filter((r) => r.status !== STATUS_OK),

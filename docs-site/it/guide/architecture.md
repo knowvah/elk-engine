@@ -54,7 +54,7 @@ Le sue prime due fasi sono portate (missione 7b: gli undici cycle breaker, i nov
 attorno a essi, provati da 651 righe di fase dell'oracolo e uno sweep di 32.652 casi;
 [alg-layered.md § 8](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered.md#part-b)).
 La sua terza fase è portata (missione 7c: minimizzazione degli incroci con i suoi contatori, il greedy switch, i
-comparatori model-order e gli otto processor tra P2 e P3, provati da 808 righe di ordinamento dell'oracolo e uno
+comparatori model-order e gli otto processor tra P2 e P3, provati da 820 righe di ordinamento dell'oracolo e uno
 sweep di 6.728 casi;
 [alg-layered.md § 9](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered.md#part-c)).
 La sua quarta fase è portata (missione 7d: i quattro node placer con Brandes-Köpf e i cinque processor che

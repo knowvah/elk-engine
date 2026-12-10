@@ -2,6 +2,7 @@
 import { NEdge } from '../../common/networksimplex/NEdge.js';
 import { NNode } from '../../common/networksimplex/NNode.js';
 import { PortSide } from '../../../core/options/PortSide.js';
+import * as Int32 from '../../../java/lang/Int32.js';
 import { NodeType } from '../graph/LNodeNodeType.js';
 import { InternalProperties } from '../options/InternalProperties.js';
 import { EDGE_WEIGHT_BASE, NODE_SIZE_WEIGHT_STATIC, SMALL_EDGE_WEIGHT } from './NetworkSimplexPlacerConstants.js';
@@ -84,7 +85,7 @@ export function insertFlexibleWhereSpaceAuxiliaryEdges(s: NetworkSimplexPlacerSt
   const layers = nGraph.nodes.map((n) => n.layer);
   const minLayer = layers.reduce((a, b) => (b < a ? b : a));
   const maxLayer = layers.reduce((a, b) => (b > a ? b : a));
-  const usedLayers = maxLayer - minLayer;
+  const usedLayers = Int32.sub(maxLayer, minLayer);
 
   const globalSource = NNode.of().create(nGraph);
   const globalSink = NNode.of().create(nGraph);
@@ -102,18 +103,8 @@ export function insertFlexibleWhereSpaceAuxiliaryEdges(s: NetworkSimplexPlacerSt
   s.nodeReps!.filter((nr) => nr.origin.getType() === NodeType.NORMAL)
     .filter((nr) => nr.origin.getPorts().length > 1) // allow leaves to move
     .forEach((nr) => {
-      NEdge.of()
-        .weight(0)
-        .delta(nr.tail.layer - minLayer)
-        .source(globalSource)
-        .target(nr.tail)
-        .create();
+      NEdge.of().weight(0).delta(Int32.sub(nr.tail.layer, minLayer)).source(globalSource).target(nr.tail).create();
 
-      NEdge.of()
-        .weight(0)
-        .delta(usedLayers - nr.head.layer)
-        .source(nr.head)
-        .target(globalSink)
-        .create();
+      NEdge.of().weight(0).delta(Int32.sub(usedLayers, nr.head.layer)).source(nr.head).target(globalSink).create();
     });
 }

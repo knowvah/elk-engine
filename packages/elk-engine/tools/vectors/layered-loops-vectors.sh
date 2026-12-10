@@ -7,13 +7,14 @@
 # tools/vectors/LayeredLoopsVectors/ (a multi-file program, issue #50) against the source-built oracle jars (AD-3) plus the third-party
 # bundles graph.text needs (Xtext standalone). The program is started by jp_run of java-program.sh, which compiles a multi-file
 # program with javac and runs its class, from the line
-#   java -cp <classpath> LayeredLoopsVectors.java <outDir> <tools/vectors dir>
+#   jp_run java -cp <classpath> LayeredLoopsVectors.java <outDir> <tools/vectors dir>
 # and writes <outDir>/layered-loops.json itself. A level whose WHOLE plan names a member outside the ported sets makes the program exit 1
 # naming the row unless the member is in its REFUSAL_CATEGORIES (7h: INCLUDE_CHILDREN, HIERARCHICAL_NODE_RESIZER), where the row is
 # counted per category on stderr.
 # Usage: layered-loops-vectors.sh <outDir>   (the landed output lives in test/golden/refs/java)
 #        layered-loops-vectors.sh --sweep <modelsDir> <outDir> | --dump <case id> <modelsDir> <outDir>   (T19: passed to the program as is)
-#        layered-loops-vectors.sh --plan-dump <tools/vectors dir> <modelsDir> <path>...   (diagnosis: passed to the program as is)
+#        layered-loops-vectors.sh --plan-dump <tools/vectors dir> <modelsDir> <path>...   (diagnosis: passed to the program as is,
+#        never cached, after the input check below)
 # Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle) and P2_BUNDLES. The cache salt does not cover the vendored
 # inputs the program reads (under test/golden/inputs), so before every run (warm or cold) this script checks
 # the SHA-256 table embedded in the program against the files on disk and fails naming each missing or changed file.
@@ -105,10 +106,10 @@ main() {
   case "${1:-}" in
     --sweep | --dump | --plan-dump) # T19's modes and the plan dump: the program decides; never cached
       check_models
-      local cp rc=0
+      local cp
       cp="$(build_classpath)"
-      jp_run java -cp "$cp" "$PROGRAM" "$@" || rc=$?
-      exit "$rc"
+      jp_run java -cp "$cp" "$PROGRAM" "$@"
+      exit # with the status of the program (a failed compile: javac's)
       ;;
   esac
   [ "$#" -eq 1 ] || die "usage: layered-loops-vectors.sh <outDir>"

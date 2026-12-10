@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import * as DoubleCompare from '../../../../java/lang/DoubleCompare.js';
+import * as Int32 from '../../../../java/lang/Int32.js';
 import { HyperEdgeSegment } from './HyperEdgeSegment.js';
 import { HyperEdgeSegmentDependency } from './HyperEdgeSegmentDependency.js';
 import { HyperEdgeSegmentSplitterAreaRating as AreaRating } from './HyperEdgeSegmentSplitterAreaRating.js';
@@ -311,8 +312,10 @@ export class HyperEdgeSegmentSplitter {
     // between the three will not change, so we only have to count crossings for this concrete order
     rating.dependencies += 2;
 
-    rating.crossings += this.countCrossingsForSingleOrdering(splitSegment, segment.getSplitBy()!);
-    rating.crossings += this.countCrossingsForSingleOrdering(segment.getSplitBy()!, splitPartner);
+    const before = this.countCrossingsForSingleOrdering(splitSegment, segment.getSplitBy()!);
+    rating.crossings = Int32.add(rating.crossings, before);
+    const after = this.countCrossingsForSingleOrdering(segment.getSplitBy()!, splitPartner);
+    rating.crossings = Int32.add(rating.crossings, after);
 
     return rating;
   }
@@ -332,12 +335,12 @@ export class HyperEdgeSegmentSplitter {
       if (crossingsS1LeftOfS2 > 0) {
         // Both orderings generate the same number of crossings (more than 0), so we have a two-cycle
         rating.dependencies += 2;
-        rating.crossings += crossingsS1LeftOfS2;
+        rating.crossings = Int32.add(rating.crossings, crossingsS1LeftOfS2);
       }
     } else {
       // One order is better than the other, so there will be a single dependency
       rating.dependencies += 1;
-      rating.crossings += Math.min(crossingsS1LeftOfS2, crossingsS2LeftOfS1);
+      rating.crossings = Int32.add(rating.crossings, Math.min(crossingsS1LeftOfS2, crossingsS2LeftOfS1));
     }
   }
 
@@ -347,9 +350,9 @@ export class HyperEdgeSegmentSplitter {
    * @see HyperEdgeSegmentSplitter.java:345
    */
   private countCrossingsForSingleOrdering(left: HyperEdgeSegment, right: HyperEdgeSegment): number {
-    return (
-      countCrossings(left.getOutgoingConnectionCoordinates(), right.getStartCoordinate(), right.getEndCoordinate()) +
-      countCrossings(right.getIncomingConnectionCoordinates(), left.getStartCoordinate(), left.getEndCoordinate())
+    return Int32.add(
+      countCrossings(left.getOutgoingConnectionCoordinates(), right.getStartCoordinate(), right.getEndCoordinate()),
+      countCrossings(right.getIncomingConnectionCoordinates(), left.getStartCoordinate(), left.getEndCoordinate()),
     );
   }
 

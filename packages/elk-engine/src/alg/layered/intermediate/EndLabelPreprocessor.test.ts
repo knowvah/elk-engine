@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // Proof of EndLabelPreprocessor and EndLabelPostprocessor (mission 7f2, T6): every `layered-labels.json` row whose plan holds
 // `END_LABEL_PREPROCESSOR` or `END_LABEL_POSTPROCESSOR` (the `models` stops and the `scenarios`, FX2's parallel-edge ones
-// included) replayed with the classes injected (the 12 enum arms stay staged until T11) and the rest of the plan from the real
+// included) replayed with the classes injected (the 12 enum arms were staged until T11 wired them; the injection stays) and the rest of the plan from the real
 // enums. Expectations come only from the rows (L4, AD-13). G4: `END_LABELS` is an insertion-ordered Map, so the reversal twin
 // runs `EndLabelPostprocessor` over each map in reverse order and must dump what the forward order dumps.
 import { execFileSync } from 'node:child_process';
@@ -104,11 +104,11 @@ function factoriesWith(post: () => ILayoutProcessor<LGraph>): Factories {
   };
 }
 
-/** Whether a plan member can be built now: a staged enum arm (a class of another task not yet ported) cannot. */
+/** Whether a plan member can be built: a staged enum arm could not. None is staged since 7h, so this is `true`. */
 function available(name: string): boolean {
   try {
     if (name === SWITCHER) {
-      // T4b ports it in parallel: the staged class has a `process` that throws the staged message
+      // T4b ported it in parallel: the staged class had a `process` that threw the staged message (the ported one does not)
       new LabelDummySwitcher().process(null as never, new BasicProgressMonitor());
       return true;
     }
@@ -147,7 +147,7 @@ const members =
   (name: string) =>
   (row: PipelineStopRow): boolean =>
     planMembers(row).includes(name);
-/** The members of the row's plan that are still staged (their classes belong to tasks that are not yet ported). */
+/** The members of the row's plan that are staged: none since 7h (`available` is `true` for every member). */
 const staged = (row: PipelineStopRow): string[] => [...new Set(planMembers(row))].filter((name) => !available(name));
 const runnable = (row: PipelineStopRow): boolean => staged(row).length === 0;
 
@@ -177,8 +177,9 @@ describe('EndLabelPreprocessor (oracle rows)', () => {
 
 describe('EndLabelPreprocessor under -ea', () => {
   // `labelStacking_down_up.elkt` has nine edge labels and no label size; the oracle with `JAVA_TOOL_OPTIONS=-ea` throws
-  // at `EndLabelPreprocessor.removeLabelOverlaps` (:377) on it (issue #112, row 32). The row's replay runs with
-  // assertions off (`withEndLabelRule`), so only the preprocessor of this test runs with them on.
+  // at `EndLabelPreprocessor.removeLabelOverlaps` (:377) on it (issue #112, row 32). The row's replay runs its
+  // `END_LABEL_PREPROCESSOR` entry with assertions off (`withEndLabelRule` in `runRoutingPrefix`, #127, #138), so only
+  // this test, which runs the preprocessor under `assertionErrorOf`, runs it with them on.
   const UNSIZED_END_LABEL_ROW = `models/edge_label_placement-labelStacking_down_up/root/${PRE}/default`;
 
   it('throws AssertionError for the empty cell of an end label without a size (EndLabelPreprocessor.java:377)', () => {

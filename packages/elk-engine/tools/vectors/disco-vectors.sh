@@ -2,11 +2,13 @@
 # SPDX-License-Identifier: EPL-2.0
 # Records the JVM behaviour of org.eclipse.elk.alg.disco (mission 8b alg-force-disco, T2, FD1, FD4, AD-13): the seven stops of
 # DisCoLayoutProvider.layout (split, import, cellSizes, polys, pack, applyToDCGraph, applyLayout), the full run and every throw path an
-# input reaches. Runs tools/vectors/DiscoVectors.java as a single-file source program against the source-built oracle jars (AD-3) plus
-# the third-party bundles graph.text needs. ORIGIN: tools/vectors/vertiflex-vectors.sh. Invoked as
-#   java -cp <classpath> DiscoVectors.java <outDir> <tools/vectors dir>
-# and writes <outDir>/disco.json itself (the repository copy lives in test/golden/refs/java/disco.json). The row format, the scenarios and
-# the seeds are documented in the program header. After the run the output is parsed again by node's strict JSON.parse.
+# input reaches. Runs tools/vectors/DiscoVectors.java and its helper sources in tools/vectors/DiscoVectors/ (a multi-file program,
+# issue #143) against the source-built oracle jars (AD-3) plus the third-party bundles graph.text needs. The program is started by
+# jp_run of java-program.sh (through vc_run), which compiles a multi-file program with javac and runs its class, from the line
+#   jp_run java -cp <classpath> DiscoVectors.java <outDir> <tools/vectors dir>
+# ORIGIN: tools/vectors/vertiflex-vectors.sh. The program writes <outDir>/disco.json itself (the repository copy lives in
+# test/golden/refs/java/disco.json). The row format, the scenarios and the seeds are documented in the program header. After the
+# run the output is parsed again by node's strict JSON.parse.
 # Usage: disco-vectors.sh <outDir>
 # Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle), P2_BUNDLES. The SHA-256 of the vendored corpus input in the program's table is
 # checked before every run (the cache salt does not cover it). Results are cached by salted input hash under

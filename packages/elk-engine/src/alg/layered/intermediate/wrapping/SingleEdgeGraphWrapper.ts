@@ -111,11 +111,12 @@ export class SingleEdgeGraphWrapper implements ILayoutProcessor<LGraph> {
     let offset = 0;
 
     for (const next of cuts) {
-      // plain number arithmetic: cut and offset are bounded by the layer count
-      let cut = next + offset;
+      // `next` is a user cut (any int), so the sum is `Int32`. `cut++` stays below `gs.longestPath`; `offset` adds up
+      // the skips of every cut, which no one collection bounds
+      let cut = Int32.add(next, offset);
       while (cut < gs.longestPath && !gs.isCutAllowed(cut)) {
         cut++;
-        offset++;
+        offset = Int32.add(offset, 1);
       }
       if (cut >= gs.longestPath) {
         // cut cannot be performed anymore, discard it

@@ -17,7 +17,7 @@ function isInfinite(v: number): boolean {
 const THRESHOLD = Number.MAX_VALUE;
 
 // Java `ThresholdStrategy.EPSILON` (`0.0001d`) is only read by the two `assert` lines of `process`, which stay comments
-// (issue #112).
+// until the upstream defect that trips `:395` is fixed (knowvah/elk#29; issues #112, #128).
 
 /**
  * - Only calculates threshold for the first and last node of a block.
@@ -234,9 +234,9 @@ export class ThresholdStrategySimpleThresholdStrategy extends ThresholdStrategy 
       // target y larger than source y --> shift upwards?
       const availableSpace = this.bal.checkSpaceAbove(block.getNode()!, delta, this.ni);
       // Java: `assert DoubleMath.fuzzyEquals(availableSpace, 0, EPSILON) || availableSpace >= 0;`
-      // (ThresholdStrategy.java:395). Not a devAssert yet: `checkSpaceAbove` can return a negative space, and the Java
-      // assert fires on the ptolemy model tdl_activerearsteeringct (hierarchical, LEFT_RIGHT_CONNECTION_LOCKING)
-      // under -ea too (issue #112).
+      // (ThresholdStrategy.java:395). Not a devAssert yet: post-compaction in a child graph can leave a NaN port
+      // position (an infinite spacing in EdgeAwareScanlineConstraintCalculation), `checkSpaceAbove` then returns NaN
+      // for a block next to that node, and the Java assert fires under -ea too (knowvah/elk#29; issues #112, #128).
       this.bal.shiftBlock(block.getNode()!, -availableSpace);
       return availableSpace > 0;
     } else if (delta < 0 && -delta < THRESHOLD) {
@@ -244,8 +244,8 @@ export class ThresholdStrategySimpleThresholdStrategy extends ThresholdStrategy 
       // for an edge to be straight, so check if we can shift down again
       const availableSpace = this.bal.checkSpaceBelow(block.getNode()!, -delta, this.ni);
       // Java: `assert DoubleMath.fuzzyEquals(availableSpace, 0, EPSILON) || availableSpace >= 0;`
-      // (ThresholdStrategy.java:403). Not a devAssert yet: the twin of the :395 assert above, on the space below
-      // (issue #112).
+      // (ThresholdStrategy.java:403). Not a devAssert yet: the twin of the :395 assert above, on the space below. No
+      // sweep case fails it; it waits on the same upstream fix (knowvah/elk#29; issues #112, #128).
       this.bal.shiftBlock(block.getNode()!, availableSpace);
       return availableSpace > 0;
     }

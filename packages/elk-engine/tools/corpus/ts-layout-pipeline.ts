@@ -29,21 +29,15 @@ import { VertiFlexMetaDataProvider } from '../../src/alg/vertiflex/options/Verti
 import { VertiFlexOptions } from '../../src/alg/vertiflex/options/VertiFlexOptions.js';
 import { LayoutMetaDataService } from '../../src/core/data/LayoutMetaDataService.js';
 import type { ILayoutMetaDataProvider } from '../../src/core/data/ILayoutMetaDataProvider.js';
-import { RecursiveGraphLayoutEngine } from '../../src/core/RecursiveGraphLayoutEngine.js';
-import { BasicProgressMonitor } from '../../src/core/util/BasicProgressMonitor.js';
 import { ElkGraphJson } from '../../src/graph/json/ElkGraphJson.js';
 import type { ElkNode } from '../../src/graph/ElkNode.js';
 import { ElkGraphText } from '../../src/graph/text/ElkGraphText.js';
 import { loadManifest } from '../../test/corpus/corpus.js';
 import { applyOverlay } from '../../test/helpers/graph-overlay.js';
 import { exportLikeOracle } from '../../test/helpers/graph-json-oracle.js';
-import {
-  type Census,
-  COMMITTED_CENSUS_RELATIVE,
-  DEFAULT_ORACLE_RELATIVE,
-  ELK_COMMIT_RELATIVE,
-  caseOutputName,
-} from './census.js';
+import { layoutWithEndLabelRule } from '../../test/helpers/unsized-end-labels.js';
+import { readPinnedCommit } from '../elk-pin.js';
+import { type Census, COMMITTED_CENSUS_RELATIVE, DEFAULT_ORACLE_RELATIVE, caseOutputName } from './census.js';
 import { type CaseDeps, type SweepRow, overlayAlgorithm } from './ts-layout-classify.js';
 
 const RUN_A_DIR = 'run-a';
@@ -95,12 +89,24 @@ export function registerTreeAlgorithms(): void {
   }
 }
 
-/** Mirrors `tools/oracle/harness/CaseRunner.java`: read, overlay, lay out, export. */
-export function layoutToJson(graphText: string, source: string, row: SweepRow): string {
+/** The read and overlay steps of `layoutToJson`: the graph as the oracle's `CaseRunner` hands it to the engine. */
+export function loadOverlaid(graphText: string, source: string, row: SweepRow): ElkNode {
   registerTreeAlgorithms();
   const graph = loadElk(source, graphText);
   applyOverlay(graph, overlayAlgorithm(row), row.variant);
-  new RecursiveGraphLayoutEngine().layout(graph, new BasicProgressMonitor());
+  return graph;
+}
+
+/**
+ * Mirrors `tools/oracle/harness/CaseRunner.java`: read, overlay, lay out, export. A graph with an unsized end label
+ * runs `EndLabelPreprocessor` with assertions off, as the oracle without `-ea` does, and the rest of its layout
+ * under the caller's switch (`layoutWithEndLabelRule`, #127, #138); every other graph runs under the caller's
+ * switch throughout.
+ */
+export function layoutToJson(graphText: string, source: string, row: SweepRow): string {
+  const graph = loadOverlaid(graphText, source, row);
+  // After the overlay, whose options can set a label's placement: #127's rule for EndLabelPreprocessor.java:377.
+  layoutWithEndLabelRule(graph);
   return exportLikeOracle(graph);
 }
 
@@ -120,7 +126,7 @@ export function resolveSweepDir(
     oracleEnv !== undefined && oracleEnv !== ''
       ? path.resolve(oracleEnv)
       : path.resolve(repoRoot, DEFAULT_ORACLE_RELATIVE);
-  const elkCommit = readFileSync(path.join(root, ELK_COMMIT_RELATIVE), 'utf8').trim();
+  const elkCommit = readPinnedCommit(root);
   return path.join(oracle, SWEEP_DIR, `${elkCommit}-${loadManifest().commit}`);
 }
 

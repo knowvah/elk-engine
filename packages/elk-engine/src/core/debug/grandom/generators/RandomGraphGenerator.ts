@@ -4,6 +4,7 @@ import type { ElkNode } from '../../../../graph/ElkNode.js';
 import type { IProperty } from '../../../../graph/properties/IProperty.js';
 import { ElkGraphUtil } from '../../../../graph/util/ElkGraphUtil.js';
 import { devAssert } from '../../../../java/lang/DevAssert.js';
+import * as Int32 from '../../../../java/lang/Int32.js';
 import { d2i } from '../../../../java/lang/JavaMath.js';
 import { shuffle } from '../../../../java/util/Collections.js';
 import { LinkedList } from '../../../../java/util/LinkedList.js';
@@ -424,7 +425,7 @@ export class RandomGraphGenerator {
    */
   randomInt(from: number, to: number): number {
     devAssert(() => from <= to);
-    return from + this.random.nextInt(to - from + 1);
+    return Int32.add(from, this.random.nextInt(Int32.add(Int32.sub(to, from), 1)));
   }
 
   /**

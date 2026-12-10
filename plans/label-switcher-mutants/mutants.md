@@ -57,3 +57,27 @@ equivalent, 1 open. Before the mission 19 of the 29 were killed (9 of M1-M18). T
 `sites/LabelDummySwitcher/spaceEfficient-fitsAndTies` (M6, M8, M14, M17, M26; a site row for M7, M22, M23) and
 `sites/LabelDummySwitcher/spaceEfficient-vertical` (M10, M14, M17, M18). Driver log summary of the rerun:
 `UNMUTATED total=1420 passed=1420`, `SUMMARY killed=26 survived=3`.
+
+## Supersedes M11 (#129, 2026-11-26)
+
+The maintainer ruled on #123 (2026-11-20, option 3): pin M11 with a direct case, its expected value taken from the
+Java source. Mission switcher-m11-nan (`plans/switcher-m11-nan/`) added it. This section replaces the `after` and
+`verdict` cells of the M11 row above and the totals of `## Result (T3, 2026-11-19)`; both stay as written.
+
+| M | Line | Edit | after | verdict |
+| -- | ---- | ---- | ----- | ------- |
+| M11 | 118 | initial `widestLayerWidth` = `-1` | fails `LabelDummySwitcherSpaceEfficient.test.ts` › `computeSpaceEfficientAssignment on NaN label widths (#129, M11 of #48)` › `keeps a NaN-wide label on its leftmost layer when no potential width exceeds 0 (LabelDummySwitcher.java:489)` (`expected 2 to be 1`: `le4 → 2`) and › `leaves the layer widths the facade would hold: NaN on layer 1 only (LabelDummySwitcher.java:544)` (`[0, NaN, NaN, 0]` for `[0, NaN, 0, 0]`) | **killed** |
+
+The case feeds `computeSpaceEfficientAssignment` the state #123's probe printed at the switcher's entry (two NaN-wide
+label dummies, `le3` on `[1, 1]` and `le4` on `[1, 2]`, every layer width 0) and asserts the `assignLayer` calls
+`le3 → 1`, `le4 → 1`, derived from `LabelDummySwitcher.java:433-435,489-516,544` before the port ran. The row's "no
+row can carry it" still holds: no recorded row has a NaN, and the recorders' guard is unchanged. The kill comes from a
+direct case with a Java-derived expected value, not from a row.
+
+Scratch run (D5 of `plans/switcher-m11-nan/decisions.md`; the kill suite of D2 above plus the new file, four files,
+the nine sweep dirs off): `UNMUTATED total=1425 passed=1425`; `M11 total=1425 passed=1423 failed=2`, the two cases
+above and no other; the mutated file restored and byte-compared with the worktree. The unmutated total is 1420 at T3
+plus the new file's 2 and the 3 cases of `LayeredLabelsVectors.test.ts` for the `sites/AlternatingLayerUnzipper/*` rows
+that the unzipper mission (#125, `0569fc8f`) added. The other 28 mutants were not rerun: their verdicts stand, and the new file only adds cases.
+
+**New totals: 29 mutants, 27 killed, 2 equivalent (M1, M5), 0 open.**

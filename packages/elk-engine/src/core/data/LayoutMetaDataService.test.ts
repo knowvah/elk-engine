@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { LayeredMetaDataProvider } from '../../alg/layered/options/LayeredMetaDataProvider.js';
 import { ElkReflect } from '../../graph/util/ElkReflect.js';
 import { JavaClass } from '../../java/lang/JavaClass.js';
 import { EnumSet } from '../../java/util/EnumSet.js';
@@ -20,6 +21,8 @@ import { LayoutOptionData } from './LayoutOptionData.js';
 import { LayoutOptionDataTarget } from './LayoutOptionDataTarget.js';
 
 const CORE_OPTION_COUNT = 94;
+/** The id of the layered algorithm and of its category (`LayeredOptions.ALGORITHM_ID`, `Layered.melk`). */
+const LAYERED_ID = 'org.eclipse.elk.layered';
 
 function option(
   id: string,
@@ -277,5 +280,38 @@ describe('LayoutMetaDataService registration', () => {
       ),
     );
     expect(service.getOptionData()).toHaveLength(CORE_OPTION_COUNT);
+  });
+
+  // Issue #120. `applyDependencies` skips an algorithm its category already `contains`, by `LayoutAlgorithmData.equals`
+  // (ids; `LayoutMetaDataService.java:494`, `LayoutAlgorithmData.java:82-87`). Oracle probe (`8bca22f4` + patches
+  // 0001-0004, JDK 21.0.1): `stub reg 1: layouters=1 isFirst=true current=true`,
+  // `stub reg 2: layouters=1 isFirst=true current=true`.
+  it('keeps the first instance in the category when an algorithm id is registered again', () => {
+    const service = LayoutMetaDataService.getInstance();
+    const first = algorithm('t.x', 't.cat');
+    const second = algorithm('t.x', 't.cat');
+    service.registerLayoutMetaDataProviders(
+      new StubProvider((registry) => {
+        registry.register(new LayoutCategoryData.Builder().id('t.cat').name('Cat').create());
+        registry.register(first);
+      }),
+    );
+    service.registerLayoutMetaDataProviders(new StubProvider((registry) => registry.register(second)));
+    const layouters = service.getCategoryData('t.cat')?.getLayouters() ?? [];
+    expect(layouters).toHaveLength(1);
+    expect(layouters[0]).toBe(first);
+    expect(service.getAlgorithmData('t.x')).toBe(second);
+  });
+
+  // Issue #120's repro. Oracle probe (as above): `layered reg 2: layouters=1 sameAsCurrent=false`. In the Java the
+  // first registration is `ServiceLoader`'s, so only the state after a later one compares.
+  it('lists layered once in its category after its provider is registered twice', () => {
+    const service = LayoutMetaDataService.getInstance();
+    service.registerLayoutMetaDataProviders(new LayeredMetaDataProvider());
+    service.registerLayoutMetaDataProviders(new LayeredMetaDataProvider());
+    const layouters = service.getCategoryData(LAYERED_ID)?.getLayouters() ?? [];
+    expect(layouters.map((a) => a.getId())).toEqual([LAYERED_ID]);
+    expect(service.getAlgorithmData(LAYERED_ID)?.getId()).toBe(LAYERED_ID);
+    expect(layouters[0]).not.toBe(service.getAlgorithmData(LAYERED_ID));
   });
 });

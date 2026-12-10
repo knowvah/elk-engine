@@ -42,8 +42,8 @@ flexibility recompute option adds after P4 (`NODE_PLACEMENT_REPEATER`). The othe
 refusal categories: the label processors, `COMMENT_NODE_MARGIN_CALCULATOR` and `ALTERNATING_LAYER_UNZIPPER` (7f),
 `HYPEREDGE_DUMMY_MERGER` (7e), the self-loop, wrapping and breaking-point processors (7g), with 7c's five before-P3
 categories. `HIERARCHICAL_PORT_POSITION_PROCESSOR` (every placer's hierarchy addition, declared before P5) and
-`LAYER_SIZE_AND_GRAPH_HEIGHT_CALCULATOR` stay 7e; the placers' `HIERARCHY_PROCESSING_ADDITIONS` getters reference
-the enum member only.
+`LAYER_SIZE_AND_GRAPH_HEIGHT_CALCULATOR` were left to 7e, which ported them; the placers'
+`HIERARCHY_PROCESSING_ADDITIONS` getters reference the enum member only.
 
 ## 2. Rows and the geometry dump (N2, N3) {#part-d-rows}
 
@@ -80,8 +80,10 @@ exactly; rows under ten nodes also carry the full 7a dump.
   (`flexible_ports-graph01`, `graph03`, `bk-classes-classes_leftdown`), and the BK matrix runs on `producer` and
   `classes_leftdown` only; the full matrices live in `scenarios`. The file is 5,242,236 bytes, 644 under the cap
   (follow-up in the roadmap).
-- Flat levels only (C3); a port carrying two or more edges puts `HYPEREDGE_DUMMY_MERGER` (7e) in the plan, which
-  refuses most ptolemy P4 rows until 7e.
+- Flat levels only (C3); a port carrying two or more edges puts `HYPEREDGE_DUMMY_MERGER` (7e) in the plan, which this
+  recorder refuses (rule N1), so most ptolemy P4 rows are not in this ref. 7e ported the merger, and its recorder
+  records `HYPEREDGE_DUMMY_MERGER` and `P4` on those levels (`layered-routing.json`,
+  [alg-layered-routing.md](alg-layered-routing.md)).
 
 ## 3. Recursion rewrites (N6, B8) {#part-d-recursion}
 
@@ -107,7 +109,8 @@ recursive twin in the test file on every row graph and on a 5,000-deep chain und
   JVM shim; `Double.isInfinite` as an explicit ±Infinity test; `Int32.mul` for `THOROUGHNESS * nodes`; the Java
   `assert` lines (`NetworkSimplexPlacer.java:592,1131`, `ThresholdStrategy.java:373`) are `devAssert` calls
   (translation rules 6.8); `ThresholdStrategy.java:395,403` stay comments, because `:395` fires under `-ea` on a
-  corpus model (issues #112, #128). No boxed `==` exists in the 7d Java (C6 audit per task).
+  corpus model: post-compaction in a child graph leaves a NaN port position, and `checkSpaceAbove` returns NaN for a
+  block next to that node (issues #112, #128; knowvah/elk#29). No boxed `==` exists in the 7d Java (C6 audit per task).
 - **Hashed containers (N7, AD-10).** `BKCompactor.sinkNodes` (a `HashMap<LNode,…>` iterated at `:341` and `:378`) is an
   insertion-ordered `Map`; the recorder's `-XX:hashCode=2` makes the Java iterate it in insertion order too (up to 10
   entries, 7b). `markedEdges`, `blockFinished`, `portMap`, `flexibleWhereSpacePermitsEdges` are membership-only;
@@ -163,14 +166,16 @@ tools/vectors/layered-placement-vectors.sh test/golden/refs/java   # layered-pla
 git status --short test/golden/refs/java                           # must show nothing for a same-JDK re-record
 tools/oracle/placement-sweep.sh [--force]                          # test/corpus/.placement-sweep/results.jsonl (≈40 s JVM, gitignored)
 PLACEMENT_SWEEP_STRIDE=1 npx vitest run test/corpus/placement-sweep.test.ts   # every ok case (≈25 s; stride 2 ≈12 s)
-java -cp <classpath> tools/vectors/LayeredPlacementVectors.java --dump <case id> $ELK_MODELS_DIR <outDir>   # one full row for a mismatch
+tools/oracle/placement-sweep.sh --dump <case id> <outDir>          # one full row for a mismatch (the sweep's classpath and JVM flags)
 MODELS_REPO=$ELK_MODELS_DIR bash tools/oracle/java-tests.sh org.eclipse.elk.alg.layered.p4nodes.BasicNodePlacementTest   # runs=8008 failures=0 (≈50–100 s)
 ```
 
-The recorder is one JDK 21 single-file launcher of at most 3,000 lines (2,972 after T11; the `sites` group reuses the
-scenario builders) and runs with `-XX:+UnlockExperimentalVMOptions -XX:hashCode=2` as the 7b and 7c ones do. Its
-diagnosis aids (`PLACEMENT_FILTER`, `PLACEMENT_DISCOVER`, `PLACEMENT_MARKERS`, `PLACEMENT_CROSSCHECK`, `PLACEMENT_STATS`,
-`PLACEMENT_CAP_MB` for measuring only) are documented in its header.
+The recorder was one JDK 21 single-file launcher of at most 3,000 lines (2,972 after T11; the `sites` group reuses the scenario
+builders); since issue #143 it is a multi-file program, the entry file plus six helper sources in
+`tools/vectors/LayeredPlacementVectors/`, built by `tools/vectors/java-program.sh`. It runs with
+`-XX:+UnlockExperimentalVMOptions -XX:hashCode=2` as the 7b and 7c ones do. Its diagnosis aids (`PLACEMENT_FILTER`,
+`PLACEMENT_DISCOVER`, `PLACEMENT_MARKERS`, `PLACEMENT_CROSSCHECK`, `PLACEMENT_STATS`, `PLACEMENT_CAP_MB` for measuring only) are
+documented in its header.
 
 | Failure                                       | Detection                                                                              | Fix                                                                                                                                                                                   |
 | --------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -179,4 +184,4 @@ diagnosis aids (`PLACEMENT_FILTER`, `PLACEMENT_DISCOVER`, `PLACEMENT_MARKERS`, `
 | `ReferenceError … before initialization`      | the entry-point fitness test after wiring an arm                                       | the E1 recipe: lazy melk default (`NON_LEAF_DEFAULT_TYPES`), cached static configuration getter, in-function enum read; never an entry-order import (stop 15)                         |
 | `java-tests.sh` prints `runs=1 failures=1`    | JUnit's `initializationError`: the class could not load                                | `MODELS_REPO` is unset (the `LayoutTestRunner` suites read `$ELK_MODELS_DIR`) or the name is misspelled; set `MODELS_REPO=$ELK_MODELS_DIR`                                            |
 | `output is … bytes, over the 5 MB cap`        | the recorder's size check after a new row family                                       | trim per N3 (the BK matrix to fewer variant models first), or take a cap decision (roadmap follow-up); `PLACEMENT_CAP_MB` measures only                                               |
-| Sweep `ok` count far below the case count     | 6,440 of 8,410 refused                                                                 | expected before 7e/7g (`HYPEREDGE_DUMMY_MERGER`, `SELF_LOOP_PREPROCESSOR`); re-sweep when those land                                                                                  |
+| Sweep `ok` count far below the case count     | 6,440 of 8,410 refused                                                                 | expected: this recorder refuses `HYPEREDGE_DUMMY_MERGER` and `SELF_LOOP_PREPROCESSOR` (rule N1), also now that 7e and 7g have ported them                                             |

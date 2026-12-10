@@ -68,8 +68,8 @@ A candidates file is a JSON array (format: the header of `screen.spec.ts`):
 
 An `order` candidate is a step row of `tools/vectors/LayeredOrderVectors.java` (steps: its header), replayed by
 `runSteps` as `LayeredOrderVectors.test.ts` replays a `scenarios` or `sites` row. A `compound` candidate is a `run` row
-of `SITE_ROWS` in `tools/vectors/LayeredCompoundVectors.java` (a full layout through the recursive engine), replayed by
-`runRow` as `LayeredCompoundSites.test.ts` replays one.
+of `SITE_ROWS` in `tools/vectors/LayeredCompoundVectors/LayeredCompoundVectorsSites.java` (a full layout through the
+recursive engine), replayed by `runRow` as `LayeredCompoundSites.test.ts` replays one.
 
 ```sh
 tools/arm-search/screen.sh --each "$TMPDIR/layered-arm-search/<group>/candidates.json"
@@ -97,14 +97,18 @@ final layers of an order candidate, the layout of a compound one, or the error) 
    tools/arm-search/instrument.sh probe "$scratch/classes" "$scratch/LayoutProbe.java" candidate.json
    ```
 
-   A step row runs through a scratch copy of the order recorder with the candidate appended to its `SCENARIOS`:
+   A step row runs through a scratch copy of the order recorder with the candidate appended to its `SCENARIOS`. The
+   recorder is a multi-file program (issue #143): copy the helper directory beside the entry file, and edit
+   `LayeredOrderVectors/LayeredOrderVectorsScenarios.java` (it holds `scenarioSpecs`, the block that sets `SCENARIOS`):
 
    ```sh
+   cp -R tools/vectors/LayeredOrderVectors{,.java} "$scratch/"
    ORDER_FILTER=sites/MyCandidate tools/arm-search/instrument.sh run "$scratch/classes" \
      "$scratch/LayeredOrderVectors.java" "$scratch/out" tools/vectors
    ```
 
-3. A corpus sweep that logs a guard's inputs:
+3. A corpus sweep that logs a guard's inputs (`instrument.sh` starts the multi-file recorder through `jp_run`, which
+   compiles the entry and `LayeredOrderVectors/` against the instrumented classes):
 
    ```sh
    tools/arm-search/instrument.sh run "$scratch/classes" tools/vectors/LayeredOrderVectors.java \
@@ -112,7 +116,8 @@ final layers of an order candidate, the layout of a compound one, or the error) 
    ```
 
 A candidate that takes its arm in both places is recorded by appending it to the recorder (`SCENARIOS` of
-`LayeredOrderVectors.java`, `SITE_ROWS` of `LayeredCompoundVectors.java`) and regenerating the ref by script, with the
+`LayeredOrderVectorsScenarios.java` in `LayeredOrderVectors/`, `SITE_ROWS` of `LayeredCompoundVectorsSites.java` (in
+`LayeredCompoundVectors/`)) and regenerating the ref by script, with the
 row's arms in an arm table that `tools/vectors/compound-site-arms.mjs` checks row by row.
 
 ## State of the rows

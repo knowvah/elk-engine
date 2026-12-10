@@ -2,7 +2,7 @@
 // Rows of test/golden/refs/java/layered-loops.json (mission 7g, W3; recorded by tools/vectors/LayeredLoopsVectors.java): 7f2's
 // row shape (groups `full`, `models`, `scenarios`, `sites`), plus the `processor` step op (layered-loops-replay-ops.ts).
 // The loader takes the ref path as a parameter (default: the loops ref), so it also loads `layered-labels.json`. The file is
-// read lazily: until T1's recording lands, the dependent suites skip with a message naming T1. `replayLoopsRow` replays one
+// read lazily: the ref is committed since T1's recording; were it absent, the dependent suites would skip naming T1. `replayLoopsRow` replays one
 // row through the real pipeline and compares it with the landed comparators (7f2's `compareLabels` / `compareLabelsFullRow`).
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -98,7 +98,7 @@ registerLoopsEnums();
 // ------------------------------------------------------------------------------------------------------------
 // the lazy loader
 
-/** The path of the loops ref (absent until T1's recording has run). */
+/** The path of the loops ref (committed since T1's recording). */
 export const loopsRefPath = (): string => path.join(repoRoot(), 'test', 'golden', 'refs', 'java', 'layered-loops.json');
 
 /** Why the dependent suites are skipped; names the task that produces the ref. */
@@ -178,7 +178,7 @@ export interface Mismatch {
 export interface ReplayOptions {
   /** Names of registered twin hooks (`registerTwinHook`) applied for this replay, in order. */
   readonly twins?: readonly string[];
-  /** Replaces the enum-driven factories (`factoriesWith(...)`): a ported class for a still-staged arm. */
+  /** Replaces the enum-driven factories (`factoriesWith(...)`): a class built in place of its enum arm (staged at the time). */
   readonly factories?: Factories;
 }
 

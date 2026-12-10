@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
-// The TS twin of the RectRow object-graph dump of tools/vectors/RectPackingVectors.java (`rowsJson`, `blockJson`; mission 8c, T6; the
+// The TS twin of the RectRow object-graph dump of tools/vectors/RectPackingVectors/RectPackingVectorsOptions.java
+// (`rowsJson`, `blockJson`; mission 8c, T6; the
 // header of that file is the contract): `dumpRectRows` numbers rows, blocks and stacks by first sight exactly as the recorder does and
 // emits the recorder's field names, doubles as 16-hex raw bits; `rebuildRectRows` is its inverse: it builds the `RectRow`, `Block`,
 // `BlockStack` and `BlockRow` objects of a recorded `state.rows` with the recorded private state, around the `ElkNode`s the caller

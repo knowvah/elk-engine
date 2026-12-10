@@ -1,12 +1,27 @@
---- a/LayeredOrderVectors.java
-+++ b/LayeredOrderVectors.java
-@@ -2529,8 +2529,63 @@
+--- a/LayeredOrderVectors/LayeredOrderVectorsScenarios.java
++++ b/LayeredOrderVectors/LayeredOrderVectorsScenarios.java
+@@ -4,6 +4,14 @@
+ // The helpers are one chain of superclasses in the order of the former single file. The header of the entry file
+ // says why, what a helper names without a qualifier, and how the program is built and run.
+ 
++import com.google.gson.JsonArray;
++import com.google.gson.JsonElement;
++import com.google.gson.JsonObject;
++import com.google.gson.JsonParser;
++import com.google.gson.JsonPrimitive;
++import java.io.IOException;
++import java.nio.file.Files;
++import java.nio.file.Path;
+ import java.util.*;
+ import org.eclipse.elk.alg.layered.options.GreedySwitchType;
+ import org.eclipse.elk.alg.layered.options.OrderingStrategy;
+@@ -660,5 +668,60 @@
          SCENARIOS = out;
          orderScenarios();
          siteScenarios();
 +        moCandidates();
      }
- 
++
 +    /** Scratch (T3 arm search): appends the order candidates of the JSON file named by MO_CANDIDATES. */
 +    static void moCandidates() {
 +        String file = System.getenv("MO_CANDIDATES");
@@ -60,7 +75,4 @@
 +        }
 +        return p.getAsString();
 +    }
-+
-     // ------------------------------------------------------------------------------------------------------------
-     // Sweep and dump modes (mission 7c, T10, B6): the breadth of the Java tests over every ptolemy model, hashed. The
-     // recording path above and below is untouched; main branches here only when the first argument starts with "--".
+ }

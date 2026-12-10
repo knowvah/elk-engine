@@ -31,6 +31,7 @@ const ROW_NAMES: readonly string[] = [
   'models/ptolemy-router/root/INVERTED_PORT_PROCESSOR/default',
   'models/ptolemy-producer/root/INVERTED_PORT_PROCESSOR/default',
   'models/ptolemy-thalesdynamicmodalmodelpn/root/INVERTED_PORT_PROCESSOR/default',
+  'models/ptolemy-cookies/root/INVERTED_PORT_PROCESSOR/default',
   'models/ticket-600/N1/INVERTED_PORT_PROCESSOR/default',
   'models/ticket-528-nodeEdgeOverlap/A/INVERTED_PORT_PROCESSOR/default',
   'models/ticket-528-violatedNodeOrder/root/INVERTED_PORT_PROCESSOR/default',

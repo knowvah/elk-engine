@@ -9,8 +9,8 @@
 //       a step row of tools/vectors/LayeredOrderVectors.java (a trailing ["dump"] step is optional here), replayed by
 //       runSteps as src/alg/layered/LayeredOrderVectors.test.ts replays a `scenarios` or `sites` row;
 //   { "id": "...", "kind": "compound", "elk": <ELK JSON>, "options": { <option id>: <C4 value> } }
-//       a `run` row of tools/vectors/LayeredCompoundVectors.java SITE_ROWS (a full layout through the recursive
-//       engine), replayed by runRow as src/alg/layered/LayeredCompoundSites.test.ts replays one.
+//       a `run` row of tools/vectors/LayeredCompoundVectors/LayeredCompoundVectorsSites.java SITE_ROWS (a full layout
+//       through the recursive engine), replayed by runRow as src/alg/layered/LayeredCompoundSites.test.ts replays one.
 // ARM_SCREEN_ID (optional) keeps the candidate with that id only. ARM_SCREEN_OUT (optional) names a file that
 // receives one JSON line per candidate: { id, ok, error?, layers?, ports?, layout? }.
 import { appendFileSync, readFileSync } from 'node:fs';

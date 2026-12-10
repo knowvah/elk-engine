@@ -77,3 +77,35 @@ describe('getSizeCategoryMultiplier', () => {
     expect(TopdownSizeApproximatorUtil.getSizeCategoryMultiplier(b as ElkNode)).toBe(2);
   });
 });
+
+// Java `int` arithmetic wraps to the low 32 bits (JLS 15.18.2, 15.26.2). Expected values come from the JLS.
+const INT_MAX = 2147483647;
+const INT_MIN = -2147483648;
+
+describe('getGraphSize wrap', () => {
+  it('wraps the weight sum to the low 32 bits when it passes Integer.MAX_VALUE', () => {
+    const graph = ElkGraphUtil.createGraph();
+    ElkGraphUtil.createNode(ElkGraphUtil.createNode(graph)); // hierarchical child first, then a leaf
+    ElkGraphUtil.createNode(graph);
+    graph.setProperty(CoreOptions.TOPDOWN_SIZE_CATEGORIES_HIERARCHICAL_NODE_WEIGHT, INT_MAX);
+    // sum = 0 + MAX_VALUE (`sum += HIERARCHICAL_NODE_WEIGHT`), then MAX_VALUE + 1 wraps to MIN_VALUE (JLS 15.18.2)
+    expect(TopdownSizeApproximatorUtil.getGraphSize(graph)).toBe(INT_MIN);
+
+    const two = ElkGraphUtil.createGraph();
+    ElkGraphUtil.createNode(ElkGraphUtil.createNode(two));
+    ElkGraphUtil.createNode(ElkGraphUtil.createNode(two));
+    two.setProperty(CoreOptions.TOPDOWN_SIZE_CATEGORIES_HIERARCHICAL_NODE_WEIGHT, INT_MAX);
+    // MAX_VALUE + MAX_VALUE = 4294967294 wraps to -2 (JLS 15.18.2)
+    expect(TopdownSizeApproximatorUtil.getGraphSize(two)).toBe(-2);
+  });
+});
+
+describe('getSizeCategoryMultiplier wrap', () => {
+  it('wraps CATEGORIES - 1 to the low 32 bits when the category count is Integer.MIN_VALUE', () => {
+    const [a] = siblings(3);
+    a?.setProperty(CoreOptions.TOPDOWN_SIZE_CATEGORIES, INT_MIN);
+    // MIN_VALUE - 1 wraps to MAX_VALUE (JLS 15.18.2); the loop `i < MIN_VALUE` never runs, so the result is
+    // Math.pow(2, 2147483647), which overflows to Infinity. The unwrapped -2147483649 would give 0.
+    expect(TopdownSizeApproximatorUtil.getSizeCategoryMultiplier(a as ElkNode)).toBe(Infinity);
+  });
+});

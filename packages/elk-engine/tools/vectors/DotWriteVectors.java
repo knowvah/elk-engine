@@ -5,7 +5,7 @@
 // formatUndefinedHiddenRegionsOnly = !formatting), GraphvizDotFormatter (autowrap on every hidden region), the generated
 // semantic sequencer, GraphvizDotSyntacticSequencer and the value converters run (Xtext 2.36.0). This program only CALLS
 // the serializer and the parser; it embeds no ELK or Xtext implementation.
-// Run: tools/vectors/dot-vectors.sh <outDir>  (java -cp ... DotWriteVectors.java <outDir> <tools/vectors dir>)
+// Run: tools/vectors/dot-vectors.sh <outDir>  (jp_run java -cp ... DotWriteVectors.java <outDir> <tools/vectors dir>)
 // The file carries no `oracle` stamp and this program never reads the pin (D7, issue #173: the landed fitness test
 // test/architecture/elk-pin.fitness.test.ts freezes the number of recorders that stamp it). The script still refuses
 // to run unless the oracle was built from tools/oracle/ELK_COMMIT.

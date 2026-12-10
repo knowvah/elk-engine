@@ -38,6 +38,7 @@ const ROW_NAMES: readonly string[] = [
   'models/ptolemy-router/root/PORT_LIST_SORTER/default',
   'models/ptolemy-producer/root/PORT_LIST_SORTER/default',
   'models/ptolemy-thalesdynamicmodalmodelpn/root/PORT_LIST_SORTER/default',
+  'models/ptolemy-cookies/root/PORT_LIST_SORTER/default',
   'models/layer_constraints-01/root/PORT_LIST_SORTER/default',
   'models/layer_constraints-02/root/PORT_LIST_SORTER/default',
   'models/layer_constraints-03/root/PORT_LIST_SORTER/default',

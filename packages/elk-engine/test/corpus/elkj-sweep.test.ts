@@ -38,6 +38,7 @@ import { isCoverageRun } from '../helpers/coverage-run.js';
 import { exportLikeOracle } from '../helpers/graph-json-oracle.js';
 import { repoRoot, resolveModelsDir } from './corpus.js';
 import { REPO_ROOT } from '../../tools/repo-root.js';
+import { readPinnedCommit } from '../../tools/elk-pin.js';
 
 const ELKT = '.elkt';
 const ELKJ = '.elkj';
@@ -103,7 +104,7 @@ function sweepDir(modelsCommit: string): string {
   const override = process.env[SWEEP_DIR_ENV];
   if (override !== undefined && override !== '') return path.resolve(override);
   const oracle = process.env[ORACLE_DIR_ENV] ?? path.resolve(REPO_ROOT, DEFAULT_ORACLE_RELATIVE_PATH);
-  const elkCommit = readFileSync(path.join(repoRoot(), 'tools', 'oracle', 'ELK_COMMIT'), 'utf8').trim();
+  const elkCommit = readPinnedCommit(repoRoot());
   return path.join(oracle, 'sweep', `elkj-${elkCommit}-${modelsCommit}`);
 }
 

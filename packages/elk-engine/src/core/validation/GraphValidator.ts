@@ -9,6 +9,8 @@ import { isElkNode } from '../../graph/ElkNode.js';
 import { ElkGraphUtil } from '../../graph/util/ElkGraphUtil.js';
 import { RuntimeException } from '../../java/lang/RuntimeException.js';
 import { StringBuilder } from '../../java/lang/StringBuilder.js';
+import { hashable } from '../../java/util/HashStrategy.js';
+import { JavaHashMap } from '../../java/util/JavaHashMap.js';
 import type { LayoutAlgorithmData } from '../data/LayoutAlgorithmData.js';
 import { CoreOptions } from '../options/CoreOptions.js';
 import { ElkUtil } from '../util/ElkUtil.js';
@@ -32,8 +34,14 @@ const INSTANTIATION_FAILURE_PREFIX = 'Failed to instantiate validator for ';
 export class GraphValidator implements IValidatingGraphElementVisitor {
   /** The issues found by this validator. */
   readonly #issues: GraphIssue[] = [];
-  /** A cache of algorithm-specific validator instances (identity-keyed, AD-10). */
-  readonly #algorithmSpecificValidators: Map<LayoutAlgorithmData, IValidatingGraphElementVisitor> = new Map();
+  /**
+   * A cache of algorithm-specific validator instances. A Java `HashMap` keyed by `LayoutAlgorithmData`, whose
+   * `hashCode` and `equals` use the id (AD-10 inventory V5): two instances with one id share a validator, and
+   * `getIssues()` iterates in hash order.
+   */
+  readonly #algorithmSpecificValidators = new JavaHashMap<LayoutAlgorithmData, IValidatingGraphElementVisitor>(
+    hashable(),
+  );
 
   /** Check the structural properties of the given graph element. */
   visit(element: ElkGraphElement): void {
@@ -132,7 +140,7 @@ export class GraphValidator implements IValidatingGraphElementVisitor {
     try {
       // Java: validatorClass.getConstructor().newInstance()
       const validator = new (validatorClass as new () => IValidatingGraphElementVisitor)();
-      this.#algorithmSpecificValidators.set(algoData, validator);
+      this.#algorithmSpecificValidators.put(algoData, validator);
       return validator;
     } catch (ex) {
       throw new RuntimeException(INSTANTIATION_FAILURE_PREFIX + algoData.getId(), { cause: ex });

@@ -136,7 +136,8 @@ class Registry implements ILayoutMetaDataProvider.Registry {
         category = this.retrieveBackupCategory();
       }
 
-      if (category !== null && !category.getLayouters().includes(algorithm)) {
+      // `List.contains` uses `LayoutAlgorithmData.equals` (ids): a re-registered id is not added again
+      if (category !== null && !category.getLayouters().some((listed) => algorithm.equals(listed))) {
         category.getLayouters().push(algorithm);
       }
     }

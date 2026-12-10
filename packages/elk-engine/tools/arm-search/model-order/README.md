@@ -26,9 +26,11 @@ right operand.
   guard of its arm, with the Java lines.
 - `candidates.json`: the generator's output, in the format of `tools/arm-search/screen.spec.ts` (kind `order`: a step
   row of `tools/vectors/LayeredOrderVectors.java`).
-- `order-recorder-candidates.patch`: for a scratch copy of `tools/vectors/LayeredOrderVectors.java` only: appends the
-  order candidates of the JSON file named by `MO_CANDIDATES` to `SCENARIOS`, so that a filtered scratch run records
-  them as rows. The recorder in the repository is not changed.
+- `order-recorder-candidates.patch`: for a scratch copy of the order recorder only (the entry file and the helper
+  directory `tools/vectors/LayeredOrderVectors/`; it patches `LayeredOrderVectorsScenarios.java`, which holds
+  `scenarioSpecs`, the block that sets `SCENARIOS`): appends the order candidates of the JSON file named by
+  `MO_CANDIDATES` to `SCENARIOS`, so that a filtered scratch run records them as rows. It also adds the imports its
+  code needs to that helper. The recorder in the repository is not changed.
 - `instrument/model-order-comparators.patch`: logging lines for scratch copies of `ModelOrderNodeComparator.java` and
   `ModelOrderPortComparator.java`: one `ARM<n>` line in each arm, and `MOARM` lines with the inputs of the guards (the
   feedback flags, reference nodes and `beforePorts` at `:429` and `:434`, the sources at `PC:183`). It is not an oracle
@@ -43,9 +45,11 @@ npx tsx tools/arm-search/model-order/generate.ts            # rewrites candidate
 # the port: every candidate takes its arms
 tools/arm-search/screen.sh --each tools/arm-search/model-order/candidates.json
 
-# the oracle: a scratch copy of the order recorder that reads the candidates, and the instrumented classes
-cp tools/vectors/LayeredOrderVectors.java "$scratch/"
-(cd "$scratch" && patch -p1 <"$OLDPWD/tools/arm-search/model-order/order-recorder-candidates.patch")
+# the oracle: a scratch copy of the order recorder (entry file and helper directory) that reads the candidates, and the
+# instrumented classes
+cp -R tools/vectors/LayeredOrderVectors{,.java} "$scratch/"
+(cd "$scratch" && patch -p1 -F 0 <"$OLDPWD/tools/arm-search/model-order/order-recorder-candidates.patch") ||
+  echo "error: the patch no longer applies to the recorder (test/vectors/arm-search-recorder-patch.test.ts)" >&2
 tools/arm-search/instrument.sh apply "$scratch/src" tools/arm-search/model-order/instrument/model-order-comparators.patch
 tools/arm-search/instrument.sh build "$scratch/src" "$scratch/classes"
 MO_CANDIDATES="$PWD/tools/arm-search/model-order/candidates.json" ORDER_FILTER=<candidate id> \

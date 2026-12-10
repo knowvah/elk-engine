@@ -7,6 +7,7 @@ import { isGoldenEntry, loadVariantNames, repoRoot } from '../corpus/corpus.js';
 import type { GoldenEntry } from '../corpus/corpus.js';
 import { compareLayout, formatDiffs } from './compare-json.js';
 import { compareIdSets, geometryViolations } from './oracle-refs.test.js';
+import { readPinnedCommit } from '../../tools/elk-pin.js';
 
 const GOLDEN_DIR = path.join(repoRoot(), 'test', 'golden');
 const ALGORITHMS_FILE = path.join(GOLDEN_DIR, 'algorithms.json');
@@ -14,7 +15,6 @@ const REFS_DIR = path.join(GOLDEN_DIR, 'refs', 'elk-algorithms');
 const INPUTS_DIR = path.join(GOLDEN_DIR, 'inputs');
 const INPUTS_MANIFEST = path.join(INPUTS_DIR, 'manifest.json');
 const CORPUS_MANIFEST = path.join(repoRoot(), 'test', 'corpus', 'manifest.json');
-const ELK_COMMIT_FILE = path.join(repoRoot(), 'tools', 'oracle', 'ELK_COMMIT');
 const META_FILE = '_meta.json';
 const JSON_EXT = '.json';
 const GENERATED_BY = 'tools/oracle/regen-goldens.sh';
@@ -50,7 +50,8 @@ const LAYERED_PHASE_INPUTS = [
 ];
 /**
  * Inputs of the layered order vectors (mission 7c T1, `tools/vectors/LayeredOrderVectors.java`): the models the ten
- * LayoutTestRunner tests of the crossing minimization name that the 7b set lacks, vendored byte-identical.
+ * LayoutTestRunner tests of the crossing minimization name that the 7b set lacks, vendored byte-identical, plus the
+ * ptolemy model with inverted edges that InvertedPortProcessorTest asserts on (#140), a byte copy of the corpus `.json`.
  */
 const LAYERED_ORDER_INPUTS = [
   'tests/layered/north_south_ports/linear_segments_cycle.elkt',
@@ -77,6 +78,7 @@ const LAYERED_ORDER_INPUTS = [
   'tests/layered/preserve_order/timedAutomatonMoreEdges.elkt',
   'tickets/layered/528_nodeEdgeOverlap.elkt',
   'tickets/layered/528_violatedNodeOrder.elkt',
+  'order/realworld/ptolemy/flattened/ptango_cookies_Cookies.json',
 ];
 
 /**
@@ -249,7 +251,7 @@ describe('committed algorithm oracle refs', () => {
     expect(isObj(meta)).toBe(true);
     const m = meta as Obj;
     expect(m['modelsCommit']).toBe(corpus['commit']);
-    expect(m['elkCommit']).toBe(readFileSync(ELK_COMMIT_FILE, 'utf8').trim());
+    expect(m['elkCommit']).toBe(readPinnedCommit(repoRoot()));
     expect(m['generatedBy']).toBe(GENERATED_BY);
     expect(Array.isArray(m['patches']) && m['patches'].length > 0).toBe(true);
   });
@@ -534,7 +536,8 @@ describe('vendored inputs', () => {
     expect(parsed['commit']).toBe(corpus['commit']);
   });
 
-  it('records every golden input, the four ticket models, the twelve layered phase inputs and the 24 layered order inputs and the 22 layered placement inputs and the 32 layered routing inputs and the 26 layered pipeline inputs and the 123 layered labels inputs and the 40 layered loops inputs and the 31 layered compound inputs and the two stress suite inputs, nothing else', () => {
+  // The counts in the title come from the arrays, so an input added or removed (R1) needs no title edit.
+  it(`records every golden input, the ${TICKET_INPUTS.length} ticket models, the ${LAYERED_PHASE_INPUTS.length} layered phase inputs and the ${LAYERED_ORDER_INPUTS.length} layered order inputs and the ${LAYERED_PLACEMENT_INPUTS.length} layered placement inputs and the ${LAYERED_ROUTING_INPUTS.length} layered routing inputs and the ${LAYERED_PIPELINE_INPUTS.length} layered pipeline inputs and the ${LAYERED_LABELS_INPUTS.length} layered labels inputs and the ${LAYERED_LOOPS_INPUTS.length} layered loops inputs and the ${LAYERED_COMPOUND_INPUTS.length} layered compound inputs and the ${STRESS_SUITE_INPUTS.length} stress suite inputs, nothing else`, () => {
     const expected = [...golden.map((g) => g.path), ...TICKET_INPUTS, ...LAYERED_PHASE_INPUTS, ...LAYERED_ORDER_INPUTS, ...LAYERED_PLACEMENT_INPUTS, ...LAYERED_ROUTING_INPUTS, ...LAYERED_PIPELINE_INPUTS, ...LAYERED_LABELS_INPUTS, ...LAYERED_LOOPS_INPUTS, ...LAYERED_COMPOUND_INPUTS, ...STRESS_SUITE_INPUTS].sort();
     expect(Object.keys(hashes).sort()).toEqual(expected);
   });

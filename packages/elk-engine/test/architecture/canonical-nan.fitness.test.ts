@@ -122,11 +122,12 @@ describe('fitness: one canonical NaN across layout comparisons (issue #72)', () 
   });
 
   it('self-check: an offence outside the allowlist is reported with file, line and text', () => {
+    // A made-up recorder and line (issue #143 review): the fixture names no real file, so no edit can stale it.
     const offences: Offence[] = [
       { file: 'tools/vectors/JavaVectors.java', line: 7, text: 'allowed' },
-      { file: 'tools/vectors/DiscoVectors.java', line: 1845, text: 'Double.doubleToRawLongBits(d)' },
+      { file: 'tools/vectors/SampleVectors.java', line: 42, text: 'Double.doubleToRawLongBits(d)' },
     ];
-    expect(notAllowed(offences)).toEqual(['tools/vectors/DiscoVectors.java:1845: Double.doubleToRawLongBits(d)']);
+    expect(notAllowed(offences)).toEqual(['tools/vectors/SampleVectors.java:42: Double.doubleToRawLongBits(d)']);
   });
 
   it('no recorder or sweep under tools/ names doubleToRawLongBits outside the JDK shim recorders', () => {

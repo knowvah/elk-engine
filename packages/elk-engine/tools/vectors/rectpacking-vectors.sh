@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: EPL-2.0
 # Records the JVM behaviour of org.eclipse.elk.alg.rectpacking (mission 8c alg-packing, T1, PK1, PK7, AD-13): the stops of
 # RectPackingLayoutProvider.layout (begin, after each processor, end), the full runs, every throw path an input reaches and the
-# InteractiveNodeReorderer sort group. Runs tools/vectors/RectPackingVectors.java as a single-file source program against the source-built
-# oracle jars (AD-3) plus the third-party bundles graph.text needs. ORIGIN: tools/vectors/disco-vectors.sh. Invoked as
-#   java -cp <classpath> RectPackingVectors.java <outDir> <tools/vectors dir>
+# InteractiveNodeReorderer sort group. Runs tools/vectors/RectPackingVectors.java and its helper sources in
+# tools/vectors/RectPackingVectors/ (a multi-file program, issue #143) against the source-built oracle jars (AD-3) plus the third-party
+# bundles graph.text needs. ORIGIN: tools/vectors/disco-vectors.sh. The program is started by jp_run of java-program.sh (through
+# vc_run), which compiles a multi-file program with javac and runs its class, from the line
+#   jp_run java -cp <classpath> RectPackingVectors.java <outDir> <tools/vectors dir>
 # and writes <outDir>/rectpacking.json itself (the repository copy lives in test/golden/refs/java/rectpacking.json). The row format, the
 # stop names, the scenarios and the seeds are documented in the program header. After the run the output is parsed again by node's strict
 # JSON.parse.

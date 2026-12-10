@@ -171,7 +171,7 @@ export const STRICT_PLACEMENT_PHASE_FACTORIES: Factories = {
   },
 };
 
-/** The real enum-driven factories of all five phases: a staged arm throws at `create()`, any other phase throws. */
+/** The real enum-driven factories of all five phases, nothing injected (no arm is staged since 7h); any other phase throws. */
 export const STRICT_ROUTING_PHASE_FACTORIES: Factories = {
   createProcessor: (name) => IntermediateProcessorStrategy.valueOf(name).create(),
   createPhase: (phase, strategy) => {

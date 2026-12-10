@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import { devAssert } from '../../../java/lang/DevAssert.js';
+import * as Int32 from '../../../java/lang/Int32.js';
 import * as JavaInteger from '../../../java/lang/JavaInteger.js';
 import { ArrayListIterator } from '../../../java/util/ListIterator.js';
 import type { LEdge } from '../graph/LEdge.js';
@@ -124,10 +125,10 @@ function moveToRegionDeflection(linearSegments: LinearSegment[]): void {
 
 /** The pendulum branch of "Update the balancing mode" in `balancePlacement`. */
 function updatePendulumMode(state: BalancingState, totalDeflection: number, thoroughness: number): void {
-  state.pendulumIters--;
+  state.pendulumIters = Int32.sub(state.pendulumIters, 1);
   if (
     state.pendulumIters <= 0 &&
-    (totalDeflection < state.lastTotalDeflection || -state.pendulumIters > thoroughness)
+    (totalDeflection < state.lastTotalDeflection || Int32.neg(state.pendulumIters) > thoroughness)
   ) {
     state.mode = Mode.RUBBER;
     state.lastTotalDeflection = JavaInteger.MAX_VALUE;

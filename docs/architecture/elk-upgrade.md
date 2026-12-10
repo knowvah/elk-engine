@@ -268,30 +268,30 @@ one recorder at a time beside the `elkj` lane, each started once the 1-minute lo
 | `tools/vectors/elkt-vectors.sh "$REFS"`                                                                 | `graph-text-lexer.json`, `-parse`, `-validate`, `-write`                                |                         | 8 s        |
 | `tools/vectors/elkj-vectors.sh "$REFS"`                                                                 | `graph-json-text-lexer.json`, `-parse`, `-validate`, `-write`, `-inverse`, `-roundtrip` |                         | 4 h 49 min |
 | `tools/vectors/elkr-vectors.sh "$REFS"`                                                                 | `grandom-lexer.json`, `-parse`, `-validate`, `-generate`                                |                         | 5 s        |
-| `tools/vectors/dot-vectors.sh "$REFS"`                                                                  | `graphviz-dot-jdk.json`, `-lexer`, `-parse`, `-write`, `-export`, `-import`             |                         | 16 s       |
+| `tools/vectors/dot-vectors.sh "$REFS"` (three programs multi-file)                                      | `graphviz-dot-jdk.json`, `-lexer`, `-parse`, `-write`, `-export`, `-import`             |                         | 16 s       |
 | `tools/vectors/comment-vectors.sh "$REFS"`                                                              | `comments.json`                                                                         |                         | 1 s        |
 | `tools/vectors/alg-common-vectors.sh "$REFS"`                                                           | `alg-common.json`                                                                       |                         | 2 s        |
 | `tools/vectors/node-micro-layout-vectors.sh "$REFS"`                                                    | `node-micro-layout.json`                                                                | yes                     | 3 s        |
 | `tools/vectors/nodespacing-site-vectors.sh "$REFS"`                                                     | `nodespacing-sites.json`                                                                |                         | 2 s        |
-| `tools/vectors/layered-framework-vectors.sh "$REFS"`                                                    | `layered-framework.json`                                                                |                         | 4 s        |
-| `tools/vectors/layered-site-vectors.sh "$REFS"`                                                         | `layered-sites.json`                                                                    |                         | 4 s        |
-| `tools/vectors/layered-phase-vectors.sh "$REFS"`                                                        | `layered-phases.json`                                                                   |                         | 6 s        |
-| `tools/vectors/layered-order-vectors.sh "$REFS"`                                                        | `layered-order.json`                                                                    |                         | 11 s       |
-| `tools/vectors/layered-placement-vectors.sh "$REFS"`                                                    | `layered-placement.json`                                                                |                         | 11 s       |
-| `tools/vectors/layered-routing-vectors.sh "$REFS"`                                                      | `layered-routing.json`, `layered-routing-steps.json`                                    |                         | 16 s       |
-| `tools/vectors/layered-pipeline-vectors.sh "$REFS"`                                                     | `layered-pipeline.json`                                                                 |                         | 17 s       |
-| `tools/vectors/layered-labels-vectors.sh "$REFS"`                                                       | `layered-labels.json`                                                                   |                         | 53 s       |
-| `tools/vectors/layered-loops-vectors.sh "$REFS"`                                                        | `layered-loops.json`                                                                    |                         | 22 s       |
-| `tools/vectors/layered-compound-vectors.sh "$REFS"`                                                     | `layered-compound.json`                                                                 | yes                     | 11 s       |
+| `tools/vectors/layered-framework-vectors.sh "$REFS"` (multi-file)                                       | `layered-framework.json`                                                                |                         | 4 s        |
+| `tools/vectors/layered-site-vectors.sh "$REFS"` (multi-file)                                            | `layered-sites.json`                                                                    |                         | 4 s        |
+| `tools/vectors/layered-phase-vectors.sh "$REFS"` (multi-file)                                           | `layered-phases.json`                                                                   |                         | 6 s        |
+| `tools/vectors/layered-order-vectors.sh "$REFS"` (multi-file)                                           | `layered-order.json`                                                                    |                         | 11 s       |
+| `tools/vectors/layered-placement-vectors.sh "$REFS"` (multi-file)                                       | `layered-placement.json`                                                                |                         | 11 s       |
+| `tools/vectors/layered-routing-vectors.sh "$REFS"` (multi-file)                                         | `layered-routing.json`, `layered-routing-steps.json`                                    |                         | 16 s       |
+| `tools/vectors/layered-pipeline-vectors.sh "$REFS"` (multi-file)                                        | `layered-pipeline.json`                                                                 |                         | 17 s       |
+| `tools/vectors/layered-labels-vectors.sh "$REFS"` (multi-file)                                          | `layered-labels.json`                                                                   |                         | 53 s       |
+| `tools/vectors/layered-loops-vectors.sh "$REFS"` (multi-file)                                           | `layered-loops.json`                                                                    |                         | 22 s       |
+| `tools/vectors/layered-compound-vectors.sh "$REFS"` (multi-file)                                        | `layered-compound.json`                                                                 | yes                     | 11 s       |
 | `tools/vectors/mrtree-vectors.sh "$REFS"`                                                               | `mrtree.json`, `mrtree-extra.json`, `mrtree-extra2.json`                                |                         | 4 s        |
 | `tools/vectors/mrtree-unit-vectors.sh "$REFS"`                                                          | `mrtree-units.json`                                                                     |                         | 2 s        |
 | `tools/vectors/radial-vectors.sh "$REFS"`                                                               | `radial.json`, `radial-extra.json`                                                      |                         | 3 s        |
 | `tools/vectors/vertiflex-vectors.sh "$REFS"`                                                            | `vertiflex.json`, `vertiflex-extra.json`                                                |                         | 6 s        |
-| `tools/vectors/force-vectors.sh "$REFS"`                                                                | `force.json`, `stress.json`                                                             |                         | 48 s       |
-| `tools/vectors/disco-vectors.sh "$REFS"`                                                                | `disco.json`                                                                            |                         | 7 s        |
+| `tools/vectors/force-vectors.sh "$REFS"` (multi-file)                                                   | `force.json`, `stress.json`                                                             |                         | 48 s       |
+| `tools/vectors/disco-vectors.sh "$REFS"` (multi-file)                                                   | `disco.json`                                                                            |                         | 7 s        |
 | `tools/vectors/last-ulp-vectors.sh "$REFS"`                                                             | `last-ulp.json` (HotSpot `Math` against `StrictMath`; reference platform only)          |                         | 5 s        |
-| `tools/vectors/rectpacking-vectors.sh "$REFS"`                                                          | `rectpacking.json`                                                                      | yes                     | 5 s        |
-| `tools/vectors/spore-layout-vectors.sh "$REFS"`                                                         | `spore-layout.json`                                                                     |                         | 68 s       |
+| `tools/vectors/rectpacking-vectors.sh "$REFS"` (multi-file)                                             | `rectpacking.json`                                                                      | yes                     | 5 s        |
+| `tools/vectors/spore-layout-vectors.sh "$REFS"` (multi-file)                                            | `spore-layout.json`                                                                     |                         | 68 s       |
 | `tools/vectors/topdownpacking-vectors.sh "$REFS"`                                                       | `topdownpacking.json`                                                                   |                         | 4 s        |
 | `tools/vectors/label-sizing-vectors.sh "$REFS"`                                                         | `label-sizing.json` (fixed measurer, patch 0003; reference platform only)               |                         | 3 s        |
 | `tools/vectors/label-sizing-vectors.sh --remeasure-awt "$TMPDIR/awt"`                                   | none: writes `$TMPDIR/awt/awt-remeasure.json` (section 7.2)                             |                         | 2 s        |
@@ -305,16 +305,50 @@ recorders, the `--sweep` and `--dump` modes of the layered recorders) are diagno
 compiles and runs (JDK 21's launcher takes one file), unless a directory `tools/vectors/<Program>/` sits beside it.
 That directory makes the program multi-file: `tools/vectors/java-program.sh` (`jp_run`, which `vector-cache.sh` sources
 for every launch) compiles `<Program>.java` and every `*.java` under the directory with `javac` into a temporary
-directory, runs the class, and removes the directory. `LayeredLoopsVectors` is the one multi-file recorder (issue #50):
-its helper sources are in `tools/vectors/LayeredLoopsVectors/`, and the header of the entry file says how they are cut.
+directory, runs the class, and removes the directory. The table marks the scripts whose program is multi-file. The
+multi-file programs: `LayeredLoopsVectors` (issue #50), `DotExportVectors`, `DotImportVectors` and `DotWriteVectors`
+(graphviz-dot), and, split by issue #143, `LayeredSiteVectors`, `LayeredCompoundVectors`, `LayeredPipelineVectors`,
+`LayeredLabelsVectors`, `LayeredRoutingVectors`, `LayeredOrderVectors`, `LayeredPlacementVectors`, `LayeredPhaseVectors`,
+`SporeLayoutVectors`, `DiscoVectors`, `LayeredFrameworkVectors`, `RectPackingVectors` and `ForceVectors`. Each entry
+file's header says how its helpers are cut: one chain of superclasses in the order of the former single file, every
+helper named with the program's name as its prefix. `JavaVectors` stays a single file (#143 declined it): 214 of its
+member declarations are `private`, which a subclass does not inherit and another top-level class cannot reach, so it
+cannot be cut by moves alone.
 
-- Run a multi-file recorder only through its script: `java <Program>.java` no longer compiles.
-  `tools/vectors/layered-loops-vectors.sh` passes `--sweep`, `--dump` and `--plan-dump` to the program.
-- The cache salt and the loops sweep's stamp cover every source of the program and `java-program.sh`.
-- Before splitting another recorder, check two things. Its script and its sweep script must start it through `jp_run`
-  (a script that calls `java` itself still names one file). And if its script does not pin `-XX:hashCode=2`, the split
-  must be shown to leave its refs byte-identical: `javac` moves the compile out of the recording JVM, which shifts the
-  identity hashes an unpinned recorder may read (`.agent-notes/recorder-identity-hash.md`).
+- Run a multi-file recorder only through its script: `java <Program>.java` no longer compiles. The scripts of the
+  loops, labels and compound recorders pass `--sweep`, `--dump` and `--plan-dump` to the program; the pipeline
+  script passes `--plan-dump`; `tools/oracle/*-sweep.sh` and `tools/arm-search/instrument.sh` start the programs
+  through `jp_run`, and `tools/oracle/routing-sweep.sh` compiles every source of the routing recorder with
+  `LayeredRoutingSweep.java`.
+- The cache salt and every sweep's stamp cover every source of the program and `java-program.sh`.
+- Before splitting another recorder, check these. Every launch site must start it through `jp_run` (a script that
+  calls `java` itself still names one file), including the second programs and tools that compile it (the routing
+  sweep, arm-search's `instrument.sh` and its patches of scratch copies). If its script does not pin
+  `-XX:hashCode=2`, the split must be shown to leave its refs byte-identical: `javac` moves the compile out of the
+  recording JVM, which shifts the identity hashes an unpinned recorder may read (`.agent-notes/recorder-identity-hash.md`).
+  Ten recorders tell their own stack frames from ELK's by the class-name prefix (six of them multi-file:
+  `DiscoVectors`, `ForceVectors`, `LayeredCompoundVectors`, `LayeredLoopsVectors`, `RectPackingVectors`,
+  `SporeLayoutVectors`; and the single-file `MrTreeVectors`, `RadialVectors`, `TopdownPackingVectors`,
+  `VertiFlexVectors`), so every helper keeps the program's name as a prefix; nested classes whose binary name reaches a ref or stderr (`ShrinkWidthManager`, the
+  exception classes) and the SHA-256 model table the script greps stay in the entry. A method that a static
+  initializer calls moves into that initializer's helper, so that no initializer reaches into a later helper
+  (`.agent-notes/recorder-splits.md`).
+- Changing a split recorder: add code to the helper that holds its section (the entry header lists the helpers in chain
+  order); a method that a static initializer calls goes into that initializer's helper or an earlier one. A new helper
+  `<Program><Section>` extends the current last helper, and the entry's `extends` moves to it; `javac` names every
+  reference that then needs a qualifier. The history of a recorder before #143 is its single file at `512e9bde`
+  (`git show 512e9bde:packages/elk-engine/tools/vectors/<Program>.java`; `git log` of a helper starts at the split). To
+  undo one split, restore that file and remove `tools/vectors/<Program>/`: `jp_run` takes the single-file path again,
+  and the refs need the same proof as a split. A helper may pass the 500-line file limit of `npm run complexity`, which
+  checks `src/` only: D2 caps a helper at 1,000 lines where a class boundary allows (38 helpers are over 500 lines, the
+  largest 689), so a helper that reaches 1,000 lines is split at a class boundary or journaled as an exception.
+- A failed build: `jp_run` prints `javac`'s messages on stderr, then `error: javac failed for <Program>.java (exit n)`,
+  and returns `javac`'s status; a sweep then reports `build or --sweep failed`. A `Picked up JAVA_TOOL_OPTIONS` line
+  is the banner of a pinned script's JVM (`javac` reads the variable too), not an error. Every `*.java` under
+  `tools/vectors/<Program>/` is compiled and hashed, an untracked one too. `ELK_VECTORS_CACHE=off` forces a cold run.
+  An exception from a single-file recorder that names `com.sun.tools.javac.launcher.Main` can be the launcher's own,
+  replacing the program's (a throw off the main thread); run the program as a class before diagnosing it
+  (`.agent-notes/recorder-splits.md`).
 
 ### 7.2 Text measurement: the TX1 re-proof and the AWT remeasure {#elk-upgrade-vectors-text}
 
@@ -355,13 +389,13 @@ move to show the refs do not change; a diff means the JDK or the bundle version 
 | `tools/vectors/gson-vectors.sh "$REFS"`                  | `gson.json`                                                                                                     | Gson 2.11.0 from the p2 cache      |
 | `tools/vectors/layered-label-metrics-vectors.sh "$REFS"` | `layered-label-metrics.json`                                                                                    | JDK 21 AWT, macOS arm64            |
 
-`tools/vectors/core-jdk-vectors.sh` and `tools/vectors/guava-vectors.sh` run the commands the headers of
-`CoreJdkVectors.java` and `GuavaVectors.java` name, with no extra JVM flag (the refs were recorded that way; neither
-program stamps a commit). The Guava script finds the `com.google.guava` and `com.google.guava.failureaccess` jars in
-the p2 cache and refuses unless their `Bundle-Version` is `33.3.0.jre` and `1.0.2`, the versions the ref was recorded
-with; the recorder's header names the same Guava version. When the p2 cache holds another one after the build, the
-target platform moved it: the script's two version constants follow, and the shims under `src/guava/` are re-proved
-against the new version.
+`tools/vectors/core-jdk-vectors.sh` runs `java` on `CoreJdkVectors.java` with no classpath, and
+`tools/vectors/guava-vectors.sh` runs `java -cp` on `GuavaVectors.java` with only the two Guava jars, both with no extra
+JVM flag (the refs were recorded that way; neither program stamps a commit). The Guava script finds the
+`com.google.guava` and `com.google.guava.failureaccess` jars in the p2 cache and refuses unless their `Bundle-Version`
+is `33.3.0.jre` and `1.0.2`, the versions the ref was recorded with; the recorder's header names the same Guava version.
+When the p2 cache holds another one after the build, the target platform moved it: the script's two version constants
+follow, and the shims under `src/guava/` are re-proved against the new version.
 
 ## 8. Goldens and other oracle-recorded files {#elk-upgrade-goldens}
 

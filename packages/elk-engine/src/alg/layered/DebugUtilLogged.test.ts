@@ -2,10 +2,10 @@
 // Proof of DotDebugUtil / JsonDebugUtil / DebugUtil (mission 7f2, T9): the `logged` rows of layered-labels.json
 // (`full/logged/*` and `scenarios/Layout/logging/*`) replayed through `monitor.logGraph` and compared with the
 // recorded DOT and JSON strings by `compareLogged` (G3, G3a: DOT exact, JSON exact except the order inside property
-// lists, identity-hash tokens normalised). The enum arms of 7f2's classes that are not wired yet are replaced by a
+// lists, identity-hash tokens normalised). An enum arm of 7f2's classes that was not wired yet was replaced by a
 // stub that stops the run when it first executes; `ElkLayered` logs slot `i` before processor `i` runs, so every
-// graph logged up to that point is the real one, and exactly that prefix of the recording is compared. When no arm
-// throws any more, the whole recording is compared. Expectations come only from the rows (L4, AD-13).
+// graph logged up to that point was the real one, and exactly that prefix of the recording was compared. No arm
+// throws any more (T11 wired them), so the whole recording is compared. Expectations come only from the rows (L4, AD-13).
 import { describe, expect, it, vi } from 'vitest';
 import { importRow } from '../../../test/helpers/layered-phase-replay-rows.js';
 import { applyOptions, loadInput } from '../../../test/helpers/layered-phase-replay-rows.js';

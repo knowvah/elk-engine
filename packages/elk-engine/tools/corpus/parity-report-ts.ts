@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 import { ELK_ALGORITHM_PREFIX } from './census.js';
 import {
+  ASSERTIONS_KEY,
   type AlgorithmSummary,
   type CaseOutcome,
   type Category,
@@ -154,12 +155,18 @@ export function assertSameCommits(ts: CommitPair, oracle: CommitPair): void {
 }
 
 /**
- * Boundary validation of the TS sweep summary; throws on the first missing or mistyped field and when
- * an algorithm's counts do not sum to planned. With `oracle`, also requires the same elk and models commits.
+ * Boundary validation of the TS sweep summary; throws on the first missing or mistyped field, when an algorithm's
+ * counts do not sum to planned, and for a summary with `assertions` (an `--assertions on` run, #137). With `oracle`,
+ * also requires the same elk and models commits.
+ *
+ * The `assertions` key is refused whatever its value (D3: the key's presence marks the run; the writer only ever
+ * writes `true`), so a summary this returns never carries it, although `TsSweepSummary` declares it.
  */
 export function parseTsSummary(text: string, oracle?: CommitPair): TsSweepSummary {
   const value: unknown = JSON.parse(text);
   if (!isObj(value)) return fail(SUMMARY_LABEL, 'the document', 'an object');
+  if (ASSERTIONS_KEY in value)
+    fail(SUMMARY_LABEL, ASSERTIONS_KEY, 'absent (a sweep run with --assertions on is not a parity run)');
   const byRaw = readObj(value, 'byAlgorithm', '', SUMMARY_LABEL);
   const summary: TsSweepSummary = {
     elkCommit: readString(value, 'elkCommit', '', SUMMARY_LABEL),

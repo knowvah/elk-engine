@@ -270,8 +270,9 @@ type Outcome = { readonly graph: ElkNode } | { readonly error: unknown };
  * the Java registers every provider of its list for every runner suite, and two models of `Issue665Test` and
  * `Issue700Test` lay a child out with `elk.stress` (issue #58). Force goes with stress as in the Java list (stress's
  * algorithm is in the category `org.eclipse.elk.force`); the other six providers have no ported suite that names them.
- * Each is registered once per module registry: a second registration would list its algorithm twice in the category
- * (issue #120), so each is guarded by a probe of its algorithm id, which `registerForce` of the force replay also sets.
+ * Each is registered once per module registry, as the Java registers its whole list once behind the `initialized` flag
+ * (`PlainJavaInitialization.java:62-90`), so each is guarded by a probe of its algorithm id, which `registerForce` of
+ * the force replay also sets.
  *
  * @see org.eclipse.elk.alg.test/src/org/eclipse/elk/alg/test/PlainJavaInitialization.java
  */

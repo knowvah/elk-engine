@@ -18,8 +18,11 @@
 #   instrument.sh classpath                     print the oracle classpath (that of layered-order-vectors.sh).
 #   instrument.sh probe <classesDir|-> <java argument>...
 #                                               java -cp <classesDir>:<classpath> <java argument>... under nice -n 10,
-#                                               with the recorders' JVM flags (-XX:hashCode=2) and -Delk.commit. For a
-#                                               single-file probe of one graph ("-": no instrumented classes).
+#                                               with the recorders' JVM flags (-XX:hashCode=2) and -Delk.commit, through jp_run
+#                                               of tools/vectors/java-program.sh: a <Program>.java with a directory of that
+#                                               name beside it is a multi-file program and is compiled first. For a probe
+#                                               of one graph ("-": no instrumented classes). The arguments must name a
+#                                               <Program>.java: jp_run starts no class name and no -jar (exit 2).
 #   instrument.sh run <classesDir|-> <java argument>...
 #                                               as probe, but first waits while the 1-minute load is above 12 (queue
 #                                               rule for recorders and sweeps); exits 75 after ARM_SEARCH_LOAD_WAIT
@@ -35,6 +38,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 . "$ROOT/tools/lib/repo-root.sh"
 ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
 P2_BUNDLES="${P2_BUNDLES:-$HOME/.m2/repository/p2/osgi/bundle}"
+# shellcheck source=tools/vectors/java-program.sh
+. "$ROOT/tools/vectors/java-program.sh"
 LOAD_LIMIT=12
 LOAD_WAIT="${ARM_SEARCH_LOAD_WAIT:-480}"
 LOAD_STEP=20
@@ -55,7 +60,7 @@ die() {
 }
 
 usage() {
-  sed -n '8,27p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+  sed -n '8,29p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
   exit "$EXIT_USAGE"
 }
 
@@ -93,6 +98,8 @@ build_classpath() {
   printf '%s' "$cp"
 }
 
+# Code review: oracle_path/apply_patches do not reject `..` segments. Revisit if the script is ever driven by untrusted
+# or generated patch paths.
 oracle_path() { # oracle_path <source>; the path below the oracle worktree, plugins/<bundle>/src/<package path>.java
   local source="$1" rel hits
   case "$source" in
@@ -182,8 +189,11 @@ run_java() { # run_java <classesDir|-> <java argument>...
   cp="$(build_classpath)"
   [ "$classes" = - ] || cp="$classes:$cp"
   commit="$(tr -d '[:space:]' <"$ROOT/tools/oracle/ELK_COMMIT")"
+  # jp_run is a function, which `nice` cannot start: a child bash sources java-program.sh and runs it under nice -n 10,
+  # so only the JVM (and javac, for a multi-file program) runs niced, as `exec nice -n 10 java` did, and not this shell.
   JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }$JVM_FLAGS" \
-    exec nice -n 10 java -Delk.commit="$commit" -cp "$cp" "$@"
+    nice -n 10 bash -c '. "$1"; shift; jp_run "$@"' run_java "$VC_JAVA_PROGRAM" \
+    java -Delk.commit="$commit" -cp "$cp" "$@"
 }
 
 main() {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // The TS side of the compound sweep (mission 7h, T13, H5). ORIGIN: test/helpers/layered-loops-sweep.ts (7g, T19), whose NaN-canonical hash
 // it reuses. Three parts of hierarchical cases laid out through `RecursiveGraphLayoutEngine` and dumped in the oracle's canonical form
-// (`elkDump` of `LayeredCompoundVectors.java`, section "--sweep / --dump"):
+// (`elkDump` of `LayeredCompoundVectors/LayeredCompoundVectorsSweep.java`, section "--sweep / --dump"):
 //   a  the label sweep's models that set INCLUDE_CHILDREN (`.elkt`) x default + 4 directions
 //   b  every `.elkt` / `.json` of tests/layered, tickets/layered, examples that sets INCLUDE_CHILDREN x default + 4 directions
 //   c  every realworld/ptolemy/hierarchical `.json` with INCLUDE_CHILDREN set on the root x 4 directions

@@ -3,10 +3,11 @@
 # Records the JVM behaviour of the org.eclipse.elk.alg.layered edge routing (p5edges: orthogonal, polyline and spline
 # routers, EdgeRouterFactory) and the six processors around it (HyperedgeDummyMerger, HierarchicalPortPositionProcessor,
 # LayerSizeAndGraphHeightCalculator, LongEdgeJoiner, NorthSouthPortPostprocessor, FinalSplineBendpointsCalculator)
-# (mission 7e, T1, R1-R3, AD-13): runs tools/vectors/LayeredRoutingVectors.java as a single-file source program against
-# the source-built oracle jars (AD-3) plus the third-party bundles graph.text needs (Xtext standalone). The program is
-# invoked as
-#   java -cp <classpath> LayeredRoutingVectors.java <outDir> <tools/vectors dir>
+# (mission 7e, T1, R1-R3, AD-13): runs tools/vectors/LayeredRoutingVectors.java and its helper sources in
+# tools/vectors/LayeredRoutingVectors/ (a multi-file program, issue #143) against the source-built oracle jars (AD-3) plus
+# the third-party bundles graph.text needs (Xtext standalone). The program is started by jp_run of java-program.sh, which
+# compiles a multi-file program with javac and runs its class, from the line
+#   jp_run java -cp <classpath> LayeredRoutingVectors.java <outDir> <tools/vectors dir>
 # and writes <outDir>/layered-routing.json and <outDir>/layered-routing-steps.json itself. A pipeline row whose
 # processor prefix leaves the 7b, 7c, 7d and 7e sets makes the program exit 1 naming the row (R1) unless the row is
 # listed in its ACCEPTED_REFUSALS.

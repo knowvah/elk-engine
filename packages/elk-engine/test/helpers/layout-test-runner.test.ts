@@ -20,6 +20,7 @@ import {
 import { ForceOptions } from '../../src/alg/force/options/ForceOptions.js';
 import { StressOptions } from '../../src/alg/force/options/StressOptions.js';
 import { LayoutMetaDataService } from '../../src/core/data/LayoutMetaDataService.js';
+import { BoxLayouterOptions } from '../../src/core/options/BoxLayouterOptions.js';
 import { LayeredOptions } from '../../src/alg/layered/options/LayeredOptions.js';
 import { SelfLoopPortRestorer } from '../../src/alg/layered/intermediate/SelfLoopPortRestorer.js';
 import { SelfLoopPostProcessor } from '../../src/alg/layered/intermediate/SelfLoopPostProcessor.js';
@@ -41,6 +42,11 @@ const FORCE_SUFFIX = 'force';
 const STRESS_SUFFIX = 'stress';
 const STRESS_EDGE_LENGTH = 70;
 const CHILD_SIZE = 20;
+// A vendored box model: `N1` (minimum size 100 x 100, padding 5) holds `N2`; no edges and no labels.
+const BOX_MODEL = 'tickets/core/489_paddingAndMinSize_Small.elkt';
+const BOX_MODEL_MIN_WIDTH = 100;
+const BOX_MODEL_PADDING = 5;
+const MISSING_MODEL = 'tickets/core/missing.elkt';
 
 function newGraph(): ElkNode {
   return ElkGraphUtil.createGraph();
@@ -396,5 +402,82 @@ describe('layout test runner', () => {
     expect(returned).toBe(graph);
     expect(configured).toBe(graph);
     expect(node.getX()).toBeGreaterThanOrEqual(0);
+  });
+
+  // The three cases of the retired `.elkt` layout harness test (issue #118), on a file graph through the real engine.
+  it('the configurator sees the loaded file graph before layout; the check sees it laid out', () => {
+    const seen: string[] = [];
+    const cases = buildLayoutTests(
+      {
+        name: 'box file',
+        algorithm: BoxLayouterOptions.ALGORITHM_ID,
+        graphs: [{ path: BOX_MODEL }],
+        configurators: {
+          configure: (graph) => {
+            const first = graph.getChildren().get(0);
+            seen.push(first.getIdentifier() ?? '', String(first.getWidth()));
+          },
+        },
+        afterLayout: {
+          check: (root) => {
+            seen.push('check');
+            const n1 = root.getChildren().get(0);
+            expect(n1.getWidth()).toBe(BOX_MODEL_MIN_WIDTH);
+            expect(n1.getChildren().get(0).getX()).toBe(BOX_MODEL_PADDING);
+          },
+        },
+      },
+      undefined,
+      {},
+    );
+    expect(cases.map((c) => c.title)).toEqual([`check [graphFile(${BOX_MODEL}) configMethod(configure)]`]);
+    for (const testCase of cases) testCase.run();
+    expect(seen).toEqual(['N1', '0', 'check']);
+  });
+
+  it('the algorithm reaches the root and every node of a file graph, and no edge', () => {
+    let checked = 0;
+    const cases = buildLayoutTests(
+      {
+        name: 'box file',
+        algorithm: BoxLayouterOptions.ALGORITHM_ID,
+        graphs: [{ path: BOX_MODEL }],
+        afterLayout: {
+          check: (root) => {
+            const n1 = root.getChildren().get(0);
+            const nested = n1.getChildren().get(0);
+            expect(root.getProperty(CoreOptions.ALGORITHM)).toBe(BoxLayouterOptions.ALGORITHM_ID);
+            expect(n1.getProperty(CoreOptions.ALGORITHM)).toBe(BoxLayouterOptions.ALGORITHM_ID);
+            expect(nested.getProperty(CoreOptions.ALGORITHM)).toBe(BoxLayouterOptions.ALGORITHM_ID);
+            // configure(ElkNodeImpl) reaches nodes only, so an edge never receives the option. This model has no
+            // edges, so the loop is vacuous here, as it was in the harness test.
+            for (const edge of root.getContainedEdges()) {
+              expect(edge.hasProperty(CoreOptions.ALGORITHM)).toBe(false);
+            }
+            checked += 1;
+          },
+        },
+      },
+      undefined,
+      {},
+    );
+    for (const testCase of cases) testCase.run();
+    expect(checked).toBe(1);
+  });
+
+  it('a single model file that does not exist yields no graphs and is rejected', () => {
+    expect(listGraphFiles({ path: MISSING_MODEL }, inputsRoot({}))).toEqual([]);
+    expect(() =>
+      buildLayoutTests(
+        {
+          name: 'missing',
+          algorithm: BoxLayouterOptions.ALGORITHM_ID,
+          graphs: [{ path: MISSING_MODEL }],
+          afterLayout: { a: () => {} },
+        },
+        undefined,
+        {},
+      ),
+    ).toThrow('No test graphs specified.');
   });
 });

@@ -37,7 +37,7 @@ tools/oracle/java-tests.sh <classes>`. The `sed` recipes in `plans/*/java-baseli
   finding, not a classpath effect.
 - **Confidence**: High
 
-## Observation: `label-sizing-vectors.sh` keeps its own two-bundle `TEST_BUNDLES`
+## Observation: `label-sizing-vectors.sh` keeps its own two-bundle `TEST_BUNDLES` (superseded, see last bullet)
 
 - **Context**: a repo-wide grep for statements about the script's bundle list after the edit.
 - **Finding**: `tools/vectors/label-sizing-vectors.sh:33` has its own `TEST_BUNDLES` (layered and alg), and its header
@@ -47,6 +47,10 @@ tools/oracle/java-tests.sh <classes>`. The `sed` recipes in `plans/*/java-baseli
   changes the vector cache's input hash. `java-tests.sh` itself is an input of no recorder cache and no sweep stamp
   (`VC_INPUT_DIRS` is `tools/vectors` and two corpus directories), so editing it reruns nothing.
 - **Confidence**: High
+- **Superseded (2026-12-09, mission label-sizing-classpath-comment, #136)**: the header sentence now names the shared
+  parts and the two kept bundles; the line numbers above are those of 2026-11-20. The cold re-records the Impact line
+  asks for were not run: the script calls `java` directly, not through `vc_run`, so its decision D3 replaced them with
+  a three-mode `cmp` proof of its own outputs. Issue #183 owns the full cold run of the cached recorders.
 
 ## Observation: a citation-scanning test must not hold a full citation itself
 

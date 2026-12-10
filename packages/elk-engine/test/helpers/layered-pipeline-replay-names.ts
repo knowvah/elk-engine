@@ -8,8 +8,9 @@
 // and no position. Only the two `GraphTransformer` members are split by position (F5). `EdgeRouting.UNDEFINED` is left
 // out of the P5 table because it creates the orthogonal router: that router names `P5_EDGE_ROUTING/ORTHOGONAL`, as all
 // 156 landed rows spell it (none spells `/UNDEFINED`, so no hinted case remains).
-// `create()` of a staged or pending arm throws `UnsupportedOperationException` (e.g. DIRECTION_PREPROCESSOR until
-// GraphTransformer is ported); such members name no instance and are left out of the tables. Any other error is rethrown.
+// `create()` of a staged or pending arm threw `UnsupportedOperationException` (e.g. DIRECTION_PREPROCESSOR until
+// GraphTransformer was ported); such a member names no instance and is left out of the tables (none since 7h: every arm
+// creates its class). Any other error is rethrown.
 // The tables are built on first use, never at module evaluation (E1: no module-level read of an enum constant).
 import type { LGraph } from '../../src/alg/layered/graph/LGraph.js';
 import { IntermediateProcessorStrategy } from '../../src/alg/layered/intermediate/IntermediateProcessorStrategy.js';
@@ -39,7 +40,7 @@ export interface Creates {
 /** The only discriminator any plan class needs: `LayerSweepCrossingMinimizer`'s private `crossMinType`. */
 const discriminatorOf = (instance: object): unknown => (instance as { crossMinType?: unknown }).crossMinType;
 
-/** A `create()` of a staged or pending arm names nothing; every other error is a real failure. */
+/** A `create()` that throws as a staged or pending arm did (none since 7h) names nothing; every other error is a real failure. */
 function created(member: Creates): unknown {
   try {
     return member.create();
@@ -129,7 +130,7 @@ export function tableFrom(prefix: string, members: readonly Creates[]): ClassNam
 
 /**
  * Every spelling a row's plan or prefix may use: the names `planNames` can produce from the real enums, plus every
- * `IntermediateProcessorStrategy` member (an arm still staged cannot be matched by class yet, but its name is valid).
+ * `IntermediateProcessorStrategy` member (a staged arm could not be matched by class, but its name was valid).
  */
 export function knownPlanNames(): ReadonlySet<string> {
   const names = new Set<string>(IntermediateProcessorStrategy.values().map((member) => member.name()));

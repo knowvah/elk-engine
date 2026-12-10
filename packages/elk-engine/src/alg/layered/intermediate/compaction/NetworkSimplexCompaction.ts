@@ -11,6 +11,7 @@ import { PortSide } from '../../../../core/options/PortSide.js';
 import { BasicProgressMonitor } from '../../../../core/util/BasicProgressMonitor.js';
 import { LinkedHashMultimap } from '../../../../guava/LinkedHashMultimap.js';
 import type { Multimap } from '../../../../guava/Multimap.js';
+import * as Int32 from '../../../../java/lang/Int32.js';
 import { d2i } from '../../../../java/lang/JavaMath.js';
 import { identity } from '../../../../java/util/HashStrategy.js';
 import type { LEdge } from '../../graph/LEdge.js';
@@ -163,7 +164,7 @@ export class NetworkSimplexCompaction implements ICompactionAlgorithm {
       .create();
 
     NEdge.of()
-      .delta(Math.max(0, -offsetDelta))
+      .delta(Math.max(0, Int32.neg(offsetDelta)))
       .weight(SEPARATION_WEIGHT)
       .source(helper)
       .target(this.nNodes[(incNode.cGroup as CGroup).id]!)

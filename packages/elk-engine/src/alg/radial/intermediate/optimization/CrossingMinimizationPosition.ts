@@ -2,6 +2,7 @@
 import { KVector } from '../../../../core/math/KVector.js';
 import { CoreOptions } from '../../../../core/options/CoreOptions.js';
 import type { ElkNode } from '../../../../graph/ElkNode.js';
+import * as Int32 from '../../../../java/lang/Int32.js';
 import { RadialUtil } from '../../RadialUtil.js';
 import type { IEvaluation } from './IEvaluation.js';
 
@@ -26,7 +27,7 @@ export class CrossingMinimizationPosition implements IEvaluation {
       k++;
       for (let i = k; i < nodes.length; i++) {
         if (this.isCrossing(node1, nodes[i] as ElkNode)) {
-          crossings += 1;
+          crossings = Int32.add(crossings, 1);
         }
       }
     }

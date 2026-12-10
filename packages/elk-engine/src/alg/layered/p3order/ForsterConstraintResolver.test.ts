@@ -304,3 +304,121 @@ describe('ForsterConstraintResolver: ConstraintGroup', () => {
     expect(merged.toString()).toBe(`[${layer.nodes[0]!.toString()}<1.5>, ${layer.nodes[1]!.toString()}<1.5>]`);
   });
 });
+
+/**
+ * Expected values from a JVM probe on the oracle jars (`8bca22f4` + patches 0001-0004, JDK 21.0.1, without and with
+ * `-ea`; `plans/forster-null-barycenter/decision-journal.md`, T1 `evidence` rows). No layout reaches these states:
+ * `BarycenterHeuristic.fillInUnknownBarycenters` gives every node of the sorted layer a barycenter, and the pipeline
+ * passes the whole layer. A `NullPointerException` is a `TypeError` in the port (elkgraph-model D10).
+ */
+describe('ForsterConstraintResolver: a null barycenter (issue #117)', () => {
+  const GET_BARYCENTER =
+    'the return value of ' +
+    '"org.eclipse.elk.alg.layered.p3order.ForsterConstraintResolver$ConstraintGroup.getBarycenter()" is null';
+  /** `ForsterConstraintResolver.java:240`: `lastValue = group.getBarycenter();` */
+  const DOUBLE_VALUE_MESSAGE = `Cannot invoke "java.lang.Double.doubleValue()" because ${GET_BARYCENTER}`;
+  /** `ForsterConstraintResolver.java:260`: `predecessor.getBarycenter().floatValue() == group.getBarycenter().floatValue()` */
+  const FLOAT_VALUE_MESSAGE = `Cannot invoke "java.lang.Double.floatValue()" because ${GET_BARYCENTER}`;
+
+  /** Sets the barycenters in layer order, null included. */
+  function setBarycenters(layer: Layer, values: readonly (number | null)[]): void {
+    layer.nodes.forEach((node, i) => {
+      layer.resolver.stateOf(node).barycenter = values[i]!;
+    });
+  }
+
+  function errorOf(step: () => unknown): unknown {
+    try {
+      step();
+    } catch (error) {
+      return error;
+    }
+    throw new Error('expected an error, but the step returned');
+  }
+
+  describe('in the sorted list (ForsterConstraintResolver.java:240)', () => {
+    it.each([
+      ['the second of two groups', false, [1, null]],
+      ['the first of two groups', false, [null, 1]],
+      ['the first stage of the two-stage process (:137)', true, [1, null]],
+    ] as const)('throws the unboxing NullPointerException without -ea: %s', (_name, betweenNonDummies, values) => {
+      const layer = layerOf(normals(2), betweenNonDummies);
+      setBarycenters(layer, values);
+      const nodes = [...layer.nodes];
+      const thrown = errorOf(() => withAssertions(false, () => layer.resolver.processConstraints(nodes)));
+      expect(thrown).toBeInstanceOf(TypeError);
+      expect((thrown as TypeError).message).toBe(DOUBLE_VALUE_MESSAGE);
+      // the JVM throws before `nodes.clear()` (:159)
+      expect(nodes).toEqual(layer.nodes);
+      expect(barycentersOf(layer, nodes)).toEqual(values);
+    });
+
+    it('throws the AssertionError of :239 first under -ea', () => {
+      const layer = layerOf(normals(2));
+      setBarycenters(layer, [1, null]);
+      const nodes = [...layer.nodes];
+      expect(assertionErrorOf(() => layer.resolver.processConstraints(nodes)).message).toBe('');
+      expect(nodes).toEqual(layer.nodes);
+    });
+  });
+
+  // A group outside the list passed in is never unboxed at :240; :260 is then the first unboxing of its barycenter.
+  describe('outside the sorted list (ForsterConstraintResolver.java:260)', () => {
+    /** Three normal nodes `a`, `b`, `c` with `a -> b`; the list sorted is `[a, c]`, so `b` is outside it. */
+    function successorOutsideTheList(values: readonly (number | null)[]): { layer: Layer; nodes: LNode[] } {
+      const layer = layerOf(normals(3));
+      const [a, b, c] = layer.nodes as [LNode, LNode, LNode];
+      a.setProperty(InternalProperties.IN_LAYER_SUCCESSOR_CONSTRAINTS, [b]);
+      setBarycenters(layer, values);
+      return { layer, nodes: [a, c] };
+    }
+
+    it.each([
+      ['without -ea, a predecessor barycenter of 1', false, [1, null, 5]],
+      ['without -ea, a predecessor barycenter of 0', false, [0, null, 5]],
+      ['under -ea, which asserts on the listed groups only', true, [1, null, 5]],
+    ] as const)('throws the NullPointerException of a null successor: %s', (_name, assertions, values) => {
+      const { layer, nodes } = successorOutsideTheList(values);
+      const before = [...nodes];
+      const thrown = errorOf(() => withAssertions(assertions, () => layer.resolver.processConstraints(nodes)));
+      expect(thrown).toBeInstanceOf(TypeError);
+      expect((thrown as TypeError).message).toBe(FLOAT_VALUE_MESSAGE);
+      expect(nodes).toEqual(before);
+      expect(barycentersOf(layer, layer.nodes)).toEqual(values);
+    });
+
+    it('throws the NullPointerException of a null predecessor left over from an earlier call', () => {
+      // a -> t and d -> t. Sorting [a] leaves a in the incoming list of t, which no later call resets (:241 resets
+      // the listed groups only); sorting [d] then makes t active with the stale predecessor a.
+      const layer = layerOf(normals(3));
+      const [a, t, d] = layer.nodes as [LNode, LNode, LNode];
+      a.setProperty(InternalProperties.IN_LAYER_SUCCESSOR_CONSTRAINTS, [t]);
+      d.setProperty(InternalProperties.IN_LAYER_SUCCESSOR_CONSTRAINTS, [t]);
+      setBarycenters(layer, [1, 3, 2]);
+      const first = [a];
+      layer.resolver.processConstraints(first);
+      expect(first).toEqual([a]);
+      layer.resolver.stateOf(a).barycenter = null;
+      const second = [d];
+      const thrown = errorOf(() => withAssertions(false, () => layer.resolver.processConstraints(second)));
+      expect(thrown).toBeInstanceOf(TypeError);
+      expect((thrown as TypeError).message).toBe(FLOAT_VALUE_MESSAGE);
+      expect(second).toEqual([d]);
+    });
+
+    it('leaves a satisfied constraint towards a successor outside the list alone', () => {
+      const { layer, nodes } = successorOutsideTheList([1, 3, 5]);
+      const [a, , c] = layer.nodes as [LNode, LNode, LNode];
+      layer.resolver.processConstraints(nodes);
+      expect(nodes).toEqual([a, c]);
+      expect(barycentersOf(layer, layer.nodes)).toEqual([1, 3, 5]);
+    });
+
+    it('merges a violated constraint towards a successor outside the list into the list', () => {
+      const { layer, nodes } = successorOutsideTheList([4, 3, 5]);
+      layer.resolver.processConstraints(nodes);
+      expect(nodes).toEqual(layer.nodes);
+      expect(barycentersOf(layer, layer.nodes)).toEqual([(4 + 3) / 2, (4 + 3) / 2, 5]);
+    });
+  });
+});

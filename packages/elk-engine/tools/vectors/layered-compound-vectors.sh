@@ -2,13 +2,16 @@
 # SPDX-License-Identifier: EPL-2.0
 # Records the JVM behaviour of the compound graph layout of org.eclipse.elk.alg.layered (mission 7h, T1, H2, AD-13):
 # CompoundGraphPreprocessor, CompoundGraphPostprocessor, CrossHierarchyEdge(Comparator), HierarchicalNodeResizingProcessor and the
-# hierarchical driver (ElkLayered.doCompoundLayout / hierarchicalLayout). Runs tools/vectors/LayeredCompoundVectors.java as a single-file
-# source program against the source-built oracle jars (AD-3) plus the third-party bundles graph.text needs (Xtext standalone). The
-# program is invoked as
-#   java -cp <classpath> LayeredCompoundVectors.java <outDir> <tools/vectors dir>
+# hierarchical driver (ElkLayered.doCompoundLayout / hierarchicalLayout). Runs tools/vectors/LayeredCompoundVectors.java and its helper
+# sources in tools/vectors/LayeredCompoundVectors/ (a multi-file program, issue #143) against the source-built oracle jars (AD-3) plus
+# the third-party bundles graph.text needs (Xtext standalone). The program is started by jp_run of java-program.sh, which compiles a
+# multi-file program with javac and runs its class, from the line
+#   jp_run java -cp <classpath> LayeredCompoundVectors.java <outDir> <tools/vectors dir>
 # and writes <outDir>/layered-compound.json itself. A plan member outside the ported sets makes the program exit 1 naming the row.
 # Usage: layered-compound-vectors.sh <outDir>   (the landed output lives in test/golden/refs/java)
 #        layered-compound-vectors.sh --sweep <modelsDir> <outDir> | --dump <case id> <modelsDir> <outDir>   (T13: passed to the program as is)
+#        layered-compound-vectors.sh --plan-dump <tools/vectors dir> <modelsDir> <path>...   (diagnosis: passed to the program as is,
+#        never cached, after the input check below)
 # Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle), P2_BUNDLES and ELK_MODELS_DIR (default <repo>/../../eclipse-elk/elk-models; when
 # present, the program audits on stderr that every INCLUDE_CHILDREN input of the models repository is vendored or out of scope). The cache
 # salt does not cover the vendored inputs the program reads (under test/golden/inputs), so before every run (warm or cold) this script
@@ -16,7 +19,7 @@
 # Results are cached by salted input hash under $ELK_ORACLE_DIR/vector-cache/layered-compound/ (vector-cache.sh) and
 # the run prints one "cache: ..." line. ELK_VECTORS_CACHE=off runs it cold, touching no cache.
 # Diagnosis aids (environment): COMPOUND_FILTER, COMPOUND_MARKERS, COMPOUND_STATS, COMPOUND_CAP_MB (see the program header);
-# the plan dump is `java ... LayeredCompoundVectors.java --plan-dump ...`.
+# the plan dump is the --plan-dump mode above (the program is multi-file: `java ... LayeredCompoundVectors.java` does not compile).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -103,11 +106,12 @@ export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-XX:+UnlockEx
 
 main() {
   case "${1:-}" in
-    --sweep | --dump) # T19's modes: the program decides; never cached
+    --sweep | --dump | --plan-dump) # T19's modes and the plan dump: the program decides; never cached
       check_models
       local cp
       cp="$(build_classpath)"
-      exec java -cp "$cp" "$PROGRAM" "$@"
+      jp_run java -cp "$cp" "$PROGRAM" "$@"
+      exit # with the status of the program (a failed compile: javac's)
       ;;
   esac
   [ "$#" -eq 1 ] || die "usage: layered-compound-vectors.sh <outDir>"

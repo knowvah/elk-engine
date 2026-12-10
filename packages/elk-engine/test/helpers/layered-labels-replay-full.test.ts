@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
-// Dispatch and comparison of the labels full rows. The recorded plans of every real row hold a staged 7f2 arm, so the runners
-// are exercised on an inline graph the fixed algorithm lays out (no layered plan), through an injected plan capture.
+// Dispatch and comparison of the labels full rows. When 7f2 wrote it, the recorded plan of every real row held a staged arm, so the
+// runners are exercised on an inline graph the fixed algorithm lays out (no layered plan), through an injected plan capture.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { LayoutMetaDataService } from '../../src/core/data/LayoutMetaDataService.js';
 import {

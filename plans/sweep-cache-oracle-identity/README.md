@@ -1,0 +1,164 @@
+<!-- SPDX-License-Identifier: EPL-2.0 -->
+
+# sweep-cache-oracle-identity: mission brief (issue #139)
+
+## Objective
+
+The corpus sweep cache `$ELK_ORACLE_DIR/sweep/<elkCommit>-<modelsCommit>/` (`tools/corpus/sweep.ts:462`) is keyed on
+the two commits and not on the oracle's patch series. Oracle patch `0004` changes what spore computes, so the cached
+sweep of 2026-11-18 (patches 0001-0003) now describes an oracle that is no longer built. Its 906 `sporeOverlap` rows
+come from the unpatched Java, and `docs/parity-report.md` was generated from it. A default `ts-layout-compare` run
+against that cache reports 610 spurious findings. This mission does two things. The sweep records the oracle's commit
+and patch list, and every reader refuses a sweep from another oracle (D2). Then a fresh sweep regenerates the report
+(D1).
+
+Exit:
+
+- `tools/corpus/sweep-oracle.ts` and its new tests are in place ([D2](decisions.md#d2), [D3](decisions.md#d3)).
+  `sweep.ts` writes `oracle` to `summary.json` and refuses an oracle at a commit other than the pin. `parity-report.ts`
+  and `ts-layout-compare.ts` refuse a mismatched sweep. Every existing test is byte-identical.
+- The full oracle sweep (exit 0) and the TS sweep have been rerun on the patched oracle. `docs/parity-report.md` has
+  been regenerated, and its diff is exactly D1's expected set. `parity-report.ts` without `--write` exits 0.
+- The TS sweep gives `findings=1`, the accepted radial case of #68 (it was 611 against the stale cache).
+- Three docs describe the new state ([D5](decisions.md#d5)). #108 and #139 have comments. The two
+  [D4](decisions.md#d4) follow-ups are filed.
+- Queue gates 1-7 and the conformance § 6 corpus gates are green and journaled. There is one squashed commit on the
+  base. `plans/roadmap.md` gains `## Revision <date> (sweep-cache-oracle-identity)`.
+
+**Not in this mission:**
+
+- The TS-summary oracle link and the "seam patches" label (D4: follow-ups).
+- #183 and its members (the vector cache key; #183 lists #139 as out of scope). #108's `NaN` throws themselves.
+- Any oracle patch or rebuild beyond stop 7, and any ref, vector or golden.
+- Any change under `packages/elk-engine/src/`.
+
+## Mission start
+
+1. Read `~/.claude/docs/reference/autonomous-execution.md` in full. The queue rules in your system prompt override it.
+2. Read [decisions.md](decisions.md), [stop-conditions.md](stop-conditions.md) and
+   [decision-journal.md](decision-journal.md). Then run `gh issue view 139 --comments`.
+   - If #139 carries `queue:subsumed`, or an open `queue:umbrella` lists it in `Subsumes:`, halt before any edit and ask
+     which to run. At planning none did: #183 names #139 under "Out of scope".
+3. Check that `git branch --show-current` prints `chore/issue-queue`. If the brief is not committed, run
+   `git add plans/sweep-cache-oracle-identity` and then
+   `git -c commit.gpgsign=false commit -m "docs(plans): add sweep-cache-oracle-identity mission brief"`. Journal the
+   squash base: the driver's base if the prompt names one, otherwise that commit's parent (`f1c94a90` at planning).
+4. **Oracle (stop 7).** Journal that `~/git/knowvah/elk-oracle/oracle-build.json` names `8bca22f4…` with patches
+   0001-0004 (built 2026-11-25T00:05:58Z at planning). Also journal
+   `git -C ~/git/knowvah/elk log --oneline 8bca22f4..HEAD -- plugins`.
+5. **Base evidence before the first edit.** Journal the stale cache's `summary.json` (no `oracle` field; 18,930 cases)
+   and its `sporeOverlap` verdict counts:
+   `grep '"algorithm":"org.eclipse.elk.sporeOverlap"' <cache>/results.jsonl | grep -o '"verdict":"[a-z-]*"' | sort | uniq -c`.
+   Planning expects 879 `ok` and 27 `throws`. If the field name differs, read one line first.
+6. Find the first batch below marked `[ ]`, read its `overview.md`, and resume at its first incomplete task.
+
+## Blast radius
+
+- **Data model.** `summary.json` in the oracle sweep cache (local, never committed, AD-5) gains one field, `oracle`.
+  Old caches lack it, and readers refuse them with the remedy (rerun the sweep). `docs/parity-report.md` (generated,
+  committed) is regenerated.
+- **API contracts.** None public: `src/index.ts`, the npm package and every committed ref are untouched. The internal
+  change: two CLI readers exit 2 with a message on a mismatched sweep, where they used to read it silently.
+- **Service dependencies.** The oracle JVM (the full sweep, about 2 min). `gh`: comments on #108 and #139, and two
+  `follow-up` issues.
+
+| File (under `packages/elk-engine/` unless rooted) | Action | Task |
+| ---- | ---- | ---- |
+| `tools/corpus/sweep-oracle.ts` | Create | T1 |
+| `test/corpus/sweep-oracle.test.ts` | Create | T1 |
+| `tools/corpus/sweep.ts` (`executeSweep` and the imports only) | Modify | T1 |
+| `tools/corpus/parity-report.ts` (`buildReport`, `ORACLE_BUILD_FILE` import) | Modify | T1 |
+| `tools/corpus/ts-layout-compare.ts` (`main` only) | Modify | T1 |
+| `docs/parity-report.md` (repo root; generated by the script) | Regenerate | T2 |
+| `docs/conformance.md`, `docs/architecture/parity-dashboard.md` (repo root) | Modify | T3 |
+| `plans/sweep-cache-oracle-identity/decision-journal.md` | Modify (append) | T1-T3 |
+| `plans/roadmap.md` (append), this README (summary), `.agent-notes/sweep-cache-oracle-identity.md` | Modify / Create | T3 |
+| `tools/codeql/accepted.json` | Modify only for an accepted finding, journaled | T3 |
+| `tools/corpus/ts-findings.json` | Not expected to change; any change is stop 4 | — |
+
+**Docs versus code.** #139 item 2 speaks of "the `sweep.sh` staleness check", but `tools/oracle/sweep.sh` (11 lines)
+only `exec`s `sweep.ts`, which always reruns every case. The only staleness check is `parity-report.ts`'s comparison of
+the rendered report with the committed one (`isStale`). D2 puts the oracle check in the readers. Also,
+`docs/conformance.md:128-129` says the report is stale "until the next full sweep". That is true now, and T3 updates it.
+
+## Quality gates
+
+**After T1:** `npm run typecheck`. `npx prettier --check <changed files>`.
+`npx tsx tools/complexity/check.ts tools/corpus test/corpus` (from the package; count only the touched files).
+`npx vitest run test/corpus` (from the package).
+
+**T3** runs queue gates 1-7 from the repository root and journals each:
+
+```bash
+npm run format:check && npm run typecheck && npm run complexity   # never trust plain lizard's exit code
+SWEEPS="PHASE_SWEEP_DIR=/nonexistent ORDER_SWEEP_DIR=/nonexistent PLACEMENT_SWEEP_DIR=/nonexistent ROUTING_SWEEP_DIR=/nonexistent PIPELINE_SWEEP_DIR=/nonexistent LABELS_SWEEP_DIR=/nonexistent LOOPS_SWEEP_DIR=/nonexistent COMPOUND_SWEEP_DIR=/nonexistent LABEL_SIZING_SWEEP_DIR=/nonexistent"
+env $SWEEPS npm run coverage                                      # 90/90/90/90, the full suite
+npm run docs:build                                                # journal the typedoc warning count
+npm run codeql                                                    # every finding fixed or accepted with a reason
+git diff --exit-code <base> -- packages/elk-engine/test/golden/refs/ packages/elk-engine/tools/vectors/   # gate 7
+```
+
+Then the conformance § 6 gates for a `tools/corpus/` change, from the package: `npx tsx tools/corpus/census.ts`
+(exit 0), and `tools/oracle/regen-generated.sh` followed by `git diff --exit-code test/corpus/generated`. T2's sweep
+(exit 0) and its parity-report check (exit 0 right after `--write`) count as the other two.
+
+**Baseline at planning** (`f1c94a90`, 2026-12-09): `npm run format:check` and `npm run typecheck` exited 0, and
+`npx vitest run` passed. Counts are in [decision-journal.md](decision-journal.md), row "planning".
+
+**Long runs.** Start the full suite, `coverage`, `docs:build`, `codeql`, the oracle sweep and the TS sweep detached
+(`nohup nice -n 10 bash -c '…; echo "exit $?"' > "$TMPDIR/<name>.log" 2>&1 &`). Poll each for at most 9 minutes at a
+time. Check `uptime` before each. Above 12, wait.
+
+## Stop conditions and push-forward
+
+See [stop-conditions.md](stop-conditions.md). The likeliest to fire is stop 4, a report cell outside D1's set. It is a
+diagnosis, then either a journaled explanation (a timeout under load that a filtered rerun clears) or a partial halt.
+
+## Batch progress
+
+| Batch | Name | Tasks | Depends on | Status |
+| ----- | ---- | ----- | ---------- | ------ |
+| [1](batch-1/overview.md) | Oracle identity in the sweep summary; readers refuse a mismatch | T1 | — | [x] |
+| [2](batch-2/overview.md) | Fresh oracle and TS sweeps; regenerate the parity report | T2 | 1 | [x] |
+| [3](batch-3/overview.md) | Docs, issues, gates, roadmap, notes, squash | T3 | 2 | [x] |
+
+## Execution model
+
+Recommended executor: `fable`. The orchestrator does everything itself, with no subagent. The work is sequential: T2's
+sweep must carry T1's field, and T3 documents T2's counts. No step has independent parallel work. The orchestrator owns
+every commit (one temporary commit per task), every `gh` call, `plans/` and `.agent-notes/`.
+
+**Time:** about 1.5 h. T1 takes about 30 min. T2 takes about 15 min (a 2 min sweep, a 1-2 min TS sweep, the diff
+review). T3 takes about 40 min, most of it coverage, docs and CodeQL.
+
+## Landing
+
+Subject: `fix(corpus): record the oracle patch series in the sweep summary` (≤ 72 characters, lowercase). The body
+gives the why:
+
+- the cache key named only the two commits, so after patch `0004` the cached sweep still looked current, though it
+  described the unpatched spore;
+- `summary.json` now records the oracle's commit and patches, and the report and the TS comparison refuse a sweep from
+  another oracle;
+- the fresh sweep and report: `sporeOverlap` 880 `ok` and 26 `throws`, and TS `findings=1`.
+
+Footer `Refs: #139`, no attribution lines (queue rule). Tag `sweep-cache-oracle-identity/pre-squash`, run
+`git reset --soft <base>`, and make one commit with `git -c commit.gpgsign=false commit -F <file>`. Never push.
+
+## Documents
+
+[decisions.md](decisions.md) · [stop-conditions.md](stop-conditions.md) · [decision-journal.md](decision-journal.md) ·
+[diagrams/data-flow.md](diagrams/data-flow.md) · [diagrams/component-map.md](diagrams/component-map.md)
+
+## Mission summary (2026-12-09)
+
+- **Tasks:** 3 of 3 done (T1, T2, T3). Nothing blocked; no `needs-ruling` filed.
+- **T1:** `tools/corpus/sweep-oracle.ts` (pure) with 13 new tests; `sweep.ts` writes `oracle: { commit, patches }` and
+  refuses an oracle at another commit than the pin; `parity-report.ts` and `ts-layout-compare.ts` refuse a sweep with no
+  or another oracle, before reading `results.jsonl`. Departure (journaled): the complexity check's 500-line limit on
+  `sweep.ts` moved the pin check into `sweep-oracle.ts` and `resolveOracleDir()` into one export of `census.ts`.
+- **T2:** fresh oracle sweep (18,930 cases, exit 0, one verdict changed: `pn_brockackerman_BrockAckerman` `throws` →
+  `ok`); TS sweep `findings=1` (#68); `docs/parity-report.md` regenerated, diff inside D1's set.
+- **T3:** D5 docs; follow-ups #208 and #209; gates 1-7 and § 6 green (52,062 tests, coverage 98.92 / 97.04 / 98.67 /
+  98.88, 200 typedoc warnings, CodeQL all accepted, gate 7 empty); comments on #108 and #139.
+- **Decisions:** D1-D6 applied as planned; 2 push-forward departures journaled (the split and `SWEEP_SUMMARY_FILE`).

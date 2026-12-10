@@ -9,6 +9,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -134,6 +135,18 @@ describe('tools/vectors/java-program.sh: sources of a program', () => {
     expect(listed.stdout).toBe(`${[split, ...splitHelpers].join('\n')}\n`);
     expect(listed.status).toBe(EXIT_OK);
   });
+
+  // Issue #143 review: the part of a sweep stamp that covers the program.
+  it('frames every source with its path from the program directory and its byte count, in jp_sources order', () => {
+    const framed = [split, ...splitHelpers].map((file) => {
+      const text = readFileSync(file, 'utf8');
+      return `${path.relative(vectors, file)} ${Buffer.byteLength(text)}\n${text}`;
+    });
+    const run = bash('jp_cat_sources "$1"', [split]);
+    expect(run.stdout).toBe(framed.join(''));
+    expect(run.stdout.startsWith('SplitVectors.java 21\n// SplitVectors.java\n')).toBe(true);
+    expect(run.status).toBe(EXIT_OK);
+  });
 });
 
 describe('tools/vectors/java-program.sh: launching a single-file program', () => {
@@ -189,6 +202,21 @@ describe('tools/vectors/java-program.sh: launching a program with a sibling dire
     expect(run.status).toBe(EXIT_COMPILE);
     expect(run.calls.map(([name]) => name)).toEqual(['javac']);
     expect(existsSync(compileOf(run).classes)).toBe(false);
+  });
+
+  // Issue #143 review: the failed compile is named after the compiler's own messages.
+  it('names the program whose compile failed, with the exit status of javac', () => {
+    const run = launch(split, { STUB_JAVAC_EXIT: String(EXIT_COMPILE) });
+    expect(run.stderr).toBe(
+      `${JAVAC_STDOUT}error: javac failed for SplitVectors.java (exit ${EXIT_COMPILE}); its messages are above\n`,
+    );
+  });
+
+  // Issue #143 review: an empty classpath word must not become a trailing ':' (the current directory).
+  it('puts only the classes on the classpath when the classpath word is empty', () => {
+    const run = bash('jp_run java "$@"', ['-cp', '', split, 'only']);
+    const { classes } = compileOf(run);
+    expect(run.calls[1]).toEqual(['java', '-cp', classes, 'SplitVectors', 'only']);
   });
 
   it('puts the classes on the classpath of a command line that names none', () => {
@@ -288,5 +316,59 @@ describe('tools/vectors/vector-cache.sh: the salt covers every source of a progr
     ]);
     expect(helperParts[0]).toEqual(['s', 'tools/vectors/SplitVectors/A.java']);
     expect(salt(split)).toBe(digest([...head(split), ...helperParts, ['f', HELPER]]));
+  });
+});
+
+// Issue #143 review: a sweep is reused while its stamp is unchanged, so the stamp must cover every source of the
+// recorder it runs, framed (jp_cat_sources), and java-program.sh, which decides how they are built.
+describe('tools/oracle/*-sweep.sh: the stamp covers every source of the recorder', () => {
+  const ORACLE = path.resolve(PACKAGE_ROOT, 'tools/oracle');
+  const SOURCES_HELPER = '. "$ROOT/tools/vectors/java-program.sh"';
+  const STAMP_FUNCTION = /^compute_stamp\(\) \{[^\n]*\n([^]*?)^\}$/m;
+  const FRAMED_SOURCES = /^\s*jp_cat_sources "\$(?:PROGRAM|RECORDER)"$/m;
+  const BUILD_HELPER = /"\$VC_JAVA_PROGRAM"/;
+  const UNFRAMED_LOOP = /jp_sources/;
+
+  /** The body of `compute_stamp` of a script, or `undefined`. */
+  function stampOf(text: string): string | undefined {
+    return STAMP_FUNCTION.exec(text)?.[1];
+  }
+
+  /** The reasons a stamp body falls short; empty when it covers the sources and the build helper. */
+  function stampGaps(body: string | undefined): string[] {
+    if (body === undefined) return ['no compute_stamp'];
+    const gaps: string[] = [];
+    if (!FRAMED_SOURCES.test(body)) gaps.push('no jp_cat_sources of the recorder');
+    if (!BUILD_HELPER.test(body)) gaps.push('java-program.sh not hashed');
+    if (UNFRAMED_LOOP.test(body)) gaps.push('an unframed jp_sources loop');
+    return gaps;
+  }
+
+  const sweeps = readdirSync(ORACLE)
+    .filter((name) => name.endsWith('-sweep.sh'))
+    .map((name) => [name, readFileSync(path.join(ORACLE, name), 'utf8')] as const)
+    .filter(([, text]) => text.includes(SOURCES_HELPER));
+
+  it('finds the eight sweeps that start a recorder through java-program.sh', () => {
+    expect(sweeps.map(([name]) => name).sort()).toEqual(
+      ['compound', 'labels', 'loops', 'order', 'phase', 'pipeline', 'placement', 'routing'].map((n) => `${n}-sweep.sh`),
+    );
+  });
+
+  it('finds every such stamp hashing the framed sources and java-program.sh', () => {
+    expect(sweeps.map(([name, text]) => [name, stampGaps(stampOf(text))])).toEqual(sweeps.map(([name]) => [name, []]));
+  });
+
+  it('names what a stamp leaves out', () => {
+    const unframed = 'compute_stamp() { # x\n  {\n    jp_sources "$PROGRAM" | xargs cat\n  } | shasum\n}\n';
+    expect(stampGaps(stampOf(unframed))).toEqual([
+      'no jp_cat_sources of the recorder',
+      'java-program.sh not hashed',
+      'an unframed jp_sources loop',
+    ]);
+    const framed =
+      'compute_stamp() { # x\n  {\n    jp_cat_sources "$PROGRAM"\n    cat "$VC_JAVA_PROGRAM"\n  } | shasum\n}\n';
+    expect(stampGaps(stampOf(framed))).toEqual([]);
+    expect(stampGaps(stampOf('main() {\n}\n'))).toEqual(['no compute_stamp']);
   });
 });

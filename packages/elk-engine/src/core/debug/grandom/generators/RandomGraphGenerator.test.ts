@@ -371,3 +371,27 @@ describe('small hierarchy without nodes', () => {
     expect(gen.addHierarchicalNodes(ElkGraphUtil.createGraph())).toEqual([]);
   });
 });
+
+/** A `Random` that records every bound `nextInt` receives and draws 0, so a test sees the bound the Java computes. */
+class BoundRecorder extends Random {
+  readonly bounds: number[] = [];
+
+  override nextInt(bound?: number): number {
+    if (bound !== undefined) {
+      this.bounds.push(bound);
+    }
+    return 0;
+  }
+}
+
+describe('randomInt wrap', () => {
+  it('wraps the range size to the low 32 bits when to - from + 1 passes Integer.MAX_VALUE', () => {
+    const random = new BoundRecorder(SEED);
+    const gen = new RandomGraphGenerator(random);
+    // 2147483647 - 0 + 1 = 2147483648 wraps to -2147483648 (JLS 15.18.2)
+    expect(gen.randomInt(0, 2147483647)).toBe(0);
+    // 2147483647 - (-1) = 2147483648 wraps to -2147483648, and -2147483648 + 1 = -2147483647 (JLS 15.18.2)
+    expect(gen.randomInt(-1, 2147483647)).toBe(-1);
+    expect(random.bounds).toEqual([-2147483648, -2147483647]);
+  });
+});

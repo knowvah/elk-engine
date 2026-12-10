@@ -2,6 +2,7 @@
 import { KVector } from '../../../core/math/KVector.js';
 import type { ElkRectangle } from '../../../core/math/ElkRectangle.js';
 import { toString as doubleToString } from '../../../java/lang/DoubleToString.js';
+import * as Int32 from '../../../java/lang/Int32.js';
 import { IllegalStateException } from '../../../java/lang/IllegalStateException.js';
 import * as Maps from '../../../guava/Maps.js';
 
@@ -307,6 +308,6 @@ export class SVGImage {
    */
   isave(fName: string | null = this.fileName): void {
     this.save(`${String(fName)}${String(this.index).padStart(INDEX_DIGITS, '0')}`);
-    this.index++;
+    this.index = Int32.add(this.index, 1);
   }
 }

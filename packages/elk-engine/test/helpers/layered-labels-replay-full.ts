@@ -20,7 +20,7 @@ import { capturedLogged } from './layered-labels-replay-ops.js';
 import { applyOptions, loadInput } from './layered-phase-replay-rows.js';
 import { compareFullRow, plansFromRun, type FullResult, type PlanCapture } from './layered-pipeline-replay-ops.js';
 import type { FullRow } from './layered-pipeline-replay-rows.js';
-import { withEndLabelRule } from './unsized-end-labels.js';
+import { layoutWithEndLabelRule } from './unsized-end-labels.js';
 
 export const LOGGED_FAMILY = 'logged';
 export const INTERACTIVE_FAMILY = 'interactive';
@@ -57,7 +57,8 @@ function elementsOf(node: ElkNode): ElkGraphElement[] {
 }
 
 /**
- * `LayeredLabelsVectors.java` `dropUnresolvedOptions`: a `.elkt` value no registered option parses (an enum constant the Java
+ * `LayeredLabelsVectors/LayeredLabelsVectorsInputs.java` `dropUnresolvedOptions`: a `.elkt` value no registered option
+ * parses (an enum constant the Java
  * lacks, e.g. `edgeLabels.placement: UNDEFINED`, `portLabels.placement: FIXED`) stays a `LayoutOptionProxy`; the recorder
  * removes those right after loading, so the export omits them.
  */
@@ -108,15 +109,14 @@ export function runInteractiveFullRow(row: FullRow, env: LabelsFullEnvironment):
 }
 
 /**
- * 7f's `runFullRow` (`layered-pipeline-replay-ops.ts`) on the input with unresolved options dropped. The layout of a
- * model with an unsized end label runs with assertions off, as the recording JVM did (`withEndLabelRule`).
+ * 7f's `runFullRow` (`layered-pipeline-replay-ops.ts`) on the input with unresolved options dropped. For a model with
+ * an unsized end label, `EndLabelPreprocessor` runs with assertions off, as the recording JVM did, and the rest of the
+ * layout with the suite's setting (`layoutWithEndLabelRule`, #127, #138).
  */
 export function runPlainFullRow(row: FullRow, env: LabelsFullEnvironment = {}): LabelsFullResult {
   const graph = preparedRoot(row);
   const plans = (env.capture ?? plansFromRun)(row, () => {
-    withEndLabelRule(graph, () => {
-      new RecursiveGraphLayoutEngine().layout(graph, new BasicProgressMonitor());
-    });
+    layoutWithEndLabelRule(graph);
   });
   return { layout: exportOf(graph), plans };
 }

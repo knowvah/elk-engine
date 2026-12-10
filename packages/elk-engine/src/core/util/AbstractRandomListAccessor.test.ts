@@ -70,4 +70,20 @@ describe('AbstractRandomListAccessor', () => {
     a.clear();
     expect(a.size()).toBe(0);
   });
+
+  // AbstractRandomListAccessor.java:63-64: `ensureListSize(index + 1)` is an `int` addition, so for Integer.MAX_VALUE
+  // the size wraps to -2147483648 (JLS 15.18.2), nothing is added, and `list.get(index)` throws. The message is the
+  // JVM's (JDK 21.0.1, `new ArrayList<>().get(Integer.MAX_VALUE)`, probed 2026-11-26).
+  it('getListItem wraps index + 1 to the low 32 bits for Integer.MAX_VALUE and throws like ArrayList.get', () => {
+    const a = new Accessor();
+    expect(() => a.get(2147483647)).toThrow(
+      new IndexOutOfBoundsException('Index 2147483647 out of bounds for length 0'),
+    );
+    expect(a.provided).toBe(0);
+    a.set(1, 'x');
+    expect(() => a.get(2147483647)).toThrow(
+      new IndexOutOfBoundsException('Index 2147483647 out of bounds for length 2'),
+    );
+    expect(a.size()).toBe(2);
+  });
 });

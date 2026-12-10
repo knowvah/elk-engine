@@ -81,8 +81,8 @@ const isWired = (name: string): boolean => {
 
 /**
  * `HIERARCHICAL_PORT_ORTHOGONAL_EDGE_ROUTER` moves the external port dummies of the rows with external ports; a row
- * that runs it cannot replay before its arm is wired (T8), so it is skipped until then. `END_LABEL_SORTER` only orders
- * end labels, which no components row has, so it runs as a no-op meanwhile.
+ * that runs it could not replay before T8 wired its arm and was skipped until then (`isWired` is `true` now, so none
+ * is). `END_LABEL_SORTER` only orders end labels, which no components row has, so it ran as a no-op meanwhile.
  */
 const ROUTER = 'HIERARCHICAL_PORT_ORTHOGONAL_EDGE_ROUTER';
 const needsPendingRouter = (row: PipelineStopRow): boolean => processorsOf(row).includes(ROUTER) && !isWired(ROUTER);

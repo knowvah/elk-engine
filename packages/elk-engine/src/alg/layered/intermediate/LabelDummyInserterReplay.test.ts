@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 // Test support shared by the LabelDummyInserter and LabelDummyRemover row proofs (mission 7f2, T4a): the factories with
-// the two classes injected (their enum arms stay staged until T11) and the replay of one labels row. It is a `.test.ts`
+// the two classes injected (their enum arms were staged until T11 wired them; the injection stays) and the replay of one labels row. It is a `.test.ts`
 // file because it imports test helpers (the bundle-boundary fitness test exempts only that suffix from the import rule).
 import { describe, expect, it } from 'vitest';
 import { compareLabels, labelsDump, type LabelsExpected } from '../../../../test/helpers/layered-labels-replay-dump.js';
@@ -33,7 +33,7 @@ const PORTED_LATER = 'is ported in mission';
 const PROCESSOR_STEP = 'runProcessor';
 const PHASE_SEPARATOR = '/';
 
-/** The members whose enum arms are staged (or wired by a later task) and so are injected, by enum name. */
+/** The members injected by enum name: their arms were staged, or wired by a later task, at T4 (all are wired now). */
 const INJECTED: Readonly<Record<string, () => ILayoutProcessor<LGraph>>> = {
   LABEL_DUMMY_INSERTER: () => new LabelDummyInserter(),
   LABEL_DUMMY_REMOVER: () => new LabelDummyRemover(),
@@ -93,7 +93,7 @@ function processorsOf(row: PipelineStopRow): string[] {
   return (row.prefix ?? []).filter((entry) => !entry.includes(PHASE_SEPARATOR));
 }
 
-/** The first member of the row's plan whose enum arm still throws "ported in mission ...", or `null`. */
+/** The first member of the row's plan whose enum arm throws "ported in mission ...", or `null` (always, since 7h). */
 export function unportedMember(row: PipelineStopRow): string | null {
   for (const name of processorsOf(row)) {
     try {

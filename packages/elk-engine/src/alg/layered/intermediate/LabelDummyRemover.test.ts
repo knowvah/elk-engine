@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: EPL-2.0
 // Proof of LabelDummyRemover (mission 7f2, T4a): every `scenarios/LabelDummyRemover/*` row and every `models` row that
-// stops at `LABEL_DUMMY_REMOVER` of `layered-labels.json`, replayed with the class injected (the enum arm stays staged
-// until T11). Every such plan also runs `LABEL_DUMMY_SWITCHER` and `LABEL_SIDE_SELECTOR` (siblings of mission 7f2); a row
-// whose plan still holds a member with a staged enum arm is skipped and replays when that arm is wired (T12 replays all).
+// stops at `LABEL_DUMMY_REMOVER` of `layered-labels.json`, replayed with the class injected (the enum arm was staged
+// until T11 wired it). Every such plan also runs `LABEL_DUMMY_SWITCHER` and `LABEL_SIDE_SELECTOR` (siblings of mission 7f2); a
+// row whose plan held a member with a staged enum arm was skipped, and none is since 7h (`unportedMember` is always `null`).
 // The round-trip test restores the label order of an edge with several center labels. Expectations: rows only (L4, AD-13).
 import { beforeAll, describe, expect, it } from 'vitest';
 import {

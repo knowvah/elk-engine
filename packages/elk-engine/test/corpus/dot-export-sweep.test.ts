@@ -28,6 +28,7 @@ import { dumpTarget } from '../helpers/dot-export-dump.js';
 import { type Thrown, thrownDiff } from '../helpers/dot-export-rows.js';
 import { repoRoot, resolveModelsDir } from './corpus.js';
 import { REPO_ROOT } from '../../tools/repo-root.js';
+import { readPinnedCommit } from '../../tools/elk-pin.js';
 
 const ELKT = '.elkt';
 const DOT = '.dot';
@@ -92,7 +93,7 @@ function pinned(): { elkCommit: string; modelsCommit: string } {
   const manifest = JSON.parse(readFileSync(path.join(root, 'test', 'corpus', 'manifest.json'), 'utf8')) as {
     commit: string;
   };
-  const elkCommit = readFileSync(path.join(root, 'tools', 'oracle', 'ELK_COMMIT'), 'utf8').trim();
+  const elkCommit = readPinnedCommit(root);
   return { elkCommit, modelsCommit: manifest.commit };
 }
 

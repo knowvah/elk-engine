@@ -100,7 +100,7 @@ registerCompoundEnums();
 // ------------------------------------------------------------------------------------------------------------
 // the lazy loader
 
-/** The path of the compound ref (absent until T1's recording has run). */
+/** The path of the compound ref (committed since T1's recording). */
 export const compoundRefPath = (): string =>
   path.join(repoRoot(), 'test', 'golden', 'refs', 'java', 'layered-compound.json');
 

@@ -1,0 +1,90 @@
+<!-- SPDX-License-Identifier: EPL-2.0 -->
+
+# Int32 audit: `core`
+
+Group A, task T2. A wrap case sits in the colocated test of each converted function that has a pure seam (D4).
+
+Java paths are relative to `plugins/org.eclipse.elk.core/`, TS paths to `src/core/`, both at pin `8bca22f4`. Every row of
+the TSV was classified by the javac types it lists (D2). TSV rows: **234**. Per verdict: **already Int32** 6, **converted** 9, **converted (no seam)** 1, **kept** 203, **no port site** 13, **not int** 2.
+
+## Converted
+
+| # | TS file:line | Java file:line | operation (Java) | verdict | reason or test name |
+| - | ------------ | -------------- | ---------------- | ------- | ------------------- |
+| 1 | options/TopdownSizeApproximatorUtil.ts:80 | `TopdownSizeApproximatorUtil.java:78` | `Math.pow(2, CATEGORIES-1)` (`int CATEGORIES` from the `TOPDOWN_SIZE_CATEGORIES` option, an input) | converted | `TopdownSizeApproximatorUtil.test.ts` › "wraps CATEGORIES - 1 to the low 32 bits when the category count is Integer.MIN_VALUE" (red before: `expected +0 to be Infinity`) |
+| 2 | options/TopdownSizeApproximatorUtil.ts:100,102 | `TopdownSizeApproximatorUtil.java:101,103` | `sum += HIERARCHICAL_NODE_WEIGHT`; `sum += 1` (`int sum` over the children, weight from an option) | converted | `TopdownSizeApproximatorUtil.test.ts` › "wraps the weight sum to the low 32 bits when it passes Integer.MAX_VALUE" (red before: `expected 2147483648 to be -2147483648`) |
+| 3 | util/adapters/ElkGraphAdaptersPortComparator.ts:30 | `ElkGraphAdapters.java:508` | `index1 - index2` (unboxed `Integer` `PORT_INDEX` properties) | converted | `ElkGraphAdapters.test.ts` › "wraps the PORT_INDEX difference to the low 32 bits when it passes Integer.MAX_VALUE" (red before: `expected 2147483648 to be -2147483648`) |
+| 4 | util/RandomLayoutProvider.ts:126 | `RandomLayoutProvider.java:93` | `m += Iterables.size(ElkGraphUtil.allOutgoingEdges(node))` (edge count summed over all children) | converted (no seam) | `m` is a local of the private `drawSize`; wrapping needs more than 2^31 edges |
+| 5 | util/AbstractRandomListAccessor.ts:32-37 | `AbstractRandomListAccessor.java:63` | `ensureListSize(index + 1)` (`index` is a caller-supplied `int`, only checked `>= 0`) | converted | `AbstractRandomListAccessor.test.ts` › "getListItem wraps index + 1 to the low 32 bits for Integer.MAX_VALUE and throws like ArrayList.get". `index = Integer.MAX_VALUE` wraps to MIN_VALUE, so `ensureListSize` adds nothing, as in Java, and `list.get(index)` throws `IndexOutOfBoundsException` ("Index 2147483647 out of bounds for length 0", JVM probe on JDK 21.0.1). The bare form pushes 2^31 defaults, so it was not run; red before the `list.get` range check was added (T6, the second defect the conversion exposed: `#list[index]` read `undefined`): `expected function to throw an error, but it didn't` |
+| 6 | math/BezierSpline.ts:108-112 | `BezierSpline.java:156` | `new KVector[(curves.size() * accuracy) + 1]` (`accuracy` is an `int` parameter) | converted | `BezierSplineTest.test.ts` › "wraps the array size to the low 32 bits and rejects a negative one like the Java": four curves and `accuracy = Integer.MAX_VALUE` give `4 * 2147483647 + 1`, which wraps to -3, and the Java throws `NegativeArraySizeException("-3")` (the rule "Array allocation with a computed negative size" of `docs/translation-rules.md`, applied here in T6). Red against the bare form (`new Array(8589934589)` is a `RangeError`): `expected a thrown error to be NegativeArraySizeException: -3` |
+| 7 | math/ElkMathCombinatorics.ts:124 | `ElkMath.java:152` | `int exp = (b >= 0 ? b : -b)` in `powd` (`b` is the `int` exponent) | converted | `ElkMathCombinatorics.test.ts` › "powd and powf keep Integer.MIN_VALUE as the exponent magnitude (-b wraps to the low 32 bits)" (red before: `expected +0 to be 1`) |
+| 8 | math/ElkMathCombinatorics.ts:149 | `ElkMath.java:181` | `int exp = (b >= 0 ? b : -b)` in `powf` | converted | same test (the `powf(2, -2147483648)` assertion; the same `-MIN_VALUE` analysis, JLS 15.15.4) |
+
+## Already wrapped, not int, no port site
+
+| # | TS file:line | Java file:line | operation (Java) | verdict | reason or test name |
+| - | ------------ | -------------- | ---------------- | ------- | ------------------- |
+| 9 | math/KVector.ts:108 | `KVector.java:155` | `Double.valueOf(x).hashCode() + Integer.reverse(Double.valueOf(y).hashCode())` | already Int32 | `int32Add(...)` at `KVector.ts:108` |
+| 10 | math/ElkMathAggregates.ts:57 | `ElkMath.java:659` | `avg += values[i]` (`int avg` over `int...`) | already Int32 | `avg = Int32.add(avg, v)` |
+| 11 | math/ElkMathCombinatorics.ts:89,91 | `ElkMath.java:109` | `binomiall(n - 1, k - 1) + binomiall(n - 1, k)`: the `long` `+` (the `n - 1` and `k - 1` arguments are in the kept rows below) | already Int32 | `Int64.add` (`ElkMathCombinatorics.ts:91`); the `long` operation is on `bigint` |
+| 12 | math/ElkMathCombinatorics.ts:89 | `ElkMath.java:107` | `factl(k) * factl(n - k)`: the `long` `*` (the `int` `n - k` is in the kept rows below) | already Int32 | `Int64.mul` (`ElkMathCombinatorics.ts:89`) |
+| 13 | math/ElkMathAggregates.ts:102 | `ElkMath.java:708` | `avg += values[i]` (`long avg` over `long...`) | already Int32 | `Int64.add` (`ElkMathAggregates.ts:102`) |
+| 14 | util/BasicProgressMonitor.ts:201 | `BasicProgressMonitor.java:295` | `(endTime - startTime) * NANO_FACT`; `endTime`, `startTime` are `long` nanosecond stamps | not int | declared `long` (`BasicProgressMonitor.java:` fields `startTime`, `endTime`); the port holds them as `number` from `performance.now()` (`nanoTime()`, `BasicProgressMonitor.ts:18`): about 1e15 for years of uptime, far below 2^53, so the subtraction is exact |
+| 15 | util/BasicProgressMonitor.ts:146-147 | `BasicProgressMonitor.java:222,292` | `System.currentTimeMillis() * 1000l`, the GWT fallback under `if (false)` (`elkjs-exclude`) | no port site | dropped on purpose (`BasicProgressMonitor.ts:147`); `long` and dead code |
+| 16 | util/BasicProgressMonitor.ts:328-330 | `BasicProgressMonitor.java:540,541,542,620` | `'z' - 'a' + 1`; `'a' + (int) (Math.random() * validCharacterRange)`; `number++` of the debug-folder name generator | no port site | `initDebugFolder` and its helpers compute and create debug files; the browser-safe port drops them (`BasicProgressMonitor.ts:328-330`) |
+| 17 | util/ElkUtilJunctions.ts:26 | `ElkUtil.java:870` | `section.getBendPoints().size() + 2` (initial capacity of the `ArrayList`) | no port site | capacity argument only; the TS array literal has no capacity (`ElkUtilJunctions.ts:26`) |
+| 18 | util/ElkUtilVisitors.ts:180 | `ElkUtil.java:1236` | `path.length() - 1` over the `user.home` path of the debug directory | no port site | the port returns `null` for the home folder (`ElkUtilVisitors.ts:180`); the code is `elkjs-exclude` |
+| 19 | comments/NodeReferenceMatcher.ts:274-275 | `NodeReferenceMatcher.java:338` | `new StringBuffer(targetName.length() * 2)` (initial capacity) | no port site | capacity has no observable effect; the TS says so (`NodeReferenceMatcher.ts:274`) |
+| 20 | math/KVectorChain.ts:80-88 | `KVectorChain.java:83,100,103` | `result[i++] = iter.next()` into `new KVector[size()]` and `size() - beginIndex` in `toArray` | no port site | the port drains the iterator with `push` (`collect`, `KVectorChain.ts:465`); there is no index, no array sizing |
+
+## Kept: bounded by one collection, array, string or constant
+
+| # | TS file:line | Java file:line | operation (Java) | verdict | reason or test name |
+| - | ------------ | -------------- | ---------------- | ------- | ------------------- |
+| 21 | options/TopdownSizeApproximatorUtil.ts:72 | `TopdownSizeApproximatorUtil.java:70` | `i++` of `for (i = 0; i < CATEGORIES; i++)` | kept | loop index bounded by the loop condition `i < CATEGORIES` |
+| 22 | comments/NodeReferenceMatcher.ts:278,283,294 | `NodeReferenceMatcher.java:341,346,357` | `i++`; `charAt(i - 1)` | kept | index into `trimmedTargetName`, bounded by its length; `i - 1` is guarded by `i > 0` |
+| 23 | util/BoxLayoutProvider.ts:219 | `BoxLayoutProvider.java:201` | `sortedBoxes.size() * 1 * stddev` | kept | `size() * 1` equals `size()` |
+| 24 | util/BoxLayoutProvider.ts:318 ; util/BoxLayoutProviderGrouping.ts:222 | `BoxLayoutProvider.java:288,471` | `variance / (boxes.size() - 1)` | kept | size of one list, minus 1: at least -1 |
+| 25 | util/BoxLayoutProviderGrouping.ts:163 | `BoxLayoutProvider.java:426` | `bottoms.get(bottoms.size() - 1)` | kept | index into one list |
+| 26 | util/BoxLayoutProviderGrouping.ts:261 | `BoxLayoutProvider.java:489` | `-Double.compare(g1.area(), g2.area())` | kept | `Double.compare` returns -1, 0 or 1 (the TS shim is typed `-1 \| 0 \| 1`), so the negation cannot meet MIN_VALUE |
+| 27 | util/BoxLayoutProviderGrouping.ts:309-363 | `BoxLayoutProvider.java:569,570,574,585,595,598` | `toBePlaced.size() - 1`; `anIndex++`; `anIndex + 1`; `index - 1`; `index++` | kept | indices into `toBePlaced` and `cumAreaArray` (one list and one array of the same length bound) |
+| 28 | util/Pair.ts:6 | `Pair.java:166` | `(1 << HALF_WORD) - 1` (`MASK1`) | kept | constant 65535 |
+| 29 | util/BasicProgressMonitor.ts:255 | `BasicProgressMonitor.java:364` | `maxHierarchyLevels > 0 ? maxHierarchyLevels - 1 : maxHierarchyLevels` | kept | the subtraction runs only for a positive operand, so it cannot underflow |
+| 30 | util/RandomLayoutProvider.ts:174,288-292 | `RandomLayoutProvider.java:245,251,252,254` | `bendsNum++`; `bendsNum + 1`; `i++` | kept | `bendsNum` is `random.nextInt(MAX_BENDS)` (MAX_BENDS = 5) plus at most 1 |
+| 31 | util/adapters/ElkGraphAdaptersPortComparator.ts:19-20 | `ElkGraphAdapters.java:496` | `port1...PORT_SIDE.ordinal() - port2...PORT_SIDE.ordinal()` | kept | enum ordinals (0..4), difference cannot wrap |
+| 32 | util/ElkUtilJunctions.ts:92,140,159-164 | `ElkUtil.java:555,556,566,569,571,582` | `sectionPoints.size() - 1`; `otherPoints.size() - 1 - i`; `i++` | kept | indices into the point lists of one section, bounded by their sizes |
+| 33 | util/ElkUtilJunctions.ts:41-52 | `ElkUtil.java:885,887,889,896` | `points.size() - 1`; `points.get(i - 1)`; `points.get(i + 1)`; `++i` | kept | index into `points`, guarded by `i < points.size() - 1` |
+| 34 | util/ElkUtilCoordinates.ts:249 | `ElkUtil.java:949` | `newPointIter.nextIndex() < vectorChain.size() - 1` | kept | size of one chain, minus 1 |
+| 35 | util/ElkUtilVisitors.ts:53,93 | `ElkUtil.java:1092,1114` | `for (int i = 0; i < visitors.length; i++)` | kept | loop index over `visitors`; the port iterates with `for...of` (no counter) |
+| 36 | util/AbstractRandomListAccessor.ts:70 | `AbstractRandomListAccessor.java:110` | `for (int i = list.size(); i < size; i++)` | kept | loop index bounded by `size` |
+| 37 | RecursiveGraphLayoutEngine.ts:349,356,409 | `RecursiveGraphLayoutEngine.java:486,493,548` | `count += countNodesRecursively(...)`; `count += parent.getChildren().size()`; `count += countNodesWithHierarchy(...)` | kept | count of the node objects of one containment tree (one `ElkNode` per unit); reaching 2^31 needs more node objects than a JVM or a browser can hold. Judgement call, named in the report |
+| 38 | math/KVector.ts:416-420,456 | `KVector.java:514,517,518,547` | `start++`; `end - 1`; `end--`; `i++` | kept | indices into the parsed string and the delimiter string |
+| 39 | math/KVectorChain.ts:130,132,355,428 | `KVectorChain.java:130,132,384,447` | `xy++`; `i++`; `listIterator(size() - 1)` | kept | `xy` counts tokens of one `tokens` array, `i` indexes it; `size() - 1` is an index into one chain |
+| 40 | math/BezierSpline.ts:67,74-77 | `BezierSpline.java:110,117,118,120` | `(curves.size() * 3) - 1`; `points[i++] = ...` | kept | array length is 3 per curve minus 1 and `i` runs over exactly that array; bounded by the one `curves` list times the constant 3 |
+| 41 | math/BezierSpline.ts:89,95,123 | `BezierSpline.java:134,140,167` | `curves.size() + 1`; `ret[i++]`; `apprx[i++]` | kept | array length one more than one list; `i` indexes that array |
+| 42 | math/Spacing.ts:187,190-191,268 | `Spacing.java:219,222,223,262` | `start++`; `end - 1`; `end--`; `i++` | kept | indices into the parsed string and the delimiter string |
+| 43 | data/LayoutDataContentAssist.ts:204 | `LayoutDataContentAssist.java:127` | `++i` over `choices` | kept | loop index over `choices.length` |
+| 44 | data/LayoutDataContentAssist.ts:106-108,139 | `LayoutDataContentAssist.java:207,211,217` | `idSplit.size() - 1`; `--start`; `i--` | kept | index into `idSplit`; `start` is at most `idSplit.size() - 1` and decreases once |
+| 45 | data/LayoutDataContentAssist.ts:110 | `LayoutDataContentAssist.java:214` | `start -= numberOfGroups` (`long` count of `'.'` in the group string, then narrowed) | not int | the subtraction is on `long` (`numberOfGroups` is `long`, JLS 5.6.2); the operand is at most the length of one string, so the narrowing cannot wrap |
+| 46 | data/LayoutDataContentAssist.ts:80-85 | `LayoutDataContentAssist.java:237,241,242` | `strings.size() - prefix.size() + 1`; `strings.get(i + j)`; `i++`; `j++` | kept | indices into the two string lists, bounded by their sizes |
+| 47 | data/LayoutOptionData.ts:365 | `LayoutOptionData.java:401` | `for (i = 0; i < enums.length; i++)` | kept | loop index over the enum constants; the port maps (no counter) |
+| 48 | data/LayoutMetaDataService.ts:45 | `LayoutMetaDataService.java:243,337,353` | `id.length() - suffix.length() - 1` | kept | the three Java copies share one TS helper (`hasIdSuffix`); `suffix` is a suffix of `id` there, so both lengths come from one string |
+| 49 | alg/AlgorithmAssembler.ts:183 | `AlgorithmAssembler.java:312` | `phaseEnumConstants[phaseEnumConstants.length - 1]` | kept | last index of one array |
+| 50 | alg/LayoutProcessorConfiguration.ts:53,81,107 | `LayoutProcessorConfiguration.java:124,181,233` | `phase.ordinal() + 1` | kept | enum ordinal plus 1 |
+| 51 | alg/LayoutProcessorConfiguration.ts:90 | `LayoutProcessorConfiguration.java:205` | `for (int i = 0; i < configuration.getListSize(); i++)` | kept | loop index bounded by one list's size |
+| 52 | math/CubicSplineInterpolator.ts:77-102 | `CubicSplineInterpolator.java:71,77,81,82,83,84,85,90,91,92` | closed spline: `(n - 2) / 2`, `(n - 1) / 2`, `Math.min(m - 1, MAX_K - 1)`, `(i + k) % n`, `(i - k + n) % n`, `(i + 1) % n`, `i++`, `k++` (`n = points.length`, `MAX_K = 7`) | kept | `n` is the length of the point array, `k <= m <= MAX_K`; every sum is an index into that array before `% n` |
+| 53 | math/CubicSplineInterpolator.ts:117-121 | `CubicSplineInterpolator.java:109` | `points[points.length - 2]`, `points[points.length - 1]` | kept | index into the point array |
+| 54 | math/CubicSplineInterpolator.ts:145-148 | `CubicSplineInterpolator.java:135,137,138` | `n = points.length - 1`; `new KVector[2 * n]`; `new KVector[n + 1]` | kept | sizes derived from the point array length by a small constant factor; `t` and `d` hold exactly those points |
+| 55 | math/CubicSplineInterpolator.ts:160-162,168-171,187,196-205 | `CubicSplineInterpolator.java:149,160,162,166,170,172,173,175,176,181,183,184` | open spline: `n - 1`, `2 * n - i`, `Math.min(n - 1, MAX_K)`, `m - 1`, `k - 1`, `i + k`, `i - k`, `i + 1`, `i++`, `k++` | kept | indices into `points`, `t` (`2n`) and `d` (`n + 1`), bounded by `n`, `MAX_K` and the arrays |
+| 56 | math/ElkMathCombinatorics.ts:89,91,112 | `ElkMath.java:107,109,136` | `n - k`; `n - 1`; `k - 1` (the `int` arguments of `binomiall` and `binomiald`) | kept | reached only for `0 <= k <= n` (the guards at the top), and `k`, `n` at least 1 for the recursion, so no subtraction passes MIN_VALUE |
+| 57 | math/ElkMathCombinatorics.ts:131,156 | `ElkMath.java:159,188` | `exp -= 1` in `powd` and `powf` | kept | runs only while `exp > 0`, so the result is at least 0 |
+| 58 | math/ElkMathBezier.ts:62 | `ElkMath.java:218` | `i++` in `approximateBezierSegment(resultSize, ...)` | kept | loop index bounded by `resultSize`, the length of the array it fills |
+| 59 | math/ElkMathBezier.ts:42,71-74 | `ElkMath.java:238,254,257,259` | `controlPoints.length + 1`; `controlPoints.length - 1`; `j++`; `n - j` | kept | one array length plus or minus 1; `j <= n` |
+| 60 | math/ElkMathBezier.ts:93 | `ElkMath.java:284` | `ctrlPtCount - controlIter.nextIndex()` | kept | `nextIndex()` is at most `size()` |
+| 61 | math/ElkMathBezier.ts:116-160,162-217 | `ElkMath.java:337,368,370,371,375,382,383,388,389,396,401,402,403,405,406,407` | `DEGREE + 1`, `W_DEGREE + 1`, `DEGREE - 1`, `i + 1`, `n + m`, `k - m`, `k - i`, `i + j`, and the `i++`, `row++`, `column++`, `k++` of the loops (`DEGREE = 3`, `W_DEGREE = 5`) | kept | arithmetic on the constants 3 and 5 and on indices into tables of that size |
+| 62 | math/ElkMathBezier.ts:218-266 | `ElkMath.java:444,445,446,447,451,452,455,458,459,463` | `W_DEGREE + 1` array sizes; `depth + 1`; `leftCount + rightCount`; `i + leftCount`; `i++` | kept | `depth` stops at `MAXDEPTH` (64); each root count is at most `degree` (5), so the sum and the indices stay below 32 |
+| 63 | math/ElkMathBezier.ts:26 | `ElkMath.java:467` | `Math.pow(2, -MAXDEPTH - 1)` (`MAXDEPTH = 64`) | kept | constant -65 |
+| 64 | math/ElkMathBezier.ts:317-350 | `ElkMath.java:485,487,501` | `new double[degree + 1]`; `i++` over `1 .. degree - 1` | kept | `degree` is 3 or 5 |
+| 65 | math/ElkMathBezier.ts:367-387 | `ElkMath.java:566,569` | `i++`; `nCrossings++` | kept | `nCrossings` counts sign changes among at most `degree` steps |
+| 66 | math/ElkMathBezier.ts:388-420 | `ElkMath.java:588,590,594,595,596,597,602,608,609` | `W_DEGREE + 1`; `degree - i`; `i - 1`; `j + 1`; `j++`; `i++` | kept | indices into the 6 x 6 table `p`, bounded by `degree` (at most 5) |
+| 67 | math/ElkMathAggregates.ts:24-190 | `ElkMath.java:624,641,658,673,690,707,722,739,756,771,788,805` | `i++` of the loops over `values` in `maxi`, `mini`, `averagei`, `maxl`, `minl`, `averagel`, `maxf`, `minf`, `averagef`, `maxd`, `mind`, `averaged` | kept | loop index over `values.length`; the TS iterates with `for...of` |

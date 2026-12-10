@@ -6,19 +6,26 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
 import { loadManifest, loadVariantNames, repoRoot, resolveModelsDir } from '../../test/corpus/corpus.js';
-import { REPO_ROOT } from '../repo-root.js';
+import { readPinnedCommit } from '../elk-pin.js';
+import {
+  ORACLE_BUILD_FILE,
+  SWEEP_SUMMARY_FILE,
+  type SweepSummaryFields,
+  isRecord,
+  readOracleAtPin,
+  readUtf8,
+  renderSweepSummary,
+} from './sweep-oracle.js';
 import {
   type Census,
   type CensusModel,
   COMMITTED_CENSUS_RELATIVE,
-  DEFAULT_ORACLE_RELATIVE,
   ELK_ALGORITHM_PREFIX,
-  ELK_COMMIT_RELATIVE,
-  ORACLE_DIR_ENV,
   RUN_SCRIPT_RELATIVE,
   STATUS_OK,
   STATUS_ORACLE_ERROR,
   caseOutputName,
+  resolveOracleDir,
 } from './census.js';
 
 export type Tier = 'native' | 'retarget' | 'generated';
@@ -92,7 +99,6 @@ const STATUSES: readonly string[] = [STATUS_OK, 'throws', STATUS_ORACLE_ERROR, '
 const SEGMENT = '/';
 const NAME_SEPARATOR = '-';
 const RESULTS_FILE = 'results.jsonl';
-const SUMMARY_FILE = 'summary.json';
 const RUN_A_DIR = 'run-a';
 const RUN_B_DIR = 'run-b';
 const SHARDS_DIR = 'shards';
@@ -209,10 +215,6 @@ export function toOracleCase(c: PlannedCase, dirs: { modelsDir: string }): Oracl
     variant: c.variant,
   };
   return c.override ? { ...base, algorithm: c.algorithm } : base;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function parseException(value: unknown): ExceptionInfo | undefined | null {
@@ -436,17 +438,10 @@ function countBy<T>(items: readonly T[], key: (item: T) => string): Record<strin
   return out;
 }
 
-function resolveOracleDir(): string {
-  const override = process.env[ORACLE_DIR_ENV];
-  return override !== undefined && override !== ''
-    ? path.resolve(override)
-    : path.resolve(REPO_ROOT, DEFAULT_ORACLE_RELATIVE);
-}
-
-function writeOutputs(sweepDir: string, records: readonly SweepRecord[], summary: object): void {
+function writeOutputs(sweepDir: string, records: readonly SweepRecord[], summary: SweepSummaryFields): void {
   const lines = records.map((r) => JSON.stringify(r));
   writeFileSync(path.join(sweepDir, RESULTS_FILE), `${lines.join('\n')}\n`);
-  writeFileSync(path.join(sweepDir, SUMMARY_FILE), `${JSON.stringify(summary, null, 2)}\n`);
+  writeFileSync(path.join(sweepDir, SWEEP_SUMMARY_FILE), renderSweepSummary(summary));
 }
 
 function buildPlan(root: string, opts: SweepOptions): Plan {
@@ -457,18 +452,23 @@ function buildPlan(root: string, opts: SweepOptions): Plan {
 }
 
 async function executeSweep(root: string, modelsDir: string, plan: Plan, opts: SweepOptions): Promise<number> {
-  const elkCommit = readFileSync(path.join(root, ELK_COMMIT_RELATIVE), 'utf8').trim();
+  const elkCommit = readPinnedCommit(root);
+  const oracleDir = resolveOracleDir();
+  // #139: before any case. Code review: the oracle identity is read before the sweep and stamped after it, so an oracle
+  // rebuilt mid-sweep yields a mixed sweep stamped with the start identity. Revisit if sweeps run unattended or
+  // concurrently with tools/oracle/build.sh.
+  const oracle = readOracleAtPin(readUtf8, path.join(oracleDir, ORACLE_BUILD_FILE), elkCommit);
   const modelsCommit = loadManifest().commit;
-  const sweepDir = opts.out ?? path.join(resolveOracleDir(), SWEEP_DIR, `${elkCommit}-${modelsCommit}`);
+  const sweepDir = opts.out ?? path.join(oracleDir, SWEEP_DIR, `${elkCommit}-${modelsCommit}`);
   const startedAt = Date.now();
   const script = path.join(root, RUN_SCRIPT_RELATIVE);
   const ctx = { script, modelsDir, sweepDir, total: plan.cases.length, startedAt, done: { count: 0 } };
   const records = await runSweep(ctx, plan.cases, opts.shards);
   const wallMs = Date.now() - startedAt;
   const { parseErrors } = plan;
-  writeOutputs(sweepDir, records, { elkCommit, modelsCommit, cases: records.length, wallMs, parseErrors });
+  writeOutputs(sweepDir, records, { elkCommit, modelsCommit, cases: records.length, wallMs, parseErrors, oracle });
   const verdicts = countBy(records, (r) => `${r.tier}:${r.verdict}`);
-  process.stdout.write(`${JSON.stringify({ cases: records.length, wallMs, shards: opts.shards, verdicts })}\n`);
+  process.stdout.write(`${JSON.stringify({ cases: records.length, wallMs, shards: opts.shards, oracle, verdicts })}\n`);
   return records.some((r) => r.verdict === STATUS_ORACLE_ERROR) ? 1 : 0;
 }
 

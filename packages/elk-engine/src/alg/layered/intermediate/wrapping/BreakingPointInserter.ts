@@ -3,6 +3,7 @@ import type { ILayoutProcessor } from '../../../../core/alg/ILayoutProcessor.js'
 import { PortConstraints } from '../../../../core/options/PortConstraints.js';
 import { PortSide } from '../../../../core/options/PortSide.js';
 import type { IElkProgressMonitor } from '../../../../core/util/IElkProgressMonitor.js';
+import * as Int32 from '../../../../java/lang/Int32.js';
 import { ArrayListIterator } from '../../../../java/util/ListIterator.js';
 import { LEdge } from '../../graph/LEdge.js';
 import type { LGraph } from '../../graph/LGraph.js';
@@ -21,6 +22,15 @@ import { GraphStats } from './GraphStats.js';
 import { ManualCutIndexCalculator, type ICutIndexCalculator } from './ICutIndexCalculator.js';
 import { MSDCutIndexHeuristic } from './MSDCutIndexHeuristic.js';
 import { SingleEdgeGraphWrapper } from './SingleEdgeGraphWrapper.js';
+
+/**
+ * Java's `Math.abs(a - b)` on two `int`s (`BreakingPointInserter.java:280-281`): the difference wraps to the low 32
+ * bits. The abs itself is JavaScript's, so a wrapped difference of `Integer.MIN_VALUE` gives 2^31 where Java's
+ * `Math.abs` returns `MIN_VALUE` (the open `Math.abs(int)` audit).
+ */
+function absDiff(a: number, b: number): number {
+  return Math.abs(Int32.sub(a, b));
+}
 
 /** A breaking point marker with its two ports. */
 interface Marker {
@@ -288,8 +298,8 @@ export class BreakingPointInserter implements ILayoutProcessor<LGraph> {
 
     for (let idx = 1; idx < graph.getLayers().length; ++idx) {
       let hit: Cut | null;
-      const rDist = rCut !== null ? Math.abs(rCut.index - idx) : Math.abs(idx - lCut!.index) + 1;
-      const lDist = lCut !== null ? Math.abs(idx - lCut.index) : rDist + 1;
+      const rDist = rCut !== null ? absDiff(rCut.index, idx) : Int32.add(absDiff(idx, lCut!.index), 1);
+      const lDist = lCut !== null ? absDiff(idx, lCut.index) : Int32.add(rDist, 1);
       let dist: number;
       if (lDist < rDist) {
         hit = lCut;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
-// The TS twin of the FGraph dump of tools/vectors/ForceVectors.java (`fdump`, `propsDump`, `recombineBody`; mission 8b, T6), in four parts:
+// The TS twin of the FGraph dump of tools/vectors/ForceVectors/ForceVectorsDump.java (`fdump`, `propsDump`;
+// `recombineBody` in ForceVectorsRun.java; mission 8b, T6), in four parts:
 //   dumpState(graph, options)        an FGraph in exactly the recorder's format (`State`): props, nodes, edges, labels, bends, adjacency;
 //   dumpRecombine(components, result) the `recombine` stop body: each component summarised after the sort, and the result state;
 //   compareJson / compareState / compareRecombine  a readable diff (path, expected, actual) at the AD-4 bar: ids, list lengths, list order, key order,

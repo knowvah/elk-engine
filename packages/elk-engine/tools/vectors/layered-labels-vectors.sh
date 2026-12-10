@@ -3,21 +3,25 @@
 # Records the JVM behaviour of the label and comment family of org.eclipse.elk.alg.layered (LabelDummyInserter, LabelDummySwitcher,
 # LabelDummyRemover, LabelSideSelector, EndLabelPreprocessor, EndLabelPostprocessor, LabelManagementProcessor, CommentPreprocessor,
 # CommentNodeMarginCalculator, CommentPostprocessor, AlternatingLayerUnzipper, InteractiveLayeredGraphVisitor, DebugUtil) (mission 7f2,
-# T1, G2, AD-13): runs tools/vectors/LayeredLabelsVectors.java as a single-file source program against the source-built oracle jars
-# (AD-3) plus the third-party bundles graph.text needs (Xtext standalone). The program is invoked as
-#   java -cp <classpath> LayeredLabelsVectors.java <outDir> <tools/vectors dir>
+# T1, G2, AD-13): runs tools/vectors/LayeredLabelsVectors.java and its helper sources in tools/vectors/LayeredLabelsVectors/ (a
+# multi-file program, issue #143) against the source-built oracle jars (AD-3) plus the third-party bundles graph.text needs (Xtext
+# standalone). The program is started by jp_run of java-program.sh, which compiles a multi-file program with javac and runs its
+# class, from the line
+#   jp_run java -cp <classpath> LayeredLabelsVectors.java <outDir> <tools/vectors dir>
 # and writes <outDir>/layered-labels.json itself. A level whose WHOLE plan names a member outside the ported sets makes the program exit 1
 # naming the row (G2) unless the member is in its REFUSAL_CATEGORIES (7g: self loops, wrapping, compaction; 7h: INCLUDE_CHILDREN,
 # HIERARCHICAL_NODE_RESIZER), where the row is counted per category on stderr.
 # Usage: layered-labels-vectors.sh <outDir>   (the landed output lives in test/golden/refs/java)
 #        layered-labels-vectors.sh --sweep <modelsDir> <outDir> | --dump <case id> <modelsDir> <outDir>   (T15: passed to the program as is)
+#        layered-labels-vectors.sh --plan-dump <tools/vectors dir> <modelsDir> <path>...   (diagnosis: passed to the program as is,
+#        never cached, after the input check below)
 # Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle) and P2_BUNDLES. The cache salt does not cover the vendored
 # inputs the program reads (under test/golden/inputs), so before every run (warm or cold) this script checks
 # the SHA-256 table embedded in the program against the files on disk and fails naming each missing or changed file.
 # Results are cached by salted input hash under $ELK_ORACLE_DIR/vector-cache/layered-labels/ (vector-cache.sh) and
 # the run prints one "cache: ..." line. ELK_VECTORS_CACHE=off runs it cold, touching no cache.
 # Diagnosis aids (environment): LABELS_FILTER, LABELS_DISCOVER, LABELS_MARKERS, LABELS_STATS, LABELS_CAP_MB (see the program header);
-# the plan dump is `java ... LayeredLabelsVectors.java --plan-dump ...`.
+# the plan dump is the --plan-dump mode above (the program is multi-file: `java ... LayeredLabelsVectors.java` does not compile).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -100,11 +104,12 @@ export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-XX:+UnlockEx
 
 main() {
   case "${1:-}" in
-    --sweep | --dump) # T15's modes: the program decides; never cached
+    --sweep | --dump | --plan-dump) # T15's modes and the plan dump: the program decides; never cached
       check_models
       local cp
       cp="$(build_classpath)"
-      exec java -cp "$cp" "$PROGRAM" "$@"
+      jp_run java -cp "$cp" "$PROGRAM" "$@"
+      exit # with the status of the program (a failed compile: javac's)
       ;;
   esac
   [ "$#" -eq 1 ] || die "usage: layered-labels-vectors.sh <outDir>"

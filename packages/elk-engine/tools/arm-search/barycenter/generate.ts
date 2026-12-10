@@ -21,7 +21,8 @@
 //   groups have degree 0), the same double as x's. The merged group is inserted after x, before the first strictly
 //   larger barycenter (:323), and keeps g's constraint to x: in the next search its constraint to x has an equal float
 //   barycenter and index 1 > 0 (:260-263).
-// The steps are those of the scenarios rows (LayeredOrderVectors.java:125-130): normalise, P1 GREEDY,
+// The steps are those of the scenarios rows (the `scenarios/<class>/<name>` paragraph of the LayeredOrderVectors.java
+// header): normalise, P1 GREEDY,
 // P2 NETWORK_SIMPLEX, the processors the assembled plan runs before P3 in IntermediateProcessorStrategy order, P3.
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';

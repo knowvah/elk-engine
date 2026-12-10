@@ -263,9 +263,9 @@ export class IntermediateProcessorStrategy implements ILayoutProcessorFactory<LG
   }
 
   /**
-   * Creates an instance of the layout processor described by this instance. An arm whose class is ported returns a new
-   * instance; until its mission (L1, B9) lands, every other arm throws `UnsupportedOperationException` naming the class
-   * and the mission.
+   * Creates an instance of the layout processor described by this instance. Every arm returns a new instance of its
+   * class (all 59 are ported since mission 7h); the only throw is the `IllegalArgumentException` of the Java switch's
+   * `default` arm, for a constant the switch does not name.
    *
    * The Java switch body lives in the section `IntermediateProcessorStrategyCreate.ts` (mission 7e decision R5): this
    * file was at the 500-line cap, and a section that imports the enum as a type only keeps the processor classes out of
