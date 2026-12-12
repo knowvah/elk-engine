@@ -5456,3 +5456,46 @@ instead of 60, and rewrites 731 values, all `LEdge` or `LNode`.
 
 **Filed.** #219 (`follow-up`, `cause:evidence-gap`): `compareFullDump` could compare `random` and `spacings`. A probe
 that did so passed on 3,430 values of each.
+
+## Revision 2026-12-12 (line-anchor-checks)
+
+Appended; no earlier line is edited. Source: issue #186 (umbrella of #157 and #174). The journal is
+`plans/line-anchor-checks/decision-journal.md`. Test tooling and docs only.
+
+**Mechanism.** A table named a source line as evidence, an edit above the line moved its target, and the test beside the
+table checked less than the table claims: that the line exists, or only the `(file, function)` pair. So the entry went
+stale and no gate failed.
+
+**#157.** `test/helpers/source-arms.ts` reads a source file's AST (`oxc-parser`) and says which branch arms start on which
+line, keyed as the v8 coverage JSON keys them. `LayeredCompoundSites.test.ts` now fails when a line of
+`layered-compound-site-arms.json` starts no arm of the named form. The six entries are corrected (one line down each), and
+`compound-site-arms.mjs` exits 0 with 78 of 78 arms taken. `tools/arm-search/arms.json` has the same format and gets the
+same check (`arm-search-arms.fitness.test.ts`); its arm 24 was stale too and is `ForsterConstraintResolver.ts:340`.
+
+**#174, item 1.** `math-call-sites.fitness.test.ts` holds the TS column of `docs/conformance.md` § "Non-strict Math call
+sites" to the calls in `src/` by file, line and function, and its Java column to `math-call-sites.json`. 21 cells named a
+line without the call and two named the wrong call (the issue counted 12); all 23 are corrected.
+
+**#174, item 2.** The `sloppy_overlaps_2` note says 4.55e-13, and `docs/parity-report.md` is regenerated from a fresh TS
+sweep (`findings=1`): that line and the time cells are the only changes.
+
+**What the checks cannot see.** v8 keys three kinds of place on another line than the AST does (the header of `source-arms.ts` lists
+them; no entry is one), so an entry for one cannot satisfy both the suite and the coverage tool. An arm of the same kind that slides onto the named line still passes, and so does a pair
+of Math calls of one function that swap places. The static check does not say that an arm is taken: the coverage tools,
+run by hand, do. The failure messages therefore ask for a git lookup before a number is changed.
+
+**Places that cite `<file>.ts:<line>` without a check**, each read for this mission:
+
+| Place | Reason |
+| ----- | ------ |
+| `tools/codeql/accepted.json` | entries match by rule, file and fingerprint; its one line (`Int64.ts:71`, correct) is prose |
+| `line` fields in `test/golden/refs/java/` (lexer, parse, validate and `graphviz-dot-*` refs) | positions in the parsed input text |
+| `no-node-builtins`, `repo-root`, `complexity-check` and `codeql/check` tests | made-up fixtures |
+| `test/helpers/layered-compound-replay-sites.test.ts` | made-up stack frames; `parseFrame` drops the line |
+| `math-call-sites.json`, `last-ulp-divergences.test.ts` | Java lines at the pin |
+| comments and Markdown prose | no test reads them; #207 owns that convention |
+
+**Tests.** 31 added, no earlier assertion changed: 1,262 files and 52,198 tests before, 1,264 and 52,229 after.
+
+**Filed.** Nothing new. #207 has a comment: its #157 and #174 parts are done here, #201 and the written convention remain, and
+`docs/conformance.md` cites `SwitchDecider.ts:94,97`, which are `:95` and `:98` now.

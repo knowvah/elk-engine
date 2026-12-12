@@ -66,6 +66,7 @@
   The only visible effect is the string `layoutOptions.childAreaHeight`; geometry agrees within 1e-13.
 - **Impact**: last-ulp `Math.*` differences go to the known-divergences list; they can show in exported strings.
 - **Confidence**: High
+- **Superseded in part** (2026-12-12, issue #186): the geometry agrees within 4.55e-13, not 1e-13.
 
 ## Observation: JS coerces a null box to 0 where Java throws
 

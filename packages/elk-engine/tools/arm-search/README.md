@@ -10,7 +10,10 @@ is imported by `src/`, and nothing here changes the oracle.
 
 `arms.json` lists the 25 arms by group (`north-south`, `model-order`, `barycenter`): the TypeScript file, the line where
 the branch starts, and the v8 arm (`if[0]` the consequent, `if[1]` the alternative, `binary-expr[k]` the k-th operand),
-keyed as `tools/vectors/compound-site-arms.mjs` keys arms.
+keyed as `tools/vectors/compound-site-arms.mjs` keys arms. `test/architecture/arm-search-arms.fitness.test.ts` fails when
+a named line starts no such arm, and its message gives the steps to correct the entry. The last of them is, from
+`packages/elk-engine`, `bash tools/arm-search/coverage.sh` (under a minute): it must print `not found: 0`. Its exit code
+says no more than that; an arm that is still unreached counts 0.
 
 ## Outcomes
 

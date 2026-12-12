@@ -63,21 +63,21 @@ An empty cell names why it is empty: `—` for nothing planned, `n/a` for work t
 
 | algorithm (TS) | planned | ok | mismatch | both-throw | ts-only-throw | oracle-only-throw | ts-aborted | excluded | options-only mismatches | TS ms | oracle ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `box` | 898 | 898 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3439 | 3737 |
-| `disco` | 906 | 819 | 0 | 87 | 0 | 0 | 0 | 0 | 0 | 7379 | 12052 |
-| `fixed` | 898 | 869 | 0 | 29 | 0 | 0 | 0 | 0 | 0 | 3387 | 3193 |
-| `force` | 906 | 817 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 47867 | 19639 |
-| `layered` | 7163 | 7144 | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 142068 | 164191 |
-| `mrtree` | 906 | 817 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 8858 | 8579 |
-| `radial` | 906 | 540 | 1 | 365 | 0 | 0 | 0 | 0 | 1 | 4332 | 3228 |
-| `random` | 906 | 534 | 0 | 0 | 0 | 0 | 0 | 372 | 0 | 2346 | 3019 |
-| `rectpacking` | 919 | 830 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 5682 | 4710 |
-| `sporeCompaction` | 906 | 906 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6850 | 6839 |
-| `sporeOverlap` | 906 | 880 | 0 | 26 | 0 | 0 | 0 | 0 | 0 | 90449 | 20562 |
-| `stress` | 898 | 809 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 49681 | 15119 |
-| `topdownpacking` | 906 | 906 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3322 | 2091 |
-| `vertiflex` | 906 | 352 | 0 | 553 | 0 | 0 | 0 | 1 | 0 | 41845 | 35033 |
+| `box` | 898 | 898 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4417 | 3737 |
+| `disco` | 906 | 819 | 0 | 87 | 0 | 0 | 0 | 0 | 0 | 9283 | 12052 |
+| `fixed` | 898 | 869 | 0 | 29 | 0 | 0 | 0 | 0 | 0 | 4348 | 3193 |
+| `force` | 906 | 817 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 60820 | 19639 |
+| `layered` | 7163 | 7144 | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 189533 | 164191 |
+| `mrtree` | 906 | 817 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 10941 | 8579 |
+| `radial` | 906 | 540 | 1 | 365 | 0 | 0 | 0 | 0 | 1 | 5229 | 3228 |
+| `random` | 906 | 534 | 0 | 0 | 0 | 0 | 0 | 372 | 0 | 3024 | 3019 |
+| `rectpacking` | 919 | 830 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 7301 | 4710 |
+| `sporeCompaction` | 906 | 906 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8773 | 6839 |
+| `sporeOverlap` | 906 | 880 | 0 | 26 | 0 | 0 | 0 | 0 | 0 | 116356 | 20562 |
+| `stress` | 898 | 809 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 59750 | 15119 |
+| `topdownpacking` | 906 | 906 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4269 | 2091 |
+| `vertiflex` | 906 | 352 | 0 | 553 | 0 | 0 | 0 | 1 | 0 | 49808 | 35033 |
 
 ## TS findings
 
-- `retarget/radial/default/tests/layered/splines/sloppy_overlaps_2`: mismatch: `value layoutOptions.childAreaHeight: expected "2561.1171089266686", actual "2561.117108926668"`: #68: accepted last-ulp Math.sin divergence (AD-4, #68 B): one option string, childAreaHeight; every coordinate agrees within 1e-13
+- `retarget/radial/default/tests/layered/splines/sloppy_overlaps_2`: mismatch: `value layoutOptions.childAreaHeight: expected "2561.1171089266686", actual "2561.117108926668"`: #68: accepted last-ulp Math.sin divergence (AD-4, #68 B): one option string, childAreaHeight; every coordinate agrees within 4.55e-13

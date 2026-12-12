@@ -11,7 +11,7 @@ The eight arms of phase 3's barycenter machinery that mission 7h left unreached 
 | 18    | `AbstractBarycenterPortDistributor.ts:272 if[1]`                     | `AbstractBarycenterPortDistributor.java:270` | 3                                                             |
 | 19    | `ModelOrderBarycenterHeuristic.ts:77 if[0]`                          | `ModelOrderBarycenterHeuristic.java:76`      | 3                                                             |
 | 20-23 | `ModelOrderBarycenterHeuristic.ts:179`, `:184`, `:189`, `:194 if[0]` | `ModelOrderBarycenterHeuristic.java:152-167` | 3                                                             |
-| 24    | `ForsterConstraintResolver.ts:323 if[0]`                             | `ForsterConstraintResolver.java:261`         | 1, `scenarios/ForsterConstraintResolver/equalFloatBarycenter` |
+| 24    | `ForsterConstraintResolver.ts:340 if[0]`                             | `ForsterConstraintResolver.java:261`         | 1, `scenarios/ForsterConstraintResolver/equalFloatBarycenter` |
 | 25    | `ForsterConstraintResolverConstraintGroup.ts:115 if[0]`              | `ForsterConstraintResolver.java:427`         | 3                                                             |
 
 ## Files

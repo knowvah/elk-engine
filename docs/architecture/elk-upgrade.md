@@ -601,11 +601,18 @@ goldens be the expected values: they were recorded before the port changed (AD-1
 content rows until the port is done; a row that stays red afterwards is a port defect, diagnosed against the new oracle.
 A new `Math.*` call is listed in `test/architecture/math-call-sites.json` (section 12).
 
+A port edit that moves lines in `src/` can also fail the tests of three tables that cite source lines:
+`src/alg/layered/LayeredCompoundSites.test.ts`, `test/architecture/arm-search-arms.fitness.test.ts` and
+`test/architecture/math-call-sites.fitness.test.ts`. These are neither content rows nor port defects: correct the cited line as
+the failure message says. No test checks the Java lines of the `Math.*` call sites against the Java. For a changed `.java` file,
+read them again at the new pin and correct `math-call-sites.json` and the Java column of `docs/conformance.md` together.
+
 ## 12. Repo-wide checks {#elk-upgrade-checks}
 
 | Check                 | Command                                                                                                           | Bar                                                                                                                                  |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `Math.*` call sites   | `npx vitest run test/architecture/math-call-sites.fitness.test.ts`                                                | passes; a new call site in ported code fails until it is listed (the audit input of issue #74)                                       |
+| `Math.*` call sites   | `npx vitest run test/architecture/math-call-sites.fitness.test.ts`                                                | passes; a new call site fails until it is listed (the audit input of issue #74), a moved one until its conformance cell is right     |
+| Branch-arm tables     | `npx vitest run src/alg/layered/LayeredCompoundSites.test.ts test/architecture/arm-search-arms.fitness.test.ts`   | passes; a moved branch fails until its table entry names the new line                                                                |
 | Bundle dependencies   | `npx vitest run test/architecture`                                                                                | passes with the rewritten `bundle-deps.json`                                                                                         |
 | Docs site and typedoc | `npm run docs:build 2>&1 \| tee "$TMPDIR/docs-build.log"`; `grep -a 'Found .* warnings' "$TMPDIR/docs-build.log"` | exit 0; typedoc prints `Found 0 errors and 200 warnings` (row 12's count): a higher count is a new undocumented or unresolved symbol |
 | Links                 | `npm run docs:linkcheck`                                                                                          | exit 0                                                                                                                               |

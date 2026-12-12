@@ -315,9 +315,9 @@ that makes a container above 10 observable is stop 17.
 | `test/helpers/layered-compound-replay-sites.ts`  | `replaySiteRow` and the throw-row rule of § 3 (`PORTED_SITES`)                                                                                                                                                           |
 | `test/helpers/layered-compound-sweep.ts`         | sweep canonical form and hash (7g's, NaN canonical)                                                                                                                                                                      |
 | `test/helpers/layered-compound-anchored.ts`      | row loading and projections for the anchored files                                                                                                                                                                       |
-| `test/helpers/layered-compound-site-arms.json`   | arms named per site row, read by `tools/vectors/compound-site-arms.mjs`                                                                                                                                                  |
+| `test/helpers/layered-compound-site-arms.json`   | arms named per site row, read by `tools/vectors/compound-site-arms.mjs`; `LayeredCompoundSites.test.ts` fails when a named line starts no such arm                                                                       |
 | `src/alg/layered/LayeredCompoundVectors.test.ts` | every row of the four groups through the real provider and enum, no injection (542 tests, 5.3 s alone at batch 7)                                                                                                        |
-| `src/alg/layered/LayeredCompoundSites.test.ts`   | the 24 `sites` rows under their scenario titles and the table checks (27 tests)                                                                                                                                          |
+| `src/alg/layered/LayeredCompoundSites.test.ts`   | the 41 `sites` rows under their scenario titles and the table checks (45 tests)                                                                                                                                          |
 | `src/alg/layered/LayeredCompoundTwins.test.ts`   | the H3 reversal twins and the reach counts (14 s alone)                                                                                                                                                                  |
 | `test/golden/layered-hierarchy-goldens.test.ts`  | the 27 layered goldens                                                                                                                                                                                                   |
 | `test/corpus/compound-sweep.test.ts`             | the breadth sweep at stride 1                                                                                                                                                                                            |
@@ -437,8 +437,12 @@ MODELS_REPO=$ELK_MODELS_DIR bash tools/oracle/java-tests.sh <the suites of plans
 ```
 
 The site-arm check reads the arms named per row in `test/helpers/layered-compound-site-arms.json` and reports any not taken
-(19 rows with named arms, 0 not taken, 49 s). It is run by hand: a coverage run inside a test that may itself run under
-coverage would reset v8's counters. The graph.json suites of the baseline run with the landed `java-tests.sh`, which
+(34 rows with 78 named arms, 0 not taken, about 100 s on a quiet machine). It is run by hand: a coverage run inside a test
+that may itself run under coverage would reset v8's counters. The suite holds the table to the sources without coverage:
+`LayeredCompoundSites.test.ts` fails when no branch of the named form starts on a named line. Its message names
+the row and gives the steps to correct the entry; the last is to run the tool, from `packages/elk-engine`, for that row.
+
+The graph.json suites of the baseline run with the landed `java-tests.sh`, which
 carries `org.eclipse.elk.graph.json.test` (issue #97). Check `uptime` before a JVM run
 (load above 12: wait) and start long runs in the background with `nice`. `--force` is needed after any run that set
 `COMPOUND_SWEEP_ONLY` or `COMPOUND_SWEEP_DUMP_DIR`, because the stamp does not cover them.

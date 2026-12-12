@@ -78,6 +78,8 @@ Outcomes: `plans/layered-compound/unreached.md` § "Search outcomes (issue #59, 
 - **Impact**: take the tool's "before" output before editing it, and name rows on the command line when checking new
   entries.
 - **Confidence**: High
+- **Superseded** (2026-12-12, issue #186): the six entries are corrected and the tool exits 0. The suite now fails when a
+  named line starts no such arm (`test/helpers/source-arms.ts`); whether an arm is taken is still checked by hand.
 
 ## Observation: the full-dump comparison of the order replay has no `Map`/`HashMap` twin
 
