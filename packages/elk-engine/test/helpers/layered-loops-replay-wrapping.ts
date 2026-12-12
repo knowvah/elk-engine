@@ -26,6 +26,7 @@ import { LNode } from '../../src/alg/layered/graph/LNode.js';
 import { BPInfo } from '../../src/alg/layered/intermediate/wrapping/BreakingPointInserterBPInfo.js';
 import { LayoutOptionData } from '../../src/core/data/LayoutOptionData.js';
 import { IndividualSpacings } from '../../src/core/util/IndividualSpacings.js';
+import { JAVA_HASH_MAP } from './layered-framework-replay.js';
 import { Ctx } from './layered-site-replay-context.js';
 import type { LoopsRow } from './layered-loops-replay-rows.js';
 
@@ -89,7 +90,7 @@ function encodeIndividualSpacings(v: IndividualSpacings): Json {
   return {
     t: 'obj',
     c: 'IndividualSpacings',
-    fields: { propertyMap: propertyMap === null ? null : { class: 'java.util.HashMap' } },
+    fields: { propertyMap: propertyMap === null ? null : { class: JAVA_HASH_MAP } },
   };
 }
 

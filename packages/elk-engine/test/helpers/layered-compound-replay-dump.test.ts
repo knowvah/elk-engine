@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: EPL-2.0
 // Structure tests of the compound whole-tree dump and its comparison, on hand-built nested LGraphs (no layout literal).
 import { describe, expect, it } from 'vitest';
-import type { LEdge } from '../../src/alg/layered/graph/LEdge.js';
+import { LEdge } from '../../src/alg/layered/graph/LEdge.js';
 import { LGraph } from '../../src/alg/layered/graph/LGraph.js';
 import type { Layer } from '../../src/alg/layered/graph/Layer.js';
 import type { LNode } from '../../src/alg/layered/graph/LNode.js';
 import { InternalProperties } from '../../src/alg/layered/options/InternalProperties.js';
 import { PortSide } from '../../src/core/options/PortSide.js';
+import { Property } from '../../src/graph/properties/Property.js';
 import { ElkGraphUtil } from '../../src/graph/util/ElkGraphUtil.js';
 import type { ElkNode } from '../../src/graph/ElkNode.js';
 import {
@@ -168,6 +169,30 @@ describe('dumpTree', () => {
         'crossHierarchyMap',
       ].sort(),
     );
+  });
+});
+
+describe('dumpTree: property values that are graph elements (layered-site-replay-dump.ts)', () => {
+  /** The properties of the first node of the root graph in the tree dump, `outer` holding `value` under `id`. */
+  function outerProperties(value: (tree: Tree) => unknown): Readonly<Record<string, unknown>> {
+    const tree = twoLevelTree();
+    tree.outer.setProperty(new Property<unknown>('probe'), value(tree));
+    return dumpTree(tree.root).graphs[0]!.layerlessNodes[0]!.properties;
+  }
+
+  it('names an element outside the tree x/<kind><k>', () => {
+    expect(outerProperties(() => new LEdge()).probe).toEqual({ ref: 'x/e0' });
+    expect(outerProperties(() => addNode(new LGraph())).probe).toEqual({ ref: 'x/n0' });
+  });
+
+  it('keeps the positional path of an element of the tree, in this graph or a nested one', () => {
+    expect(outerProperties(({ sibling }) => sibling).probe).toEqual({ ref: 'g0/n1' });
+    expect(outerProperties(({ inner }) => inner).probe).toEqual({ ref: 'g1/n0' });
+  });
+
+  it('leaves every other value as dumpLGraph writes it, a list of outside elements included', () => {
+    expect(outerProperties(() => new Map()).probe).toEqual({ class: 'java.util.HashMap' });
+    expect(outerProperties(() => [new LEdge()]).probe).toEqual({ t: 'list', c: 'List', items: [{ class: 'LEdge' }] });
   });
 });
 

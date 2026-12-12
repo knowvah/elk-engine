@@ -17,7 +17,7 @@ import {
   isStopRow,
   type PipelineStopRow,
 } from '../../../../test/helpers/layered-pipeline-replay-rows.js';
-import { dumpWithPropertyValues } from '../../../../test/helpers/layered-site-replay-dump.js';
+import { dumpLGraph } from '../../../../test/helpers/layered-framework-replay.js';
 import type { ILayoutProcessor } from '../../../core/alg/ILayoutProcessor.js';
 import { LayoutMetaDataService } from '../../../core/data/LayoutMetaDataService.js';
 import { EdgeRouting } from '../../../core/options/EdgeRouting.js';
@@ -91,7 +91,7 @@ function check(row: PipelineStopRow): void {
   const actual = routingDump(graph, importRow(row).importDump);
   expect(compareRouting(actual, row.expected)).toEqual([]);
   if (row.expected.dump !== undefined) {
-    expect(compareRoutingFullDump({ ...actual, dump: dumpWithPropertyValues(graph) }, row.expected)).toEqual([]);
+    expect(compareRoutingFullDump({ ...actual, dump: dumpLGraph(graph) }, row.expected)).toEqual([]);
   }
 }
 

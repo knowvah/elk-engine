@@ -12,7 +12,7 @@ import { orderDump } from '../../../../../test/helpers/layered-order-replay-dump
 import { loadOrderRows, type OrderRow } from '../../../../../test/helpers/layered-order-replay-rows.js';
 import { runSteps } from '../../../../../test/helpers/layered-phase-replay-ops.js';
 import { importRow } from '../../../../../test/helpers/layered-phase-replay-rows.js';
-import { dumpWithPropertyValues } from '../../../../../test/helpers/layered-site-replay-dump.js';
+import { dumpLGraph } from '../../../../../test/helpers/layered-framework-replay.js';
 import { LayerSweepCrossingMinimizerCrossMinType as CrossMinType } from '../../p3order/LayerSweepCrossingMinimizerCrossMinType.js';
 import { GraphInfoHolder } from '../../p3order/GraphInfoHolder.js';
 import { GreedySwitchHeuristic } from './GreedySwitchHeuristic.js';
@@ -52,7 +52,7 @@ function expectReplayed(id: string): void {
   const graph = runSteps(row, GREEDY_SWITCH_FACTORIES);
   const actual = orderDump(graph, importRow(row).importDump);
   expect(compareOrder(actual, row.expected)).toEqual([]);
-  expect(compareOrderFullDump({ ...actual, dump: dumpWithPropertyValues(graph) }, row.expected)).toEqual([]);
+  expect(compareOrderFullDump({ ...actual, dump: dumpLGraph(graph) }, row.expected)).toEqual([]);
 }
 
 describe('GreedySwitchHeuristic (oracle rows, one-sided)', () => {

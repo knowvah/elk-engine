@@ -259,6 +259,8 @@
 - **Impact**: a later row needing both a full dump and a `HashMap`-valued property needs the twin map in the full-dump
   comparison too (7c follow-up, roadmap).
 - **Confidence**: High
+- **Superseded** (2026-12-12, `replay-dump-fallbacks`, #184): `dumpLGraph` writes a `Map` as `java.util.HashMap`, so
+  `compareOrderFullDump` accepts such a row without a map of its own.
 
 ## Observation: the `ForsterConstraintResolver` group `degree` is only assigned by the merge constructor
 

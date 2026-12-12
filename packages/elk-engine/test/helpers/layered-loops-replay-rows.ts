@@ -11,7 +11,7 @@ import { InteractiveLayeredGraphVisitor } from '../../src/alg/layered/Interactiv
 import { ComponentsProcessor } from '../../src/alg/layered/components/ComponentsProcessor.js';
 import { repoRoot } from '../corpus/corpus.js';
 import { formatDiffs, type Diff } from '../golden/compare-json.js';
-import { registerLayered } from './layered-framework-replay.js';
+import { dumpLGraph, registerLayered } from './layered-framework-replay.js';
 import { compareLabels, labelsDump, type LabelsExpected } from './layered-labels-replay-dump.js';
 import { compareLabelsFullRow, runLabelsFullRow } from './layered-labels-replay-full.js';
 import {
@@ -42,7 +42,6 @@ import { installWrappingEncoding, withListOptions } from './layered-loops-replay
 import { strictNumbers } from './layered-site-replay-ops-transform.js';
 import { compareSelfLoops, selfLoopsOf, withoutSelfLoopHolder } from './layered-loops-replay-selfloops.js';
 import { compareRoutingFullDump } from './layered-routing-replay-compare.js';
-import { dumpWithPropertyValues } from './layered-site-replay-dump.js';
 import { ENUM_TYPES, type EnumClass } from './layered-site-replay-registry.js';
 import { CuttingStrategy } from '../../src/alg/layered/options/CuttingStrategy.js';
 import { ConstraintCalculationStrategy } from '../../src/alg/layered/options/ConstraintCalculationStrategy.js';
@@ -222,7 +221,7 @@ function replayStop(row: PipelineStopRow, factories: Factories, loopsRecorded: b
   const actual = withoutSelfLoopHolder(labelsDump(result, expected));
   const diffs = compareLabels(actual, expected);
   if (row.expected.dump !== undefined) {
-    const dump = withoutSelfLoopHolder(dumpWithPropertyValues(result.graph));
+    const dump = withoutSelfLoopHolder(dumpLGraph(result.graph));
     diffs.push(...compareRoutingFullDump({ ...actual, dump } as never, row.expected));
   }
   // W3: the holder is not in `changed` / `dump`; the recorder's summary stands in for it

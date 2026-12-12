@@ -227,3 +227,4 @@
   `--reporter=json` writes to `.vitest/json/output.json` under this config unless `--outputFile` is given.
 - **Impact**: Choose the mutation by what the row's fields can see; close a surviving one with a structural twin on internal state.
 - **Confidence**: High
+- **Renamed** (2026-12-12, `replay-dump-fallbacks`, #184): the suites use `dumpLGraph` now; the finding holds for it.

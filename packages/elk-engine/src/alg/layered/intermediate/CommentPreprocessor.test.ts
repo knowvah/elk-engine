@@ -3,13 +3,12 @@
 // step interpreter with the three comment processors injected (their enum arms were staged until T11 wired them; the injection stays) and the rest of the
 // plan built from the real enums. Expectations come only from the rows (L4, AD-13); numbers within 1e-6 (AD-4).
 import { beforeAll, describe, expect, it } from 'vitest';
-import { registerLayered } from '../../../../test/helpers/layered-framework-replay.js';
+import { dumpLGraph, registerLayered } from '../../../../test/helpers/layered-framework-replay.js';
 import { compareLabels, labelsDump } from '../../../../test/helpers/layered-labels-replay-dump.js';
 import { runLabelsRow } from '../../../../test/helpers/layered-labels-replay-ops.js';
 import { rowsByClass } from '../../../../test/helpers/layered-labels-replay-rows.js';
 import { isStopRow, registerPipelineEnums } from '../../../../test/helpers/layered-pipeline-replay-rows.js';
 import { compareRoutingFullDump } from '../../../../test/helpers/layered-routing-replay-compare.js';
-import { dumpWithPropertyValues } from '../../../../test/helpers/layered-site-replay-dump.js';
 import { ComponentsProcessor } from '../components/ComponentsProcessor.js';
 import { COMMENT_PROCESSOR_FACTORIES } from '../../../../test/helpers/layered-replay-factories.js';
 
@@ -40,7 +39,7 @@ describe('CommentPreprocessor (oracle rows)', () => {
       const actual = labelsDump(result, row.expected);
       expect(compareLabels(actual, row.expected)).toEqual([]);
       if (row.expected.dump !== undefined) {
-        const dump = dumpWithPropertyValues(result.graph);
+        const dump = dumpLGraph(result.graph);
         expect(compareRoutingFullDump({ ...actual, dump }, row.expected)).toEqual([]);
       }
     });

@@ -6,7 +6,7 @@
 import { compareLabelsFullRow, runLabelsFullRow } from '../../../../test/helpers/layered-labels-replay-full.js';
 import { EdgeLabelSideSelection } from '../options/EdgeLabelSideSelection.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { registerLayered } from '../../../../test/helpers/layered-framework-replay.js';
+import { dumpLGraph, registerLayered } from '../../../../test/helpers/layered-framework-replay.js';
 import { compareLabels, labelsDump } from '../../../../test/helpers/layered-labels-replay-dump.js';
 import { runLabelsRow, type LabelsStepsResult } from '../../../../test/helpers/layered-labels-replay-ops.js';
 import {
@@ -22,7 +22,6 @@ import {
 } from '../../../../test/helpers/layered-pipeline-replay-rows.js';
 import { runRoutingPrefix } from '../../../../test/helpers/layered-routing-replay-ops.js';
 import { compareRoutingFullDump } from '../../../../test/helpers/layered-routing-replay-compare.js';
-import { dumpWithPropertyValues } from '../../../../test/helpers/layered-site-replay-dump.js';
 import { ComponentsProcessor } from '../components/ComponentsProcessor.js';
 import { IntermediateProcessorStrategy } from './IntermediateProcessorStrategy.js';
 import {
@@ -45,7 +44,7 @@ function replay(row: PipelineStopRow): LabelsStepsResult {
   const actual = labelsDump(result, row.expected);
   expect(compareLabels(actual, row.expected)).toEqual([]);
   if (row.expected.dump !== undefined) {
-    const dump = dumpWithPropertyValues(result.graph);
+    const dump = dumpLGraph(result.graph);
     expect(compareRoutingFullDump({ ...actual, dump }, row.expected)).toEqual([]);
   }
   return result;

@@ -2,11 +2,12 @@
 // Tests of the order comparer: equal dumps, a fake P3 phase that reorders nodes and ports, and each port-diff kind.
 import { describe, expect, it } from 'vitest';
 import type { LGraph } from '../../src/alg/layered/graph/LGraph.js';
-import type { LNode } from '../../src/alg/layered/graph/LNode.js';
+import { LNode } from '../../src/alg/layered/graph/LNode.js';
 import { Layer } from '../../src/alg/layered/graph/Layer.js';
 import type { ILayoutProcessor } from '../../src/core/alg/ILayoutProcessor.js';
+import { InternalProperties } from '../../src/alg/layered/options/InternalProperties.js';
 import { NullElkProgressMonitor } from '../../src/core/util/NullElkProgressMonitor.js';
-import { dumpLGraph } from './layered-framework-replay.js';
+import { dumpLGraph, type LGraphDump } from './layered-framework-replay.js';
 import { compareOrder, compareOrderFullDump } from './layered-order-replay-compare.js';
 import { orderDump } from './layered-order-replay-dump.js';
 import type { OrderExpected } from './layered-order-replay-rows.js';
@@ -117,5 +118,44 @@ describe('compareOrderFullDump', () => {
     expect(compareOrderFullDump(dumped(graph), actual)).toEqual([
       { where: 'dump', message: 'the replay produced no full dump' },
     ]);
+  });
+});
+
+describe('compareOrderFullDump (Java collection class names, issue #158)', () => {
+  const MODEL_ORDER_ID = InternalProperties.TARGET_NODE_MODEL_ORDER.getId();
+
+  /** A dump whose first layerless node carries a `Map` as its target node model order, as `SortByInputModel` leaves. */
+  function dumpWithMap(): OrderExpected {
+    const graph = importRow(ROW).graph;
+    const node = elementAt(graph, A);
+    if (!(node instanceof LNode)) {
+      throw new Error(`${A} is not a node of ${ROW.id}`);
+    }
+    node.setProperty(InternalProperties.TARGET_NODE_MODEL_ORDER, new Map([[node, 0]]));
+    return { ...dumped(graph), dump: dumpLGraph(graph) };
+  }
+
+  /** The same dump as a recording whose value is of the Java class `cls`. */
+  function recordedAs(base: OrderExpected, cls: string): OrderExpected {
+    const [graph, ...graphs] = base.dump?.graphs ?? [];
+    const [node, ...nodes] = graph?.layerlessNodes ?? [];
+    if (base.dump === undefined || graph === undefined || node === undefined) {
+      throw new Error('the dump has no layerless node');
+    }
+    const recorded = { ...node, properties: { ...node.properties, [MODEL_ORDER_ID]: { class: cls } } };
+    const dump: LGraphDump = { ...base.dump, graphs: [{ ...graph, layerlessNodes: [recorded, ...nodes] }, ...graphs] };
+    return { ...base, dump };
+  }
+
+  it('accepts a dumped Map, which dumpLGraph names java.util.HashMap, against the recorded class', () => {
+    const base = dumpWithMap();
+    expect(compareOrderFullDump(base, recordedAs(base, 'java.util.HashMap'))).toEqual([]);
+  });
+
+  it('still reports a class that is not the recorded one', () => {
+    const base = dumpWithMap();
+    const diffs = compareOrderFullDump(base, recordedAs(base, 'java.util.TreeMap'));
+    expect(diffs.map((d) => d.where)).toEqual(['dump']);
+    expect(diffs[0]?.message).toContain(MODEL_ORDER_ID);
   });
 });

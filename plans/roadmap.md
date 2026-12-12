@@ -5431,3 +5431,28 @@ older), as at planning; nothing was ported.
 **Filed.** #215 (`follow-up`, `cause:tooling`): environment variables that change a recorder's output, and the
 contents of `$ELK_MODELS_DIR`, are not in the key. #216 (`needs-ruling`, `cause:tooling`): the dirty oracle
 worktree that blocks `build.sh --record-only`.
+
+## Revision 2026-12-12 (replay-dump-fallbacks)
+
+Appended; no earlier line is edited. Source: issue #184 (umbrella of #144 and #158). The journal is
+`plans/replay-dump-fallbacks/decision-journal.md`. Test tooling only.
+
+**Mechanism.** `dumpLGraph` and the site replay's `Ctx.encode` each named a value they could not encode by its
+TypeScript constructor, where the recorder writes the Java class or the fields. Both now share one fallback
+(`encodeOpaque`, `unencodable`, `JAVA_CLASS_TWINS` in `test/helpers/layered-framework-replay.ts`), because the `changed`
+baseline compares the output of the two by JSON text.
+
+**#158.** A `Map` is dumped as `java.util.HashMap`, so `compareOrderFullDump` accepts it and still rejects another
+class. The twin table exists once; the copy in `layered-compound-replay-dump.ts` is gone.
+
+**#144.** `Random`, `Spacings` and `LayoutOptionProxy` have the recorder's form; the labels vectors' `ShrinkWidthManager`
+already had it. The open question is answered: the recorders' `IGNORED_IDS` filters `changed` only, and all 1,236
+recorded full dumps hold `random` and `spacings`, so a dump without them would depart from the recorder. Met by the
+second "done when": `layered-site-replay-dump.ts` stays for LGraph elements outside the dumped tree, as its header says,
+because the frozen `layered-compound-replay-mutation.test.ts` picks its sites by their `x/` refs. It has one importer
+instead of 60, and rewrites 731 values, all `LEdge` or `LNode`.
+
+**Tests.** 19 added, no assertion changed: 1,262 files and 52,179 tests before, 1,262 and 52,198 after.
+
+**Filed.** #219 (`follow-up`, `cause:evidence-gap`): `compareFullDump` could compare `random` and `spacings`. A probe
+that did so passed on 3,430 values of each.

@@ -13,8 +13,7 @@ import type { ElkNode } from '../../src/graph/ElkNode.js';
 import { ElkGraphJson } from '../../src/graph/json/ElkGraphJson.js';
 import { ElkGraphText } from '../../src/graph/text/ElkGraphText.js';
 import { repoRoot } from '../corpus/corpus.js';
-import { dumpWithPropertyValues } from './layered-site-replay-dump.js';
-import { findImportTarget, registerLayered, type LGraphDump } from './layered-framework-replay.js';
+import { dumpLGraph, findImportTarget, registerLayered, type LGraphDump } from './layered-framework-replay.js';
 import { assignPaths } from './layered-site-replay-args.js';
 import { Ctx, property } from './layered-site-replay-context.js';
 import { importDumpOf, recordImport, type Expected } from './layered-phase-replay-dump.js';
@@ -61,7 +60,7 @@ export interface RefusalRow extends Omit<PhaseRow, 'expected'> {
   readonly expected: Refusal;
 }
 
-/** The graph an import produced and its dump (T1's whole-graph dump with every property value encoded). */
+/** The graph an import produced and its dump (T1's whole-graph dump). */
 export interface ImportedRow {
   readonly graph: LGraph;
   readonly importDump: LGraphDump;
@@ -174,7 +173,9 @@ export function prepareRoot(row: PhaseRow): ElkNode {
  */
 export function importTarget(root: ElkNode, target: string | null): LGraph {
   const graph = new ElkGraphTransformer().importGraph(findImportTarget(root, target ?? undefined));
-  recordImport(graph, assignPaths(graph), dumpWithPropertyValues(graph));
+  // Code review: this dump is the `changed` baseline, so an outside element would be { class } here and { ref: 'x/..' } in
+  // Ctx.encode, a spurious change. Revisit if an import leaves a property pointing outside the imported graph.
+  recordImport(graph, assignPaths(graph), dumpLGraph(graph));
   return graph;
 }
 

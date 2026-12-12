@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { formatDiffs } from '../../../test/golden/compare-json.js';
-import { registerLayered } from '../../../test/helpers/layered-framework-replay.js';
+import { dumpLGraph, registerLayered } from '../../../test/helpers/layered-framework-replay.js';
 import { compareLabels, labelsDump, type LabelsExpected } from '../../../test/helpers/layered-labels-replay-dump.js';
 import { compareLabelsFullRow, runLabelsFullRow } from '../../../test/helpers/layered-labels-replay-full.js';
 import { runLabelsRow, type LabelsStepsResult } from '../../../test/helpers/layered-labels-replay-ops.js';
@@ -29,7 +29,6 @@ import {
 import { STRICT_ROUTING_PHASE_FACTORIES } from '../../../test/helpers/layered-replay-factories.js';
 import { compareRoutingFullDump } from '../../../test/helpers/layered-routing-replay-compare.js';
 import { runRoutingPrefix } from '../../../test/helpers/layered-routing-replay-ops.js';
-import { dumpWithPropertyValues } from '../../../test/helpers/layered-site-replay-dump.js';
 import { ComponentsProcessor } from './components/ComponentsProcessor.js';
 import { EndLabelPostprocessor } from './intermediate/EndLabelPostprocessor.js';
 import { InteractiveLayeredGraphVisitor } from './InteractiveLayeredGraphVisitor.js';
@@ -78,7 +77,7 @@ function stopDiffs(row: PipelineStopRow): ReturnType<typeof compareLabels> {
   const actual: LabelsExpected = labelsDump(result, row.expected as unknown as LabelsExpected);
   const diffs = compareLabels(actual, row.expected as unknown as LabelsExpected);
   if (row.expected.dump !== undefined) {
-    const dump = dumpWithPropertyValues(result.graph);
+    const dump = dumpLGraph(result.graph);
     diffs.push(...compareRoutingFullDump({ ...actual, dump } as never, row.expected));
   }
   return diffs;

@@ -2,7 +2,7 @@
 // The TS twin of the whole-tree dump of tools/vectors/LayeredCompoundVectors/LayeredCompoundVectorsEncoding.java
 // (`Dump.treeDump`; mission 7h, T2, H2). One tree dump is
 //   { graphs: [ <graph> ... ], crossHierarchyMap: null | [ { origEdge, segments: [ { edge, graph, type } ] } ] }
-// where <graph> is the landed per-graph dump (`dumpWithPropertyValues`, layered-site-replay-dump.ts: the recorder's positional paths
+// where <graph> is the landed per-graph dump (`dumpWithOutsideRefs`, layered-site-replay-dump.ts: the recorder's positional paths
 // `g<k>` in pre-order, `g<k>/n<i>`, ports, labels, layers and edges, which `assignPaths` numbers as the recorder does: an edge that two
 // graphs meet belongs to the first one; raw IEEE hex numbers; per node the landed `nested` link, the path of its nested graph) with the
 // additions of this module:
@@ -24,7 +24,7 @@
 // `g<k>/n<i>` paths). ROUTE: the landed node dump is private to `dumpLGraph` and writes objects for layerless nodes only, so no
 // exported route gives a layer node's object; instead of a twin of the node dump, `dumpTree` appends the layer-only nodes (those not
 // in `getLayerlessNodes()`, deduplicated, in layer order) to each graph's layerless list for the duration of one
-// `dumpWithPropertyValues` call and removes them again (try/finally). The landed path assignment numbers a graph's nodes as layerless
+// `dumpWithOutsideRefs` call and removes them again (try/finally). The landed path assignment numbers a graph's nodes as layerless
 // then layer-only nodes in layer order, so the appended nodes keep exactly their paths and the landed node dump, path assignment and
 // value encoding produce their objects: the two dumps cannot drift. The objects past the original layerless count are `layerNodes`.
 // Comparison (AD-4): the landed `compareLGraphDump` over `graphs` (structure and strings exact, numbers within 1e-6), then the level
@@ -45,7 +45,7 @@ import {
   type Properties,
 } from './layered-framework-replay.js';
 import { assignPaths } from './layered-site-replay-args.js';
-import { dumpWithPropertyValues } from './layered-site-replay-dump.js';
+import { dumpWithOutsideRefs } from './layered-site-replay-dump.js';
 import { levelPathOf } from './layered-pipeline-replay-ops.js';
 
 export const LEVEL_PATH_FIELD = 'levelPath';
@@ -292,7 +292,7 @@ function withLayerNodesListed<T>(graphs: readonly LGraph[], action: () => T): { 
  * the root's cross-hierarchy map (see the header for the comparator seam).
  */
 export function dumpTree(root: LGraph, options: TreeDumpOptions = {}): TreeDump {
-  const { result: base, counts } = withLayerNodesListed(treeGraphs(root), () => dumpWithPropertyValues(root));
+  const { result: base, counts } = withLayerNodesListed(treeGraphs(root), () => dumpWithOutsideRefs(root));
   const paths = assignPaths(root);
   const graphs = graphsByPath(paths, new Set(base.graphs.map((graph) => graph.path)));
   const source = root.getProperty(InternalProperties.CROSS_HIERARCHY_MAP) as CrossHierarchySource | null;
@@ -311,7 +311,7 @@ export function dumpTree(root: LGraph, options: TreeDumpOptions = {}): TreeDump 
 // The recorder writes every property value in the C4 form of the site recorders (`{t:'int',v}`, `{t:'double',v:'<text>'}`, a list of
 // references as a bare array, an enum's `c` as the Java binary-style name `Outer.Inner`, an element outside the dump as
 // `{class:'<fqcn>'}`). The TS dump writes T1's form for what its encoder knows (`{t:'number',v}`, `{t:'list',...}` for an array) and the
-// C4 encoder's for the values it patches in (`dumpWithPropertyValues`), so the two forms meet in one dump. The landed
+// C4 encoder's `x/` path for an element outside the dumped tree (`dumpWithOutsideRefs`), so the two forms meet in one dump. The landed
 // `compareLGraphDump` compares an expected `int`/`double` with an actual `{t:'number'}` only and an expected bare array with an actual
 // array only. These two maps bring both sides to the form the comparison reads; neither changes a number, a name or a tolerance.
 // T9 (audit): an element outside the dumped tree is marked by its LGraph class on both sides (the recorder's `{ class:
@@ -378,15 +378,6 @@ function mapValues(value: Json, leaf: (v: JsonObject) => Json | undefined): Json
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, mapValues(item, leaf)]));
 }
 
-/**
- * AD-10: an identity-hashed Java `HashMap` is ported as an insertion-ordered `Map`, and the C4 encoder names an unknown object by its
- * constructor, so the TS dump of such a property value is `{ class: 'Map' }` where the recorder has `{ class: 'java.util.HashMap' }`
- * (`SortByInputModelProcessor.java:110` stores one as `TARGET_NODE_MODEL_ORDER`; the same twin as `JAVA_CLASS_TWINS` of
- * layered-order-replay-compare.ts, first recorded by the 7c rows). The marker holds no entries, so only the class is compared.
- */
-const JAVA_HASH_MAP = 'java.util.HashMap';
-const isTsMapMarker = (value: JsonObject): boolean => isOnlyKey(value, 'class') && value.class === 'Map';
-
 const simpleName = (name: unknown): unknown => (typeof name === 'string' ? (name.split('.').pop() ?? name) : name);
 
 /** An actual dump value as `compareLGraphDump` reads it against a recorder value. */
@@ -408,7 +399,7 @@ function actualLeaf(value: JsonObject): Json | undefined {
   if (value.t === 'enum') {
     return { ...value, c: simpleName(value.c) };
   }
-  return isTsMapMarker(value) ? { class: JAVA_HASH_MAP } : undefined;
+  return undefined;
 }
 
 /** A recorder value as `compareLGraphDump` reads it: the enum's class by its simple name, an outside element by its class. */

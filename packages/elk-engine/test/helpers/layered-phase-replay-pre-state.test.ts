@@ -10,7 +10,7 @@ import { ignoredProperties } from './layered-phase-replay-dump.js';
 import { compareValues, normalizeC4 } from './layered-site-replay-compare.js';
 import { runSteps, type Factories } from './layered-phase-replay-ops.js';
 import { loadRows, type PhaseRow } from './layered-phase-replay-rows.js';
-import { dumpWithPropertyValues } from './layered-site-replay-dump.js';
+import { dumpLGraph } from './layered-framework-replay.js';
 
 const REF = new URL('../golden/refs/java/layered-phases.json', import.meta.url).pathname;
 const RUNNING_OPS: ReadonlySet<string> = new Set(['runProcessor', 'runPhase']);
@@ -67,7 +67,7 @@ describe('pre-state twin of the recorded step rows', () => {
   const staged = rows.filter(hasRunOp);
   it.each(staged.map((row) => [row.id, row] as const))('%s (before its processor)', (_id, row) => {
     const recorded = row.expected.dump as LGraphDump;
-    const actual = dumpWithPropertyValues(runSteps(preState(row), REFUSE));
+    const actual = dumpLGraph(runSteps(preState(row), REFUSE));
     expect(propertyDeviations(actual, recorded)).toEqual([]);
     expect(valueDeviations(actual, recorded)).toEqual([]);
   });

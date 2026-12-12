@@ -17,7 +17,7 @@ import { isStopRow, type PipelineStopRow } from '../../../../test/helpers/layere
 import { compareRoutingFullDump } from '../../../../test/helpers/layered-routing-replay-compare.js';
 import { runRoutingPrefix } from '../../../../test/helpers/layered-routing-replay-ops.js';
 import type { RoutingRow } from '../../../../test/helpers/layered-routing-replay-rows.js';
-import { dumpWithPropertyValues } from '../../../../test/helpers/layered-site-replay-dump.js';
+import { dumpLGraph } from '../../../../test/helpers/layered-framework-replay.js';
 import type { ILayoutProcessor } from '../../../core/alg/ILayoutProcessor.js';
 import { LayoutMetaDataService } from '../../../core/data/LayoutMetaDataService.js';
 import { EdgeRouting } from '../../../core/options/EdgeRouting.js';
@@ -133,7 +133,7 @@ function replay(row: PipelineStopRow, factories: Factories): LabelsStepsResult {
 function dumpOf(row: PipelineStopRow, factories: Factories): { dump: LabelsExpected; full: LabelsExpected } {
   const result = replay(row, factories);
   const dump = labelsDump(result, row.expected as unknown as LabelsExpected);
-  const withValues = { ...dump, dump: dumpWithPropertyValues(result.graph) } as unknown as LabelsExpected;
+  const withValues = { ...dump, dump: dumpLGraph(result.graph) } as unknown as LabelsExpected;
   return { dump, full: withValues };
 }
 

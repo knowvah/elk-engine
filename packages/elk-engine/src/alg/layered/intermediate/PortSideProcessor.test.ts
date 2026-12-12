@@ -10,7 +10,7 @@ import { runOrderPrefix } from '../../../../test/helpers/layered-order-replay-op
 import { loadOrderRows, type OrderRow } from '../../../../test/helpers/layered-order-replay-rows.js';
 import { runSteps, type Factories } from '../../../../test/helpers/layered-phase-replay-ops.js';
 import { importRow } from '../../../../test/helpers/layered-phase-replay-rows.js';
-import { dumpWithPropertyValues } from '../../../../test/helpers/layered-site-replay-dump.js';
+import { dumpLGraph } from '../../../../test/helpers/layered-framework-replay.js';
 import { PortSide } from '../../../core/options/PortSide.js';
 import type { LGraph } from '../graph/LGraph.js';
 import { CrossingMinimizationStrategy } from '../options/CrossingMinimizationStrategy.js';
@@ -86,7 +86,7 @@ describe('PortSideProcessor (oracle rows)', () => {
     if (row.steps !== null) {
       expect(row.expected.dump).toBeDefined();
     }
-    expect(compareOrderFullDump({ ...actual, dump: dumpWithPropertyValues(graph) }, row.expected)).toEqual([]);
+    expect(compareOrderFullDump({ ...actual, dump: dumpLGraph(graph) }, row.expected)).toEqual([]);
   });
 });
 

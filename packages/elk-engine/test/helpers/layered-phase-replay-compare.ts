@@ -140,8 +140,9 @@ function comparable(dump: LGraphDump): LGraphDump {
 
 /**
  * The 7a whole-graph comparison, when the row stores a full `dump` (step rows under 10 nodes); `[]` otherwise. Property
- * values are normalised (`comparableValue`), and the graph-level `processors`, `random` and `spacings`
- * (runtime objects whose recorded encodings cannot match a TS dump) are ignored.
+ * values are normalised (`comparableValue`), and the graph-level runtime objects (`ignoredProperties`) are ignored:
+ * `processors`, which no recorded full dump holds, and `random` and `spacings`, which `dumpLGraph` encodes as the
+ * recorder does but which this comparison does not read.
  */
 export function compareFullDump(actual: Expected, expected: Expected): Diff[] {
   if (expected.dump === undefined) {

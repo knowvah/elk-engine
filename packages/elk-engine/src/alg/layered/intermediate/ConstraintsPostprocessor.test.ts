@@ -11,7 +11,7 @@ import { compareRouting, compareRoutingFullDump } from '../../../../test/helpers
 import { routingDump } from '../../../../test/helpers/layered-routing-replay-dump.js';
 import { runRoutingPrefix, runRoutingSteps } from '../../../../test/helpers/layered-routing-replay-ops.js';
 import type { RoutingRow } from '../../../../test/helpers/layered-routing-replay-rows.js';
-import { dumpWithPropertyValues } from '../../../../test/helpers/layered-site-replay-dump.js';
+import { dumpLGraph } from '../../../../test/helpers/layered-framework-replay.js';
 import { BasicProgressMonitor } from '../../../core/util/BasicProgressMonitor.js';
 import { DotDebugUtil } from '../DotDebugUtil.js';
 import { JsonDebugUtil } from '../JsonDebugUtil.js';
@@ -93,7 +93,7 @@ describe('ConstraintsPostprocessor (oracle rows)', () => {
       const actual = routingDump(graph, importRow(row).importDump);
       expect(compareRouting(actual, row.expected)).toEqual([]);
       if (row.expected.dump !== undefined) {
-        expect(compareRoutingFullDump({ ...actual, dump: dumpWithPropertyValues(graph) }, row.expected)).toEqual([]);
+        expect(compareRoutingFullDump({ ...actual, dump: dumpLGraph(graph) }, row.expected)).toEqual([]);
       }
     });
   }

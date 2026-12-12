@@ -13,6 +13,7 @@
 //   collection (`ArrayList` vs `LinkedList`) is not recoverable from a TS array, so a list's `c` is not compared.
 import { readFileSync } from 'node:fs';
 import { LayoutMetaDataService } from '../../src/core/data/LayoutMetaDataService.js';
+import { LayoutOptionProxy } from '../../src/core/util/internal/LayoutOptionProxy.js';
 import { Spacing } from '../../src/core/math/Spacing.js';
 import { KVector } from '../../src/core/math/KVector.js';
 import { KVectorChain } from '../../src/core/math/KVectorChain.js';
@@ -27,6 +28,7 @@ import { LGraphElement } from '../../src/alg/layered/graph/LGraphElement.js';
 import type { LLabel } from '../../src/alg/layered/graph/LLabel.js';
 import type { LNode } from '../../src/alg/layered/graph/LNode.js';
 import type { LPort } from '../../src/alg/layered/graph/LPort.js';
+import { Spacings } from '../../src/alg/layered/options/Spacings.js';
 import { ElkGraphTransformer } from '../../src/alg/layered/graph/transform/ElkGraphTransformer.js';
 import { RuntimeException } from '../../src/java/lang/RuntimeException.js';
 import { EnumSet } from '../../src/java/util/EnumSet.js';
@@ -225,6 +227,59 @@ function isEnumConstant(value: object): value is Named {
   );
 }
 
+/** The class name the recorder writes for a `HashMap`: the encoding holds no entries, so only the class is compared. */
+export const JAVA_HASH_MAP = 'java.util.HashMap';
+
+/**
+ * The Java class a TS class stands for in a `{ class }` encoding, by the TS class name (`constructor.name`).
+ * - `Map`: AD-10, an identity-hashed `HashMap` is ported as an insertion-ordered `Map`
+ *   (`SortByInputModelProcessor.java:110` stores one as `TARGET_NODE_MODEL_ORDER`).
+ * - `Random`: the shim of `java.util.Random`. The recorder's `Encoder.object` opens `org.eclipse.elk.` classes only, so it
+ *   names this one (`random` of every recorded full dump, for example layered-phases.json).
+ */
+// Code review: every TS Map is named java.util.HashMap. Revisit if a recorder stores another Java Map class as a value.
+export const JAVA_CLASS_TWINS: ReadonlyMap<string, string> = new Map([
+  ['Map', JAVA_HASH_MAP],
+  ['Random', 'java.util.Random'],
+]);
+
+/** The recorder's `Encoder.unencodable`: the value's class and nothing else, by its Java name where one is known. */
+export function unencodable(value: object): { readonly class: string } {
+  const name = value.constructor.name;
+  return { class: JAVA_CLASS_TWINS.get(name) ?? name };
+}
+
+/** `IProperty[][]`, the type of the two tables of `Spacings`: the recorder names an array by its class. */
+const SPACING_TABLE: EncodedValue = { class: '[[Lorg.eclipse.elk.graph.properties.IProperty;' };
+
+/**
+ * The encoding of an object no other arm knows, shared by this dump and the site replay's `Ctx.encode`: `changed`
+ * compares the two by JSON text, so they must name a value alike. `encodeField` encodes a field one level down by the
+ * caller's own rule for element references.
+ *
+ * `Spacings` and `LayoutOptionProxy` follow the recorder's `Encoder.object` (every instance field). What else ends in
+ * `{ class }`: the labels vectors' `ShrinkWidthManager`, which the recorder names the same way (its twin carries the
+ * recorded name); `BPInfo`, which layered-loops-replay-wrapping.ts encodes; and `LayoutAlgorithmData`,
+ * `SelfLoopHolder` and `LinkedHashMultimap`, which no ref holds as a value (the comparisons that meet them leave their
+ * property ids out).
+ */
+export function encodeOpaque(value: object, encodeField: (field: unknown) => EncodedValue): EncodedValue {
+  if (value instanceof Spacings) {
+    // `graph` is private and has no accessor; element access keeps the read type-checked, so a rename fails tsc.
+    const graph = value['graph'];
+    const fields = {
+      graph: encodeField(graph),
+      nodeTypeSpacingOptionsHorizontal: SPACING_TABLE,
+      nodeTypeSpacingOptionsVertical: SPACING_TABLE,
+    };
+    return { t: 'obj', c: 'Spacings', fields };
+  }
+  if (value instanceof LayoutOptionProxy) {
+    return { t: 'obj', c: 'LayoutOptionProxy', fields: { value: encodeField(value.toString()) } };
+  }
+  return unencodable(value);
+}
+
 /** Encodes a property value; `paths` resolves LGraph elements to their positional path. */
 function encodeValue(value: unknown, paths: ReadonlyMap<object, string>, depth: number): EncodedValue {
   if (value === null || value === undefined) {
@@ -246,11 +301,13 @@ function encodeValue(value: unknown, paths: ReadonlyMap<object, string>, depth: 
 
 function encodeObject(value: object, paths: ReadonlyMap<object, string>, depth: number): EncodedValue {
   if (depth > MAX_VALUE_DEPTH) {
-    return { class: value.constructor.name };
+    return unencodable(value);
   }
   if (value instanceof LGraphElement) {
+    // An element outside the dumped graph keeps its simple class name where the recorder writes the full one: the
+    // comparisons read the two as equal, and layered-compound-replay-mutation.test.ts picks a site by the simple name.
     const path = paths.get(value);
-    return path === undefined ? { class: value.constructor.name } : { ref: path };
+    return path === undefined ? unencodable(value) : { ref: path };
   }
   if (isElkGraphElement(value)) {
     return { elk: value.getIdentifier() };
@@ -288,7 +345,7 @@ function encodeObject(value: object, paths: ReadonlyMap<object, string>, depth: 
   if (Array.isArray(value)) {
     return { t: 'list', c: 'List', items: value.map((i: unknown) => encodeValue(i, paths, depth + 1)) };
   }
-  return { class: value.constructor.name };
+  return encodeOpaque(value, (field) => encodeValue(field, paths, depth + 1));
 }
 
 class Dump {

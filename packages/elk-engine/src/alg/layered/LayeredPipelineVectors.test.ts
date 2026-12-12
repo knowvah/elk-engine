@@ -9,13 +9,12 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { formatDiffs } from '../../../test/golden/compare-json.js';
 import { repoRoot } from '../../../test/corpus/corpus.js';
-import { registerLayered } from '../../../test/helpers/layered-framework-replay.js';
+import { dumpLGraph, registerLayered } from '../../../test/helpers/layered-framework-replay.js';
 import { PINNED_PIPELINE_ROWS } from '../../../test/helpers/layered-pipeline-pinned-rows.js';
 import { STRICT_ROUTING_PHASE_FACTORIES } from '../../../test/helpers/layered-replay-factories.js';
 import { compareRouting, compareRoutingFullDump } from '../../../test/helpers/layered-routing-replay-compare.js';
 import { routingDump } from '../../../test/helpers/layered-routing-replay-dump.js';
 import type { RoutingExpected } from '../../../test/helpers/layered-routing-replay-rows.js';
-import { dumpWithPropertyValues } from '../../../test/helpers/layered-site-replay-dump.js';
 import {
   compareFullRow,
   comparePipeline,
@@ -56,12 +55,12 @@ function stopDumps(row: Extract<PipelineRow, { group: 'models' | 'scenarios' | '
   }
   if (row.steps === null) {
     let actual: RoutingExpected | undefined;
-    let fullDump: ReturnType<typeof dumpWithPropertyValues> | undefined;
+    let fullDump: ReturnType<typeof dumpLGraph> | undefined;
     const diffs = runStopRow(row, {
       driver: new ElkLayered(),
       dump: (graph, importDump) => {
         actual = routingDump(graph, importDump);
-        fullDump = row.expected.dump === undefined ? undefined : dumpWithPropertyValues(graph);
+        fullDump = row.expected.dump === undefined ? undefined : dumpLGraph(graph);
         return actual;
       },
       compare: compareRouting,
@@ -76,7 +75,7 @@ function stopDumps(row: Extract<PipelineRow, { group: 'models' | 'scenarios' | '
   const actual = pipelineDump(result);
   expect(comparePipeline(actual, row.expected)).toEqual([]);
   if (row.expected.dump !== undefined && !('components' in actual)) {
-    const dump = dumpWithPropertyValues(result.graph);
+    const dump = dumpLGraph(result.graph);
     expect(compareRoutingFullDump({ ...actual, dump }, row.expected)).toEqual([]);
   }
 }

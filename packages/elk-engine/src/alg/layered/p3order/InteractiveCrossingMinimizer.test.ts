@@ -22,7 +22,7 @@ import { orderDump } from '../../../../test/helpers/layered-order-replay-dump.js
 import { loadOrderRows, type OrderExpected } from '../../../../test/helpers/layered-order-replay-rows.js';
 import { runSteps } from '../../../../test/helpers/layered-phase-replay-ops.js';
 import { importRow } from '../../../../test/helpers/layered-phase-replay-rows.js';
-import { dumpWithPropertyValues } from '../../../../test/helpers/layered-site-replay-dump.js';
+import { dumpLGraph } from '../../../../test/helpers/layered-framework-replay.js';
 import { InteractiveCrossingMinimizer } from './InteractiveCrossingMinimizer.js';
 import { LayerSweepCrossingMinimizer } from './LayerSweepCrossingMinimizer.js';
 import { EnumSet } from '../../../java/util/EnumSet.js';
@@ -58,7 +58,7 @@ describe('InteractiveCrossingMinimizer (oracle rows)', () => {
     const graph = runSteps(row, GREEDY_SWITCH_FACTORIES);
     const actual = orderDump(graph, importRow(row).importDump);
     expect(compareOrder(actual, row.expected)).toEqual([]);
-    expect(compareOrderFullDump({ ...actual, dump: dumpWithPropertyValues(graph) }, row.expected)).toEqual([]);
+    expect(compareOrderFullDump({ ...actual, dump: dumpLGraph(graph) }, row.expected)).toEqual([]);
   });
 
   it('the long-edge row records the ORIGINAL_DUMMY_NODE_POSITION property it sets (InteractiveCrossingMinimizer.java:117)', () => {

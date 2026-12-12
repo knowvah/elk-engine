@@ -25,7 +25,14 @@ import { isElkGraphElement } from '../../src/graph/ElkGraphElement.js';
 import type { IProperty } from '../../src/graph/properties/IProperty.js';
 import type { IPropertyHolder } from '../../src/graph/properties/IPropertyHolder.js';
 import { EnumSet } from '../../src/java/util/EnumSet.js';
-import { encodeHex, decodeHex, type Hex } from './layered-framework-replay.js';
+import {
+  encodeHex,
+  decodeHex,
+  encodeOpaque,
+  unencodable,
+  type EncodedValue,
+  type Hex,
+} from './layered-framework-replay.js';
 import { ENUM_TYPES, PROPS, type EnumClass, type EnumConstant } from './layered-site-replay-registry.js';
 
 export type { Hex };
@@ -313,7 +320,7 @@ export class Ctx {
       return null;
     }
     if (depth > MAX_DEPTH) {
-      return { class: (v as object).constructor.name };
+      return unencodable(v);
     }
     if (v instanceof LGraphElement) {
       return { ref: this.pathOf(v) };
@@ -350,7 +357,10 @@ export class Ctx {
     } else if (Array.isArray(v) || v instanceof KVectorChain || v instanceof Set) {
       return this.collection(v as Iterable<unknown>, depth);
     }
-    return { class: v.constructor.name };
+    // The cast narrows `Json` to the C4 forms, the only ones `encode` answers.
+    // Code review: encoding a Spacings whose graph is not bound names that graph (x/g<k>) and advances the counters, where
+    // dumpLGraph writes { class: 'LGraph' }. Revisit if a replay encodes a Spacings of a graph outside the dumped tree.
+    return encodeOpaque(v, (field) => this.encode(field, depth + 1) as EncodedValue);
   }
 
   private spacingFields(s: Spacing, depth: number): Record<string, Json> {

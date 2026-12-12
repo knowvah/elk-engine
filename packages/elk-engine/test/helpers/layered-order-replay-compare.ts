@@ -1,18 +1,16 @@
 // SPDX-License-Identifier: EPL-2.0
 // Comparison of a replayed order dump with a recorded one (mission 7c, C3): the 7b comparison of the phase members,
 // plus the port order of every node. Unlike `edges` and `changed`, order is the contract for `ports`.
+import { JAVA_CLASS_TWINS } from './layered-framework-replay.js';
 import { compareExpected, compareFullDump, type Diff } from './layered-phase-replay-compare.js';
 import type { OrderExpected } from './layered-order-replay-rows.js';
 import type { ChangedEntry } from './layered-phase-replay-dump.js';
 
 /**
- * Java collection classes the oracle records as a property value's `class` and the TS class that stands for them
- * (AD-10: identity-hashed `HashMap`s are ported as insertion-ordered `Map`s). The 7a encoder names an unknown value
- * by its constructor, so the replayed `{class: "Map"}` is compared as its Java twin. First recorded by the 7c rows
- * (`SortByInputModelProcessor.java:110` stores a `HashMap` as `TARGET_NODE_MODEL_ORDER`).
+ * `changed` with each `{ class: '<TS class>' }` value renamed to the Java class it stands for (`JAVA_CLASS_TWINS`). No
+ * replay needs it: both encoders write the Java name already. It stays for the frozen unit case that hands
+ * `compareOrder` a literal `{ class: 'Map' }` (layered-order-replay-compare.test.ts, "Java collection class names").
  */
-const JAVA_CLASS_TWINS: ReadonlyMap<string, string> = new Map([['Map', 'java.util.HashMap']]);
-
 function withJavaClassNames(changed: readonly ChangedEntry[]): ChangedEntry[] {
   return changed.map((entry) => ({
     path: entry.path,

@@ -12,7 +12,6 @@ import { KVectorChain } from '../../src/core/math/KVectorChain.js';
 import { CoreOptions } from '../../src/core/options/CoreOptions.js';
 import { dumpLGraph, encodeHex } from './layered-framework-replay.js';
 import { importDumpOf } from './layered-phase-replay-dump.js';
-import { dumpWithPropertyValues } from './layered-site-replay-dump.js';
 import type { Factories } from './layered-phase-replay-ops.js';
 import { compareCall, compareRouting, compareRoutingFullDump } from './layered-routing-replay-compare.js';
 import { routingDump } from './layered-routing-replay-dump.js';
@@ -275,12 +274,12 @@ describe('compareRoutingFullDump route start', () => {
   it('does not report splines.route.start, which the recorded dump leaves out, but still reports the chain', () => {
     const replayed = chained(true);
     const recorded = chained(false);
-    const actual = { ...replayed.dump, dump: dumpWithPropertyValues(replayed.graph) };
-    const expected = { ...recorded.dump, dump: dumpWithPropertyValues(recorded.graph) };
+    const actual = { ...replayed.dump, dump: dumpLGraph(replayed.graph) };
+    const expected = { ...recorded.dump, dump: dumpLGraph(recorded.graph) };
     expect(JSON.stringify(actual.dump)).toContain('splines.route.start');
     expect(compareRoutingFullDump(actual, expected)).toEqual([]);
     const unchained = routed(() => undefined);
-    const bare = { ...unchained.dump, dump: dumpWithPropertyValues(unchained.graph) };
+    const bare = { ...unchained.dump, dump: dumpLGraph(unchained.graph) };
     expect(compareRoutingFullDump(actual, bare).length).toBeGreaterThan(0);
   });
 });

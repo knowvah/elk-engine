@@ -27,7 +27,6 @@ import {
   loadRoutingRows,
   registerRoutingEnums,
 } from '../../../test/helpers/layered-routing-replay-rows.js';
-import { dumpWithPropertyValues } from '../../../test/helpers/layered-site-replay-dump.js';
 import { LayoutMetaDataService } from '../../core/data/LayoutMetaDataService.js';
 import type { LGraph } from './graph/LGraph.js';
 import { ElkLayered } from './ElkLayered.js';
@@ -60,7 +59,7 @@ const hasDump = (row: PipelineStopRow): boolean =>
 type Phase = ReturnType<typeof phaseDump>;
 type Order = ReturnType<typeof orderDump>;
 type Placement = ReturnType<typeof placementDump>;
-type Routing = ReturnType<typeof routingDump> & { fullDump?: ReturnType<typeof dumpWithPropertyValues> };
+type Routing = ReturnType<typeof routingDump> & { fullDump?: ReturnType<typeof dumpLGraph> };
 
 const phaseRows = asStop(loadRows(`${REFS}/layered-phases.json`));
 const orderRows = asStop(loadOrderRows(`${REFS}/layered-order.json`));
@@ -121,7 +120,7 @@ const families: readonly Family<PipelineStopRow, unknown>[] = [
     rows: routingRows,
     dump: (graph, importDump, row): Routing => ({
       ...routingDump(graph, importDump),
-      fullDump: hasDump(row) ? dumpWithPropertyValues(graph) : undefined,
+      fullDump: hasDump(row) ? dumpLGraph(graph) : undefined,
     }),
     compare: (actual, row): readonly unknown[] => {
       const { fullDump, ...rest } = actual as Routing;

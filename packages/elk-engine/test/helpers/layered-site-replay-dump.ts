@@ -1,41 +1,42 @@
 // SPDX-License-Identifier: EPL-2.0
-// The whole-graph dump of the layered site replay: T1's `dumpLGraph` (layered-framework-replay.ts), with the property
-// values that dump cannot encode filled in. `dumpLGraph` writes { class } for a value it has no encoder for: the
-// helper objects the layered options hold (`Random`, `Spacings`, `LayoutOptionProxy`, the labels vectors'
-// `ShrinkWidthManager`) and an `LPort` outside the dumped graph. This module re-encodes exactly those values from the
-// live element with the replay's own C4 encoder. (`KVectorChain` is no longer among them: `dumpLGraph` encodes it.)
+// `dumpLGraph` (layered-framework-replay.ts) with one value written differently: a property whose value is an LGraph
+// element OUTSIDE the dumped graph (one with no positional path; today an `LEdge` or `LNode`) is
+// `{ ref: 'x/<kind><k>' }`, the name `Ctx.pathOf` gives it, where `dumpLGraph` writes `{ class: '<simple name>' }`.
+//
+// No recorder writes that form in a dump: each records `{ class: '<Java class name>' }`, which the comparisons read as
+// equal to both TypeScript forms. The module stays for the tree dump only (layered-compound-replay-dump.ts, its one
+// importer), because layered-compound-replay-mutation.test.ts picks the sites it perturbs by the `x/` refs of the
+// replayed tree (issue #144). Every other value is encoded by `dumpLGraph` itself; a new suite must use `dumpLGraph`.
 import type { LGraph } from '../../src/alg/layered/graph/LGraph.js';
-import type { LGraphElement } from '../../src/alg/layered/graph/LGraphElement.js';
-import { dumpLGraph, type LGraphDump } from './layered-framework-replay.js';
+import { LGraphElement } from '../../src/alg/layered/graph/LGraphElement.js';
+import { dumpLGraph, type EncodedValue, type LGraphDump, type Properties } from './layered-framework-replay.js';
 import { assignPaths } from './layered-site-replay-args.js';
 import { Ctx } from './layered-site-replay-context.js';
 
 type Obj = Record<string, unknown>;
 
-/** A value T1's encoder gave up on: { class } and nothing else. */
-function isUnencoded(value: unknown): boolean {
-  const keys = value !== null && typeof value === 'object' ? Object.keys(value) : [];
-  return keys.length === 1 && keys[0] === 'class';
+function liveValues(element: LGraphElement): ReadonlyMap<string, unknown> {
+  const entries = [...(element.getAllProperties() as Iterable<[{ getId(): string }, unknown]>)];
+  return new Map(entries.map(([property, value]) => [property.getId(), value]));
 }
 
-function liveValue(element: LGraphElement, id: string): unknown {
-  for (const [property, value] of element.getAllProperties() as Iterable<[{ getId(): string }, unknown]>) {
-    if (property.getId() === id) {
-      return value;
-    }
-  }
-  throw new Error(`property ${id} is not set on the dumped element`);
-}
+const isRef = (encoded: EncodedValue): boolean => encoded !== null && 'ref' in encoded;
 
+/** Rewrites the values of one dumped element that are LGraph elements without a path (`dumpLGraph` wrote no `ref`). */
 function patchProperties(node: Obj, ctx: Ctx, byPath: ReadonlyMap<string, object>): void {
   const element = byPath.get(node.path as string) as LGraphElement | undefined;
-  const properties = node.properties as Obj | undefined;
+  const properties = node.properties as Record<string, Properties[string]> | undefined;
   if (element === undefined || properties === undefined) {
     return;
   }
-  for (const [id, value] of Object.entries(properties)) {
-    if (isUnencoded(value)) {
-      properties[id] = ctx.encode(liveValue(element, id), 0);
+  const live = liveValues(element);
+  for (const [id, encoded] of Object.entries(properties)) {
+    if (!live.has(id)) {
+      throw new Error(`property ${id} is not set on the dumped element ${String(node.path)}`);
+    }
+    const value = live.get(id);
+    if (value instanceof LGraphElement && !isRef(encoded)) {
+      properties[id] = { ref: ctx.pathOf(value) };
     }
   }
 }
@@ -51,8 +52,8 @@ function patch(node: unknown, ctx: Ctx, byPath: ReadonlyMap<string, object>): vo
   }
 }
 
-/** T1's dump of the graph (and its nested graphs) with every property value encoded. */
-export function dumpWithPropertyValues(graph: LGraph): LGraphDump {
+/** `dumpLGraph` of the graph and its nested graphs, with every outside element named `x/<kind><k>` (see the header). */
+export function dumpWithOutsideRefs(graph: LGraph): LGraphDump {
   const dump = dumpLGraph(graph);
   const paths = assignPaths(graph);
   const ctx = new Ctx({});

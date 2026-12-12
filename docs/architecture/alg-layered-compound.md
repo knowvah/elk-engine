@@ -332,9 +332,10 @@ TS dump writes another, and the landed comparator reads an expected `int` or `do
 (`actualInRecorderForm`, `expectedInTsForm`) are mutation-checked in `layered-compound-replay-mutation.test.ts`: node
 position, port side, bend point, property number and enum, reference target, edge endpoint, `crossHierarchyMap` segment and
 key, `layerNodes` entry and level path are all named. The maps once hid the class of an outside element (an outside edge
-compared equal to an outside node); T9 narrowed them. A TS `Map` property value reads as the recorder's `java.util.HashMap`
-(the AD-10 twin `JAVA_CLASS_TWINS` of 7c); only `Map` is mapped. And the TS dump reaches layer-only nodes by appending them
-to the layerless list for one landed call and removing them in a `finally`, because no exported route dumps a layer node.
+compared equal to an outside node); T9 narrowed them. A TS `Map` property value needs no such map: the dump itself writes
+it as the recorder's `java.util.HashMap`, through the one twin table `JAVA_CLASS_TWINS` (`Map` by AD-10, `Random`) of
+`layered-framework-replay.ts`. And the TS dump reaches layer-only nodes by appending them to the
+layerless list for one landed call and removing them in a `finally`, because no exported route dumps a layer node.
 
 ## 7. The ported suites (H6, H13) {#part-i-suites}
 
