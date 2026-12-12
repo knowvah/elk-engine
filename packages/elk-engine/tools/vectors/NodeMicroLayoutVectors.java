@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/corpus/elkt-curated test/golden/inputs/tickets/core
 // Generates frozen JVM reference vectors (AD-13, NS1-NS6, P6) for org.eclipse.elk.alg.common.nodespacing: what
 // NodeMicroLayout (sortPortLists, calculateLabelAndNodeSizes, calculateNodeMargins) does at the pinned ELK commit. The
 // package has no runnable Java tests (its 4 JUnit files need layered), so the oracle is its behavioural spec. This
@@ -77,9 +78,9 @@
 //   overlay one rejected placement each (two port, one node) on design rows spread evenly over the design, and are
 //   recorded as throws rows. Throws rows of the corpus and curated groups are the models as written (see below).
 //
-// Model integrity: the cache salt covers this source, not $ELK_MODELS_DIR or test/golden/inputs, so the SHA-256 of every
-//   model file read is pinned in MODEL_TABLE below (tools/vectors/node-micro-layout-vectors.sh checks the same lines
-//   before every run, warm or cold). A missing, changed or unlisted model fails the recording by name.
+// Model integrity: the cache key covers this source and the declared in-package inputs, not $ELK_MODELS_DIR, so the SHA-256 of
+//   every model file read is pinned in MODEL_TABLE below (tools/vectors/node-micro-layout-vectors.sh checks the same lines before
+//   every run, warm or cold). A missing, changed or unlisted model fails the recording by name.
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/golden/inputs
 // Generates frozen JVM reference vectors (AD-13, mission 7h layered-compound, T1, H2, H3, H5, H13) for the compound graph layout of
 // org.eclipse.elk.alg.layered: CompoundGraphPreprocessor, CompoundGraphPostprocessor (with CrossHierarchyEdge and its comparator),
 // HierarchicalNodeResizingProcessor, and the hierarchical driver ElkLayered.doCompoundLayout / hierarchicalLayout that interleaves the

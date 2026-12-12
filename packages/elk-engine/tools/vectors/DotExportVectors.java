@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: tools/vectors/dot-export-scenarios tools/vectors/dot-graphviz-output
 // Generates frozen JVM reference vectors (AD-13, mission graphviz-dot D2/D6/D10) for the ElkGraph-to-DOT transform of
 // org.eclipse.elk.alg.graphviz.dot: DotExporter.transform and DotExporter.transferLayout at the pinned ELK commit. This
 // program only CALLS ELK, EMF and Xtext and records results; it embeds no ELK implementation, except LayoutMimic, a

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/corpus/generated/radial-tree-small.json
 // ORIGIN: input rows, hex doubles, NS1 round trip and NS4 label sizes copied in shape from tools/vectors/NodeMicroLayoutVectors.java;
 //         step stops, throws rows (first ELK frame), Infinity sanitising, strict parse and the 16 MiB guard copied in shape from
 //         tools/vectors/LayeredCompoundVectors.java (mission 8a, T2, TR1-TR3, AD-13).

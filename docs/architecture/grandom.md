@@ -200,12 +200,13 @@ Two lexer inputs, `cross-hierarchy relativex` and `self loopsx`, are derived fro
 vector; widen the lexer vectors if either matters.
 
 **Why `tools/vectors/vector-cache.sh` must not be edited casually.** Its bytes are part of the salt of every cache
-entry (the salt is a sha256 over the program source, the calling script, `vector-cache.sh`, `oracle-build.json`,
-the classpath and the `java -version` output). An edit therefore invalidates every cached program of every
-`elk*-vectors.sh`: the next run re-records every `.elkt` and `.elkj` program, and the `.elkj` round-trip recorder
-alone costs about 2.8 CPU-hours cold ([elk-json-text.md](elk-json-text.md#runbook)). The grandom recorders are
-whole-program (no per-row cache) and are cheap by comparison. If the cache needs a change, make it deliberately,
-in its own task, and budget the cold re-record.
+entry (the salt is a sha256 over the program source, the calling script, `vector-cache.sh`, `oracle-build.json`
+without its `builtAt`, the classpath and the `java -version` output). An edit therefore invalidates every cached
+program of every `vc_run` script: the next run re-records every program, and the `.elkj` round-trip recorder alone
+costs about 2.8 CPU-hours cold ([elk-json-text.md](elk-json-text.md#runbook)). The grandom recorders are
+whole-program (no per-row cache) and are cheap by comparison. If the cache needs a change, make it deliberately, in
+its own task, and budget the cold re-record. An edit to one recorder, or to a data file only it declares on its
+`// vector-cache inputs:` line, colds only that recorder (issue #183).
 
 ## 8. Kept Java quirks {#quirks}
 

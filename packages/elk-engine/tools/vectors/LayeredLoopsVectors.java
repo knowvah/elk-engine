@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/golden/inputs
 // Generates frozen JVM reference vectors (AD-13, mission 7g layered-loops-wrapping-compaction, T1, W1, W3, W4, W7) for the self loop,
 // wrapping and compaction family of org.eclipse.elk.alg.layered: SelfLoopPreProcessor, SelfLoopPortRestorer, SelfLoopRouter,
 // SelfLoopPostProcessor (with intermediate/loops/**), DummySelfLoopProcessor, BreakingPointInserter, BreakingPointProcessor,

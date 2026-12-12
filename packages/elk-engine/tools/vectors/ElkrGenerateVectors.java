@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: tools/vectors/elkr-generate-scenarios
 // Generates frozen JVM reference vectors (AD-13) for the ELK random graph generator (org.eclipse.elk.core.debug.grandom,
 // .elkr files) at the pinned ELK commit: ConfigurationParser, GeneratorOptions.RandVal and RandomGraphGenerator, run in the
 // JVM exactly as the oracle harness does (tools/oracle/harness GrandomGenerator + CaseRunner.export). This program only

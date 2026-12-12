@@ -5388,3 +5388,46 @@ line and no row changes.
 
 **Not covered.** `LabelSizingVectors`, `LayeredLabelMetricsVectors` and `LayeredRoutingSweep` do not stamp either;
 whether that is deliberate was not checked.
+
+## Revision 2026-12-10 (vector-cache-key)
+
+Appended; no earlier line is edited. Source: issue #183 (umbrella of #134, #136 and #179) and the maintainer's
+approval comment there (2026-12-10: "For now, adopting a bundle for recorders costs a cold run of every recorder and
+is acceptable."). The journal is `plans/vector-cache-key/decision-journal.md`.
+
+**Members.** #134 landed earlier on this branch as `5031acbe` and #136 as `2631c723`, each run alone while #183
+waited for its ruling. This mission does #179's item and the final cold run.
+
+**Salt (D1).** `tools/vectors/vector-cache.sh` salts `oracle-build.json` without its `"builtAt":"…",` member (a
+textual strip, framed as before, so the frozen salt tests of `test/vectors/java-program.test.ts` pass unchanged). The
+commit, patches, JDK and jars stay in the salt: `build.sh --record-only`, or a rebuild that changes none of them,
+keeps every entry warm; adopting a bundle for recorders still colds every recorder, as the approval accepts.
+`tools/oracle/README.md` carries that runbook line.
+
+**Inputs (D2).** The whole-tree inputs digest is gone. Each of the 42 whole-program recorders declares the in-package
+paths it reads on `// vector-cache inputs:` lines in its entry source (`none` for four), and its entry is keyed on
+the digest of exactly those paths. `vc_run` refuses a whole program with no usable marker, in both cache modes. The
+declarations widen the keys of the layered recorders and `LastUlpVectors` (`test/golden/inputs/**`) and of the tree
+and packing recorders (`test/corpus/generated/*.json`), which the old digest never covered. A comment edit to one
+recorder now colds only that recorder.
+
+**Tests.** `test/vectors/vector-cache.test.ts` (25 tests: #183's (a)-(c), identity changes, refusals,
+`vc_inputs_digest`) and `test/architecture/vector-cache-inputs.fitness.test.ts` (7 tests; it holds every declaration
+to the program's path literals and `repo:` tokens). R1 counts: whole programs with a marker 42 (the fitness
+inventory); the suite went from 1,260 files and 52,136 tests to 1,262 and 52,168.
+
+**Proof.** Every one of the 28 `vc_run` scripts ran cold into `test/golden/refs/java` on the reference platform
+(oracle `8bca22f4` + 0001-0004, JDK 21.0.1, arm64): every program recorded, every script exited 0, and gate 7
+(`git diff --exit-code 2ab3cbb3 -- packages/elk-engine/test/golden/refs/`) is empty. `elkj` took 14,454 s.
+The brief's live warm proof could not run as written: `build.sh --record-only` refused the oracle worktree (exit 2)
+because an IDE's Java language server had rewritten 46 `.project` files there on 2026-12-01 (#216, `needs-ruling`).
+In its place, a scratch `ELK_ORACLE_DIR` whose `oracle-build.json` differs only in `builtAt` gave 42 `hit` and 2
+`rows n/0` over all 28 scripts, each output `cmp`-identical to its ref. A comment line added to
+`ElktLexerVectors.java` colded that program alone.
+
+**ELK log.** `git -C ~/git/knowvah/elk log --oneline 8bca22f4..HEAD -- plugins/` lists seven commits (`7da82fb1` and
+older), as at planning; nothing was ported.
+
+**Filed.** #215 (`follow-up`, `cause:tooling`): environment variables that change a recorder's output, and the
+contents of `$ELK_MODELS_DIR`, are not in the key. #216 (`needs-ruling`, `cause:tooling`): the dirty oracle
+worktree that blocks `build.sh --record-only`.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: tools/vectors/elkr-validate-scenarios
 // Generates frozen JVM reference vectors (AD-13) for the random-graph text (.elkr) validator: what Xtext's
 // IResourceValidator reports for a .elkr document at the pinned ELK commit (GRandomValidator, with the parser's
 // syntax and value-conversion diagnostics folded in by ResourceValidatorImpl). This program only CALLS ELK/Xtext and

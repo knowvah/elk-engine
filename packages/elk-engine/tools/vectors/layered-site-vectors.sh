@@ -8,10 +8,10 @@
 #   jp_run java -cp <classpath> LayeredSiteVectors.java <outDir> <tools/vectors dir>
 # and writes <outDir>/layered-sites.json itself.
 # Usage: layered-site-vectors.sh <outDir>
-# Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle) and P2_BUNDLES. The cache salt does not cover the two curated
-# models the program reads (group S15), so before every run (warm or cold) this script checks the SHA-256 table
-# embedded in the program against the files on disk and fails naming each missing or changed model. Results are cached
-# by salted input hash under $ELK_ORACLE_DIR/vector-cache/layered-sites/ (vector-cache.sh) and the run prints one
+# Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle) and P2_BUNDLES. The cache key covers the two curated models the program
+# reads (group S15) through the program's "// vector-cache inputs:" line, and before every run (warm or cold) this script also
+# checks the SHA-256 table embedded in the program against the files on disk and fails naming each missing or changed model.
+# Results are cached by salted input hash under $ELK_ORACLE_DIR/vector-cache/layered-sites/ (vector-cache.sh) and the run prints one
 # "cache: ..." line. ELK_VECTORS_CACHE=off runs it cold, touching no cache.
 set -euo pipefail
 

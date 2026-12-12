@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: tools/vectors/dot-graphviz-output tools/vectors/dot-parse-scenarios
 // Generates frozen JVM reference vectors (AD-13, D2, D3 and D6 of plans/graphviz-dot/decisions.md) for the Graphviz DOT
 // WRITER: what Xtext's ISerializer does with a DOT model at the pinned ELK commit through the injector of
 // new GraphvizDotStandaloneSetup().createInjectorAndDoEMFRegistration(), so that GraphvizDotSerializer (maxLineWidth 255,

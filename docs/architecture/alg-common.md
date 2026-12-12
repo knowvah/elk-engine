@@ -132,8 +132,8 @@ ELK_VECTORS_CACHE=off tools/vectors/alg-common-vectors.sh test/golden/refs/java 
 ```
 
 The recorder prints one `cache:` line. It must be byte-stable across two runs (stop 8). A diff after a same-JDK
-re-record means the oracle jars, the classpath or `AlgCommonVectors.java` changed: journal the cause. Adding a file
-under `tools/vectors/` changes the inputs digest, so the next recorder runs are cold once.
+re-record means the oracle jars, the classpath or `AlgCommonVectors.java` changed: journal the cause. The recorder
+declares `// vector-cache inputs: none`, so adding a file under `tools/vectors/` leaves its cache entry warm.
 
 ### 6.2 Regenerate PolyominoOptions
 
@@ -297,6 +297,7 @@ tools/vectors/nodespacing-site-vectors.sh test/golden/refs/java       # site row
 ```
 
 The recorder embeds the SHA-256 of every model it reads and fails naming any missing or changed file, because the
-`vector-cache.sh` inputs digest does not cover `$ELK_MODELS_DIR` or `test/golden/inputs/`. The replay needs no model
-directory. A replay mismatch is diagnosed against the oracle, never fixed by re-recording (AD-13); the rules a
+`vector-cache.sh` inputs digest does not cover `$ELK_MODELS_DIR`; `test/golden/inputs/tickets/core` and
+`test/corpus/elkt-curated` are covered, since its `// vector-cache inputs:` line declares them. The replay needs no
+model directory. A replay mismatch is diagnosed against the oracle, never fixed by re-recording (AD-13); the rules a
 hand-derived expectation most often misses are listed in `.agent-notes/alg-common-nodespacing.md`.

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/corpus/elkt-curated/tests/layered/port_label_placement/inside_compound_nodes_01.elkt
+// vector-cache inputs: test/corpus/elkt-curated/tickets/layered/273_insideSelfLoopsWithLabels.elkt
 // Generates frozen JVM reference vectors (AD-13, mission 7a, T10, L4, X5, X6) for the org.eclipse.elk.alg.layered
 // framework branches the oracle replays of mission 7a leave untaken (plans/layered-framework/unreached.md: scenario
 // groups S1-S22). The Java is the spec; this program only CALLS ELK public APIs (and, where a member is not public,
@@ -233,8 +235,9 @@
 //   optional `namer` hook names an element on first encounter), lines 1139-1212 (Raw, json, write, hex, str; adapted: hex throws Bug on
 //   NaN). Everything else is new. The program embeds no ELK implementation.
 //
-// Curated models (S15): the cache salt covers this source, not the two model files read, so their SHA-256 is pinned in
-//   MODEL_TABLE below and tools/vectors/layered-site-vectors.sh checks the same lines before every run (warm or cold).
+// Curated models (S15): the cache key covers this source and, through the "// vector-cache inputs:" lines, the two model files
+//   read; their SHA-256 is also pinned in MODEL_TABLE below and tools/vectors/layered-site-vectors.sh checks the same lines before
+//   every run (warm or cold).
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;

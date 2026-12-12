@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/golden/inputs/realworld/ptolemy test/golden/inputs/tests/layered
+// vector-cache inputs: test/golden/inputs/tickets/layered
 // Generates frozen JVM reference vectors (AD-13, mission 7e, T1, T13, R1-R3, R7, R12) for the org.eclipse.elk.alg.layered edge
 // routing (p5edges: OrthogonalEdgeRouter, PolylineEdgeRouter, SplineEdgeRouter and their helpers, EdgeRouterFactory) and the six
 // processors around it: HyperedgeDummyMerger, HierarchicalPortPositionProcessor, LayerSizeAndGraphHeightCalculator,

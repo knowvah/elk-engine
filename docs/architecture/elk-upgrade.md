@@ -196,7 +196,7 @@ Hazards:
   the new jars. A rehearsal redirects the repository (section 14).
 - **Stale worktree (issue #85).** `build.sh` exits `2` on an existing worktree that holds an untracked directory other
   than build output and the cache roots `census/`, `sweep/` and `vector-cache/`. A rebuild in place keeps those three
-  (the vector cache still runs cold after it, see the last hazard below); run output in any other directory at the
+  (the vector cache then runs cold only if the commit, patches, JDK or jars changed, see the last hazard below); run output in any other directory at the
   worktree root has to move under `sweep/` first. A move removes the worktree first (step 4), so it does not meet this.
 - **Maven series.** When the net diff bumps Tycho, the build is the test of whether `MAVEN_SERIES` still fits. A failure
   to start is diagnosed from `.oracle-build.log` (conformance.md § 5, first row); `build.sh` is never edited to force a
@@ -207,8 +207,11 @@ Hazards:
   file (181 s measured) before it asks Central. The rehearsal's build took 15 minutes for four such files. A Maven JVM
   that uses no CPU for minutes is waiting there: look for `*.lastUpdated` files newer than the build's start under
   `org/eclipse/tycho/` in the local repository. It is not a failure; let it finish.
-- **Every cached recorder is cold after a build.** The cache salt of `tools/vectors/vector-cache.sh` includes
-  `oracle-build.json`, whose `commit` and `builtAt` change.
+- **Every cached recorder is cold after a build that changes the commit, patches, JDK or jars.** The cache salt of
+  `tools/vectors/vector-cache.sh` includes `oracle-build.json` without its `builtAt`; an upgrade changes `commit`. The
+  manifest names each patch by its file name and each jar by its path, not by content: after a patch is edited in place
+  under the same name, or the jars are rebuilt at the same paths from other sources, run the recorders with
+  `ELK_VECTORS_CACHE=off` or clear `$ELK_ORACLE_DIR/vector-cache`, or a warm hit returns the old outputs.
 
 ## 6. Metadata (`.melk`) diff {#elk-upgrade-melk}
 
@@ -300,6 +303,15 @@ one recorder at a time beside the `elkj` lane, each started once the 1-minute lo
 The evidence modes (`radial-vectors.sh --unpinned`, the `*_UNPINNED=1` variables of the packing, tree and force
 recorders, the `--sweep` and `--dump` modes of the layered recorders) are diagnosis aids, never a ref.
 `ELK_VECTORS_CACHE=off` runs a script cold and touches no cache.
+
+**Adding a recorder or a read.** A whole program that `vc_run` runs carries, in column 0 of its entry source, one or
+more `// vector-cache inputs: <path>...` lines (or `// vector-cache inputs: none`) naming every file or directory of the
+package it reads, relative to `packages/elk-engine/`; its cache entry is keyed on those paths and nothing else of the
+package outside its own sources. A program without a usable line is refused before it launches. A read the line does
+not cover leaves a warm entry warm after that file changes, so a new read is declared in the same change.
+`test/architecture/vector-cache-inputs.fitness.test.ts` holds each line to the program's path literals only: a path the
+program builds at run time is declared by its parent directory. `$ELK_MODELS_DIR` and the environment are not keyed
+(issue #215).
 
 **Multi-file recorders.** A recorder is one source file, `tools/vectors/<Program>.java`, which the JDK's source launcher
 compiles and runs (JDK 21's launcher takes one file), unless a directory `tools/vectors/<Program>/` sits beside it.

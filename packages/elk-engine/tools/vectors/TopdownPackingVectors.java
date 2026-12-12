@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/corpus/generated/topdownpacking-hierarchy-small.json
 // Generates frozen JVM reference vectors (AD-13, mission 8c alg-packing, T3, PK1, PK3) for org.eclipse.elk.alg.topdownpacking: what
 // TopdownpackingLayoutProvider.layout does at the pinned ELK commit, step by step. This program only CALLS ELK APIs and records
 // results; it embeds no ELK implementation.

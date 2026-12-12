@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/golden/inputs/pipeline/realworld/ptolemy/hierarchical test/golden/inputs/realworld/ptolemy
+// vector-cache inputs: test/golden/inputs/tests/layered test/golden/inputs/tickets/layered
 // Generates frozen JVM reference vectors (AD-13, mission 7f layered-pipeline, T1, F1, F3, F4, F8) for the org.eclipse.elk.alg.layered
 // driver and its first full-pipeline users: ElkLayered, GraphConfigurator, the components package (ComponentsProcessor and the graph
 // placers) and the six intermediate processors GraphTransformer (DIRECTION_PREPROCESSOR / DIRECTION_POSTPROCESSOR),

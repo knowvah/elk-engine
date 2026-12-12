@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: tools/vectors/comment-scenarios
 // Generates frozen JVM reference vectors (AD-13, R6) for org.eclipse.elk.core.comments: what CommentAttacher does at
 // the pinned ELK commit. comments/* has no Java tests and nothing in ELK calls it, so the oracle is its only spec.
 // This program only CALLS ELK and records results; it embeds no ELK implementation.

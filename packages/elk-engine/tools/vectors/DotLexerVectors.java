@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: tools/vectors/dot-lexer-cases.txt
 // Generates frozen JVM reference vectors (AD-13, D4 and D6 of plans/graphviz-dot/decisions.md) for the Graphviz DOT
 // lexer and value converters: what the generated ANTLR InternalGraphvizDotLexer and the value converters bound for
 // GraphvizDot.xtext (org.eclipse.elk.alg.graphviz.dot, Xtext 2.36.0) do at the pinned ELK commit. This program only

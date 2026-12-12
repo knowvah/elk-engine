@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/corpus/generated/disco-components-small.json
 // Generates frozen JVM reference vectors (AD-13, mission 8b alg-force-disco, T2, FD1, FD4) for org.eclipse.elk.alg.disco: what
 // DisCoLayoutProvider.layout does at the pinned ELK commit, step by step. This program only CALLS ELK APIs (and reads private state by
 // reflection) and records results; it embeds no ELK implementation.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/corpus/generated/mrtree-tree-small.json
 // ORIGIN: tools/vectors/NodeMicroLayoutVectors.java (ELK JSON input rows, round-trip self-check, hex doubles, throws rows) and
 //         tools/vectors/LayeredCompoundVectors.java (step stops, first-ELK-frame throws shape, strict-JSON sanitiser, 16 MiB guard).
 // Generates frozen JVM reference vectors (AD-13, TR1-TR3, mission 8a T1) for org.eclipse.elk.alg.mrtree at the pinned ELK commit.

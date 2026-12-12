@@ -8,10 +8,11 @@
 # and writes <outDir>/node-micro-layout.json itself.
 # Usage: node-micro-layout-vectors.sh <outDir>
 # Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle), P2_BUNDLES and ELK_MODELS_DIR (default
-# <repo>/../../eclipse-elk/elk-models, AD-15). The cache salt does not cover the model files, so before every run (warm
-# or cold) this script checks the SHA-256 table embedded in the program against the files on disk and fails naming each
-# missing or changed model. Results are cached by salted input hash under $ELK_ORACLE_DIR/vector-cache/node-micro-layout/
-# (vector-cache.sh) and the program prints one "cache: ..." line. ELK_VECTORS_CACHE=off runs it cold, touching no cache.
+# <repo>/../../eclipse-elk/elk-models, AD-15). The cache key covers the in-package model files through the program's
+# "// vector-cache inputs:" line, not those under ELK_MODELS_DIR, and before every run (warm or cold) this script checks the SHA-256
+# table embedded in the program against the files on disk and fails naming each missing or changed model. Results are cached by
+# salted input hash under $ELK_ORACLE_DIR/vector-cache/node-micro-layout/ (vector-cache.sh) and the program prints one
+# "cache: ..." line. ELK_VECTORS_CACHE=off runs it cold, touching no cache.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

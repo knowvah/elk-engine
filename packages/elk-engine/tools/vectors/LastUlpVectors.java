@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/golden/inputs/tests/layered/splines/sloppy_overlaps_2.elkt
+// vector-cache inputs: tools/vectors/last-ulp-inputs.txt
 // ORIGIN: header shape, hex doubles, the input table and the strict parse copied in shape from
 //         tools/vectors/RadialVectors.java; the Math against StrictMath rows follow the `log` rows of tools/vectors/ForceVectors.java
 //         (logRows); the layout run mirrors the oracle harness, which is package-private and compiled apart from this program:

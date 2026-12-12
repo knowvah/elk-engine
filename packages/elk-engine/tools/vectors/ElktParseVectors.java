@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: tools/vectors/elkt-parse-scenarios
 // Generates frozen JVM reference vectors (AD-13, G5/G7) for the ELK Text (.elkt) parser, linker and scoping: what
 // org.eclipse.elk.graph.text (ElkGraphStandaloneSetup, ElkGraphLinker, ElkGraphScopeProvider, ElkGraphQualifiedNameProvider,
 // the value converters) and Xtext 2.36.0 do at the pinned ELK commit when a file is loaded exactly as the oracle does

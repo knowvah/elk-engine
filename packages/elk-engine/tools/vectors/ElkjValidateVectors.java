@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: tools/vectors/elkj-validate-scenarios
 // Generates frozen JVM reference vectors (AD-13) for the ELK Graph JSON Text (.elkj) validator: what Xtext's
 // IResourceValidator reports for an .elkj document at the pinned ELK commit. ElkGraphJsonValidator.xtend is an
 // empty template, so everything reported comes from the Xtext pipeline itself: syntax and value-converter

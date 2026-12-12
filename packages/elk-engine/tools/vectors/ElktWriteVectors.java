@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: tools/vectors/elkt-write-scenarios
 // Generates frozen JVM reference vectors (AD-13, G1/G2) for the ELK text (.elkt) WRITER: what Xtext's ISerializer does
 // with an ElkGraph at the pinned ELK commit (generated AbstractElkGraphSemanticSequencer + ELK's ElkGraphSemanticSequencer,
 // ElkGraphTransientValueService, ElkGraphSyntacticSequencer, ElkGraphFormatter, value converters, naming). This program

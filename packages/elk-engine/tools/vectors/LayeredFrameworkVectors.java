@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+// vector-cache inputs: test/corpus/elkt-curated test/golden/inputs
 // Generates frozen JVM reference vectors (AD-13, L3, L4) for the org.eclipse.elk.alg.layered framework: the ElkGraph ->
 // LGraph import and the transfer back (ElkGraphTransformer), NodeDimensionCalculation over LGraphAdapters, and the layered
 // metadata the oracle registers. The Java is the spec; this program only CALLS ELK public APIs and records results, it
@@ -92,9 +93,9 @@
 //   transform, the expected value for adapters; an exception compares class and message). The whole row is built twice
 //   from scratch and the two serialisations must be byte-identical.
 //
-// Model integrity: the cache salt covers this source, not the model files, so the SHA-256 of every model file read is
-//   pinned in MODEL_TABLE below (tools/vectors/layered-framework-vectors.sh checks the same lines before every run, warm
-//   or cold). A missing, changed or unlisted model fails the recording by name.
+// Model integrity: the cache key covers this source and, through the "// vector-cache inputs:" line, the model files; the SHA-256
+//   of every model file read is also pinned in MODEL_TABLE below (tools/vectors/layered-framework-vectors.sh checks the same lines
+//   before every run, warm or cold). A missing, changed or unlisted model fails the recording by name.
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;

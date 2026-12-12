@@ -12,9 +12,9 @@
 # processor prefix leaves the 7b, 7c, 7d and 7e sets makes the program exit 1 naming the row (R1) unless the row is
 # listed in its ACCEPTED_REFUSALS.
 # Usage: layered-routing-vectors.sh <outDir>   (the landed outputs live in test/golden/refs/java)
-# Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle) and P2_BUNDLES. The cache salt does not cover the vendored
-# inputs the program reads (under test/golden/inputs), so before every run (warm or cold) this script checks
-# the SHA-256 table embedded in the program against the files on disk and fails naming each missing or changed file.
+# Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle) and P2_BUNDLES. The cache key covers the vendored inputs the program reads
+# (under test/golden/inputs) through the program's "// vector-cache inputs:" line, and before every run (warm or cold) this script
+# also checks the SHA-256 table embedded in the program against the files on disk and fails naming each missing or changed file.
 # Results are cached by salted input hash under $ELK_ORACLE_DIR/vector-cache/layered-routing/ (vector-cache.sh) and
 # the run prints one "cache: ..." line. ELK_VECTORS_CACHE=off runs it cold, touching no cache.
 set -euo pipefail

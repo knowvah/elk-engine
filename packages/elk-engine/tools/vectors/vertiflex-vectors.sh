@@ -10,8 +10,8 @@
 # After the run vertiflex.json is parsed again by node's strict JSON.parse (the program strict-parses both files before writing them).
 # Usage: vertiflex-vectors.sh <outDir>
 # Honours ELK_ORACLE_DIR (default <repo>/../elk-oracle), P2_BUNDLES. The SHA-256 of the vendored corpus input in the program's table is
-# checked before every run (the cache salt does not cover it). Results are cached by salted input hash under
-# $ELK_ORACLE_DIR/vector-cache/vertiflex/ (vector-cache.sh); ELK_VECTORS_CACHE=off runs cold.
+# checked before every run (the cache key covers it too, through the program's "// vector-cache inputs:" line). Results are cached
+# by salted input hash under $ELK_ORACLE_DIR/vector-cache/vertiflex/ (vector-cache.sh); ELK_VECTORS_CACHE=off runs cold.
 # VERTIFLEX_UNPINNED=1 drops -XX:hashCode=2 (the TR3 evidence run; never for the committed ref; use with ELK_VECTORS_CACHE=off).
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
