@@ -43,6 +43,7 @@ from the Javadoc/JLS only (AD-9). See also [overview](architecture/overview.md),
 | enum with fields           | static init order                                | class + static instances | 6.3  |
 | overloading                | one TS signature set                             | merged/suffixed names    | 6.5  |
 | language exceptions        | `IndexOutOfBounds`, `NumberFormat` caught        | explicit checks          | 6.7  |
+| null unboxing              | NPE at the unboxing; JS gives 0 or `false`       | `unbox*` (`Unbox.ts`)    | 6.7  |
 | `assert`                   | disabled by default                              | dev-only helper          | 6.8  |
 | streams                    | eager vs lazy; `parallelStream`                  | arrays, sequential       | 6.9  |
 | `Double.toString`, concat  | Java format                                      | `Double.toString` shim   | 7    |
@@ -489,6 +490,20 @@ with `PATTERN='\b(Lists|Maps|Sets|Iterables|Iterators|Strings|DoubleMath|Joiner|
   21.0.1): `(h, w)` = `(-4, 9)` gives "-4", `(3, -64)` gives "-2", `(-4, -64)` gives "-4",
   `(0, -64)` gives "-2" (the height is checked first, then the row length). Reached by DisCo
   with a negative `aspectRatio` (`throws/negativeAspect`).
+- **Null unboxing (issue #205).** Java throws a `NullPointerException` where an `Integer`, `Double` or `Boolean` that is
+  null meets a primitive: an `int`/`double`/`boolean` variable or parameter, arithmetic, `<`, a condition. JS coerces the
+  null to 0 or `false` and goes on. Read such a value through `unboxInteger`, `unboxDouble` or `unboxBoolean`
+  (`src/java/lang/Unbox.ts`), at the Java position: it throws a `TypeError` (elkgraph-model D10) with HotSpot's message. The
+  second argument is the `because …` part, `PROPERTY_RETURN_VALUE(<declaring type>)` for a `getProperty` result
+  (`alg/layered/LayeredUnboxSources.ts` holds the ones several files of `alg.layered` share), or the quoted name of a local. Take the text from a JVM
+  run. A box that is compared with `compareTo` is not unboxed, but a null receiver or argument throws too:
+  `JavaInteger.compareTo(value, anotherInteger, source)`.
+  - Never write `!` on a value that can be null. A non-null default proves the value non-null, since `getProperty` answers the
+    default for a missing key and for a null value. A null test and an assignment on every path prove it as well.
+  - `hasProperty` is `containsKey` and does not prove it. An `.elkt` `key: null` leaves a key with a null value, which the
+    importers copy to their own graph; ELK JSON and `setProperty(p, null)` cannot leave one.
+  - A hand-built fixture that lacks a property the importer or the configurator always sets throws in Java too. Give the
+    fixture the property; do not weaken the read.
 - `catch (Exception e)` that cleans up and rethrows (`core/src/.../RecursiveGraphLayoutEngine.java:463`,
   disposes the provider, `throw exception`): a plain `try/catch` rethrow in TS.
 

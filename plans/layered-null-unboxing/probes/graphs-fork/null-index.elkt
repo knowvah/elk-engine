@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: EPL-2.0
+node a {
+    portConstraints: FIXED_ORDER
+    port p {
+        ^port.side: WEST
+        ^port.index: null
+    }
+    node b
+    edge b -> a.p
+}

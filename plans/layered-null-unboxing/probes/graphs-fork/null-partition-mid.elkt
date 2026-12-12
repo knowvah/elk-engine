@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: EPL-2.0
+partitioning.activate: true
+separateConnectedComponents: false
+node a {
+    partitioning.partition: null
+}
+node b {
+    partitioning.partition: 1
+}

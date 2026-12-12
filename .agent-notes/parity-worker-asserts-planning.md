@@ -17,7 +17,7 @@
       `src/alg/layered/intermediate/EndLabelPreprocessorPlacement.ts:117` (`EndLabelPreprocessor.java:377`, #32), and
       `hasUnsizedEndLabel` is true for all 94;
     - 1 is `mismatch` with `oracle threw IllegalArgumentException, TS threw AssertionError` at
-      `src/alg/layered/graph/LGraphUtilExternalPorts.ts:193` (`LGraphUtil.java:907`). The case is
+      `src/alg/layered/graph/LGraphUtilExternalPorts.ts:193` (`:194` since #205; `LGraphUtil.java:907`). The case is
       `native/layered/hierarchy-include/tests/core/label_placement/port_labels/variants`, and the rule does not select
       it.
   - The oracle under `-ea` was not run at planning, because the 1-minute load was 75. (Superseded 2026-12-09: the

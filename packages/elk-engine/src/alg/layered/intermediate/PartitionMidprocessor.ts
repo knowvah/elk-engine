@@ -3,11 +3,25 @@ import type { ILayoutProcessor } from '../../../core/alg/ILayoutProcessor.js';
 import { PortSide } from '../../../core/options/PortSide.js';
 import type { IElkProgressMonitor } from '../../../core/util/IElkProgressMonitor.js';
 import { LEdge } from '../graph/LEdge.js';
+import * as JavaInteger from '../../../java/lang/JavaInteger.js';
 import type { LGraph } from '../graph/LGraph.js';
 import type { LNode } from '../graph/LNode.js';
 import { LPort } from '../graph/LPort.js';
 import { InternalProperties } from '../options/InternalProperties.js';
 import { LayeredOptions } from '../options/LayeredOptions.js';
+
+/** The JVM's name of the receiver. No message shows it: {@link comparePartitionIDs} never passes a null receiver. */
+const NON_NULL_RECEIVER = '"c1"';
+
+/**
+ * The natural order of `.sorted()` (`:80`). A null ID (`partitioning.partition: null` in a graph text) throws as soon as it
+ * is compared. V8 may pass it as either argument; the JVM has two messages for it, chosen by its place in hash order: the
+ * one of a null argument, which the port always gives, and, when an ID of the same bucket comes first (0, 16, -1),
+ * `Cannot invoke "java.lang.Comparable.compareTo(Object)" because "c1" is null` (docs/conformance.md). The IDs are the
+ * distinct keys of a map, so at most one of them is null.
+ */
+const comparePartitionIDs = (a: number | null, b: number | null): number =>
+  a === null ? JavaInteger.compareTo(b, a, NON_NULL_RECEIVER) : JavaInteger.compareTo(a, b, NON_NULL_RECEIVER);
 
 /**
  * Add constraint edges between partitions that force layering algorithms to adhere to the partitions.
@@ -33,7 +47,7 @@ export class PartitionMidprocessor implements ILayoutProcessor<LGraph> {
     monitor.begin('Partition midprocessing', 1);
 
     // Collect nodes which have a partition set
-    const partitionToNodesMap = new Map<number, Set<LNode>>();
+    const partitionToNodesMap = new Map<number | null, Set<LNode>>();
 
     // Go through all layerless nodes and collect all partition IDs in use
     lGraph
@@ -55,10 +69,10 @@ export class PartitionMidprocessor implements ILayoutProcessor<LGraph> {
     }
 
     // Collect a sorted list of partition IDs
-    const sortedPartitionIDs = [...partitionToNodesMap.keys()].sort((a, b) => a - b);
+    const sortedPartitionIDs = [...partitionToNodesMap.keys()].sort(comparePartitionIDs);
 
     // For each pair of consecutive partition IDs (a, b), connect all nodes from partition a to partition b.
-    let firstId = sortedPartitionIDs[0]!;
+    let firstId: number | null = sortedPartitionIDs[0]!;
     for (const secondId of sortedPartitionIDs.slice(1)) {
       this.connectNodes(partitionToNodesMap.get(firstId)!, partitionToNodesMap.get(secondId)!);
       firstId = secondId;

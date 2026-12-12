@@ -415,3 +415,43 @@ describe('BKCompactor.placeBlock on a chain of waiting blocks (N6)', () => {
     expect(twin.bal.y).toEqual(port.bal.y);
   });
 });
+
+/**
+ * `applyFinalCoordinates` unboxes the shift of a class (`BKCompactor.java:142`). It stays null when the class graph has a
+ * cycle, which needs blocks that cross; `BKAligner` builds none, so this alignment is hand-built. State, message and what
+ * the throw leaves behind are the JVM's (`plans/layered-null-unboxing/probes/Bk.java`, without and with `-ea`).
+ */
+describe('BKCompactor.horizontalCompaction on a class that never gets a shift (java:142)', () => {
+  const LAYER_SIZES = [2, 3, 2];
+  const ROOTS = [3, 5, 5, 3, 4, 5, 6];
+  const ALIGN = [3, 5, 1, 0, 4, 2, 6];
+
+  it('throws the unboxing NullPointerException of the JVM and leaves its coordinates', () => {
+    const graph = new LGraph();
+    graph.setProperty(InternalProperties.SPACINGS, new Spacings(graph));
+    const nodes: LNode[] = [];
+    LAYER_SIZES.forEach((size, layerId) => {
+      const layer = new Layer(graph);
+      layer.id = layerId;
+      graph.getLayers().push(layer);
+      for (let i = 0; i < size; i++) {
+        const node = new LNode(graph);
+        node.id = nodes.length;
+        node.getSize().y = NODE_HEIGHT;
+        node.setLayer(layer);
+        nodes.push(node);
+      }
+    });
+    const bal = new BKAlignedLayout(graph, nodes.length, VDirection.UP, HDirection.LEFT);
+    bal.root = ROOTS.map((id) => nodes[id]!);
+    bal.align = ALIGN.map((id) => nodes[id]!);
+    bal.blockSize.fill(NODE_HEIGHT);
+
+    const compactor = new BKCompactor(graph, NeighborhoodInformation.buildFor(graph));
+    expect(() => compactor.horizontalCompaction(bal)).toThrow(
+      new TypeError('Cannot invoke "java.lang.Double.doubleValue()" because "bal.shift[bal.sink[v.id].id]" is null'),
+    );
+    expect(bal.y).toEqual([null, null, null, -30, 0, -30, 0]);
+    expect(bal.shift).toEqual([-Infinity, -Infinity, -Infinity, -Infinity, null, -Infinity, null]);
+  });
+});

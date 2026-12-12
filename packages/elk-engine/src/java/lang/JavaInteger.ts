@@ -27,6 +27,24 @@ export function sameValueOfBox(a: number, b: number): boolean {
   return a === b && a >= VALUE_OF_CACHE_LOW && a <= VALUE_OF_CACHE_HIGH;
 }
 
+/**
+ * `value.compareTo(anotherInteger)` of two `Integer`s: numeric order, as -1, 0 or 1. A null on either side is the
+ * NullPointerException of the JVM, which the port raises as a `TypeError` (elkgraph-model D10). The messages are the
+ * ones HotSpot was observed to give (`plans/layered-null-unboxing/sites.md`).
+ *
+ * @param source the null receiver as the JVM names it, e.g. `"sourcePartition"` with the quotes (see `Unbox.ts`)
+ * @see https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Integer.html#compareTo(java.lang.Integer)
+ */
+export function compareTo(value: number | null, anotherInteger: number | null, source: string): number {
+  if (value === null) {
+    throw new TypeError(`Cannot invoke "java.lang.Integer.compareTo(java.lang.Integer)" because ${source} is null`);
+  }
+  if (anotherInteger === null) {
+    throw new TypeError('Cannot read field "value" because "anotherInteger" is null');
+  }
+  return value < anotherInteger ? -1 : value === anotherInteger ? 0 : 1;
+}
+
 const RADIX = 10;
 const INT_BITS = 32;
 const ND = /^\p{Nd}$/u;

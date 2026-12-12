@@ -253,8 +253,9 @@ edges (`VertiFlexLayoutProvider.java:99-103` sets it on `graph.getChildren()` on
 returned 0. `src/java/lang/Unbox.ts` (`unboxInteger`, `unboxDouble`, `unboxBoolean`) makes a null box a `TypeError`
 (elkgraph-model D10; JLS 5.1.8, the class mapping `NullPointerException` to `TypeError`). `NodeComparator.ts` and
 `RelativeXPlacerSorting.ts` (`addTwoByModelOrder`, `RelativeXPlacer.java:455-456`, where `null > null` was silently false)
-use it; `BendEdgeRouter` unboxes `EDGE_BEND_HEIGHT` explicitly (`:70`). An audit of every unboxing of a possibly-null box in the
-three bundles found no other silent site.
+use it; `BendEdgeRouter` unboxes `EDGE_BEND_HEIGHT` explicitly (`:70`). The audit of the three bundles missed one state, an
+option whose key holds null: `verticalConstraint: null` is still taken as 0 (issue #220). The rule is in
+[translation-rules.md](../translation-rules.md) § 6.7.
 
 ## 6. Shims {#alg-trees-shims}
 

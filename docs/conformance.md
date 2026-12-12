@@ -288,7 +288,7 @@ this file.
 | `src/alg/disco/transform/ElkGraphTransformerGeometry.ts:56`          | `org.eclipse.elk.alg.disco/src/org/eclipse/elk/alg/disco/transform/ElkGraphTransformer.java:637`                   | `cos`    | `Math`     | disco: `test/golden/force-disco-goldens.test.ts`, `DiscoVectors.test.ts`; the 8b sweep rows named in the entry                                      | last-ulp, 32 numeric fields: [8b `getOrthogonalPoints`](#alg-force-disco-divergences) |
 | `src/alg/disco/transform/ElkGraphTransformerGeometry.ts:57`          | `org.eclipse.elk.alg.disco/src/org/eclipse/elk/alg/disco/transform/ElkGraphTransformer.java:638`                   | `sin`    | `Math`     | disco: `test/golden/force-disco-goldens.test.ts`, `DiscoVectors.test.ts`; the 8b sweep rows named in the entry                                      | last-ulp, 32 numeric fields: [8b `getOrthogonalPoints`](#alg-force-disco-divergences) |
 | `src/alg/disco/transform/ElkGraphTransformerGeometry.ts:58`          | `org.eclipse.elk.alg.disco/src/org/eclipse/elk/alg/disco/transform/ElkGraphTransformer.java:639`                   | `cos`    | `Math`     | disco: `test/golden/force-disco-goldens.test.ts`, `DiscoVectors.test.ts`; the 8b sweep rows named in the entry                                      | last-ulp, 32 numeric fields: [8b `getOrthogonalPoints`](#alg-force-disco-divergences) |
-| `src/alg/layered/intermediate/wrapping/BreakingPointInserter.ts:332` | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/wrapping/BreakingPointInserter.java:329` | `pow`    | `Math`     | layered wrapping: `test/corpus/loops-sweep.test.ts`, `test/helpers/layered-loops-sweep.test.ts`, `LayeredLoopsVectors.test.ts`                      | none observed                                                                         |
+| `src/alg/layered/intermediate/wrapping/BreakingPointInserter.ts:334` | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/wrapping/BreakingPointInserter.java:329` | `pow`    | `Math`     | layered wrapping: `test/corpus/loops-sweep.test.ts`, `test/helpers/layered-loops-sweep.test.ts`, `LayeredLoopsVectors.test.ts`                      | none observed                                                                         |
 | `src/alg/layered/p5edges/splines/SplinesMath.ts:150`                 | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/p5edges/splines/SplinesMath.java:116`                 | `acos`   | `Math`     | layered splines: `SplinesMath.test.ts`, `LayeredRoutingVectors.test.ts` (JVM vectors `layered-routing-steps.json`)                                  | none observed                                                                         |
 | `src/alg/layered/p5edges/splines/SplinesMath.ts:229`                 | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/p5edges/splines/SplinesMath.java:207`                 | `cos`    | `Math`     | layered splines: `SplinesMath.test.ts`, `LayeredRoutingVectors.test.ts` (JVM vectors `layered-routing-steps.json`)                                  | none observed                                                                         |
 | `src/alg/mrtree/intermediate/FanProcessor.ts:95`                     | `org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/intermediate/FanProcessor.java:96`                      | `log10`  | `Math`     | mrtree: `test/golden/tree-goldens.test.ts`, `FanProcessor.test.ts`                                                                                  | none observed                                                                         |
@@ -1886,7 +1886,7 @@ ported verbatim; no production file changed.
     `:120 if[1]`, `:172 if[0]` and `binary-expr[1]`, `:175 if[1]`, `:178 if[0]` and `binary-expr[0,1]`
     (`sites/ModelOrderNodeComparator/{sourceThenTargetFeedback,targetFeedbackPair}`),
     `ModelOrderPortComparatorIncoming.ts:157 if[1]` (`sites/ModelOrderPortComparator/westLongEdgeSources`) and
-    `ModelOrderPortComparatorOutgoing.ts:107 if[1]` (`…/edgesWithoutModelOrder`).
+    `ModelOrderPortComparatorOutgoing.ts:109 if[1]` (`…/edgesWithoutModelOrder`).
   - Forster: `ForsterConstraintResolver.ts:340 if[0]` through layout
     (`scenarios/ForsterConstraintResolver/equalFloatBarycenter`: a filled-in barycenter and a merged group's mean are the
     same double).
@@ -1897,7 +1897,7 @@ ported verbatim; no production file changed.
     `InvertedPortProcessor.java:183,253`).
   - `AbstractBarycenterPortDistributor.ts:272 if[1]` (`AbstractBarycenterPortDistributor.java:270`): `inLayerPorts` only
     ever holds `EAST` or `WEST` ports (`:89`, `:155`, `:189-216`), for any graph state.
-  - `ModelOrderBarycenterHeuristic.ts` `:77`, `:179`, `:184`, `:189`, `:194 if[0]` (`ModelOrderBarycenterHeuristic.java:76`,
+  - `ModelOrderBarycenterHeuristic.ts` `:79`, `:181`, `:186`, `:191`, `:196 if[0]` (`ModelOrderBarycenterHeuristic.java:76`,
     `:152-167`): the comparator runs only inside the class's insertion sort, which starts with empty maps, and no recorded
     relation ever holds between a pivot and the prefix element it is compared with.
   - `ForsterConstraintResolverConstraintGroup.ts:115 if[0]` (class `ForsterConstraintResolver`, `:427`): a merged pair
@@ -1933,6 +1933,41 @@ Outcomes per group: `plans/layered-compound/unreached.md` § "Mutant rows (issue
 **What still throws.** Nothing in the layered algorithm. The enum tally is 59 ported, 0 pending; the staged list is empty.
 The three cases that waited for `elk.stress` (row 8b) run since the ruling on issue #58 was carried out (mission
 layered-stress-cases).
+
+### Null unboxing {#alg-layered-null-unboxing}
+
+Mission layered-null-unboxing (issue #205, 2026-12-12). Java throws a `NullPointerException` where it unboxes a null box, and
+the port now throws a `TypeError` with HotSpot's message at the same place (rule: `docs/translation-rules.md` § 6.7). Before,
+JavaScript took the null as 0 or `false`, and the port laid out graphs that ELK rejects. Every place and message comes from a
+JVM run: `plans/layered-null-unboxing/sites.md` and its probes.
+
+States a caller can reach by a layout:
+
+- **Median heuristic with `INCLUDE_CHILDREN`.** `crossingMinimization.strategy: MEDIAN_LAYER_SWEEP` on a nested graph whose
+  start layer holds external port dummies reads a weight nobody set (`MedianHeuristic.java:158`). An ELK JSON graph can reach
+  it too.
+- **An option whose value is null.** Graph text can write `key: null`: `layered.spacing.baseValue`
+  (`ElkGraphImporter.java:131`, `:351`), `port.index` (`LGraphUtil.java:928`, `:933`) and `partitioning.partition`
+  (`PartitionPreprocessor.java:99`, `:107`, `:110`, `PartitionMidprocessor.java:79-81`). ELK JSON cannot write it: the importer
+  skips a null value.
+
+A direct call on a hand-built `LGraph` also throws where it lacks a property the importer or the configurator sets, where a
+caller's `WRAPPING_CUTTING_CUTS` or `WRAPPING_VALIDIFY_FORBIDDEN_INDICES` (`GraphStats.java:311`) holds a null, or where a class shift of `BKCompactor` stays null (`BKCompactor.java:142`).
+
+Two messages differ from the JVM, the exception and its place do not:
+
+- **The sort of partition IDs** (`PartitionMidprocessor.java:79-81`). The JVM has two texts. With the null ID first in hash order
+  it is `Cannot read field "value" because "anotherInteger" is null`, the port's text. When an earlier ID shares the null's hash
+  bucket (0, 16, -1) the JVM says `Cannot invoke "java.lang.Comparable.compareTo(Object)" because "c1" is null`. The hash
+  order picks between them, so the port does not follow it.
+- **Four inline shims** throw `'Cannot unbox …'` instead of HotSpot's text: `SortByInputModelProcessor.ts`,
+  `ModelOrderNodeComparatorAssociations.ts`, `SplineSegment.ts` and `FinalSplineBendpointsCalculatorBezier.ts`. Tests pin
+  these messages, and the ruling on #205 keeps them. The spacing guards of the self loop routers (`OrthogonalSelfLoopRouter.ts`,
+  `SplineSelfLoopRouter.ts`) have such a text too; a layout run cannot reach it, since the options have non-null defaults.
+
+The other bundles have three such places left, listed in issue #220. ELK's own defects behind these states are filed on the
+fork: knowvah/elk#41 (the median heuristic), knowvah/elk#42 (null-valued options) and knowvah/elk#43 (a top-down node with
+only one of the two child area options).
 
 ## Tree algorithms: mrtree, radial, vertiflex (mission 8a) {#alg-trees}
 
@@ -2574,7 +2609,8 @@ null` at `ModelOrderCycleBreaker.java:70`. Under `hierarchyHandling: INCLUDE_CHI
    now `both-throw`; layered is 7,144 `ok` and 19 `both-throw` of 7,163.
    - Sibling sites, not fixed here (two more modules; issue #83, `follow-up`): `GreedyModelOrderCycleBreaker.java:37` and
      `SCCModelOrderCycleBreaker.java:97` throw the same NPE in the oracle on a crafted nested graph, and the port lays out. No
-     corpus case reaches them.
+     corpus case reaches them. (Fixed 2026-12-12 by mission layered-null-unboxing: both throw now, see
+     [Null unboxing](#alg-layered-null-unboxing).)
    - The upstream defect itself, that nested graphs get no `MAX_MODEL_ORDER_NODES`, is issue #84 (`needs-ruling`, with a draft
      upstream issue). The port keeps the Java behaviour; the maintainer decides whether to file it.
    - Since the `8bca22f4` pin (#104) the importer refuses such a nested graph first

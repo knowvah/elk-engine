@@ -26,7 +26,7 @@ Brief: `plans/layered-arm-search/README.md`.
 
 ## Observation: ModelOrderBarycenterHeuristic keeps its transitive maps only within one insertion sort
 
-- **Context**: arms 19-23 (`ModelOrderBarycenterHeuristic.ts:77`, `:179-194`).
+- **Context**: arms 19-23 (`ModelOrderBarycenterHeuristic.ts:79`, `:181-196`).
 - **Finding**: the class is created only with `crossingMinimization.forceNodeModelOrder`
   (`GraphInfoHolder.java:100-111`). With that flag the layer is sorted by the class's own linear insertion sort
   (`ModelOrderBarycenterHeuristic.java:129,239-252`), which clears both maps at its end. Both recording sites

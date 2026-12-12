@@ -3,8 +3,10 @@ import type { ILayoutPhase } from '../../../../core/alg/ILayoutPhase.js';
 import { LayoutProcessorConfiguration } from '../../../../core/alg/LayoutProcessorConfiguration.js';
 import type { IElkProgressMonitor } from '../../../../core/util/IElkProgressMonitor.js';
 import * as DoubleToString from '../../../../java/lang/DoubleToString.js';
+import { unboxBoolean } from '../../../../java/lang/Unbox.js';
 import * as Lists from '../../../../guava/Lists.js';
 import { LayeredPhases } from '../../LayeredPhases.js';
+import { LGRAPH_PROPERTY } from '../../LayeredUnboxSources.js';
 import type { LEdge } from '../../graph/LEdge.js';
 import type { LGraph } from '../../graph/LGraph.js';
 import type { LNode } from '../../graph/LNode.js';
@@ -102,13 +104,7 @@ export class BKNodePlacer implements ILayoutPhase<LayeredPhases, LGraph> {
     // following processes.
     this.ni = NeighborhoodInformation.buildFor(layeredGraph);
 
-    // a balanced layout is desired if
-    //  a) no specific alignment is set and straight edges are not desired
-    //  b) a balanced alignment is enforced
-    const align = layeredGraph.getProperty(LayeredOptions.NODE_PLACEMENT_BK_FIXED_ALIGNMENT);
-    const favorStraightEdges = layeredGraph.getProperty(LayeredOptions.NODE_PLACEMENT_FAVOR_STRAIGHT_EDGES);
-    this.produceBalancedLayout =
-      (align === FixedAlignment.NONE && !favorStraightEdges) || align === FixedAlignment.BALANCED;
+    this.produceBalancedLayout = this.wantsBalancedLayout(layeredGraph);
 
     // Phase which marks type 1 conflicts, no difference between the directions so only
     // one run is required.
@@ -148,6 +144,20 @@ export class BKNodePlacer implements ILayoutPhase<LayeredPhases, LGraph> {
     this.markedEdges.clear();
 
     monitor.done();
+  }
+
+  /** The balanced-layout test of `process` (`BKNodePlacer.java:157-164`), split off for the complexity limits. */
+  private wantsBalancedLayout(layeredGraph: LGraph): boolean {
+    // a balanced layout is desired if
+    //  a) no specific alignment is set and straight edges are not desired
+    //  b) a balanced alignment is enforced
+    const align = layeredGraph.getProperty(LayeredOptions.NODE_PLACEMENT_BK_FIXED_ALIGNMENT);
+    // `boolean favorStraightEdges` (`:161`); `GraphConfigurator.java:124-128` sets it before a phase runs
+    const favorStraightEdges = unboxBoolean(
+      layeredGraph.getProperty(LayeredOptions.NODE_PLACEMENT_FAVOR_STRAIGHT_EDGES),
+      LGRAPH_PROPERTY,
+    );
+    return (align === FixedAlignment.NONE && !favorStraightEdges) || align === FixedAlignment.BALANCED;
   }
 
   /** The first loop over the layouts of `process` (`BKNodePlacer.java:204`), split off for the complexity limits. */

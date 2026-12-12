@@ -5499,3 +5499,29 @@ run by hand, do. The failure messages therefore ask for a git lookup before a nu
 
 **Filed.** Nothing new. #207 has a comment: its #157 and #174 parts are done here, #201 and the written convention remain, and
 `docs/conformance.md` cites `SwitchDecider.ts:94,97`, which are `:95` and `:98` now.
+
+## Revision 2026-12-12 (layered-null-unboxing)
+
+Appended; no earlier line is edited. Source: issue #205 (umbrella of #189 and #190). The journal is
+`plans/layered-null-unboxing/decision-journal.md`.
+
+**Mechanism.** Java throws a `NullPointerException` where it unboxes a null `Integer`, `Double` or `Boolean`. JavaScript takes the null
+as 0 or `false`, so the port laid out graphs that ELK rejects. Each site now reads through `src/java/lang/Unbox.ts` and throws at the
+Java's place with HotSpot's message, as observed on the JVM.
+
+**#189.** The median weight and the two maximum-model-order reads throw. The 16 tests that passed only on the old behaviour got the
+property or the weights their fixtures lacked; no expected value changed (ruling 1).
+
+**#190.** § 1, the direct-call rows and the cut lists: fixed, eight unboxings of a cut instead of the one listed. § 2, options whose key
+holds null: fixed in the importer, the external port index and the partition processors; the individual spacings are proven non-null. § 3,
+the four inline shims: kept (ruling 2). § 4, the other bundles: audited, and the class shift of `BKCompactor` is ported. § 5, the rule: in
+`docs/translation-rules.md` § 6.7.
+
+**Also fixed.** `PartitionMidprocessor` sorts partition IDs and throws on a null one. The JVM has two messages, chosen by hash order; the
+port has one (`docs/conformance.md` § Null unboxing). `GraphStats` unboxes the forbidden cut indexes (`GraphStats.java:311`).
+
+**Filed.** #220 (`follow-up`, `cause:translation-gap`): eleven reads outside `alg.layered` at three places, and the boxed collection values
+nobody has searched. On the fork under ruling R2: knowvah/elk#41 (the median heuristic with `INCLUDE_CHILDREN`), knowvah/elk#42
+(null-valued options) and knowvah/elk#43 (a top-down node with only one child area option).
+
+**Tests.** 98 added: 1,264 files and 52,229 tests before, 1,266 and 52,327 after. Refs, vectors and corpus verdicts are unchanged.

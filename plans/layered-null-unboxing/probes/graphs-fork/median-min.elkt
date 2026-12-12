@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: EPL-2.0
+hierarchyHandling: INCLUDE_CHILDREN
+crossingMinimization.strategy: MEDIAN_LAYER_SWEEP
+node c {
+    crossingMinimization.strategy: MEDIAN_LAYER_SWEEP
+    node c1
+    edge c1 -> c
+    edge c1 -> c
+}

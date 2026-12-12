@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: EPL-2.0
+algorithm: layered
+partitioning.activate: true
+node a { layout [ size: 30, 30 ] partitioning.partition: 1 }
+node b { layout [ size: 30, 30 ] }
+node c { layout [ size: 30, 30 ] partitioning.partition: null }
+edge a -> b
+edge b -> c

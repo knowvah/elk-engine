@@ -5,6 +5,7 @@ import { PortConstraints } from '../../../core/options/PortConstraints.js';
 import { PortSide } from '../../../core/options/PortSide.js';
 import type { IPropertyHolder } from '../../../graph/properties/IPropertyHolder.js';
 import { devAssert } from '../../../java/lang/DevAssert.js';
+import { PROPERTY_RETURN_VALUE, unbox } from '../../../java/lang/Unbox.js';
 import { EdgeConstraint } from '../options/EdgeConstraint.js';
 import { InLayerConstraint } from '../options/InLayerConstraint.js';
 import { InternalProperties } from '../options/InternalProperties.js';
@@ -266,15 +267,29 @@ function orderInformation(args: ExternalPortDummyArgs, finalExternalPortSide: Po
     args.portConstraints === PortConstraints.FIXED_ORDER &&
     args.propertyHolder.hasProperty(LayeredOptions.PORT_INDEX)
   ) {
-    return indexInformation(args.propertyHolder.getProperty(LayeredOptions.PORT_INDEX), finalExternalPortSide);
+    return indexInformation(args.propertyHolder, finalExternalPortSide);
   } else {
     // Otherwise, we will just go with the position itself
     return positionInformation(args, finalExternalPortSide);
   }
 }
 
+/** The null expression of {@link portIndexOf}, as the JVM names it. */
+const PROPERTY_HOLDER_PROPERTY = PROPERTY_RETURN_VALUE('org.eclipse.elk.graph.properties.IPropertyHolder');
+
+/**
+ * `propertyHolder.getProperty(LayeredOptions.PORT_INDEX).doubleValue()` (`:928`, `:933`): the caller's `hasProperty` is
+ * `containsKey`, so a `port.index: null` of a graph text gets here and throws.
+ */
+const portIndexOf = (propertyHolder: IPropertyHolder): number =>
+  unbox(
+    propertyHolder.getProperty(LayeredOptions.PORT_INDEX),
+    'java.lang.Integer.doubleValue()',
+    PROPERTY_HOLDER_PROPERTY,
+  );
+
 /** The port-index arm of {@link orderInformation}. */
-function indexInformation(portIndex: number, finalExternalPortSide: PortSide): number {
+function indexInformation(propertyHolder: IPropertyHolder, finalExternalPortSide: PortSide): number {
   let informationAboutIt = 0;
 
   // We will have to be careful: on the SOUTH and WEST sides, the index is in reverse to what we would
@@ -282,12 +297,12 @@ function indexInformation(portIndex: number, finalExternalPortSide: PortSide): n
   switch (finalExternalPortSide) {
     case PortSide.NORTH:
     case PortSide.EAST:
-      informationAboutIt = portIndex;
+      informationAboutIt = portIndexOf(propertyHolder);
       break;
 
     case PortSide.SOUTH:
     case PortSide.WEST:
-      informationAboutIt = -1 * portIndex;
+      informationAboutIt = -1 * portIndexOf(propertyHolder);
       break;
   }
 

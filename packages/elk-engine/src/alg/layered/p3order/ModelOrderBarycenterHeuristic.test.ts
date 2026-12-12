@@ -3,6 +3,7 @@
 // the orders the Java comparator defines (model order first, transitive memory, barycenters as the fallback). The
 // oracle rows with the model order options are proven by T7's replay of the sweep.
 import { describe, expect, it } from 'vitest';
+import { INT_VALUE, LGRAPH, nullPropertyMessage } from '../../../../test/helpers/null-unboxing.js';
 import { addLayer, addNode, addPort } from '../../../../test/helpers/lgraph-builders.js';
 import { Random } from '../../../java/util/Random.js';
 import { LGraph } from '../graph/LGraph.js';
@@ -51,6 +52,8 @@ function layerOf(count: number, options: { force?: boolean; strategy?: GroupOrde
   );
   // list defaults need `LayoutMetaDataService.initElkReflect()`; the graph and the nodes carry the empty lists
   graph.setProperty(LayeredOptions.CONSIDER_MODEL_ORDER_GROUP_MODEL_ORDER_CM_ENFORCED_GROUP_ORDERS, []);
+  // the importer sets it on every top-level graph (`ElkGraphImporter.java:254-256`); the comparator unboxes it
+  graph.setProperty(InternalProperties.MAX_MODEL_ORDER_NODES, count);
   const layer = addLayer(graph);
   const nodes = Array.from({ length: count }, (_, i) => {
     const node = addNode(graph);
@@ -68,7 +71,17 @@ function layerOf(count: number, options: { force?: boolean; strategy?: GroupOrde
   return { graph, nodes, order, heuristic };
 }
 
+/** The JVM's message for `ModelOrderBarycenterHeuristic.java:85` (`plans/layered-null-unboxing/sites.md`, B8). */
+const JVM_UNBOXING_MESSAGE = nullPropertyMessage(INT_VALUE, LGRAPH);
+
 describe('ModelOrderBarycenterHeuristic: comparator', () => {
+  it('throws the NullPointerException of the JVM on a graph without MAX_MODEL_ORDER_NODES (java:85)', () => {
+    const { graph, nodes, heuristic } = layerOf(2);
+    graph.setProperty(InternalProperties.MAX_MODEL_ORDER_NODES, null);
+    expect(graph.hasProperty(InternalProperties.MAX_MODEL_ORDER_NODES)).toBe(false);
+    expect(() => heuristic.compare(nodes[0]!, nodes[1]!)).toThrow(new TypeError(JVM_UNBOXING_MESSAGE));
+  });
+
   it.each([
     ['the first node', FIRST_SEPARATE_FIRST],
     ['the second node', FIRST_SEPARATE_SECOND],

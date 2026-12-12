@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: EPL-2.0
+topdownLayout: true
+topdown.nodeType: ROOT_NODE
+algorithm: layered
+node p {
+ algorithm: layered
+ topdownLayout: true
+ topdown.nodeType: HIERARCHICAL_NODE
+ topdown.hierarchicalNodeWidth: 100
+ topdown.hierarchicalNodeAspectRatio: 1.5
+ childAreaWidth: 100
+ node x { layout [ size: 20, 20 ] }
+ node y { layout [ size: 20, 20 ] }
+}

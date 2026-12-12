@@ -6,6 +6,8 @@ import type { ElkEdge } from '../../../../graph/ElkEdge.js';
 import type { ElkNode } from '../../../../graph/ElkNode.js';
 import { ElkGraphUtil } from '../../../../graph/util/ElkGraphUtil.js';
 import { devAssert } from '../../../../java/lang/DevAssert.js';
+import { unboxDouble } from '../../../../java/lang/Unbox.js';
+import { LGRAPH_PROPERTY } from '../../LayeredUnboxSources.js';
 import { InternalProperties } from '../../options/InternalProperties.js';
 import { LayeredOptions } from '../../options/LayeredOptions.js';
 import { LayeredSpacings } from '../../options/LayeredSpacings.js';
@@ -74,7 +76,9 @@ function createNestedGraph(elknode: ElkNode, parentGraphDirection: Direction): L
 
   // Apply a spacing configuration, for details see comment in `importGraph`
   if (nestedGraph.hasProperty(LayeredOptions.SPACING_BASE_VALUE)) {
-    LayeredSpacings.withBaseValue(nestedGraph.getProperty(LayeredOptions.SPACING_BASE_VALUE)).apply(nestedGraph);
+    // unboxed, as in `importGraph`
+    const baseValue = unboxDouble(nestedGraph.getProperty(LayeredOptions.SPACING_BASE_VALUE), LGRAPH_PROPERTY);
+    LayeredSpacings.withBaseValue(baseValue).apply(nestedGraph);
   }
 
   // We need to make sure that we make the graph large enough for any ports, node labels, etc.

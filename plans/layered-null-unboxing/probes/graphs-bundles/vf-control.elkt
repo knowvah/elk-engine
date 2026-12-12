@@ -1,0 +1,5 @@
+// SPDX-License-Identifier: EPL-2.0
+algorithm: org.eclipse.elk.vertiflex
+node r { layout [ size: 30, 30 ] }
+node c { layout [ size: 30, 30 ] }
+edge r -> c

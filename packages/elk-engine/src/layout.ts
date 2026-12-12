@@ -76,6 +76,8 @@ function jsonTextOf(graph: string | ElkJsonGraph, options: LayoutOptions | undef
  * Lays an ELK JSON graph out and returns the laid-out graph as ELK JSON: nodes get `x`, `y`, `width`, `height`, edges
  * get `sections` with bend points. The input is not changed. Every ported algorithm is registered on first use, so the
  * caller registers nothing. A malformed graph, an unknown option or a layout failure rejects the returned promise.
+ * A graph on which ELK itself throws a `NullPointerException` rejects with a `TypeError` that has the JVM's message, for
+ * example `MEDIAN_LAYER_SWEEP` crossing minimization on some nested graphs laid out with `INCLUDE_CHILDREN`.
  *
  * The work runs to completion inside one call; the promise is the stable contract, as in `@knowvah/dot-engine`.
  *

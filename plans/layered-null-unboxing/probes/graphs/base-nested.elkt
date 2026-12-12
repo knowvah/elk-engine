@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: EPL-2.0
+algorithm: layered
+hierarchyHandling: INCLUDE_CHILDREN
+node a { layout [ size: 30, 30 ]  }
+node p {
+ layered.spacing.baseValue: null
+ node c { layout [ size: 30, 30 ]  }
+}
+edge a -> p.c

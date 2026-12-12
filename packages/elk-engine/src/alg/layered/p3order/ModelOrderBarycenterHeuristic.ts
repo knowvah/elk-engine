@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: EPL-2.0
 import * as JavaInteger from '../../../java/lang/JavaInteger.js';
 import { compare as doubleCompare } from '../../../java/lang/DoubleCompare.js';
+import { unboxInteger } from '../../../java/lang/Unbox.js';
 import type { Random } from '../../../java/util/Random.js';
+import { LGRAPH_PROPERTY } from '../LayeredUnboxSources.js';
 import type { LGraph } from '../graph/LGraph.js';
 import type { LNode } from '../graph/LNode.js';
 import { CMGroupModelOrderCalculator } from '../intermediate/preserveorder/CMGroupModelOrderCalculator.js';
@@ -102,13 +104,13 @@ export class ModelOrderBarycenterHeuristic extends BarycenterHeuristic implement
         n1,
         n2,
         lgraph,
-        lgraph.getProperty(InternalProperties.MAX_MODEL_ORDER_NODES),
+        unboxInteger(lgraph.getProperty(InternalProperties.MAX_MODEL_ORDER_NODES), LGRAPH_PROPERTY),
       ),
       CMGroupModelOrderCalculator.calculateModelOrderOrGroupModelOrder(
         n2,
         n1,
         lgraph,
-        lgraph.getProperty(InternalProperties.MAX_MODEL_ORDER_NODES),
+        unboxInteger(lgraph.getProperty(InternalProperties.MAX_MODEL_ORDER_NODES), LGRAPH_PROPERTY),
       ),
     );
     if (this.isInSeparateGroupsOnlyWithinGroup(lgraph, n1, n2)) {

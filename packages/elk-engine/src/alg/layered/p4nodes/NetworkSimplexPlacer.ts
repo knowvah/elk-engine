@@ -6,7 +6,9 @@ import { LayoutProcessorConfiguration } from '../../../core/alg/LayoutProcessorC
 import type { IElkProgressMonitor } from '../../../core/util/IElkProgressMonitor.js';
 import * as Int32 from '../../../java/lang/Int32.js';
 import { round } from '../../../java/lang/JavaMath.js';
+import { unboxBoolean } from '../../../java/lang/Unbox.js';
 import { LayeredPhases } from '../LayeredPhases.js';
+import { LGRAPH_PROPERTY } from '../LayeredUnboxSources.js';
 import type { LGraph } from '../graph/LGraph.js';
 import { IntermediateProcessorStrategy } from '../intermediate/IntermediateProcessorStrategy.js';
 import { GraphProperties } from '../options/GraphProperties.js';
@@ -96,7 +98,8 @@ export class NetworkSimplexPlacer implements ILayoutPhase<LayeredPhases, LGraph>
     insertNorthSouthAuxiliaryEdges(s);
     insertInLayerEdgeAuxiliaryEdges(s);
 
-    if (s.lGraph.getProperty(LayeredOptions.NODE_PLACEMENT_FAVOR_STRAIGHT_EDGES)) {
+    // unboxed here (`:237`) and below (`:287`); `GraphConfigurator.java:124-128` sets it before a phase runs
+    if (unboxBoolean(s.lGraph.getProperty(LayeredOptions.NODE_PLACEMENT_FAVOR_STRAIGHT_EDGES), LGRAPH_PROPERTY)) {
       const pm = progressMonitor.subTask(1)!;
       pm.begin('Straight Edges Pre-Processing', 1);
       preferStraightEdges(s);
@@ -111,7 +114,7 @@ export class NetworkSimplexPlacer implements ILayoutPhase<LayeredPhases, LGraph>
     this.executeNetworkSimplex(progressMonitor);
 
     // post process 'two paths' that have been identified during the previous call of #preferStraightEdges()
-    if (layeredGraph.getProperty(LayeredOptions.NODE_PLACEMENT_FAVOR_STRAIGHT_EDGES)) {
+    if (unboxBoolean(layeredGraph.getProperty(LayeredOptions.NODE_PLACEMENT_FAVOR_STRAIGHT_EDGES), LGRAPH_PROPERTY)) {
       const pm = progressMonitor.subTask(1)!;
       pm.begin('Straight Edges Post-Processing', 1);
       postProcessTwoPaths(s);

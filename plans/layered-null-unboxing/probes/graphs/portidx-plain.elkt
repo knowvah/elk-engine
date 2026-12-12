@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: EPL-2.0
+algorithm: layered
+node p { layout [ size: 30, 30 ]
+ portConstraints: FIXED_ORDER
+
+ port q { layout [ size: 4, 4 ] ^port.index: null ^port.side: WEST  }
+}
