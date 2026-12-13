@@ -8,7 +8,8 @@
 - **Finding**: in the sweep cache for `8bca22f4` with patches 0001-0004, 1,070 outputs hold a bare `NaN` or `Infinity`. The first
   non-finite port position comes from `ElkUtil.resizeNode` in all of `fixed` (261), `sporeCompaction` (271), `sporeOverlap` (245)
   and `box` (5), and in the 26 sporeOverlap throws. `disco` (191), `radial` (90) and `layered` (7, all
-  `213_componentsCompaction`) have other causes, not diagnosed here.
+  `213_componentsCompaction`) have other causes, not diagnosed here. (Since then: `213_componentsCompaction` is knowvah/elk#45,
+  `plans/oracle-nan-exceptions/mechanisms/M2-components-compaction.md`.)
 - **Impact**: when the fork fix is carried, about 800 cases of those four algorithms change, the pin tests of this mission among them.
 - **Confidence**: High (every case traced)
 

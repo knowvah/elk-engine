@@ -1733,7 +1733,9 @@ section states the state after 7g.
 **Known divergences.** None numeric beyond the maintainer's rulings: issue #53 (the NaN-canonical sweep hash amends W5's
 raw IEEE hex for NaN only; the landed sweeps were untouched in 7g and moved to the same form under issue #72, section 2)
 and issue #54 (the port keeps insertion order for the spline segment's representative edge, as the flagged oracle does).
-The ELK oddities the port copies are drafted in the journal's T22 row (issue #56).
+The ELK oddities the port copies are drafted in the journal's T22 row (issue #56). Its items 5 and 6, the `NaN` layouts and the
+exceptions, are diagnosed since issue #147: see
+[alg-layered-loops.md](architecture/alg-layered-loops.md#part-h-gaps), § 8.
 
 **Upstream typos (CLAUDE.md carve-out).** None: the journal records no prose typo in the 7g sources.
 

@@ -5675,3 +5675,30 @@ order, cycle breaking, transfer), #229 (graphviz dot), #230 (grandom), #231 (cor
 below 90%; #233 covers them.
 
 **Open.** Seven `unreachable` entries also name items that a test may reach. They are on no issue; `classification.md` lists them.
+
+## Revision 2026-12-13 (oracle-nan-exceptions)
+
+Appended; no earlier line is edited. Source: issue #147 (items 5 and 6 of #56). The journal is
+`plans/oracle-nan-exceptions/decision-journal.md`. Prose and issues only: no `src/` file, test, recorder or ref changed.
+
+**Result.** Every `NaN` layout and every throw of the loops sweep, and the recorder rows #147 names, now have a mechanism, traced on
+the oracle. There are twelve for the whole-model cases: nine planned groups, and three found on the way. The `NaN` ports of the `level`
+cases are the known knowvah/elk#44. The port does the same as the oracle on every repro.
+
+**Count corrected.** The oracle has 49 `NaN` rows in the whole-model cases and 45 in the `level` cases, not the 23 of #56. That list held only the rows whose hash differed by the sign of a
+`NaN`.
+
+**The ruling applied.** R2: filed as knowvah/elk#45 to #54, each with a minimal `.elkt`, and each repro also fails on upstream `master`
+(`7da82fb1`). #46 and #48 give the cause of eclipse-elk/elk#542 and eclipse-elk/elk#874, which had none. Two mechanisms were known:
+knowvah/elk#29, and eclipse-elk/elk#1079.
+
+**At the next pin move that contains `dd144ab9`:** the two `BreakingPointRemover` throws go away, and eight more `SINGLE_EDGE` models throw
+at `LongEdgeJoiner` (knowvah/elk#48). Both are expected. In the recorder, the `chain12` rows with `ARD` and `MSD` cuts lay out instead of
+throwing. What to do then: port the four classes of `dd144ab9` (`ARDCutIndexHeuristic`, `MSDCutIndexHeuristic`, `GraphStats`,
+`BreakingPointInserter`), rerun the loops sweep and `layered-loops-vectors.sh`, and journal the changed ref. Until the classes are
+ported, `loops-sweep.test.ts` reports these cases. The eight models are named in
+`plans/oracle-nan-exceptions/mechanisms/M6-single-edge-last-cut.md`.
+
+**Dropped as by design:** six recorder rows with `MANUAL`, `ARD` or `MSD` cuts and `wrapping.validify.strategy: NO`.
+
+**Filed here.** #235 (`follow-up`, `cause:evidence-gap`): no committed test holds most of these throws and `NaN` layouts.
