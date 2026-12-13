@@ -1,6 +1,6 @@
 ---
 title: Java-perusteet
-sourceHash: c7954cf57f261df3e6e03a8fae3dba0bf0eec8b9b945c1f54f1f40e4903a0a6a
+sourceHash: 224b1106d8d7fe734180709467fd0789b7da8b0f9e52e8bb0daea8bafeabe1e1
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -25,7 +25,7 @@ Shimit toteutetaan yksinomaan Javadocin määrittelyn pohjalta. OpenJDK:n lähde
 
 ## JVM-vektorit
 
-Vektorit tallentaa `tools/vectors/JavaVectors.java` (ja `GuavaVectors.java` Guava 33.3.0-jre -versiolle). Ne on jäädytetty: niiden uudelleentuottaminen tuottaa tavu tavulta identtiset tiedostot.
+Vektorit tallentaa `tools/vectors/JavaVectors.java`, jonka ajaa `tools/vectors/java-vectors.sh` (ja Guava 33.3.0-jre -versiolle `GuavaVectors.java`, jonka ajaa `tools/vectors/guava-vectors.sh`). Ne on jäädytetty: niiden uudelleentuottaminen tuottaa tavu tavulta identtiset tiedostot.
 
 | Ryhmä      | Rivit tai skriptit                                                                                             |
 | ---------- | -------------------------------------------------------------------------------------------------------------- |

@@ -1,6 +1,6 @@
 ---
 title: Základy Javy
-sourceHash: c7954cf57f261df3e6e03a8fae3dba0bf0eec8b9b945c1f54f1f40e4903a0a6a
+sourceHash: 224b1106d8d7fe734180709467fd0789b7da8b0f9e52e8bb0daea8bafeabe1e1
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -30,8 +30,10 @@ riadkami. Guava nikdy nie je závislosťou; `src/guava/` obsahuje malé lokálne
 
 ## Vektory JVM
 
-Vektory zaznamenáva `tools/vectors/JavaVectors.java` (a `GuavaVectors.java` pre Guavu
-33.3.0-jre). Sú zmrazené: ich opätovné vygenerovanie vytvorí bajtovo identické súbory.
+Vektory zaznamenáva `tools/vectors/JavaVectors.java`, spúšťaný skriptom
+`tools/vectors/java-vectors.sh` (a pre Guavu 33.3.0-jre `GuavaVectors.java`, spúšťaný skriptom
+`tools/vectors/guava-vectors.sh`). Sú zmrazené: ich opätovné vygenerovanie vytvorí bajtovo
+identické súbory.
 
 | Skupina   | Riadky alebo skripty                                                                                       |
 | --------- | ---------------------------------------------------------------------------------------------------------- |

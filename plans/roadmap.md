@@ -5577,3 +5577,27 @@ new one. It checks the form only: a method renamed later leaves a wrong name beh
 
 **Filed.** #222 (`follow-up`, `cause:stale-doc`): 65 prose citations of TypeScript lines, 14 of them drifted, and 9 rows of bare `:<n>`
 continuations, 2 of them stale, with the question whether to rewrite all or only those.
+
+## Revision 2026-12-13 (docs-locale-refresh)
+
+Appended; no earlier line is edited. Source: issue #218 (umbrella of #169, #200 and #210). The journal is
+`plans/docs-locale-refresh/decision-journal.md`. Prose only: no code, test, recorder or ref changed.
+
+**Mechanism.** A statement on a translated page exists 24 times, and no gate fails when the copies drift. So one-line English fixes were
+put off, and one English change landed without its translations. The three English edits went first, then each locale page was changed
+once, then the 46 `sourceHash` values.
+
+**#169.** The status paragraph of `docs/architecture/overview.md` states the current counts: 37 `trees` goldens, and 24 layered goldens
+"(27 since #68)". The 23 architecture pages say the same.
+
+**#200.** `docs-site/guide/java-foundations.md`, its 23 translations and `docs/translation-rules-collections.md` name the scripts that run
+`JavaVectors.java` and `GuavaVectors.java`.
+
+**#210.** The 23 architecture pages carry the `graphviz-dot.md` table row and paragraph of `681df9d6`.
+
+**How the translations were checked.** The site's lint, a comparison of code spans and issue numbers with the English (equal in 45 pages;
+`et` keeps three extra spans from its first translation), and a read-back of every changed line. `npm run docs:i18n-status` lists nothing.
+
+**Not changed.** Nothing stops the copies from drifting again: a failing staleness check is a separate decision (out of scope in #218).
+
+**Filed.** #223 (`follow-up`, `cause:stale-doc`): the built English architecture page loses its "Key flows" section.

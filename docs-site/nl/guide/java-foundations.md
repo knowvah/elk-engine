@@ -1,6 +1,6 @@
 ---
 title: Java-fundamenten
-sourceHash: c7954cf57f261df3e6e03a8fae3dba0bf0eec8b9b945c1f54f1f40e4903a0a6a
+sourceHash: 224b1106d8d7fe734180709467fd0789b7da8b0f9e52e8bb0daea8bafeabe1e1
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -31,8 +31,10 @@ afhankelijkheid; `src/guava/` bevat kleine lokale hulpfuncties.
 
 ## JVM-vectoren
 
-Vectoren worden opgenomen door `tools/vectors/JavaVectors.java` (en `GuavaVectors.java` voor Guava
-33.3.0-jre). Ze zijn bevroren: opnieuw genereren levert byte-identieke bestanden op.
+Vectoren worden opgenomen door `tools/vectors/JavaVectors.java`, uitgevoerd door
+`tools/vectors/java-vectors.sh` (en door `GuavaVectors.java`, uitgevoerd door
+`tools/vectors/guava-vectors.sh`, voor Guava 33.3.0-jre). Ze zijn bevroren: opnieuw genereren
+levert byte-identieke bestanden op.
 
 | Groep       | Rijen of scripts                                                                                           |
 | ----------- | ---------------------------------------------------------------------------------------------------------- |

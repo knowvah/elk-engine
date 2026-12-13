@@ -1,6 +1,6 @@
 ---
 title: Podstawy Javy
-sourceHash: c7954cf57f261df3e6e03a8fae3dba0bf0eec8b9b945c1f54f1f40e4903a0a6a
+sourceHash: 224b1106d8d7fe734180709467fd0789b7da8b0f9e52e8bb0daea8bafeabe1e1
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -31,8 +31,10 @@ wierszami. Guava nigdy nie jest zależnością; `src/guava/` zawiera małe lokal
 
 ## Wektory JVM
 
-Wektory są nagrywane przez `tools/vectors/JavaVectors.java` (oraz `GuavaVectors.java` dla Guavy
-33.3.0-jre). Są zamrożone: ich ponowne wygenerowanie daje pliki identyczne co do bajtu.
+Wektory są nagrywane przez `tools/vectors/JavaVectors.java`, uruchamiany przez
+`tools/vectors/java-vectors.sh` (oraz, dla Guavy 33.3.0-jre, przez `GuavaVectors.java`,
+uruchamiany przez `tools/vectors/guava-vectors.sh`). Są zamrożone: ich ponowne wygenerowanie daje
+pliki identyczne co do bajtu.
 
 | Grupa      | Wiersze lub skrypty                                                                                        |
 | ---------- | ---------------------------------------------------------------------------------------------------------- |

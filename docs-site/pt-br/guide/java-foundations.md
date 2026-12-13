@@ -1,6 +1,6 @@
 ---
 title: Fundamentos de Java
-sourceHash: c7954cf57f261df3e6e03a8fae3dba0bf0eec8b9b945c1f54f1f40e4903a0a6a
+sourceHash: 224b1106d8d7fe734180709467fd0789b7da8b0f9e52e8bb0daea8bafeabe1e1
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -30,8 +30,10 @@ O Guava nunca é uma dependência; `src/guava/` contém pequenos auxiliares loca
 
 ## Vetores da JVM
 
-Os vetores são gravados por `tools/vectors/JavaVectors.java` (e `GuavaVectors.java` para o Guava
-33.3.0-jre). Eles são congelados: regenerá-los produz arquivos idênticos byte a byte.
+Os vetores são gravados por `tools/vectors/JavaVectors.java`, executado por
+`tools/vectors/java-vectors.sh` (e por `GuavaVectors.java`, executado por
+`tools/vectors/guava-vectors.sh`, para o Guava 33.3.0-jre). Eles são congelados: regenerá-los
+produz arquivos idênticos byte a byte.
 
 | Grupo    | Linhas ou scripts                                                                                             |
 | -------- | ------------------------------------------------------------------------------------------------------------- |

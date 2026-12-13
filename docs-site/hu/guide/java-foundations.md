@@ -1,6 +1,6 @@
 ---
 title: Java-alapok
-sourceHash: c7954cf57f261df3e6e03a8fae3dba0bf0eec8b9b945c1f54f1f40e4903a0a6a
+sourceHash: 224b1106d8d7fe734180709467fd0789b7da8b0f9e52e8bb0daea8bafeabe1e1
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -30,8 +30,10 @@ soha nem függőség; az `src/guava/` kis helyi segédfüggvényeket tartalmaz.
 
 ## JVM-vektorok
 
-A vektorokat a `tools/vectors/JavaVectors.java` rögzíti (a Guava 33.3.0-jre esetén a
-`GuavaVectors.java`). Befagyasztottak: az újragenerálásuk bájtra azonos fájlokat ad.
+A vektorokat a `tools/vectors/JavaVectors.java` rögzíti, amelyet a `tools/vectors/java-vectors.sh`
+futtat (a Guava 33.3.0-jre esetén a `GuavaVectors.java`, amelyet a
+`tools/vectors/guava-vectors.sh` futtat). Befagyasztottak: az újragenerálásuk bájtra azonos
+fájlokat ad.
 
 | Csoport      | Sorok vagy szkriptek                                                                                       |
 | ------------ | ---------------------------------------------------------------------------------------------------------- |

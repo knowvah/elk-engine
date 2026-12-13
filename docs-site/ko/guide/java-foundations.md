@@ -1,6 +1,6 @@
 ---
 title: Java 기반
-sourceHash: c7954cf57f261df3e6e03a8fae3dba0bf0eec8b9b945c1f54f1f40e4903a0a6a
+sourceHash: 224b1106d8d7fe734180709467fd0789b7da8b0f9e52e8bb0daea8bafeabe1e1
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -30,7 +30,9 @@ JVM에서 생성한 벡터로 검증합니다.
 
 ## JVM 벡터
 
-벡터는 `tools/vectors/JavaVectors.java`가 기록합니다(Guava 33.3.0-jre는 `GuavaVectors.java`). 벡터는
+벡터는 `tools/vectors/java-vectors.sh`가 실행하는
+`tools/vectors/JavaVectors.java`가 기록합니다(Guava 33.3.0-jre는
+`tools/vectors/guava-vectors.sh`가 실행하는 `GuavaVectors.java`가 기록합니다). 벡터는
 고정되어 있으며, 다시 생성하면 바이트 단위로 동일한 파일이 만들어집니다.
 
 | 그룹   | 행 또는 스크립트                                                                                           |

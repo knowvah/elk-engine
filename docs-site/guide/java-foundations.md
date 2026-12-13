@@ -29,8 +29,9 @@ dependency; `src/guava/` holds small local helpers.
 
 ## JVM vectors
 
-Vectors are recorded by `tools/vectors/JavaVectors.java` (and `GuavaVectors.java` for Guava
-33.3.0-jre). They are frozen: regenerating them produces byte-identical files.
+Vectors are recorded by `tools/vectors/JavaVectors.java`, run by `tools/vectors/java-vectors.sh`
+(and by `GuavaVectors.java`, run by `tools/vectors/guava-vectors.sh`, for Guava 33.3.0-jre). They
+are frozen: regenerating them produces byte-identical files.
 
 | Group       | Rows or scripts                                                                                            |
 | ----------- | ---------------------------------------------------------------------------------------------------------- |

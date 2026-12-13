@@ -1,6 +1,6 @@
 ---
 title: Основы Java
-sourceHash: c7954cf57f261df3e6e03a8fae3dba0bf0eec8b9b945c1f54f1f40e4903a0a6a
+sourceHash: 224b1106d8d7fe734180709467fd0789b7da8b0f9e52e8bb0daea8bafeabe1e1
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -30,8 +30,10 @@ Guava никогда не является зависимостью; `src/guava/
 
 ## Векторы JVM
 
-Векторы записываются `tools/vectors/JavaVectors.java` (и `GuavaVectors.java` для Guava
-33.3.0-jre). Они заморожены: при перегенерации получаются побайтово идентичные файлы.
+Векторы записывает `tools/vectors/JavaVectors.java`, который запускается через
+`tools/vectors/java-vectors.sh` (а для Guava 33.3.0-jre — `GuavaVectors.java`, который запускается
+через `tools/vectors/guava-vectors.sh`). Они заморожены: при перегенерации получаются побайтово
+идентичные файлы.
 
 | Группа    | Строки или скрипты                                                                                        |
 | --------- | --------------------------------------------------------------------------------------------------------- |

@@ -1,35 +1,36 @@
 ---
 title: Arkitektúr
-sourceHash: bd9497d352debbb8c889e45fc334c90f3e318451e38381e96d0a09fdce150fe5
+sourceHash: b99383dd9a8a68eee12177e972d0c132703ed0c9b6ccd149f559582d45d4c85c
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
 
 # Yfirlit yfir arkitektúr elk-engine
 
-| Skjal                                                                                                                  | Innihald                                                                                                                                                  |
-| ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [inventory.md](/guide/inventory)                                                                                       | Hver ELK-búnti: tilgangur, LOC, mynduð frumkóði, umfang                                                                                                   |
-| [port-map.md](/guide/port-map)                                                                                         | Varpning Java-pakka á einingar í `src/`                                                                                                                   |
-| [component-map.md](#íhlutakort)                                                                                        | Búntaháðindi innan umfangs; kjarnahlutar keyrslutíma                                                                                                      |
-| [../translation-rules.md](/guide/translation-rules)                                                                    | Reglur frá Java yfir í TypeScript                                                                                                                         |
-| [../conformance.md](/conformance)                                                                                      | Viðmið og verklag véfréttarsamanburðar (kemur síðar í þessu verkefni)                                                                                     |
-| [elk-text.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-text.md)                           | Yfirfærsla ELK Text (`.elkt`), Xtext-hlutmengið, verklag og frestanir                                                                                     |
-| [elk-json-text.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-json-text.md)                 | Yfirfærsla ELK Textual JSON (`.elkj`), löt tenging, verklag og frestanir                                                                                  |
-| [grandom.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/grandom.md)                             | Yfirfærsla grandom (`.elkr`), rafalls handahófskenndra grafa, sönnunargögn og verklag                                                                     |
-| [core-engine.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/core-engine.md)                     | Uppröðunarvélin og veiturnar fixed, box og random (verkefni 5a)                                                                                           |
-| [melk-codegen.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/melk-codegen.md)                   | `.melk`-rafallinn, biðgerðir, löt fastagildi, endurmyndun                                                                                                 |
-| [complexity.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/complexity.md)                       | Flækjuhliðið sem mælir sérhvert fall (`npm run complexity`)                                                                                               |
-| [alg-layered.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered.md)                     | Lagskipt rammaverk (verkefni 7a): LGraph-líkan, umbreyting, stigskiptir klasar, verklag                                                                   |
-| [alg-layered-placement.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-placement.md) | Lagskipt hnútastaðsetning (verkefni 7d): p4nodes, Brandes-Köpf, fimm vinnsluhlutar, rúmfræðiraðir, verklag                                                |
-| [alg-layered-routing.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-routing.md)     | Lagskipt leggjaleiðsögn (verkefni 7e): p5edges orthogonal, polyline, splines, sex vinnsluhlutar, leiðsagnarraðir, verklag                                 |
-| [alg-layered-pipeline.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-pipeline.md)   | Lagskipt vinnslurás (verkefni 7f): `ElkLayered`, `GraphConfigurator`, íhlutir, fjórir vinnsluhlutar, raðir heilla uppröðunar, undirmengi keyrslu, verklag |
-| [alg-layered-labels.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-labels.md)       | Lagskipt merki (verkefni 7f2): merkja- og athugasemdavinnsluhlutar, afpörun laga, villuleitarúttak, heimsóknaraðili, merkjaraðir, sweep, verklag          |
-| [alg-layered-loops.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-loops.md)         | Lagskiptar sjálflykkjur, umbrot, samþjöppun (verkefni 7g): loops-pakkinn, brotpunktar, 1D-samþjöppun, `ComponentsCompactor`, raðir, sweep, verklag        |
-| [alg-layered-compound.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-compound.md)   | Lagskipt samsett graf (verkefni 7h): `compound`-pakkinn, stigveldisrekill, stopp á öllu trénu, golden-viðmið, sweep, tvíburar hass-raðar, verklag         |
-| [parity-dashboard.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/parity-dashboard.md)           | TS-sweep gegn véfréttinni (röð 9): sneiðskipt keyrsla, samantektarsamningur, athugasemdir, skýrsla, verklag                                               |
-| [text-sizing-seam.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/text-sizing-seam.md)           | Skiptanleg textamæling merkja (röð 10): plástur 0003, TS-tvíburinn, fastur hamur, sönnunargögn, verklag                                                   |
-| [elk-upgrade.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-upgrade.md)                     | Að færa ELK-festinguna (röð 13): flokkun nettó-mismunar, plástraröð, endurbygging, endurskráning, sweep, flokkun á ref-mismun, æfingahamur                |
+| Skjal                                                                                                                  | Innihald                                                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [inventory.md](/guide/inventory)                                                                                       | Hver ELK-búnti: tilgangur, LOC, mynduð frumkóði, umfang                                                                                                          |
+| [port-map.md](/guide/port-map)                                                                                         | Varpning Java-pakka á einingar í `src/`                                                                                                                          |
+| [component-map.md](#íhlutakort)                                                                                        | Búntaháðindi innan umfangs; kjarnahlutar keyrslutíma                                                                                                             |
+| [../translation-rules.md](/guide/translation-rules)                                                                    | Reglur frá Java yfir í TypeScript                                                                                                                                |
+| [../conformance.md](/conformance)                                                                                      | Viðmið og verklag véfréttarsamanburðar (kemur síðar í þessu verkefni)                                                                                            |
+| [elk-text.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-text.md)                           | Yfirfærsla ELK Text (`.elkt`), Xtext-hlutmengið, verklag og frestanir                                                                                            |
+| [elk-json-text.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-json-text.md)                 | Yfirfærsla ELK Textual JSON (`.elkj`), löt tenging, verklag og frestanir                                                                                         |
+| [grandom.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/grandom.md)                             | Yfirfærsla grandom (`.elkr`), rafalls handahófskenndra grafa, sönnunargögn og verklag                                                                            |
+| [graphviz-dot.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/graphviz-dot.md)                   | Yfirfærsla Graphviz DOT málsins (`alg.graphviz.dot`): líkan, þáttari, ritari með sjálfvirkri línuskiptingu, `DotExporter`/`DotImporter`, sönnunargögn og verklag |
+| [core-engine.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/core-engine.md)                     | Uppröðunarvélin og veiturnar fixed, box og random (verkefni 5a)                                                                                                  |
+| [melk-codegen.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/melk-codegen.md)                   | `.melk`-rafallinn, biðgerðir, löt fastagildi, endurmyndun                                                                                                        |
+| [complexity.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/complexity.md)                       | Flækjuhliðið sem mælir sérhvert fall (`npm run complexity`)                                                                                                      |
+| [alg-layered.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered.md)                     | Lagskipt rammaverk (verkefni 7a): LGraph-líkan, umbreyting, stigskiptir klasar, verklag                                                                          |
+| [alg-layered-placement.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-placement.md) | Lagskipt hnútastaðsetning (verkefni 7d): p4nodes, Brandes-Köpf, fimm vinnsluhlutar, rúmfræðiraðir, verklag                                                       |
+| [alg-layered-routing.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-routing.md)     | Lagskipt leggjaleiðsögn (verkefni 7e): p5edges orthogonal, polyline, splines, sex vinnsluhlutar, leiðsagnarraðir, verklag                                        |
+| [alg-layered-pipeline.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-pipeline.md)   | Lagskipt vinnslurás (verkefni 7f): `ElkLayered`, `GraphConfigurator`, íhlutir, fjórir vinnsluhlutar, raðir heilla uppröðunar, undirmengi keyrslu, verklag        |
+| [alg-layered-labels.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-labels.md)       | Lagskipt merki (verkefni 7f2): merkja- og athugasemdavinnsluhlutar, afpörun laga, villuleitarúttak, heimsóknaraðili, merkjaraðir, sweep, verklag                 |
+| [alg-layered-loops.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-loops.md)         | Lagskiptar sjálflykkjur, umbrot, samþjöppun (verkefni 7g): loops-pakkinn, brotpunktar, 1D-samþjöppun, `ComponentsCompactor`, raðir, sweep, verklag               |
+| [alg-layered-compound.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-compound.md)   | Lagskipt samsett graf (verkefni 7h): `compound`-pakkinn, stigveldisrekill, stopp á öllu trénu, golden-viðmið, sweep, tvíburar hass-raðar, verklag                |
+| [parity-dashboard.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/parity-dashboard.md)           | TS-sweep gegn véfréttinni (röð 9): sneiðskipt keyrsla, samantektarsamningur, athugasemdir, skýrsla, verklag                                                      |
+| [text-sizing-seam.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/text-sizing-seam.md)           | Skiptanleg textamæling merkja (röð 10): plástur 0003, TS-tvíburinn, fastur hamur, sönnunargögn, verklag                                                          |
+| [elk-upgrade.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-upgrade.md)                     | Að færa ELK-festinguna (röð 13): flokkun nettó-mismunar, plástraröð, endurbygging, endurskráning, sweep, flokkun á ref-mismun, æfingahamur                       |
 
 ## Hvað elk-engine er
 
@@ -82,14 +83,14 @@ stemma báðum megin, og níu arma tengingunni sem skilur eftir 58 yfirfærða a
 [alg-layered-loops.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-loops.md)).
 Samsett graf keyra líka (verkefni 7h: `compound`-pakkinn, `HierarchicalNodeResizingProcessor` og síðasti armurinn,
 sannað með 540 véfréttarröðum (`full` 355, `models` 73 með stoppum á öllu trénu, `scenarios` 88, `sites` 24),
-24 layered golden-viðmiðum, níu issue-söfnum og þremur graph.json-aðferðum, 1.169 tilvika sweep þar sem 1.164
+24 layered golden-viðmiðum (27 frá og með #68), níu issue-söfnum og þremur graph.json-aðferðum, 1.169 tilvika sweep þar sem 1.164
 ok-tilvik stemma nákvæmlega og 5 undantekningar stemma báðum megin;
 [alg-layered-compound.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-compound.md)).
 Lagskipta algrímið keyrir nú alla stigveldishami: 59 enum-armar eru yfirfærðir, enginn bíður og stigskipti
 listinn er tómur. Þrjú `elk.stress`-tilvik issue #58 biðu eftir verkefni 8b og keyra síðan úrskurði þess var framfylgt (verkefni layered-stress-cases). Ekkert annað
 uppröðunaralgrím keyrir enn (mrtree, radial, force, disco, rectpacking, spore, topdownpacking, vertiflex).
 Frá og með verkefni 8a keyra mrtree, radial og vertiflex einnig (sannað með 1.181 véfréttarröð í fjórum
-ref-skrám heilla uppröðunar og stoppa, 2.656 raða einingarvigur-ref, 40 `trees` golden-viðmiðum,
+ref-skrám heilla uppröðunar og stoppa, 2.656 raða einingarvigur-ref, 37 `trees` golden-viðmiðum,
 `MrTreeGraphSizeTest` og `CenterOnRootTest` á 6/6 og 2/2, og 906 tilvika sweep fyrir hvert algrím þar sem
 sérhvert tilvik annaðhvort stemmir eða er greint; tvær radial-raðir þar sem niðurstaðan ræðst af röð
 treeified hash-bing eru flokkaðar, ekki látnar stemma;
@@ -141,6 +142,13 @@ með nákvæmlega sömu `Random`-runu JVM. Úttak með fræi er bætisnákvæmt 
 níu `test/corpus/generated/*.json`; leiðir án fræs (texti leggjamerkja, stokkun milli stigvelda, vantandi
 fræ) eru aðeins prófaðar með gildum sem alltaf eiga að haldast. Inngangspunkturinn er innri; sjá
 [grandom.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/grandom.md).
+
+Graphviz DOT (`alg.graphviz.dot`, `GraphvizDot`): DOT-texti er þáttaður yfir í DOT-líkanið með handskrifuðum lesara
+og þáttara á sama Xtext-hlutmengi, og líkanið er raðgreint aftur með línum sem er skipt við 255 dálka (leið Xtext
+fyrir sjálfvirka línuskiptingu, í `src/xtext/formatting2`). `DotExporter` breytir ElkGraph í DOT-líkan og les aftur
+inn DOT-líkan með tilbúinni uppröðun; `DotImporter` gerir hið gagnstæða. Ekkert hér keyrir Graphviz: það gerir
+`alg.graphviz.layouter`, sem hefur ekki enn verið yfirfært (#95). Inngangspunkturinn er innri; sjá
+[graphviz-dot.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/graphviz-dot.md).
 
 ## Tæknistafli
 
