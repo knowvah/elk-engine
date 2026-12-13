@@ -5648,3 +5648,30 @@ ruling. `docs/conformance.md` and `docs/architecture/alg-packing.md` name the fo
 
 **Open.** The same formula in `LGraphUtil.resizeNode` makes `NaN` ports inside layered too; no output with them was found. It is in the
 fork issue under "Not checked".
+
+## Revision 2026-12-13 (per-file-coverage-gate)
+
+Appended; no earlier line is edited. Source: issue #146. The journal is `plans/per-file-coverage-gate/decision-journal.md`. Tooling, tests
+and prose only: no `src/` file, existing test, recorder or ref changed.
+
+**Landed.** `npm run coverage` gates every file, not only the totals. After a green vitest run, `tools/coverage-gate/check.ts` compares the
+four percentages of each file with 90, or with the file's entry in `tools/coverage-gate/baseline.json`. The text report no longer
+prints files without statements as 0%.
+
+**The baseline is a ratchet.** It lists the files that were below 90% on some metric, with their values from a clean clone (what CI can
+reach). Values may only rise, an entry leaves when its file reaches 90%, and a file that is not listed never gets one. There is no
+update mode. A listed file that reached 90%, one that rose above its entry, and an entry whose file is gone are printed and do not fail
+the gate. A summary without files and a malformed baseline do.
+
+**Why each file is low.** `plans/per-file-coverage-gate/classification.md` has one row per file. At landing 85 are `unreachable` (the pinned
+Java excludes the items, with the line), 3 are `debug-only` and 63 are `needs-evidence`.
+
+**Filed.** `follow-up`, `cause:evidence-gap`: #226 (generated enum methods), #227 (oned compaction, hull, components), #228 (model
+order, cycle breaking, transfer), #229 (graphviz dot), #230 (grandom), #231 (core, spore, radial), #232 (graph text and xtext), #233
+(`layout()` and the melk generator). The N/S routing strategies wait on the rows of #156, and `InternalNodeModelUtils` on #180.
+`cause:tooling`: #234 (two entry guards that skip `main` through a symlink and exit 0).
+
+**Left alone.** `docs/architecture/overview.md`: it is a page of the site, and an edit makes 23 translations stale. `tools/melk/` has files
+below 90%; #233 covers them.
+
+**Open.** Seven `unreachable` entries also name items that a test may reach. They are on no issue; `classification.md` lists them.

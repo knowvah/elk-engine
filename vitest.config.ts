@@ -11,7 +11,8 @@ export default defineConfig({
       provider: 'v8',
       include: ['packages/*/src/**', 'packages/elk-engine/tools/melk/**/*.ts'],
       exclude: ['**/*.test.ts'],
-      reporter: ['text', 'json-summary', 'cobertura'],
+      // skipEmpty: the text table prints a file without statements (an interface) as 0%, the other two as 100%.
+      reporter: [['text', { skipEmpty: true }], 'json-summary', 'cobertura'],
       thresholds: {
         statements: 90,
         branches: 90,

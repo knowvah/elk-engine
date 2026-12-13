@@ -6,9 +6,17 @@
 # (an unhandled error, a coverage report that failed to write, a threshold) is
 # printed after the test summary, so it is easy to miss.
 #
+# vitest checks only the totals. When it exits 0, check.ts checks every file
+# against 90% or its entry in baseline.json (issue #146), and its exit code is
+# the gate's. After a failed run there is no report to check.
+#
 # Usage:
 #   tools/coverage-gate/run.sh [vitest args...]   run the gate (npm run coverage)
 #   tools/coverage-gate/run.sh --classify <log>   explain an existing log (tests)
+#
+# The per-file check reads coverage/coverage-summary.json and needs a full run. With
+# arguments that filter the tests or move, drop or disable that report, the gate
+# fails; run `npx vitest` itself for a partial run.
 #
 # Logs go to $COVERAGE_LOG_DIR (default coverage-logs/, gitignored); the newest
 # $COVERAGE_LOG_KEEP (default 20) are kept. vitest's own coverage/ directory is
@@ -68,12 +76,23 @@ LOG_DIR="${COVERAGE_LOG_DIR:-coverage-logs}"
 mkdir -p "$LOG_DIR"
 LOG="$LOG_DIR/coverage-$(date +%Y%m%d-%H%M%S)-$$.log"
 
+# An argument can keep vitest from writing the summary. The check must not read the one of an earlier run then.
+SUMMARY=coverage/coverage-summary.json
+rm -f "$SUMMARY"
+
 npx vitest run --coverage "$@" 2>&1 | tee "$LOG"
 status="${PIPESTATUS[0]}"
 
 if [ "$status" -ne 0 ]; then
   echo
   classify "$LOG"
+else
+  GATE="$ROOT/tools/coverage-gate"
+  npx tsx "$GATE/check.ts" "$GATE/baseline.json" "$SUMMARY" 2>&1 | tee -a "$LOG"
+  status="${PIPESTATUS[0]}"
+  [ "$status" -eq 0 ] || echo "coverage gate: vitest passed, the per-file check did not (its output is above)"
+fi
+if [ "$status" -ne 0 ]; then
   echo "coverage gate: exit $status; full log: $LOG"
 else
   echo "coverage gate: ok; full log: $LOG"
