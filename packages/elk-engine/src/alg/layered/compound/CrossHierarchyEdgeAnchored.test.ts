@@ -5,7 +5,7 @@
 // target of an original edge come from `getActualSource` / `getActualTarget`; the logged map text is `CrossHierarchyEdge.toString`.
 // Every literal is the row's.
 import { describe, it, expect } from 'vitest';
-import { loadCompoundRowsIfPresent, type CompoundRow } from '../../../../test/helpers/layered-compound-replay-rows.js';
+import type { CompoundRow } from '../../../../test/helpers/layered-compound-replay-rows.js';
 import {
   actualFinalTree,
   compoundRowById,
@@ -17,13 +17,12 @@ import { isSiteLoggedRow, replayLoggedSite } from '../../../../test/helpers/laye
 import type { TreeGraphDump } from '../../../../test/helpers/layered-compound-replay-dump.js';
 
 const ROW_TIMEOUT_MS = 120_000;
-const hasRef = loadCompoundRowsIfPresent().length > 0;
 const MAP_FIELD = 'crossHierarchyMap';
 
 const endsOfEdges = (graph: TreeGraphDump): [string, string | null, string | null][] =>
   graph.edges.map((edge) => [edge.path, edge.source, edge.target]);
 
-describe.skipIf(!hasRef)('CrossHierarchyEdge and its comparator, anchored cases', () => {
+describe('CrossHierarchyEdge and its comparator, anchored cases', () => {
   for (const variant of [
     'deep-mixed/RIGHT',
     'deep-in-long/RIGHT',

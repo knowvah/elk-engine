@@ -5,7 +5,6 @@
 // receives the layout, and its ports (`graphLayoutToNode`). Every literal is the row's. The movement of eastern and southern external
 // ports (`moveExternalPorts`, Java :207-220) is not observed by any recorded field of a row; see plans/layered-compound/unreached.md.
 import { describe, it, expect } from 'vitest';
-import { loadCompoundRowsIfPresent } from '../../../../test/helpers/layered-compound-replay-rows.js';
 import {
   actualFinalTree,
   actualStopTree,
@@ -19,7 +18,6 @@ import type { TreeDump, TreeGraphDump } from '../../../../test/helpers/layered-c
 
 const ROW_TIMEOUT_MS = 120_000;
 const PORT_CONSTRAINTS = 'org.eclipse.elk.portConstraints';
-const hasRef = loadCompoundRowsIfPresent().length > 0;
 
 function sameProjection<T>(
   id: string,
@@ -54,7 +52,7 @@ const compoundPortConstraints = (graph: TreeGraphDump): [string, string][] =>
     .filter((node) => node.nested !== null)
     .map((node) => [node.path, enumName(node.properties[PORT_CONSTRAINTS])]);
 
-describe.skipIf(!hasRef)('HierarchicalNodeResizingProcessor anchored cases', () => {
+describe('HierarchicalNodeResizingProcessor anchored cases', () => {
   for (const stop of [
     'models/ticket-455_longHierarchicalEdges/2-/o-HierarchicalNodeResizingProcessor/default',
     'models/ticket-455_longHierarchicalEdges/3--HierarchicalNodeResizingProcessor/default',

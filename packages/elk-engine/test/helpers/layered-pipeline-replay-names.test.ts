@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // Structural tests of the plan names: every expected name is read from the enum member whose `create()` made the
-// instance, so no name is spelled by hand beyond the two GraphTransformer rule names the task fixes. GraphTransformer
-// itself is staged, so the position rule is proven on a stand-in class through `planNamesWith` and, once the real class
-// is ported, again through `planNames`.
+// instance, so no name is spelled by hand beyond the two GraphTransformer rule names the task fixes. The position rule
+// is proven on a stand-in class through `planNamesWith` and on the real GraphTransformer through `planNames`.
 import { describe, expect, it } from 'vitest';
 import type { LGraph } from '../../src/alg/layered/graph/LGraph.js';
 import { IntermediateProcessorStrategy } from '../../src/alg/layered/intermediate/IntermediateProcessorStrategy.js';
@@ -38,15 +37,6 @@ function transformerTable(): ReturnType<typeof tableFrom> {
   ]);
 }
 
-function graphTransformerPorted(): boolean {
-  try {
-    IntermediateProcessorStrategy.DIRECTION_PREPROCESSOR.create();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 describe('planNamesWith', () => {
   it('names a GraphTransformer first and last by position', () => {
     const plan = [new StandInTransformer(), new StandInOther(), new StandInTransformer()].map(asProcessor);
@@ -65,7 +55,7 @@ describe('planNamesWith', () => {
 });
 
 describe('planNames', () => {
-  it.skipIf(!graphTransformerPorted())('names the real GraphTransformer first and last by position', () => {
+  it('names the real GraphTransformer first and last by position', () => {
     const { DIRECTION_PREPROCESSOR: pre, DIRECTION_POSTPROCESSOR: post } = IntermediateProcessorStrategy;
     expect(planNames([pre.create(), post.create()])).toEqual([DIRECTION_PREPROCESSOR, DIRECTION_POSTPROCESSOR]);
   });

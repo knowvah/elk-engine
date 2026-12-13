@@ -321,7 +321,7 @@ export const GREEDY_SWITCH_FACTORIES: Factories = {
         : CrossingMinimizationStrategy.valueOf(strategy).create(),
 };
 
-/** The 7d processors are injected (T8 wires their enum arms); every other name goes through the real enums. */
+/** The 7d processors are injected (their enum arms build the same classes); every other name goes through the enums. */
 export const PLACEMENT_PROCESSOR_FACTORIES: Factories = {
   createProcessor(name): ILayoutProcessor<LGraph> {
     switch (name) {
@@ -405,7 +405,7 @@ export const INJECTED_ROUTER_FACTORIES: Factories = {
       case PLACEMENT_PHASE:
         return NodePlacementStrategy.valueOf(strategy).create();
       default:
-        // P5_EDGE_ROUTING: the EdgeRouterFactory arm is T10's; the routers under test are injected
+        // P5_EDGE_ROUTING: the routers under test are injected (EdgeRouterFactory builds the same classes)
         expect(phase).toBe(ROUTING_PHASE);
         expect(['POLYLINE', 'ORTHOGONAL']).toContain(strategy);
         return strategy === 'POLYLINE' ? new PolylineEdgeRouter() : new OrthogonalEdgeRouter();

@@ -77,17 +77,17 @@ from 7e's; since issue #143 a multi-file program, the entry file plus eight help
 flagged recorder reproduces them byte for byte, so the flagged rows are trustworthy against them.
 
 **Pinned rows (FX6, FX7).** All recorders refuse a row by its prefix, but `AlgorithmAssembler.build` instantiates the
-whole plan before the first step, so a row whose later plan held a staged arm threw at plan build (no staged arm remains since 7h). 58 `models` rows
-of this ref and 2 landed `layered-phases.json` rows are listed in `test/helpers/layered-pipeline-pinned-rows.ts` and
-asserted to throw their stage's message; 7f2 and 7g delete their entries and the recorded expectations then apply,
-with no re-recording. The `sites` rows refuse on the whole plan and need no pin.
+whole plan before the first step, so a row whose later plan held a staged arm threw at plan build (no staged arm remains since 7h). At 7f, 58 `models` rows
+of this ref and 2 landed `layered-phases.json` rows were pinned to their stage's message; 7f2 and 7g removed the pins as
+they wired the arms, with no re-recording, and since 7g every row replays its recorded expectation. The `sites` rows
+refuse on the whole plan and needed no pin.
 
 ## 3. Re-replaying the landed rows (F5, SC4) {#part-f-sc4}
 
-`LayeredPipelineReplay.test.ts` runs every `models/*` row of the 7b–7e refs (2,351 rows) through `new ElkLayered()`
+`LayeredPipelineReplay.test.ts` runs every `models/*` row of the 7b–7e refs (2,351 rows at 7f, 2,318 now) through `new ElkLayered()`
 with that mission's own dump and comparator, after checking that the plan's first entries equal the row's prefix.
-2,349 replay and 2 are pinned (FX6). No `GraphConfigurator` defect appeared over the option combinations those rows
-carry. The 7b–7e rows had been replayed through `normalise`, a mirror of `configureGraphProperties`; over all 2,349
+At 7f, 2,349 replayed and 2 were pinned (FX6); all replay since 7f2. No `GraphConfigurator`
+defect appeared over the option combinations those rows carry. The 7b–7e rows had been replayed through `normalise`, a mirror of `configureGraphProperties`; over all 2,349
 rows the state after `normalise` and after the real `prepareLayoutTest` differ in 0 properties, in both orders, so the
 earlier recordings' assumption holds.
 
@@ -126,8 +126,8 @@ ptolemy models, or the whole corpus with `PIPELINE_SUITES_FULL=1` and `ELK_MODEL
 
 | Layer                       | What                                                                                                                                                                                                                                                            |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pipeline rows (T1, T9, T15) | `layered-pipeline.json`: `full` 199, `models` 905 (847 replayed, 58 pinned), `scenarios` 165, `sites` 42; 4 goldens equal at AD-4; no port fix was needed to match                                                                                              |
-| SC4 re-replay (T10)         | 2,351 landed `models` rows: 2,349 replayed with plan equality, 2 pinned                                                                                                                                                                                         |
+| Pipeline rows (T1, T9, T15) | `layered-pipeline.json`: `full` 199, `models` 905 (at 7f 847 replayed, 58 pinned; all replay since 7g), `scenarios` 165, `sites` 42; 4 goldens equal at AD-4; no port fix was needed to match                                                                   |
+| SC4 re-replay (T10)         | 2,351 landed `models` rows at 7f (2,318 now): at 7f 2,349 replayed with plan equality, 2 pinned; all replay since 7f2                                                                                                                                           |
 | Ported suites (T11, T12)    | 28 suites allocated here, every Java literal kept; reviewed against the Java by an independent pass (one runner defect fixed, `ConcreteSortByInputModelTest`'s table checked mechanically against its 32 methods); oracle `failures=0` at mission start and end |
 | Breadth sweep (T14)         | 7,246 oracle cases; 6,646 `ok` hash-match exactly at stride 1; 600 refused, all self loops (7g)                                                                                                                                                                 |
 | Cross-check (T14)           | unflagged JVM vs TS: 4,902 `ok`, 21 mismatches none of which is a layout (19 exception-class, 2 option echoes), 0 `nondeterministic`                                                                                                                            |

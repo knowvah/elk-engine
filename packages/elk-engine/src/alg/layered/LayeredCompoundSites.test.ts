@@ -14,11 +14,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { repoRoot } from '../../../test/corpus/corpus.js';
-import {
-  compoundRefExists,
-  loadCompoundRowsIfPresent,
-  type CompoundRow,
-} from '../../../test/helpers/layered-compound-replay-rows.js';
+import { loadCompoundRows, type CompoundRow } from '../../../test/helpers/layered-compound-replay-rows.js';
 import {
   PORTED_SITES,
   isSiteLoggedRow,
@@ -35,11 +31,11 @@ const ARMS_FILE = 'test/helpers/layered-compound-site-arms.json';
 const ARMS_TOOL =
   'node tools/vectors/compound-site-arms.mjs <row id ...> (seconds per row): it must print "every named arm is taken"';
 
-const siteRows: readonly CompoundRow[] = loadCompoundRowsIfPresent(SITES_GROUP);
+const siteRows: readonly CompoundRow[] = loadCompoundRows(SITES_GROUP);
 const arms = readArmTable(ARMS_FILE);
 const sourceLines = (file: string): string[] => readFileSync(path.join(repoRoot(), file), 'utf8').split('\n');
 
-describe.skipIf(!compoundRefExists())('layered-compound sites rows', () => {
+describe('layered-compound sites rows', () => {
   it('has unique site row ids under sites/ and one known kind each', () => {
     expect(new Set(siteRows.map((row) => row.id)).size).toBe(siteRows.length);
     expect(siteRows.every((row) => row.id.startsWith(`${SITES_GROUP}/`))).toBe(true);

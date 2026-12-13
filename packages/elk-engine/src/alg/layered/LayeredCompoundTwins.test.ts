@@ -18,7 +18,7 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import {
   isCompoundModelsRow,
-  loadCompoundRowsIfPresent,
+  loadCompoundRows,
   type CompoundRow,
 } from '../../../test/helpers/layered-compound-replay-rows.js';
 import { COMPOUND_POSTPROCESSOR } from '../../../test/helpers/layered-compound-replay-run.js';
@@ -247,7 +247,7 @@ interface Baseline {
 }
 
 // The twins replay the rows that have a tree (every row but a `sites` throws row: it has no layout to compare, T14).
-const rows = loadCompoundRowsIfPresent().filter((row) => !isSiteThrowRow(row));
+const rows = loadCompoundRows().filter((row) => !isSiteThrowRow(row));
 const baseline = new Map<string, Baseline>();
 
 function baselinePass(): void {
@@ -268,7 +268,7 @@ const reaches = (site: Site, row: CompoundRow): boolean =>
 const reversedDiffs = new Map<string, string[]>();
 const reportLines: string[] = [];
 
-describe.skipIf(rows.length === 0)('H3 twins: the compound processors', () => {
+describe('H3 twins: the compound processors', () => {
   it(
     'replays every row in the Java order with the probes (the baseline of the twins)',
     () => {

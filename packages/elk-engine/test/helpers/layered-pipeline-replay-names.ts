@@ -8,9 +8,7 @@
 // and no position. Only the two `GraphTransformer` members are split by position (F5). `EdgeRouting.UNDEFINED` is left
 // out of the P5 table because it creates the orthogonal router: that router names `P5_EDGE_ROUTING/ORTHOGONAL`, as all
 // 156 landed rows spell it (none spells `/UNDEFINED`, so no hinted case remains).
-// `create()` of a staged or pending arm threw `UnsupportedOperationException` (e.g. DIRECTION_PREPROCESSOR until
-// GraphTransformer was ported); such a member names no instance and is left out of the tables (none since 7h: every arm
-// creates its class). Any other error is rethrown.
+// Every member must create its class: an error of `create()` fails the table, and no member is left out.
 // The tables are built on first use, never at module evaluation (E1: no module-level read of an enum constant).
 import type { LGraph } from '../../src/alg/layered/graph/LGraph.js';
 import { IntermediateProcessorStrategy } from '../../src/alg/layered/intermediate/IntermediateProcessorStrategy.js';
@@ -19,7 +17,6 @@ import { CycleBreakingStrategy } from '../../src/alg/layered/options/CycleBreaki
 import { LayeringStrategy } from '../../src/alg/layered/options/LayeringStrategy.js';
 import { NodePlacementStrategy } from '../../src/alg/layered/options/NodePlacementStrategy.js';
 import { EdgeRouterFactory } from '../../src/alg/layered/p5edges/EdgeRouterFactory.js';
-import { UnsupportedOperationException } from '../../src/java/lang/UnsupportedOperationException.js';
 import type { ILayoutProcessor } from '../../src/core/alg/ILayoutProcessor.js';
 import { EdgeRouting } from '../../src/core/options/EdgeRouting.js';
 
@@ -34,30 +31,15 @@ export type ClassNames = Map<Constructor, Map<unknown, string[]>>;
 
 export interface Creates {
   name(): string;
-  create(): unknown;
+  create(): ILayoutProcessor<LGraph>;
 }
 
 /** The only discriminator any plan class needs: `LayerSweepCrossingMinimizer`'s private `crossMinType`. */
 const discriminatorOf = (instance: object): unknown => (instance as { crossMinType?: unknown }).crossMinType;
 
-/** A `create()` that throws as a staged or pending arm did (none since 7h) names nothing; every other error is a real failure. */
-function created(member: Creates): unknown {
-  try {
-    return member.create();
-  } catch (error) {
-    if (error instanceof UnsupportedOperationException) {
-      return null;
-    }
-    throw error;
-  }
-}
-
 function addNames(table: ClassNames, prefix: string, members: readonly Creates[]): void {
   for (const member of members) {
-    const instance = created(member);
-    if (instance === null || typeof instance !== 'object') {
-      continue;
-    }
+    const instance = member.create();
     const key = instance.constructor as Constructor;
     const byDiscriminator = table.get(key) ?? new Map<unknown, string[]>();
     const discriminator = discriminatorOf(instance);
@@ -128,12 +110,9 @@ export function tableFrom(prefix: string, members: readonly Creates[]): ClassNam
   return tableOf(prefix, members);
 }
 
-/**
- * Every spelling a row's plan or prefix may use: the names `planNames` can produce from the real enums, plus every
- * `IntermediateProcessorStrategy` member (a staged arm could not be matched by class, but its name was valid).
- */
+/** Every spelling a row's plan or prefix may use: every name in the table of the real enums. */
 export function knownPlanNames(): ReadonlySet<string> {
-  const names = new Set<string>(IntermediateProcessorStrategy.values().map((member) => member.name()));
+  const names = new Set<string>();
   for (const byDiscriminator of classNames().values()) {
     for (const list of byDiscriminator.values()) {
       list.forEach((name) => names.add(name));

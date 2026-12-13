@@ -11,13 +11,12 @@
 //     by a call-through spy on the facade (it runs the real `process`, then records the state).
 // The H3 twins (reversed iterations) are LayeredCompoundTwins.test.ts.
 // L4: no behavioural literal here; every expectation is a ref row or a fact of the Java text.
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
-  describeCompound,
   isCompoundFullRow,
   isCompoundModelsRow,
   isCompoundScenarioRow,
-  loadCompoundRowsIfPresent,
+  loadCompoundRows,
   type CompoundModelsRow,
 } from '../../../../test/helpers/layered-compound-replay-rows.js';
 import {
@@ -37,7 +36,7 @@ import type { CrossHierarchyEdge } from './CrossHierarchyEdge.js';
 /** The engine runs of every row of one test; coverage instrumentation at high machine load needs room. */
 const ALL_ROWS_TIMEOUT_MS = 120_000;
 
-const rows = loadCompoundRowsIfPresent();
+const rows = loadCompoundRows();
 const preprocessorStops = rows
   .filter(isCompoundModelsRow)
   .filter((row) => row.expected.stop.processor === COMPOUND_PREPROCESSOR);
@@ -108,7 +107,7 @@ function entryViolations(call: EntryCall): string[] {
   return [...violations, ...mapViolations(call.graph.getProperty(InternalProperties.CROSS_HIERARCHY_MAP))];
 }
 
-describeCompound('CompoundGraphPreprocessor sections: the recorded preprocessor stops', () => {
+describe('CompoundGraphPreprocessor sections: the recorded preprocessor stops', () => {
   it('the ref holds the 10 preprocessor stops of the models group, all at index 0', () => {
     expect(preprocessorStops.map((row) => row.expected.stop.index)).toEqual(preprocessorStops.map(() => 0));
     expect(preprocessorStops).toHaveLength(10);
@@ -124,7 +123,7 @@ describeCompound('CompoundGraphPreprocessor sections: the recorded preprocessor 
   );
 });
 
-describeCompound('CompoundGraphPreprocessor sections: the preprocessor stage of every scenarios and full row', () => {
+describe('CompoundGraphPreprocessor sections: the preprocessor stage of every scenarios and full row', () => {
   it(
     'completes without throwing and leaves the state the Java text states',
     () => {

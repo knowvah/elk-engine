@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: EPL-2.0
 // Proof of LabelDummyRemover (mission 7f2, T4a): every `scenarios/LabelDummyRemover/*` row and every `models` row that
-// stops at `LABEL_DUMMY_REMOVER` of `layered-labels.json`, replayed with the class injected (the enum arm was staged
-// until T11 wired it). Every such plan also runs `LABEL_DUMMY_SWITCHER` and `LABEL_SIDE_SELECTOR` (siblings of mission 7f2); a
-// row whose plan held a member with a staged enum arm was skipped, and none is since 7h (`unportedMember` is always `null`).
-// The round-trip test restores the label order of an edge with several center labels. Expectations: rows only (L4, AD-13).
+// stops at `LABEL_DUMMY_REMOVER` of `layered-labels.json`, replayed with the plan built from the real enums. Every such
+// plan also runs `LABEL_DUMMY_SWITCHER` and `LABEL_SIDE_SELECTOR` (siblings of mission 7f2). The round-trip test
+// restores the label order of an edge with several center labels. Expectations: rows only (L4, AD-13).
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   isStopRow,
@@ -24,7 +23,7 @@ import { LPort } from '../graph/LPort.js';
 import { InternalProperties } from '../options/InternalProperties.js';
 import { LayeredOptions } from '../options/LayeredOptions.js';
 import { LabelDummyInserter } from './LabelDummyInserter.js';
-import { replayDifferences, unportedMember } from './LabelDummyInserterReplay.test.js';
+import { replayDifferences } from './LabelDummyInserterReplay.test.js';
 import { LabelDummyRemover } from './LabelDummyRemover.js';
 
 const PROCESSOR = 'LABEL_DUMMY_REMOVER';
@@ -45,10 +44,7 @@ describe('LabelDummyRemover (oracle rows)', () => {
   });
 
   for (const row of rows) {
-    it(`replays ${row.id}`, (context) => {
-      if (unportedMember(row) !== null) {
-        context.skip();
-      }
+    it(`replays ${row.id}`, () => {
       expect(replayDifferences(row)).toEqual([]);
     });
   }

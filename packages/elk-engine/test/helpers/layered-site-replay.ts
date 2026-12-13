@@ -27,7 +27,7 @@ import {
   SHARED_OPS,
 } from './layered-site-replay-ops-core.js';
 import { STATE_OPS } from './layered-site-replay-ops-state.js';
-import { ELK_OPS, ENUM_OPS, TRANSFORM_OPS, isPorted } from './layered-site-replay-ops-transform.js';
+import { ELK_OPS, ENUM_OPS, TRANSFORM_OPS } from './layered-site-replay-ops-transform.js';
 import { ADAPTER_OPS, SPACING_OPS, TARJAN_OPS, UTIL_OPS } from './layered-site-replay-ops-util.js';
 
 export { decodeHex } from './layered-framework-replay.js';
@@ -105,18 +105,18 @@ export interface RowOutcome {
   readonly values: Readonly<Record<string, unknown>>;
   readonly ops: Readonly<Record<string, string>>;
   readonly unlabeledErrors: readonly string[];
-  /** ElkLayered methods the provider reached (the staged driver of 7f), in call order. */
-  readonly stagedCalls: readonly string[];
+  /** The `ElkLayered` driver methods the provider called, in call order. */
+  readonly driverCalls: readonly string[];
 }
 
-const STAGED_METHODS = ['doLayout', 'doCompoundLayout'] as const;
+const DRIVER_METHODS = ['doLayout', 'doCompoundLayout'] as const;
 
-/** Runs `fn` while recording which staged `ElkLayered` driver methods are entered. */
-function observeStagedCalls<T>(fn: () => T): { result: T; calls: string[] } {
+/** Runs `fn` while recording which `ElkLayered` driver methods are entered. */
+function observeDriverCalls<T>(fn: () => T): { result: T; calls: string[] } {
   const calls: string[] = [];
   const prototype = ElkLayered.prototype as unknown as Record<string, (...args: unknown[]) => unknown>;
-  const originals = STAGED_METHODS.map((name) => prototype[name]!);
-  STAGED_METHODS.forEach((name, i) => {
+  const originals = DRIVER_METHODS.map((name) => prototype[name]!);
+  DRIVER_METHODS.forEach((name, i) => {
     prototype[name] = function (this: unknown, ...args: unknown[]): unknown {
       calls.push(name);
       return originals[i]!.apply(this, args);
@@ -125,7 +125,7 @@ function observeStagedCalls<T>(fn: () => T): { result: T; calls: string[] } {
   try {
     return { result: fn(), calls };
   } finally {
-    STAGED_METHODS.forEach((name, i) => {
+    DRIVER_METHODS.forEach((name, i) => {
       prototype[name] = originals[i]!;
     });
   }
@@ -180,7 +180,7 @@ function runStep(ctx: Ctx, row: SiteRow, step: SiteStep, out: Collected): void {
   }
 }
 
-function interpret(row: SiteRow): Omit<RowOutcome, 'stagedCalls'> {
+function interpret(row: SiteRow): Omit<RowOutcome, 'driverCalls'> {
   const ctx = startContext(row);
   const out: Collected = { values: {}, ops: {}, unlabeledErrors: [] };
   for (const step of row.steps) {
@@ -191,8 +191,8 @@ function interpret(row: SiteRow): Omit<RowOutcome, 'stagedCalls'> {
 
 /** Replays a row's steps on the TS port. */
 export function replayRow(row: SiteRow): RowOutcome {
-  const { result, calls } = observeStagedCalls(() => interpret(row));
-  return { ...result, stagedCalls: calls };
+  const { result, calls } = observeDriverCalls(() => interpret(row));
+  return { ...result, driverCalls: calls };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -204,7 +204,6 @@ const C4_OPS: ReadonlySet<string> = new Set([
   'Spacings.getIndividualOrDefault',
 ]);
 const PROVIDER_SITE = 'LayeredLayoutProvider';
-const HIERARCHY_AWARE_ROW = 'site/strings/hierarchyAware';
 
 function expectedException(expected: unknown): { class: string; message: string | null } | null {
   const e = (expected as { exception?: { class: string; message: string | null } } | null)?.exception;
@@ -261,7 +260,7 @@ function compareLabel(label: string, op: string, actual: unknown, expected: unkn
   return compareValues(label, actual, expected);
 }
 
-function compareLabels(row: SiteRow, outcome: RowOutcome, skip: ReadonlySet<string>): string[] {
+function compareLabels(row: SiteRow, outcome: RowOutcome): string[] {
   const diffs: string[] = [];
   const expectedLabels = Object.keys(row.expected).sort();
   const actualLabels = Object.keys(outcome.values).sort();
@@ -269,7 +268,7 @@ function compareLabels(row: SiteRow, outcome: RowOutcome, skip: ReadonlySet<stri
     diffs.push(`labels: expected ${JSON.stringify(expectedLabels)}, got ${JSON.stringify(actualLabels)}`);
   }
   for (const label of expectedLabels) {
-    if (!skip.has(label) && label in outcome.values) {
+    if (label in outcome.values) {
       diffs.push(...compareLabel(label, outcome.ops[label]!, outcome.values[label], row.expected[label]));
     }
   }
@@ -283,9 +282,9 @@ function compareLabels(row: SiteRow, outcome: RowOutcome, skip: ReadonlySet<stri
  */
 function compareProvider(row: SiteRow, outcome: RowOutcome): string[] {
   const method = isCompoundProviderRow(row) ? 'doCompoundLayout' : 'doLayout';
-  return JSON.stringify(outcome.stagedCalls) === JSON.stringify([method])
+  return JSON.stringify(outcome.driverCalls) === JSON.stringify([method])
     ? []
-    : [`staged calls: expected [${method}], got ${JSON.stringify(outcome.stagedCalls)}`];
+    : [`driver calls: expected [${method}], got ${JSON.stringify(outcome.driverCalls)}`];
 }
 
 /** Whether a provider row selects the INCLUDE_CHILDREN arm (`doCompoundLayout`). */
@@ -294,21 +293,14 @@ function isCompoundProviderRow(row: SiteRow): boolean {
   return root.getProperty(LayeredOptions.HIERARCHY_HANDLING) === HierarchyHandling.INCLUDE_CHILDREN;
 }
 
-/** The Java classes of the recorded `classes` that the TS port has not ported yet are staged (7d-7f). */
-function stagedHierarchyAware(row: SiteRow): SiteRow {
-  const classes = (row.expected.classes as readonly string[]).filter(isPorted);
-  return { ...row, expected: { ...row.expected, classes } };
-}
-
 /** Compares a row's outcome with its recorded `expected`; returns the differences (empty: the row matches). */
 export function compareRow(row: SiteRow, outcome: RowOutcome): string[] {
   const diffs = outcome.unlabeledErrors.map((e) => `unlabeled step: ${e}`);
   if (row.site === PROVIDER_SITE) {
     // every provider row compares its recorded `layout` and `elk` (FX5; the INCLUDE_CHILDREN rows since 7h)
-    return [...diffs, ...compareProvider(row, outcome), ...compareLabels(row, outcome, new Set())];
+    return [...diffs, ...compareProvider(row, outcome), ...compareLabels(row, outcome)];
   }
-  const compared = row.id === HIERARCHY_AWARE_ROW ? stagedHierarchyAware(row) : row;
-  return [...diffs, ...compareLabels(compared, outcome, new Set())];
+  return [...diffs, ...compareLabels(row, outcome)];
 }
 
 /** The ops a row's steps use. */

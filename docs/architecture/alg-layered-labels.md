@@ -81,8 +81,9 @@ yields it (T9), not in insertion order as G3's text says. A new type printed thr
 `JsonDebugUtilJavaString.ts`'s class table; it breaks under minification.
 
 **Unpinning (G9, FX5).** T11 deleted the 59 entries of `test/helpers/layered-pipeline-pinned-rows.ts` naming 7f2 (57
-`layered-pipeline.json` rows, 2 `layered-phases.json` rows); all 59 replay their recorded expectations. One entry stays,
-`models/ptolemy-sinewaveoptimization/N1/DIRECTION_PREPROCESSOR/DOWN` (7g). `site/provider/flat` and
+`layered-pipeline.json` rows, 2 `layered-phases.json` rows); all 59 replay their recorded expectations. The last entry,
+`models/ptolemy-sinewaveoptimization/N1/DIRECTION_PREPROCESSOR/DOWN`, went with 7g; the file, empty since then, was
+deleted on 2026-12-12 (#206). `site/provider/flat` and
 `site/provider/cancelled` compare their recorded layout; at 7f2 only `INCLUDE_CHILDREN` provider rows still expected a throw, and since 7h those rows compare their recorded layout too.
 The assertion changes are G11's and G11a's, each journaled with old and new text.
 

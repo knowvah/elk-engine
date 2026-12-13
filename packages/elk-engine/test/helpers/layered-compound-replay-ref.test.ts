@@ -10,19 +10,18 @@
 //     nested links, edge ownership, cross-hierarchy map entries;
 //   - the TS dump of the tree at stop 0 of a real run (the real preprocessor, no spy) has the recorded graph paths, level paths, nested
 //     links and field sets, so the dump twin and the stop numbering at index 0 agree with the recorder.
-// The ref is 9 MB: it is parsed once per file (the loader caches). The suite skips with the landed message when the ref is absent.
+// The ref is 9 MB: it is parsed once per file (the loader caches). When the ref is absent the loader throws.
 import { readFileSync } from 'node:fs';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { levelsOf, levelPathOf } from './layered-pipeline-replay-ops.js';
 import {
   COMPOUND_ROW_GROUPS,
   compoundRefPath,
   compoundRowCountsDifference,
-  describeCompound,
   isCompoundFullRow,
   isCompoundModelsRow,
   isCompoundScenarioRow,
-  loadCompoundRowsIfPresent,
+  loadCompoundRows,
   type CompoundModelsRow,
   type CompoundRow,
   type CompoundScenarioRow,
@@ -31,7 +30,7 @@ import { isSiteThrowRow } from './layered-compound-replay-sites.js';
 import { treeIgnoredIds, type TreeDump } from './layered-compound-replay-dump.js';
 import { COMPOUND_PREPROCESSOR, prepareRow, runRow, type RunnableRow } from './layered-compound-replay-run.js';
 
-const rows = loadCompoundRowsIfPresent();
+const rows = loadCompoundRows();
 const HEX_DOUBLE = /^[0-9a-f]{16}$/;
 const PORT_TYPES = ['INPUT', 'OUTPUT', 'UNDEFINED'];
 const GRAPH_KEYS = [
@@ -135,7 +134,7 @@ function elementsOf(graph: Graph): { kind: string; element: Obj & { properties: 
 const isRaw = (value: unknown): boolean => typeof value === 'string' && HEX_DOUBLE.test(value);
 const hexList = (value: unknown): boolean => Array.isArray(value) && value.every(isRaw);
 
-describeCompound('layered-compound ref: loader and rows', () => {
+describe('layered-compound ref: loader and rows', () => {
   it('parses the file, its rowCounts hold and every row passes the row typing', () => {
     const header = JSON.parse(readFileSync(compoundRefPath(), 'utf8')) as { rowCounts: unknown };
     expect(compoundRowCountsDifference(header.rowCounts, rows)).toBeNull();
@@ -183,7 +182,7 @@ describeCompound('layered-compound ref: loader and rows', () => {
   });
 });
 
-describeCompound('layered-compound ref: the engine route', () => {
+describe('layered-compound ref: the engine route', () => {
   it('begins every models run at index 0 with the CompoundGraphPreprocessor on the root level', () => {
     const [first] = models.filter((row) => row.expected.stop.index === 0);
     expect(first).toBeDefined();
@@ -194,7 +193,7 @@ describeCompound('layered-compound ref: the engine route', () => {
   });
 });
 
-describeCompound('layered-compound ref: structure of the recorded trees', () => {
+describe('layered-compound ref: structure of the recorded trees', () => {
   it('has the field sets of each element kind and no ignored property id', () => {
     const ignored = treeIgnoredIds();
     const kinds: Record<string, string[]> = {
@@ -380,7 +379,7 @@ describeCompound('layered-compound ref: structure of the recorded trees', () => 
   });
 });
 
-describeCompound('layered-compound ref: the dump twin on a real imported tree', () => {
+describe('layered-compound ref: the dump twin on a real imported tree', () => {
   it('has the recorded graph paths, level paths, nested links and field sets at stop 0 of a real run', () => {
     const first = models.filter((row) => row.expected.stop.index === 0);
     expect(first.length).toBeGreaterThan(0);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // Proof of LabelDummyInserter (mission 7f2, T4a): every `scenarios/LabelDummyInserter/*` row and every `models` row that
-// stops at `LABEL_DUMMY_INSERTER` of `layered-labels.json`, replayed with the class injected (the enum arm was staged
-// until T11 wired it) and the rest of the plan built from the real enums. Expectations come only from the rows (L4, AD-13).
+// stops at `LABEL_DUMMY_INSERTER` of `layered-labels.json`, replayed with the plan built from the real enums.
+// Expectations come only from the rows (L4, AD-13).
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   isStopRow,
@@ -11,7 +11,7 @@ import {
   type PipelineStopRow,
 } from '../../../../test/helpers/layered-labels-replay-rows.js';
 import { LayoutMetaDataService } from '../../../core/data/LayoutMetaDataService.js';
-import { replayDifferences, unportedMember, withProcessor } from './LabelDummyInserterReplay.test.js';
+import { replayDifferences, withProcessor } from './LabelDummyInserterReplay.test.js';
 
 const PROCESSOR = 'LABEL_DUMMY_INSERTER';
 
@@ -32,11 +32,7 @@ describe('LabelDummyInserter (oracle rows)', () => {
   });
 
   for (const row of rows) {
-    it(`replays ${row.id}`, (context) => {
-      // a plan that still runs a sibling of mission 7f2 whose enum arm is staged cannot replay yet (T12 replays all)
-      if (unportedMember(row) !== null) {
-        context.skip();
-      }
+    it(`replays ${row.id}`, () => {
       expect(replayDifferences(row)).toEqual([]);
     });
   }

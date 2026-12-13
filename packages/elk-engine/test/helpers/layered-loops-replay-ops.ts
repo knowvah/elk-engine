@@ -10,7 +10,7 @@
 //   twin hooks (W6, W7)            a named hook patches `process` of a processor class for the duration of one replay:
 //                                  `before` runs ahead of the processor (it rebuilds a container in reverse order), or `wrap`
 //                                  replaces the method. Same technique as EndLabelPreprocessor.test.ts / the 7f2 G4 twin.
-//   `factoriesWith(overrides)`     stands a ported class in for its enum arm (which threw at plan build until T15 wired it).
+//   `factoriesWith(overrides)`     stands a class in for what its enum arm builds.
 import type { LGraph } from '../../src/alg/layered/graph/LGraph.js';
 import type { LNode } from '../../src/alg/layered/graph/LNode.js';
 import type { ILayoutProcessor } from '../../src/core/alg/ILayoutProcessor.js';
@@ -64,7 +64,8 @@ export const strategyFactories: Factories = STRICT_ROUTING_PHASE_FACTORIES;
 
 /**
  * `base` with the processors of some `IntermediateProcessorStrategy` names replaced: `overrides` maps a strategy name
- * (`SELF_LOOP_ROUTER`) to the factory of the ported class, so a class test can replay rows before the arm is wired.
+ * (`SELF_LOOP_ROUTER`) to a factory, so a class test can replay rows with the class it names, whatever the enum arm
+ * builds.
  */
 export function factoriesWith(
   overrides: Readonly<Record<string, ProcessorFactory>>,

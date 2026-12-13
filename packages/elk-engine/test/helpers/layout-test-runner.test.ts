@@ -277,7 +277,7 @@ describe('layout test runner', () => {
   });
 
   it('rethrows a layout error plainly in every check of the experiment', () => {
-    const failure = new Error('SelfLoopPreProcessor is staged until 7g');
+    const failure = new Error('layout failed');
     const deps: LayoutTestDeps = {
       layout(): void {
         throw failure;

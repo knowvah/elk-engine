@@ -1533,7 +1533,7 @@ Decisions: `plans/layered-pipeline/decisions.md` (F1–F16, FX1–FX8).
   through `RecursiveGraphLayoutEngine` with every level's plan: the 4 goldens, 79 vendored models, routing × direction,
   components, options and 20 issue rows), `models` 905 (stops at the six new arms through `ElkLayered`'s test API),
   `scenarios` 165, `sites` 42. `LayeredPipelineVectors.test.ts` replays all of them at the AD-4 bar (at 7f it pinned 58
-  to the throw of a later mission's stage, FX7; `PINNED_PIPELINE_ROWS` is empty today). The four `refs/elk/ptolemy-*`
+  to the throw of a later mission's stage, FX7; no row is pinned since 7g). The four `refs/elk/ptolemy-*`
   goldens equal the flagged recorder byte for byte
   and the TS layout at AD-4.
 - Port alignment and port border offsets through layered layouts (2026-11-21, issue #49): 72 `scenarios` rows,
@@ -1547,8 +1547,9 @@ Decisions: `plans/layered-pipeline/decisions.md` (F1–F16, FX1–FX8).
   default, not the JUSTIFIED default `LayeredOptions` declares, which has had no effect since `3982275e` (2017): an
   upstream defect sent to the fork queue, ruling R2, knowvah/elk#33, a case of the open upstream class
   eclipse-elk/elk#104 and a regression of eclipse-elk/elk#232); the rows record it.
-- SC4: the 2,351 `models` rows of the 7b–7e refs replay through the real driver with plan equality, 2 pinned (FX6);
-  `normalise` and the real configurator are state-equal on all of them.
+- SC4: the `models` rows of the 7b–7e refs (2,351 at 7f, of which 2 were pinned, FX6; 2,318 now, none pinned) replay
+  through the real driver with plan equality; at 7f `normalise` and the real configurator were state-equal on the 2,349
+  that replayed.
 - 28 Java suites ported with their own assertions (allocation in `plans/layered-pipeline/suite-allocation.md`: 7f 28,
   7f2 11, 7g 10, 7h 9), on a runner subset that applies the JVM's label metrics (`layered-label-metrics.json`, 1,380
   texts, FX8). The oracle runs of this brief's 24 baseline suites and the four S1 suites equal
@@ -1676,7 +1677,7 @@ section states the state after 7g.
   `tools/vectors/layered-loops-vectors.sh`, `-XX:hashCode=2`): byte-stable; `rowCounts` `full` 731 (self-loops 227,
   wrapping 156, compaction 184, compaction-splines 80, components-compaction 79, converted 1, issues 4), `models` 307,
   `scenarios` 525, `sites` 79 (1,642 rows). `LayeredLoopsVectors.test.ts` replays every row of the four groups through
-  the real provider and enum at the AD-4 bar with 0 mismatches and no row skipped or pinned (1,652 tests, about 8 s
+  the real provider and enum at the AD-4 bar with 0 mismatches and no row skipped or pinned (1,650 tests, about 8 s
   alone); `LayeredLoopsSites.test.ts` replays the 79 `sites` rows again under their scenario titles (80 tests). Accepted 7h refusals in
   the ref: 0. The 51 rows where the oracle throws inside ELK are not recorded.
 - Evidence rows of mission layered-loops-evidence (issue #55), 15 `sites` rows appended to the 64 of 7g (112,037 bytes,
@@ -1692,7 +1693,7 @@ section states the state after 7g.
   `SplineEdgeRouter.getSplinePath`, pinned by `SplineEdgeRouter.sites.test.ts` against two oracle probes (issue #148,
   `needs-ruling`; `plans/layered-loops-evidence/unreached.md`).
 - The row pinned by 7f, `models/ptolemy-sinewaveoptimization/N1/DIRECTION_PREPROCESSOR/DOWN`, is unpinned: the fresh row
-  equals the landed `layered-pipeline.json` row and replays with `PINNED_PIPELINE_ROWS` empty (W4).
+  equals the landed `layered-pipeline.json` row, which replays its recorded expectation (W4).
   `full/labels/ticket-213_componentsCompaction`, refused by `layered-labels.json`, is the row
   `full/converted/labels/ticket-213_componentsCompaction`.
 - Java suites: the 10 of `plans/layered-loops-wrapping-compaction/java-baseline.md` (16, 2, 5, 3, 2, 1, 1, 1, 1 and 1

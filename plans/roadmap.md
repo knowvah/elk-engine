@@ -5525,3 +5525,34 @@ nobody has searched. On the fork under ruling R2: knowvah/elk#41 (the median heu
 (null-valued options) and knowvah/elk#43 (a top-down node with only one child area option).
 
 **Tests.** 98 added: 1,264 files and 52,229 tests before, 1,266 and 52,327 after. Refs, vectors and corpus verdicts are unchanged.
+
+## Revision 2026-12-12 (staging-detectors)
+
+Appended; no earlier line is edited. Source: issue #206 (umbrella of #197 and #198). The journal is
+`plans/staging-detectors/decision-journal.md`.
+
+**Mechanism.** Layered was ported in stages, and its tests detected enum arms that still threw. The arms were wired; the detectors
+stayed. They could no longer fire, but three filters by arm name still left 82 rows out of the tests of their own class. Test code
+and docs only: no library file, recorder, ref or port expected value changed.
+
+**#197, paths that cannot fire.** All removed. A lost `layered-loops.json`, `layered-compound.json` or `radial.json` now fails with
+the name of its recorder script; before, a lost layered ref skipped its suites.
+
+**#197, filters.** The 35 compactor rows and the 8 wrapping rows replay in the files that own them. `SelfLoopRouter.test.ts` had
+replayed exactly these rows as a stopgap (78 tests, proven equal by row id), so that copy is gone. No row failed.
+
+**#197, injection.** Dropped in the seven files that lost a detector or a filter. The other class tests and the reversal twins keep theirs.
+
+**#198.** Every title and message of its table says what the test does now, the radial one too.
+
+**Beyond the lists.** A third filter: `GraphTransformer.test.ts` left out 39 of its 606 `models` rows, and its count compared an
+expression with itself, so nothing showed it. Also the empty pin maps of 7f (`layered-pipeline-pinned-rows.ts`, deleted), the
+`isPorted` filter of the site replay and the always empty `skip` set of its `compareLabels`, a filter of
+`ComponentsCompactor.test.ts` that left out nothing, and a skip in `layered-pipeline-replay-names.test.ts`.
+
+**Tests.** `src/alg/layered` and `test/helpers`: 24,633 passed and 13 skipped before, 24,666 and 12 after. Every removed title and
+assertion is accounted for in the journal (ruling R1 for the counts).
+
+**Filed.** #221 (`follow-up`, `cause:tooling`): the same form outside the layered tests (two disco suites skip on a lost ref, five
+unused `…RefExists` exports, three "staged provider" titles) and two stale comments. The review
+found twelve more test files with such a comment, and one library comment; `.agent-notes/staging-detectors.md` lists them.

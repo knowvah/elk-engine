@@ -7,11 +7,7 @@ import '../../../../../test/helpers/layered-loops-replay-wrapping.js';
 import { InteractiveLayeredGraphVisitor } from '../../InteractiveLayeredGraphVisitor.js';
 import { ComponentsProcessor } from '../../components/ComponentsProcessor.js';
 import { factoriesWith, runLoopsRow } from '../../../../../test/helpers/layered-loops-replay-ops.js';
-import {
-  isStopRow,
-  loadLoopsRowsIfPresent,
-  rowsByClass,
-} from '../../../../../test/helpers/layered-loops-replay-rows.js';
+import { isStopRow, loadLoopsRows, rowsByClass } from '../../../../../test/helpers/layered-loops-replay-rows.js';
 import { registerLayered } from '../../../../../test/helpers/layered-framework-replay.js';
 import { NodeType } from '../../graph/LNodeNodeType.js';
 import { BreakingPointInserter } from './BreakingPointInserter.js';
@@ -23,7 +19,7 @@ const ROW_ID = 'scenarios/BreakingPointInserter/chain-ard/RIGHT';
 describe('BreakingPointInserter', () => {
   it('inserts the layers and breaking point dummies of the recorded scenario', () => {
     registerLayered();
-    const row = rowsByClass('scenarios/BreakingPointInserter', loadLoopsRowsIfPresent()).find((r) => r.id === ROW_ID)!;
+    const row = rowsByClass('scenarios/BreakingPointInserter', loadLoopsRows()).find((r) => r.id === ROW_ID)!;
     expect(isStopRow(row)).toBe(true);
     const result = runLoopsRow(row as never, {
       factories: factoriesWith({ BREAKING_POINT_INSERTER: () => new BreakingPointInserter() }),

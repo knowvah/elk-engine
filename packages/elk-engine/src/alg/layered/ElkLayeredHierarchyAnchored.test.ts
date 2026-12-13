@@ -8,7 +8,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   isCompoundModelsRow,
-  loadCompoundRowsIfPresent,
+  loadCompoundRows,
   type CompoundModelsRow,
   type CompoundScenarioRow,
   type FullRow,
@@ -28,17 +28,15 @@ import { UnsupportedGraphException } from '../../core/UnsupportedGraphException.
 
 const ROW_TIMEOUT_MS = 120_000;
 const HIERARCHICAL_GREEDY_TYPE = 'org.eclipse.elk.layered.crossingMinimization.greedySwitchHierarchical.type';
-const hasRef = loadCompoundRowsIfPresent().length > 0;
-
 const runInputOf = (id: string): Parameters<typeof runRow>[0] => compoundRowById(id) as Parameters<typeof runRow>[0];
 
-describe.skipIf(!hasRef)('ElkLayered hierarchical arms, anchored cases', () => {
+describe('ElkLayered hierarchical arms, anchored cases', () => {
   it(
     'runs the nested graphs bottom-up, the root last (ElkLayered.java:308-334, :214-290)',
     { timeout: ROW_TIMEOUT_MS },
     () => {
       // oracle: models/edge_label_placement-hierarchy01/<stop>/default (15 stops); ElkLayered.java:308-334 (collectAllGraphsBottomUp)
-      const rows = loadCompoundRowsIfPresent()
+      const rows = loadCompoundRows()
         .filter(isCompoundModelsRow)
         .filter((row) => row.id.startsWith('models/edge_label_placement-hierarchy01/') && row.id.endsWith('/default'));
       expect(rows.length).toBeGreaterThan(1);

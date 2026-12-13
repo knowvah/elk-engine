@@ -4,13 +4,9 @@
 // member, so the test registers it for the `processor <SimpleClassName>` step op (never from `src/`). A row passes when
 // `replayLoopsRow` reports no mismatch (numbers within 1e-6, everything else exactly). Expectations come only from the rows
 // (L4).
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { registerStepProcessor, unregisterStepProcessor } from '../../../../test/helpers/layered-loops-replay-ops.js';
-import {
-  describeLoops,
-  loadLoopsRowsIfPresent,
-  replayLoopsRow,
-} from '../../../../test/helpers/layered-loops-replay-rows.js';
+import { loadLoopsRows, replayLoopsRow } from '../../../../test/helpers/layered-loops-replay-rows.js';
 import { DummySelfLoopProcessor } from './DummySelfLoopProcessor.js';
 
 const CLASS_NAME = 'DummySelfLoopProcessor';
@@ -18,10 +14,10 @@ const SCENARIO_PREFIX = `scenarios/${CLASS_NAME}/`;
 const END_SUFFIX = '/end';
 const SELF_LOOP_ARM_PREFIX = 'SELF_LOOP_';
 
-const rows = loadLoopsRowsIfPresent().filter((row) => row.id.startsWith(SCENARIO_PREFIX));
+const rows = loadLoopsRows().filter((row) => row.id.startsWith(SCENARIO_PREFIX));
 const endRows = rows.filter((row) => row.id.endsWith(END_SUFFIX));
 
-describeLoops('DummySelfLoopProcessor against layered-loops.json', () => {
+describe('DummySelfLoopProcessor against layered-loops.json', () => {
   beforeAll(() => {
     registerStepProcessor(CLASS_NAME, () => new DummySelfLoopProcessor());
   });

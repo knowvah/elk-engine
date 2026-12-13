@@ -6,7 +6,6 @@
 // the tree of a site row is the one after the compound postprocessor, which keeps the dummies, their sides and the cross-hierarchy
 // map. The last case is a structural fact of the Java text (no row can reach it: the importer clears the junction points).
 import { describe, expect, it } from 'vitest';
-import { loadCompoundRowsIfPresent } from '../../../../test/helpers/layered-compound-replay-rows.js';
 import {
   actualFinalTree,
   actualStopTree,
@@ -29,7 +28,6 @@ import { LGraph } from '../graph/LGraph.js';
 const ROW_TIMEOUT_MS = 120_000;
 const EXTERNAL_PORT = 'EXTERNAL_PORT';
 const EXTERNAL_PORT_SIDE = 'externalPortSide';
-const hasRef = loadCompoundRowsIfPresent().length > 0;
 
 /** Compares one projection of the actual tree with the same projection of the recorded tree; both must be non-trivial. */
 function sameProjection<T>(
@@ -61,7 +59,7 @@ const dummyCount = (graph: TreeGraphDump): number => nodesOfType(graph, EXTERNAL
 const parentPortSides = (graph: TreeGraphDump): [string, string][] =>
   graph.layerlessNodes.flatMap((node) => node.ports.map((port): [string, string] => [port.path, port.side]));
 
-describe.skipIf(!hasRef)('CompoundGraphPreprocessor anchored cases', () => {
+describe('CompoundGraphPreprocessor anchored cases', () => {
   it(
     'sizes the label of a NORTH external port dummy on the other axis (Java :217-218, Sc1)',
     { timeout: ROW_TIMEOUT_MS },

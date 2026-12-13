@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 // Structural tests of the radial row loader: what the ref holds, what it accepts and which rejection names which row.
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -13,6 +13,7 @@ import {
   loadRadialRows,
   parseRadialFile,
   propOf,
+  radialAbsentMessage,
   radialRefPath,
   radialRowById,
   RADIAL_STEPS,
@@ -21,7 +22,9 @@ import {
   stopIndex,
   stopsOf,
 } from './radial-replay-rows.js';
+import { repoRoot } from '../corpus/corpus.js';
 
+const RECORDER = 'tools/vectors/radial-vectors.sh';
 const HEX0 = '0000000000000000';
 const SHAPE = ['n0', HEX0, HEX0, HEX0, HEX0];
 const QUAD = [HEX0, HEX0, HEX0, HEX0];
@@ -94,8 +97,15 @@ describe('the recorded ref', () => {
     expect(() => radialRowById('nope')).toThrow('no radial row nope');
   });
 
-  it('a missing ref names T2', () => {
-    expect(() => loadRadialRows(undefined, path.join(tmpdir(), 'radial-absent.json'))).toThrow('T2');
+  it('throws on an absent ref, naming the file and its recorder script', () => {
+    expect(() => loadRadialRows(undefined, path.join(tmpdir(), 'radial-absent.json'))).toThrow(
+      'radial-absent.json is absent: record it with tools/vectors/radial-vectors.sh',
+    );
+  });
+
+  it('names a recorder script that exists', () => {
+    expect(radialAbsentMessage()).toBe(`radial.json is absent: record it with ${RECORDER}`);
+    expect(existsSync(path.join(repoRoot(), RECORDER))).toBe(true);
   });
 });
 

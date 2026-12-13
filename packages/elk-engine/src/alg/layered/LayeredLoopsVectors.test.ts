@@ -5,7 +5,7 @@
 // rows through the step interpreter (`processor DummySelfLoopProcessor` is registered here). `replayLoopsRow` applies the list
 // options and the strict-number parse itself. Numbers within 1e-6 (AD-4), everything else exactly. A test title is its row id,
 // so `-t '<row id>$'` isolates one row. W4: the fresh DIRECTION_PREPROCESSOR row of the sine-wave model is cross-checked with the
-// landed row of layered-pipeline.json, which LayeredPipelineVectors.test.ts replays (its pinned-row table is empty).
+// landed row of layered-pipeline.json, which LayeredPipelineVectors.test.ts replays.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -17,7 +17,6 @@ import {
   rowsByGroup,
 } from '../../../test/helpers/layered-loops-replay-rows.js';
 import { registerStepProcessor } from '../../../test/helpers/layered-loops-replay-ops.js';
-import { PINNED_PHASE_ROWS, PINNED_PIPELINE_ROWS } from '../../../test/helpers/layered-pipeline-pinned-rows.js';
 import { PACKAGE_ROOT } from '../../../tools/repo-root.js';
 import { DummySelfLoopProcessor } from './intermediate/DummySelfLoopProcessor.js';
 import { IntermediateProcessorStrategy } from './intermediate/IntermediateProcessorStrategy.js';
@@ -67,11 +66,6 @@ describe('layered-loops rows', () => {
       expect(IntermediateProcessorStrategy.valueOf(name).create(), name).toBeDefined();
     }
   });
-
-  it('pins and skips no row', () => {
-    expect(PINNED_PIPELINE_ROWS.size).toBe(0);
-    expect(PINNED_PHASE_ROWS.size).toBe(0);
-  });
 });
 
 describe.each(LOOPS_ROW_GROUPS.map((group) => [group, rowsByGroup(group, rows)] as const))(
@@ -101,9 +95,4 @@ describe('W4: the sine-wave DIRECTION_PREPROCESSOR row equals the landed pipelin
       expect(fresh?.[field]).toEqual(landed?.[field]);
     });
   }
-
-  it('is replayed, not pinned, by LayeredPipelineVectors.test.ts', () => {
-    expect(PINNED_PIPELINE_ROWS.has(W4_FRESH_ID)).toBe(false);
-    expect(PINNED_PIPELINE_ROWS.size).toBe(0);
-  });
 });

@@ -401,10 +401,10 @@ describe('LPortAdapter', () => {
   });
 
   /**
-   * The self loop holder branch (Java LGraphAdapters.java:515-552) is unreachable in mission 7a: nothing sets
-   * SELF_LOOP_HOLDER before 7g, and the staged classes cannot be constructed. Structural stand-ins exercise it.
+   * The self loop holder branch (Java LGraphAdapters.java:515-552), exercised with structural stand-ins for the holder
+   * and its ports, so each case fixes the port map directly.
    */
-  describe('self loop holder branch (staged classes)', () => {
+  describe('self loop holder branch (structural stand-ins)', () => {
     it('adds the incoming and outgoing self loop edges registered for the port', () => {
       const { a } = layeredGraph();
       const port = addPort(a, PortSide.EAST);

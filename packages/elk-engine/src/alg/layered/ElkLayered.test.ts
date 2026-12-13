@@ -7,7 +7,7 @@ import {
   loadPipelineRows,
   registerPipelineEnums,
 } from '../../../test/helpers/layered-pipeline-replay-rows.js';
-import { isCompoundFullRow, loadCompoundRowsIfPresent } from '../../../test/helpers/layered-compound-replay-rows.js';
+import { isCompoundFullRow, loadCompoundRows } from '../../../test/helpers/layered-compound-replay-rows.js';
 import { replayFull } from '../../../test/helpers/layered-compound-replay-stops.js';
 import { addNode } from '../../../test/helpers/lgraph-builders.js';
 import type { ILayoutProcessor } from '../../core/alg/ILayoutProcessor.js';
@@ -40,7 +40,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const compoundFullRows = loadCompoundRowsIfPresent().filter(isCompoundFullRow);
+const compoundFullRows = loadCompoundRows().filter(isCompoundFullRow);
 /** The `full` rows of the large Ptolemy models are left to the full-run sweeps (T9); every other `full` row is small. */
 const LARGE_COMPOUND_FULL_PREFIX = 'full/ptolemy-include/';
 
@@ -52,7 +52,7 @@ describe('ElkLayered.doLayout on the full rows (F4, oracle)', () => {
   });
 });
 
-/** A graph with one node, the smallest input `doLayout` accepts without a staged processor. */
+/** A graph with one node and no edge. */
 function oneNodeGraph(): LGraph {
   const graph = new LGraph();
   addNode(graph);
@@ -251,6 +251,7 @@ describe('ElkLayered.doCompoundLayout', () => {
   it('completes a compound layout equal to its recorded full row (layered-compound.json, AD-4)', () => {
     // the first small `full` row: INCLUDE_CHILDREN on a vendored input; every expected value is the row's
     const row = compoundFullRows.find((candidate) => !candidate.id.startsWith(LARGE_COMPOUND_FULL_PREFIX))!;
+    expect(row, 'a small full row of layered-compound.json').toBeDefined();
     const doCompoundLayout = vi.spyOn(ElkLayered.prototype, 'doCompoundLayout');
     expect(replayFull(row).diffs).toEqual([]);
     expect(doCompoundLayout).toHaveBeenCalledTimes(1);

@@ -15,11 +15,9 @@
 //                         `origEdge` is the key's path, else `orig/<k>`; `edge` the path of the segment's edge, else `seg/<k>/<i>`
 //                         (i = position in the sorted values); `graph` the segment graph's path (an unknown one is a bug and throws);
 //                         `type` the `PortType` name.
-// THE COMPARATOR SEAM: `CrossHierarchyEdgeComparator` (T4, `src/alg/layered/compound/CrossHierarchyEdgeComparator.ts`, `new
-// CrossHierarchyEdgeComparator(graph)` and `compare(a, b)`) was not ported when this helper was written, so it is injected: `dumpTree(root,
-// { comparatorFor })`. The default is the ported class, resolved once when this module is evaluated and only if its file exists (it does since
-// T4); without the file the default leaves each key's values in the map's own iteration order (no sort) and `HAS_PORTED_COMPARATOR` is false. A
-// test passes `comparatorFor` to sort with a stand-in. `comparatorFor: null` forces "no sort".
+// THE COMPARATOR SEAM: the values of a key are sorted by `CrossHierarchyEdgeComparator`, as the recorder sorts them. A
+// test passes `dumpTree(root, { comparatorFor })` to sort with a stand-in; `comparatorFor: null` leaves them in the
+// map's own iteration order (no sort).
 // LAYER NODES: `layerNodes` per graph = the node objects of the nodes that only sit in a layer, in layer order (the order of their
 // `g<k>/n<i>` paths). ROUTE: the landed node dump is private to `dumpLGraph` and writes objects for layerless nodes only, so no
 // exported route gives a layer node's object; instead of a twin of the node dump, `dumpTree` appends the layer-only nodes (those not
@@ -29,9 +27,10 @@
 // value encoding produce their objects: the two dumps cannot drift. The objects past the original layerless count are `layerNodes`.
 // Comparison (AD-4): the landed `compareLGraphDump` over `graphs` (structure and strings exact, numbers within 1e-6), then the level
 // paths and the cross-hierarchy map exactly.
-import { existsSync } from 'node:fs';
 import { isElkNode, type ElkNode } from '../../src/graph/ElkNode.js';
 import { CoreOptions } from '../../src/core/options/CoreOptions.js';
+import type { CrossHierarchyEdge } from '../../src/alg/layered/compound/CrossHierarchyEdge.js';
+import { CrossHierarchyEdgeComparator } from '../../src/alg/layered/compound/CrossHierarchyEdgeComparator.js';
 import type { LEdge } from '../../src/alg/layered/graph/LEdge.js';
 import type { LGraph } from '../../src/alg/layered/graph/LGraph.js';
 import { InternalProperties } from '../../src/alg/layered/options/InternalProperties.js';
@@ -53,7 +52,7 @@ export const CROSS_HIERARCHY_FIELD = 'crossHierarchyMap';
 const ORIG_FALLBACK = 'orig';
 const SEGMENT_FALLBACK = 'seg';
 
-/** What this module needs of a `CrossHierarchyEdge` (the class is ported by T4): its three accessors. */
+/** What this module needs of a `CrossHierarchyEdge`: its three accessors (a test passes stand-ins). */
 export interface CrossHierarchySegment {
   getEdge(): LEdge;
   getGraph(): LGraph;
@@ -72,7 +71,7 @@ export type SegmentComparator = (a: CrossHierarchySegment, b: CrossHierarchySegm
 export type ComparatorFactory = (root: LGraph) => SegmentComparator;
 
 export interface TreeDumpOptions {
-  /** The comparator of the map's values (default: the ported class when it exists, else no sort; `null`: no sort). */
+  /** The comparator of the map's values (default: `CrossHierarchyEdgeComparator`; `null`: no sort). */
   readonly comparatorFor?: ComparatorFactory | null;
 }
 
@@ -98,29 +97,14 @@ export interface TreeDump {
 // ------------------------------------------------------------------------------------------------------------
 // the comparator seam
 
-const COMPARATOR_FILE = new URL('../../src/alg/layered/compound/CrossHierarchyEdgeComparator.ts', import.meta.url);
-const COMPARATOR_MODULE = '../../src/alg/layered/compound/CrossHierarchyEdgeComparator.js';
-
-interface ComparatorModule {
-  readonly CrossHierarchyEdgeComparator: new (graph: LGraph) => { compare: SegmentComparator };
-}
-
-/** The ported comparator as a factory, or `null` if its file does not exist (it exists since T4 ported it). */
-async function loadPortedComparator(): Promise<ComparatorFactory | null> {
-  if (!existsSync(COMPARATOR_FILE)) {
-    return null;
-  }
-  const module = (await import(/* @vite-ignore */ COMPARATOR_MODULE)) as ComparatorModule;
-  return (root) => {
-    const comparator = new module.CrossHierarchyEdgeComparator(root);
-    return (a, b) => comparator.compare(a, b);
-  };
-}
-
-const PORTED_COMPARATOR: ComparatorFactory | null = await loadPortedComparator();
-
-/** Whether the default comparator is the ported `CrossHierarchyEdgeComparator` (`true` since T4 ported it). */
-export const HAS_PORTED_COMPARATOR: boolean = PORTED_COMPARATOR !== null;
+/**
+ * The default: `CrossHierarchyEdgeComparator` of the root graph. Its `compare` reads only `getType()` and `getGraph()`,
+ * which `CrossHierarchySegment` has, so the cast holds for a stand-in too.
+ */
+const defaultComparator: ComparatorFactory = (root) => {
+  const comparator = new CrossHierarchyEdgeComparator(root);
+  return (a, b) => comparator.compare(a as CrossHierarchyEdge, b as CrossHierarchyEdge);
+};
 
 // ------------------------------------------------------------------------------------------------------------
 // level path
@@ -246,7 +230,7 @@ function graphsByPath(paths: ReadonlyMap<object, string>, graphPaths: ReadonlySe
 }
 
 function comparatorOf(root: LGraph, options: TreeDumpOptions): SegmentComparator | null {
-  const factory = options.comparatorFor === undefined ? PORTED_COMPARATOR : options.comparatorFor;
+  const factory = options.comparatorFor === undefined ? defaultComparator : options.comparatorFor;
   return factory === null ? null : factory(root);
 }
 

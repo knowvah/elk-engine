@@ -277,12 +277,16 @@ export function parseRadialFile(file: string): RadialRow[] {
   return rows;
 }
 
+/** What the loader throws when a ref is absent; one script records `radial.json` and `radial-extra.json`. */
+export const radialAbsentMessage = (file: string = radialRefPath()): string =>
+  `${path.basename(file)} is absent: record it with tools/vectors/radial-vectors.sh`;
+
 const cache = new Map<string, readonly RadialRow[]>();
 
 /** The rows of the radial ref in file order, optionally of one group; validated, cached per path. */
 export function loadRadialRows(group?: RadialRowGroup, file: string = radialRefPath()): readonly RadialRow[] {
   if (!existsSync(file)) {
-    throw new Error(`${path.basename(file)} is absent: T2 (tools/vectors/RadialVectors.java recording) has not landed`);
+    throw new Error(radialAbsentMessage(file));
   }
   let rows = cache.get(file);
   if (rows === undefined) {

@@ -19,23 +19,14 @@ import {
   loadPipelineRows,
   type PipelineStopRow,
 } from '../../../../test/helpers/layered-pipeline-replay-rows.js';
-import type { Factories } from '../../../../test/helpers/layered-phase-replay-ops.js';
-import { loadLoopsRowsIfPresent, replayLoopsRow } from '../../../../test/helpers/layered-loops-replay-rows.js';
-import type { ILayoutProcessor } from '../../../core/alg/ILayoutProcessor.js';
+import { STRICT_ROUTING_PHASE_FACTORIES } from '../../../../test/helpers/layered-replay-factories.js';
+import { loadLoopsRows, replayLoopsRow } from '../../../../test/helpers/layered-loops-replay-rows.js';
 import { LayoutMetaDataService } from '../../../core/data/LayoutMetaDataService.js';
 import { KVector } from '../../../core/math/KVector.js';
-import { EdgeRouting } from '../../../core/options/EdgeRouting.js';
 import { PortConstraints } from '../../../core/options/PortConstraints.js';
 import { PortSide } from '../../../core/options/PortSide.js';
-import { UnsupportedOperationException } from '../../../java/lang/UnsupportedOperationException.js';
 import * as JavaInteger from '../../../java/lang/JavaInteger.js';
 import { EnumSet } from '../../../java/util/EnumSet.js';
-import { IntermediateProcessorStrategy } from '../intermediate/IntermediateProcessorStrategy.js';
-import { CrossingMinimizationStrategy } from '../options/CrossingMinimizationStrategy.js';
-import { CycleBreakingStrategy } from '../options/CycleBreakingStrategy.js';
-import { LayeringStrategy } from '../options/LayeringStrategy.js';
-import { NodePlacementStrategy } from '../options/NodePlacementStrategy.js';
-import { EdgeRouterFactory } from '../p5edges/EdgeRouterFactory.js';
 import { LGraph } from '../graph/LGraph.js';
 import type { LNode } from '../graph/LNode.js';
 import { NodeType } from '../graph/LNodeNodeType.js';
@@ -59,62 +50,6 @@ const rows = loadPipelineRows(REF)
   .filter((row) => row.id.startsWith(COMPONENTS_PREFIX));
 const splitRows = rows.filter((row) => row.id.endsWith(SPLIT_SUFFIX));
 const combineRows = rows.filter((row) => row.id.endsWith(COMBINE_SUFFIX));
-
-/** Processors the enum has not wired yet (T6, T7 write the classes; T8 wires the arms) run as a no-op here. */
-const passThrough: ILayoutProcessor<LGraph> = { process: () => undefined };
-
-/** The step names a row runs through `runProcessor`. */
-const processorsOf = (row: PipelineStopRow): string[] =>
-  row.steps!.filter(([op]) => op === 'runProcessor').map(([, name]) => name as string);
-
-const isWired = (name: string): boolean => {
-  try {
-    IntermediateProcessorStrategy.valueOf(name).create();
-    return true;
-  } catch (error) {
-    if (error instanceof UnsupportedOperationException) {
-      return false;
-    }
-    throw error;
-  }
-};
-
-/**
- * `HIERARCHICAL_PORT_ORTHOGONAL_EDGE_ROUTER` moves the external port dummies of the rows with external ports; a row
- * that runs it could not replay before T8 wired its arm and was skipped until then (`isWired` is `true` now, so none
- * is). `END_LABEL_SORTER` only orders end labels, which no components row has, so it ran as a no-op meanwhile.
- */
-const ROUTER = 'HIERARCHICAL_PORT_ORTHOGONAL_EDGE_ROUTER';
-const needsPendingRouter = (row: PipelineStopRow): boolean => processorsOf(row).includes(ROUTER) && !isWired(ROUTER);
-
-const factories: Factories = {
-  createProcessor: (name) => {
-    try {
-      return IntermediateProcessorStrategy.valueOf(name).create();
-    } catch (error) {
-      if (error instanceof UnsupportedOperationException) {
-        return passThrough;
-      }
-      throw error;
-    }
-  },
-  createPhase: (phase, strategy) => {
-    switch (phase) {
-      case 'P1_CYCLE_BREAKING':
-        return CycleBreakingStrategy.valueOf(strategy).create();
-      case 'P2_LAYERING':
-        return LayeringStrategy.valueOf(strategy).create();
-      case 'P3_NODE_ORDERING':
-        return CrossingMinimizationStrategy.valueOf(strategy).create();
-      case 'P4_NODE_PLACEMENT':
-        return NodePlacementStrategy.valueOf(strategy).create();
-      case 'P5_EDGE_ROUTING':
-        return EdgeRouterFactory.factoryFor(EdgeRouting.valueOf(strategy)).create();
-      default:
-        throw new Error(`unknown phase ${phase}`);
-    }
-  },
-};
 
 /** The component list of the Java `split` through the Java's own recursive `dfs` (ComponentsProcessor.java:185). */
 interface TwinComponent {
@@ -197,7 +132,7 @@ function twinHandler(processor: ComponentsProcessor, seen: { twin: unknown; actu
 }
 
 function replay(row: PipelineStopRow, handler: ComponentsHandler): ReturnType<typeof runPipelineSteps> {
-  return runPipelineSteps(row, factories, handler);
+  return runPipelineSteps(row, STRICT_ROUTING_PHASE_FACTORIES, handler);
 }
 
 beforeAll(() => {
@@ -222,7 +157,7 @@ describe('ComponentsProcessor rows', () => {
   });
 
   for (const row of combineRows) {
-    it.skipIf(needsPendingRouter(row))(`${row.id}: the combined graph equals the row`, () => {
+    it(`${row.id}: the combined graph equals the row`, () => {
       const processor = new ComponentsProcessor();
       const actual = pipelineDump(
         replay(row, {
@@ -355,7 +290,7 @@ describe('ComponentsProcessor.split', () => {
     expect(target.getLayerlessNodes()).toEqual(components[0]!.getLayerlessNodes());
   });
 
-  it('runs the compactor through each placer and matches the recorded rows (W9: was the staged-compactor throw)', () => {
+  it('runs the compactor through each placer and matches the recorded rows', () => {
     // one `layered-loops.json` row per placer that constructs the compactor under COMPACTION_CONNECTED_COMPONENTS:
     // ComponentGroupGraphPlacer (`group`), ComponentGroupModelOrderGraphPlacer (`group-model-order`), SimpleRowGraphPlacer (flat)
     const rowIds = [
@@ -373,7 +308,7 @@ describe('ComponentsProcessor.split', () => {
     try {
       for (const id of rowIds) {
         const before = calls;
-        const row = loadLoopsRowsIfPresent().find((candidate) => candidate.id === id)!;
+        const row = loadLoopsRows().find((candidate) => candidate.id === id)!;
         expect(replayLoopsRow(row)).toEqual([]);
         expect(calls).toBeGreaterThan(before);
       }

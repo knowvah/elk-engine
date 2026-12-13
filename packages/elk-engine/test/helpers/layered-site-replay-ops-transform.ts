@@ -100,17 +100,6 @@ export function hierarchyAwareClasses(): string[] {
     .sort();
 }
 
-/** Whether the TS port has the source file of a Java layered class (a staged class has none). */
-export function isPorted(binaryName: string): boolean {
-  const relative = binaryName.slice(`${LAYERED_PACKAGE}.`.length).replaceAll('.', '/');
-  try {
-    readFileSync(new URL(`${relative}.ts`, LAYERED_SOURCE));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export const TRANSFORM_OPS: Readonly<Record<string, Op>> = {
   // new ElkGraphTransformer().importGraph(root or the node whose identifier is targetId)
   importGraph: (a) => {

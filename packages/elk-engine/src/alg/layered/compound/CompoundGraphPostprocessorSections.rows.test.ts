@@ -8,13 +8,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   isCompoundModelsRow,
-  loadCompoundRowsIfPresent,
+  loadCompoundRows,
   type CompoundModelsRow,
 } from '../../../../test/helpers/layered-compound-replay-rows.js';
 import { COMPOUND_POSTPROCESSOR } from '../../../../test/helpers/layered-compound-replay-run.js';
 import { runToStop } from '../../../../test/helpers/layered-compound-replay-stops.js';
 
-const modelsRows: readonly CompoundModelsRow[] = loadCompoundRowsIfPresent()
+const modelsRows: readonly CompoundModelsRow[] = loadCompoundRows()
   .filter(isCompoundModelsRow)
   .filter((row) => row.expected.stop.className === COMPOUND_POSTPROCESSOR);
 

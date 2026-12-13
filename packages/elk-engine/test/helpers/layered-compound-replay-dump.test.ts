@@ -17,7 +17,6 @@ import {
   compareTree,
   crossHierarchyDump,
   dumpTree,
-  HAS_PORTED_COMPARATOR,
   levelPathOfGraph,
   treeIgnoredIds,
   withoutIgnoredProperties,
@@ -274,10 +273,6 @@ describe('crossHierarchyDump', () => {
     expect(Object.keys(dump.graphs[0]!.properties)).not.toContain('crossHierarchyMap');
     const unsorted = dumpTree(root, { comparatorFor: null });
     expect(unsorted[CROSS_HIERARCHY_FIELD]![0]!.segments.map((s) => s.type)).toEqual(['OUTPUT', 'INPUT']);
-  });
-
-  it('reports whether the default comparator is the ported class', () => {
-    expect(typeof HAS_PORTED_COMPARATOR).toBe('boolean');
   });
 });
 
