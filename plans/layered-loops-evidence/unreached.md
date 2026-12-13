@@ -140,3 +140,8 @@ Every mutant of [mutants.md](mutants.md) is `killed` by an oracle row, so this s
   placeholder spans the y-range of its own hull and moves with it. Only a SOUTH placeholder ends below every hull, and
   its height is the top margin of the SOUTH dummies. That margin is positive when an OUTSIDE port label was imported
   above its port and `PORT_LABELS` is among the size constraints (the M6 mechanism).
+
+## Addendum 2026-12-13 (unzip-in-layer-edges, issue #148)
+
+`p5edges/splines/SplineEdgeRouterSegments.ts:137 if[1]`: the cycle of the graph is not needed. `W.p0 -> T` alone reaches the arm when `W` has a second port, which
+also keeps the edge forward. The cause and the report (knowvah/elk#55) are in `plans/unzip-in-layer-edges/diagnosis.md`; no ruling is open.

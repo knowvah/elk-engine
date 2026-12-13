@@ -1689,11 +1689,23 @@ section states the state after 7g.
   `ComponentsCompactor/externalEdgeOffset/{west,northFlush,northAbove}` and
   `ComponentsToCGraphTransformer/southPlaceholderExtent/{south,southWest}`. Each of the ten mutation survivors that 7g
   named in #55 is killed by one of them (`plans/layered-loops-evidence/mutants.md`).
-- An oracle throw the port reproduces, without a row (the loops recorder drops a row whose oracle run throws):
-  `edgeRouting=SPLINES` with `layerUnzipping.strategy=ALTERNATING` on an inverted port inside a cycle throws
-  `NullPointerException` at `SplineEdgeRouter.java:956` (`getSplinePath`); the port throws a `TypeError` in
-  `SplineEdgeRouter.getSplinePath`, pinned by `SplineEdgeRouter.sites.test.ts` against two oracle probes (issue #148,
-  `needs-ruling`; `plans/layered-loops-evidence/unreached.md`).
+- Oracle throws and wrong routes of `layerUnzipping.strategy=ALTERNATING` that the port reproduces, without a row (the loops
+  recorder drops a row whose oracle run throws). All come from ELK defects, diagnosed under issue #148
+  (`plans/unzip-in-layer-edges/diagnosis.md`); no cycle in the graph is needed.
+  - The unzipper splits a layer that holds an edge of an inverted port (knowvah/elk#55). `SPLINES` throws
+    `NullPointerException` at `SplineEdgeRouter.java:956` (`getSplinePath`); the port throws a `TypeError` in
+    `SplineEdgeRouter.getSplinePath`, pinned by `SplineEdgeRouter.sites.test.ts`. Node placement can throw at `BKCompactor.java:142`
+    before any router runs (the port: a `TypeError` of the unboxing shim, called from `BKCompactor.applyFinalCoordinates`); pinned with
+    one graph for the default router and with one `MULTI_EDGE` wrapped graph for all three. Otherwise the edge may run through its own
+    node.
+  - It separates a north/south port dummy from its node (knowvah/elk#56): the same throw with `SPLINES`, an edge through the
+    node with the other routers.
+  - It leaves a sub-layer of dummies only (knowvah/elk#57): a `POLYLINE` edge can run through a node.
+  - `AlternatingLayerUnzipperSites.test.ts` pins these with the oracle's values, one or two graphs per item.
+- `NaN` from components compaction when `spacing.componentComponent` is below 1 and an external edge leaves on the WEST side, or
+  with direction `DOWN` on the NORTH side (issue #148, knowvah/elk#58; `plans/unzip-in-layer-edges/components-nan.md`); with 0.5 an
+  edge can run through a node instead. The port gives the same, pinned by `ComponentsCompactorAnchored.test.ts` with a control at a
+  spacing of 1.
 - The row pinned by 7f, `models/ptolemy-sinewaveoptimization/N1/DIRECTION_PREPROCESSOR/DOWN`, is unpinned: the fresh row
   equals the landed `layered-pipeline.json` row, which replays its recorded expectation (W4).
   `full/labels/ticket-213_componentsCompaction`, refused by `layered-labels.json`, is the row
@@ -1955,9 +1967,12 @@ States a caller can reach by a layout:
   (`ElkGraphImporter.java:131`, `:351`), `port.index` (`LGraphUtil.java:928`, `:933`) and `partitioning.partition`
   (`PartitionPreprocessor.java:99`, `:107`, `:110`, `PartitionMidprocessor.java:79-81`). ELK JSON cannot write it: the importer
   skips a null value.
+- **A class shift of `BKCompactor` that stays null** (`BKCompactor.java:142`). Layer unzipping on a layer with an edge inside it closes
+  a cycle between the classes (knowvah/elk#55, issue #148; see [part h](#alg-layered-loops)). Found after that mission, which knew only
+  hand-built graphs for it.
 
 A direct call on a hand-built `LGraph` also throws where it lacks a property the importer or the configurator sets, where a
-caller's `WRAPPING_CUTTING_CUTS` or `WRAPPING_VALIDIFY_FORBIDDEN_INDICES` (`GraphStats.java:311`) holds a null, or where a class shift of `BKCompactor` stays null (`BKCompactor.java:142`).
+caller's `WRAPPING_CUTTING_CUTS` or `WRAPPING_VALIDIFY_FORBIDDEN_INDICES` (`GraphStats.java:311`) holds a null.
 
 Two messages differ from the JVM, the exception and its place do not:
 

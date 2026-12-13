@@ -31,6 +31,9 @@ Measured at `c20f9b02`. Probe sources: `plans/layered-null-unboxing/probes/`.
 
 ## Observation: `BKCompactor`'s class shift stays null only with crossing blocks
 
+> Superseded in part (2026-12-13) by [unzip-in-layer-edges.md](unzip-in-layer-edges.md): a layout does reach the state. Layer unzipping on a layer
+> with an edge inside it makes `BKAligner` build such blocks (knowvah/elk#55).
+
 - **Context**: whether `BKCompactor.java:142` can unbox null.
 - **Finding**: a cycle in the class graph keeps `indegree` above 0, so the class is never polled. Random alignments whose blocks cross
   give one (3,512 of 240,000); alignments without crossing blocks gave none in 800,000.

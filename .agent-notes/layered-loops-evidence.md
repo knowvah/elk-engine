@@ -69,6 +69,10 @@ Verdicts: `plans/layered-loops-evidence/mutants.md`. Arm outcomes: `plans/layere
 
 ## Observation: the layer unzipper breaks the spline router's adjacency assumption
 
+> Superseded in part (2026-12-13) by [unzip-in-layer-edges.md](unzip-in-layer-edges.md): no cycle is needed, a second port on the node keeps the
+> edge forward too; the cause is the unzipper, not the router; #148 no longer waits for a ruling, the defect is knowvah/elk#55. The way to pin a
+> throw without a row still holds.
+
 - **Context**: `SplineEdgeRouterSegments.ts:137 if[1]`, for which 7g found no graph.
 - **Finding**: with `layerUnzipping.strategy=ALTERNATING`, an inverted port whose edge stays forward (the port's node is
   in a cycle: W.p0 → T, W → X, X → T) reaches P5 with edges between non-adjacent layers. `clearThenFillMappings` drops

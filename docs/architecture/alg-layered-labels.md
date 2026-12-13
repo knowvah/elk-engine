@@ -145,6 +145,14 @@ Later candidates not branched: the visitor's `IndexOutOfBoundsException` at `:65
 "edge head and tail labels" at the port site (T5); listed under "upstream typos" in
 [conformance.md](../conformance.md#alg-layered-labels).
 
+**Copied ELK defects of the unzipper (issue #148).** `AlternatingLayerUnzipper` assigns sub-layers by the position of a node in its
+layer. Two nodes that belong together can end up in different sub-layers: a node with an inverted port and its dummy
+(knowvah/elk#55), and a node and its north/south port dummy (knowvah/elk#56). `shiftNode` then treats an edge inside the layer as one to
+the next or previous layer. The results are an exception in `SplineEdgeRouter` or `BKCompactor`, or an edge through a node. A
+sub-layer can also hold only dummies, and `PolylineEdgeRouter` sets no bend points there (knowvah/elk#57). The port keeps all of it;
+the traces are in
+`plans/unzip-in-layer-edges/diagnosis.md`, the pins under "Oracle throws and wrong routes" in [conformance.md](../conformance.md).
+
 ## 6. Runbook and failures {#part-g-runbook}
 
 ```bash

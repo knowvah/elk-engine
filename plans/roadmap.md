@@ -5702,3 +5702,28 @@ ported, `loops-sweep.test.ts` reports these cases. The eight models are named in
 **Dropped as by design:** six recorder rows with `MANUAL`, `ARD` or `MSD` cuts and `wrapping.validify.strategy: NO`.
 
 **Filed here.** #235 (`follow-up`, `cause:evidence-gap`): no committed test holds most of these throws and `NaN` layouts.
+
+## Revision 2026-12-13 (unzip-in-layer-edges)
+
+Appended; no earlier line is edited. Source: issue #148. The journal is `plans/unzip-in-layer-edges/decision-journal.md`. Prose, issues and
+tests only: no `src/` code, recorder or ref changed.
+
+**Result for item 1.** It is an ELK bug, and not one of the spline router. Layer unzipping splits a layer by the position of its nodes
+and separates what belongs together. Three defects, each traced on the oracle and filed under R2: in-layer edges of inverted ports
+(knowvah/elk#55, the report), north/south port dummies (knowvah/elk#56), and sub-layers of dummies only under `POLYLINE` (knowvah/elk#57).
+The first one also throws with the default router. On elk-models 558 of 1,436 models that lay out with `SPLINES` throw once unzipping is on.
+
+**Result for item 2.** It is not eclipse-elk/elk#1249, as the comment on #148 said. The `NaN` has an origin of its own, a rectangle that grows
+into its component, and is knowvah/elk#58. The open eclipse-elk/elk#1253 makes it finite only by giving the compaction up.
+
+**Landed.** Tests with the oracle's values: 6 cases in `ComponentsCompactorAnchored.test.ts`, 11 in `AlternatingLayerUnzipperSites.test.ts`.
+They change when a fix reaches the port, under a ruling. `docs/conformance.md` no longer says that the throw needs a cycle.
+
+**When the fixes are carried or reach the pin:** port the class, then update the pins. "NONE" and other controls stay as they are.
+
+| Report | Class to port | Pins that change |
+| --- | --- | --- |
+| knowvah/elk#55 | `AlternatingLayerUnzipper` | `AlternatingLayerUnzipperSites.test.ts`: "… from a WEST port through its node", "… around its node when one other node lies above it", "throws with splines or not …", "throws with orthogonal routing too …", "throws at the same place for a wrapped graph". `SplineEdgeRouter.sites.test.ts`: the describe "SplineEdgeRouter on an inverted port …" |
+| knowvah/elk#56 | `AlternatingLayerUnzipper` | `AlternatingLayerUnzipperSites.test.ts`: "… to a NORTH port through its node", "throws for the NORTH port with splines …" |
+| knowvah/elk#57 | `PolylineEdgeRouter` or `AlternatingLayerUnzipper` | `AlternatingLayerUnzipperSites.test.ts`: "draws a polyline edge through a node …" |
+| knowvah/elk#58 | `OneDimensionalComponentsCompaction` | `ComponentsCompactorAnchored.test.ts`: both "gives the NaN of the oracle …" and "draws the SOUTH edge through the other component …" |

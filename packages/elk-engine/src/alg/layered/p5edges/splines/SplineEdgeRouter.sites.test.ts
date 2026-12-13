@@ -290,14 +290,16 @@ describe('SplineEdgeRouter segment creation on hand-built states (T14b, J)', () 
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
-// X: the unhandled situation on a real plan (layered-loops-evidence, issue #55, D5): the Java throws, so no row records it
+// X: the unhandled situation on a real plan (layered-loops-evidence, knowvah/elk-engine#55, D5): the Java throws, so no row records it.
+// It is an ELK defect, reported as knowvah/elk#55 and diagnosed under issue #148 (`plans/unzip-in-layer-edges/diagnosis.md`, U1). The
+// values change when a fix reaches the port, and then only under a ruling. `AlternatingLayerUnzipperSites.test.ts` holds the other pins.
 
 const SPLINES = 'SPLINES';
 const ALTERNATING = 'ALTERNATING';
 
 /**
- * W (FIXED_SIDE) has a WEST output port, and W > X > T closes a cycle that keeps its edge W.p0 > T forward. The inverted
- * port's edge runs through long edge dummies, and `layerUnzipping.strategy=ALTERNATING` (`AlternatingLayerUnzipper`)
+ * W (FIXED_SIDE) has a WEST output port, and W > X > T keeps its edge W.p0 > T forward (so does a second port of W without an edge:
+ * the defect needs no second path from W to T). The inverted port's edge runs through long edge dummies, and `layerUnzipping.strategy=ALTERNATING` (`AlternatingLayerUnzipper`)
  * moves them into different sub-layers, so P5 meets edges that do not join adjacent layers.
  */
 function unzippedInvertedPort(edgeRouting: string, unzipping: string): ElkNode {
