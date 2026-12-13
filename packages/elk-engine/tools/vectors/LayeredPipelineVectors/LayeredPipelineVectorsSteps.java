@@ -167,7 +167,7 @@ abstract class LayeredPipelineVectorsSteps extends LayeredPipelineVectorsInputs 
 
     /**
      * The expected of a terminal layout / layoutCancelled step: phaseDump(base) of the imported (untouched) LGraph and, under "layout", the
-     * export (as CaseRunner.java:87-92) of the ELK graph after new LayeredLayoutProvider().layout(<the imported ELK node>, monitor).
+     * export (as CaseRunner.export) of the ELK graph after new LayeredLayoutProvider().layout(<the imported ELK node>, monitor).
      */
     static Map<String, Object> layoutDump(Base base, LGraph graph, boolean cancelled) {
         ElkNode node = (ElkNode) graph.getProperty(InternalProperties.ORIGIN);

@@ -58,7 +58,7 @@
 //
 // Group full (F4), id full/<family>/<model>/<variant>: target null, steps null, prefix null, options = the FINAL option values applied
 //   to the ROOT node before layout (C4 values, as 7e), expected = { layout, plans }: layout = the exported ELK JSON of the root after
-//   new RecursiveGraphLayoutEngine().layout(root, new BasicProgressMonitor()) exported as CaseRunner.java:87-92 (compact, non-finite
+//   new RecursiveGraphLayoutEngine().layout(root, new BasicProgressMonitor()) exported with CaseRunner.export's flags (but compact; non-finite
 //   numbers as the strings "Infinity" / "-Infinity" / "NaN"); plans = { "<level path>": [member names] } in layout order, where a level
 //   is every node with children and its path is the ELK ids from the root down joined by "/" (a missing id is the empty string, so the
 //   root is "<root id>" and its child "inner" is "<root id>/inner"). The names are those of the processors ElkLayered ran on the level
@@ -102,7 +102,7 @@
 //   NEW STEP OPS (T15), both without arguments, both the LAST step after importGraph and normalise (no componentsSplit):
 //   ["layout"] runs new LayeredLayoutProvider().layout(<the ELK node importGraph read>, new BasicProgressMonitor());
 //   ["layoutCancelled"] does the same with a monitor whose isCanceled() is always true. expected = phaseDump of the imported (untouched)
-//   LGraph plus "layout": the ELK JSON export of that ELK node afterwards (as CaseRunner.java:87-92). Under a cancelled monitor the
+//   LGraph plus "layout": the ELK JSON export of that ELK node afterwards (as CaseRunner.export). Under a cancelled monitor the
 //   multi-component flow returns at ElkLayered.java:154 and the provider skips applyLayout (LayeredLayoutProvider.java:64): the node keeps
 //   its input coordinates. Replayed by test/helpers/layered-pipeline-replay-ops.ts (runPipelineSteps / pipelineDump / comparePipeline).
 //

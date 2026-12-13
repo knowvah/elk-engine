@@ -35,7 +35,7 @@ const LAYOUT_OPTIONS_KEY = 'layoutOptions';
 /** The services whose registry already holds every ported algorithm; `LayoutMetaDataService.unload()` drops the key. */
 const REGISTERED = new WeakSet<LayoutMetaDataService>();
 
-/** One provider per ported algorithm bundle, in the order the oracle registers them (`ElkOracle.java:218-221`). */
+/** One provider per ported algorithm bundle, in the oracle's order (`ElkOracle.registerMetaDataProviders`). */
 function allProviders(): ILayoutMetaDataProvider[] {
   return [
     new PolyominoOptions(),

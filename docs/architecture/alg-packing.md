@@ -114,7 +114,7 @@ four providers and nine strategy enums whose `create()` threw. Each wiring task 
 changed). `LayoutMetaDataService.getInstance()` is unchanged: a test, replay or tool registers a provider explicitly (the spore
 provider registers both algorithms). `tools/corpus/ts-layout-compare.ts` and `test/golden/force-disco-goldens.test.ts` register the
 three metadata providers; `test/golden/packing-goldens.test.ts` registers every provider the oracle registers
-(`ElkOracle.java:218-221`).
+(`ElkOracle.registerMetaDataProviders`).
 
 ## 2. Evidence {#alg-packing-evidence}
 
@@ -409,7 +409,7 @@ was red (`RangeError`) before the change. Reversing the child order at any site,
 (negative controls).
 
 **The oracle's depth, measured again.** The input is the recorder's chain
-(`SporeLayoutVectors/SporeLayoutVectorsScenarios.java:388-395`), whose spanning tree is a path, through `tools/oracle/run.sh` (a
+(`SporeLayoutVectorsScenarios.chain`), whose spanning tree is a path, through `tools/oracle/run.sh` (a
 case thread with the JVM's default 2 MB stack). The oracle's limit moves with JIT warm-up, as it did for the trees and for force
 and disco: a cold JVM throws `StackOverflowError` on the 2,000-node sporeCompaction chain, and a JVM that first runs shallower
 chains (a ladder from 250 or 500) completes it. The ladders ascend in one JVM:

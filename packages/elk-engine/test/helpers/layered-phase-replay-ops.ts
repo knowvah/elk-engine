@@ -110,7 +110,7 @@ class Interpreter {
   }
 
   /**
-   * The X4 pattern, as the recorder runs it (LayeredPhaseVectors/LayeredPhaseVectorsSteps.java:303-314): one new
+   * The X4 pattern, as the recorder runs it (LayeredPhaseVectorsSteps.layers): one new
    * `Layer` per list, in order, each node moved in with `setLayer`. Like the Java `LNode.setLayer`, it leaves the
    * graph's layerless list alone.
    */

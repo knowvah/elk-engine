@@ -309,7 +309,7 @@ public class LastUlpVectors {
     // ------------------------------------------------------------------------------------------------------------
     // layout rows
 
-    /** ElkOracle.registerMetaDataProviders (ElkOracle.java:216-231): the registry decides the option keys the exporter writes. */
+    /** ElkOracle.registerMetaDataProviders: the registry decides the option keys the exporter writes. */
     static void registerMetaDataProviders() {
         LayoutMetaDataService.getInstance().registerLayoutMetaDataProviders(new ILayoutMetaDataProvider[] {
             new CoreOptions(), new PolyominoOptions(), new DisCoMetaDataProvider(), new ForceMetaDataProvider(),
@@ -318,7 +318,7 @@ public class LastUlpVectors {
             new TopdownpackingMetaDataProvider(), new VertiFlexMetaDataProvider() });
     }
 
-    /** ElkModelReader.readElkt (ElkModelReader.java:52-70), after ElkGraphStandaloneSetup.doSetup(). */
+    /** ElkModelReader.readElkt, after ElkGraphStandaloneSetup.doSetup(). */
     static ElkNode readElkt(Path input) throws IOException {
         Resource resource = new ResourceSetImpl().getResource(URI.createFileURI(input.toAbsolutePath().toString()), true);
         need(resource.getErrors().isEmpty(), "errors in " + input);
@@ -328,7 +328,7 @@ public class LastUlpVectors {
         return (ElkNode) root;
     }
 
-    /** GraphOverlay.retarget (GraphOverlay.java:73-96): the seed on the root, the algorithm on every node with children. */
+    /** GraphOverlay.retarget: the seed on the root, the algorithm on every node with children. */
     static void retarget(ElkNode root, String algorithm) {
         need(LayoutMetaDataService.getInstance().getAlgorithmData(algorithm) != null, "unknown algorithm " + algorithm);
         root.setProperty(CoreOptions.RANDOM_SEED, RANDOM_SEED);
@@ -347,7 +347,7 @@ public class LastUlpVectors {
         }
     }
 
-    /** CaseRunner.run for a layout case (CaseRunner.java:46-60) and CaseRunner.export, on one line. */
+    /** CaseRunner.run for a layout case and CaseRunner.export, on one line. */
     static String layoutOnce(Path input, String algorithm) throws IOException {
         ElkNode graph = readElkt(input);
         retarget(graph, algorithm);

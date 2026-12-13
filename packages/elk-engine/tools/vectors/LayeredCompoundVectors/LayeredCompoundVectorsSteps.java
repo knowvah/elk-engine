@@ -56,7 +56,7 @@ abstract class LayeredCompoundVectorsSteps extends LayeredCompoundVectorsInputs 
     }
 
     /**
-     * The expected of the terminal step "layout": phaseDump(base) of the imported (untouched) LGraph and the export (as CaseRunner.java:87-92)
+     * The expected of the terminal step "layout": phaseDump(base) of the imported (untouched) LGraph and the export (as CaseRunner.export)
      * of the ELK node after new LayeredLayoutProvider().layout(<the imported ELK node>, monitor) as "layout".
      */
     static Map<String, Object> terminalDump(Base base, LGraph graph) {

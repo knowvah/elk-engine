@@ -33,7 +33,7 @@ const vectors = JSON.parse(readFileSync(VECTORS_URL, 'utf8')) as { triangulation
 const EXPECTED_ROWS = 22;
 const CONSTANT_COST_VALUE = 1.0;
 
-/** The recorder's cost functions (`AlgCommonVectors.java:130-131`). */
+/** The recorder's cost functions (`EUCLIDEAN_COST` and `CONSTANT_COST` of `AlgCommonVectors.java`). */
 const COSTS: readonly (readonly [CostName, ICostFunction])[] = [
   ['euclidean', { cost: (e) => e.u.distance(e.v) }],
   ['constant', { cost: () => CONSTANT_COST_VALUE }],

@@ -67,6 +67,15 @@ cite() { local b=${1%%/src/*} r=${1#*/src/.../}; local f=${r%:*} l=${r##*:} d; d
 cite 'alg.layered/src/.../p4nodes/NetworkSimplexPlacer.java:333'   # double offset = y - Math.round(y);
 ```
 
+- That form is for the pinned ELK Java, whose lines move only when the pin does ([runbook](architecture/elk-upgrade.md)). The lines
+  of this repository's files move with any edit, so cite them as follows:
+  - Comments and prose that cite a Java file under `tools/` name the method, constant or section (`CaseRunner.export`), never
+    `<File>.java:<n>`. `test/architecture/tool-java-citations.fitness.test.ts` rejects the line form.
+  - A data table may name a line in `src/` only if a test checks the construct on that line. Three do:
+    `test/helpers/layered-compound-site-arms.json` (`src/alg/layered/LayeredCompoundSites.test.ts`), `tools/arm-search/arms.json`
+    (`test/architecture/arm-search-arms.fitness.test.ts`) and the call-site table of
+    [conformance.md](conformance.md#math-call-sites) (`test/architecture/math-call-sites.fitness.test.ts`).
+  - New comments and prose that cite any other file of this repository prefer the name too. No test checks this.
 - Counts use the `G` helper and `SRC` list in
   [collections 2.0](translation-rules-collections.md#20-how-the-inventory-was-built).
 - Proof: JVM vectors in `test/golden/refs/java/`: `tools/vectors/JavaVectors.java` (JDK 21, run by

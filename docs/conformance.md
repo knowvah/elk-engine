@@ -1305,7 +1305,9 @@ Decisions: `plans/layered-crossing-min/decisions.md` (C1–C13).
   classes against the oracle build: 280 runs, 0 failures, per suite equal to the TS counts
   (`plans/layered-crossing-min-tests/coverage.md`). No port defect surfaced; the nested-graph cases are the first
   Java-derived check of the hierarchical sweep and the hierarchical greedy switch, and reach three of 7c's "U nested"
-  arms (`LayerSweepCrossingMinimizer.ts:163 if[1]`, `SwitchDecider.ts:94,97 cond-expr[0]`).
+  arms: the implicit `else` of the `if` in `LayerSweepCrossingMinimizer.setPortOrderOnParentGraph` (no external ports, or no
+  best sweep), and in `SwitchDecider.initParentCrossingsCounters` the two conditionals for the left and the right layer where
+  that layer exists.
 
 **AD-10 sites.** `HyperedgeCrossingsCounter.java:216-217`, `ModelOrderNodeComparator.java:61,65,119-134,531-532`,
 `ModelOrderPortComparator.java:69,73,112-127,442-443`, `ForsterConstraintResolver.java:72` (`LinkedHashMultimap`),
@@ -2152,7 +2154,7 @@ generated their option classes and providers, and proved them against the oracle
 hashed-container table and runbook in [alg-force-disco.md](architecture/alg-force-disco.md)). Decisions:
 `plans/alg-force-disco/decisions.md` (FD1-FD10). `test/architecture/staged-classes.json` is `[]` and `PENDING_TYPES` is `[]`.
 The providers are registered explicitly (`registerLayoutMetaDataProviders`), not by `getInstance()` (FD5); `PolyominoOptions` is
-registered beside `DisCoMetaDataProvider`, as `ElkOracle.java:218-221` does.
+registered beside `DisCoMetaDataProvider`, as `ElkOracle.registerMetaDataProviders` does.
 
 **Evidence.**
 

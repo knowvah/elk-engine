@@ -5556,3 +5556,24 @@ assertion is accounted for in the journal (ruling R1 for the counts).
 **Filed.** #221 (`follow-up`, `cause:tooling`): the same form outside the layered tests (two disco suites skip on a lost ref, five
 unused `…RefExists` exports, three "staged provider" titles) and two stale comments. The review
 found twelve more test files with such a comment, and one library comment; `.agent-notes/staging-detectors.md` lists them.
+
+## Revision 2026-12-12 (java-line-citations)
+
+Appended; no earlier line is edited. Source: issue #207 (umbrella of #157, #174 and #201). The journal is
+`plans/java-line-citations/decision-journal.md`. Comments, docs and one new test; no code, recorder behaviour, ref or assertion changed.
+
+**Mechanism.** Comments and docs cited the repository's own recorder and oracle-harness Java by line. Missions edit those files, so a
+cited line moved and no gate saw it: 32 citations, four stale at the start of this mission and seven more before the recorder split.
+
+**The convention.** Name the method, constant or section of a Java file under `tools/`; a data table may name a line in `src/` only if a
+test checks the construct there (`docs/translation-rules.md` § Conventions).
+
+**#201.** All 32 citations name their construct, the 28 right ones too. `test/architecture/tool-java-citations.fitness.test.ts` fails on a
+new one. It checks the form only: a method renamed later leaves a wrong name behind.
+
+**#157 and #174.** Done by mission line-anchor-checks (#186); rechecked here at the tip.
+
+**Also corrected.** The stale arm lines in the crossing-minimisation entry of `docs/conformance.md`.
+
+**Filed.** #222 (`follow-up`, `cause:stale-doc`): 65 prose citations of TypeScript lines, 14 of them drifted, and 9 rows of bare `:<n>`
+continuations, 2 of them stale, with the question whether to rewrite all or only those.
