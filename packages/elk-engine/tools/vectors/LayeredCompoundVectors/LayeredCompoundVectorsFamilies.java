@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
-// Helper 5 of 7 of the recorder tools/vectors/LayeredCompoundVectors.java (issue #143):
+// Helper 5 of 8 of the recorder tools/vectors/LayeredCompoundVectors.java (issue #143):
 // group full families, the compound graph builders, group models and scenarios.
 // The helpers are one chain of superclasses in the order of the former single file. The header of the entry file
 // says why, what a helper names without a qualifier, and how the program is built and run.

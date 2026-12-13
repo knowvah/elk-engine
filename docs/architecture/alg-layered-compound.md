@@ -125,18 +125,18 @@ reaches are in § 9.
 ## 3. The recorder and its rows (H2) {#part-i-rows}
 
 One recorder, `tools/vectors/LayeredCompoundVectors.java` (written as a JDK 21 single-file launcher, 3,668 lines at T14, limit
-5,000; since issue #143 a multi-file program, the entry file plus seven helper sources in
+5,000; since issue #143 a multi-file program, the entry file plus eight helper sources in
 `tools/vectors/LayeredCompoundVectors/`, built by `tools/vectors/java-program.sh`; core copied from 7g's
 `LayeredLoopsVectors.java`, origin cited in its header; run by `tools/vectors/layered-compound-vectors.sh` under
-`-XX:hashCode=2`), writes one ref, `test/golden/refs/java/layered-compound.json` (12,575,221 bytes, limit 16 MiB), with four
-groups; the counts equal the header's `rowCounts`, 557 rows in all:
+`-XX:hashCode=2`), writes one ref, `test/golden/refs/java/layered-compound.json` (12,671,618 bytes, limit 16 MiB), with four
+groups; the counts equal the header's `rowCounts`, 561 rows in all:
 
-| Group       | Rows | What                                                                                                                                                                            |
-| ----------- | ---: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `full`      |  355 | whole layouts through `RecursiveGraphLayoutEngine`: issues 17, include-children 253, ptolemy-include 48, hierarchy-aware 16, resizer 21                                         |
-| `models`    |   73 | stops on the whole `LGraph` tree: `edge_label_placement-hierarchy01` 30, `ticket-455_longHierarchicalEdges` 27, `ptolemy-clockdrifthierarchy` 6, `ticket-160` 5, `ticket-552` 5 |
-| `scenarios` |   88 | hand-built hierarchical graphs: `CompoundGraphPreprocessor` 48, `CompoundGraphPostprocessor` 28, `ElkLayered` 12                                                                |
-| `sites`     |   41 | one row per arm scenario an oracle graph reaches: 19 run rows (one of them logged) and 5 throw rows; and the 17 evidence rows of issue #60: 16 run rows and one worked row      |
+| Group       | Rows | What                                                                                                                                                                                                                                          |
+| ----------- | ---: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `full`      |  355 | whole layouts through `RecursiveGraphLayoutEngine`: issues 17, include-children 253, ptolemy-include 48, hierarchy-aware 16, resizer 21                                                                                                       |
+| `models`    |   73 | stops on the whole `LGraph` tree: `edge_label_placement-hierarchy01` 30, `ticket-455_longHierarchicalEdges` 27, `ptolemy-clockdrifthierarchy` 6, `ticket-160` 5, `ticket-552` 5                                                               |
+| `scenarios` |   88 | hand-built hierarchical graphs: `CompoundGraphPreprocessor` 48, `CompoundGraphPostprocessor` 28, `ElkLayered` 12                                                                                                                              |
+| `sites`     |   45 | one row per arm scenario an oracle graph reaches: 19 run rows (one of them logged) and 5 throw rows; the 4 run rows of the arm search (issue #59, north/south routing); and the 17 evidence rows of issue #60: 16 run rows and one worked row |
 
 No refusal category remains: every plan member of every level is in the allowed set, and a member outside it exits the
 recorder naming the row. A model whose hierarchy names an algorithm the recorder classpath does not register (`elk.stress`,
@@ -287,8 +287,8 @@ numbers edges by first meeting, so the two edges swap paths and every later diff
 export: the exported layout of the Java-order and the reversed run is string-identical on every such row, which a test
 asserts. Seven rows of the 516 differ reversed (`models/edge_label_placement-hierarchy01/14--…/default` and `14-n0-…/DOWN`,
 `models/ptolemy-clockdrifthierarchy/5-G1-…/default`, `scenarios/CompoundGraphPostprocessor/junctions-{out,in}/{RIGHT,DOWN}`),
-and six `sites` run rows added by T14 join them (13 ids in all); nine of the evidence rows of issue #60 join them as well (22 ids,
-under the ruling on #156). The test asserts that the Java order matches the oracle on
+and six `sites` run rows added by T14 join them (13 ids in all); nine of the evidence rows of issue #60 and the four north/south
+rows of the arm search (issue #59) join them as well (26 ids, under the ruling on #156). The test asserts that the Java order matches the oracle on
 each and the reversed order does not. Insertion order is the oracle's order (G3a).
 
 **Preprocessor `keySet()` (`:252`).** Removals commute (`:301-302`). The only order-dependent write is the label append onto
@@ -317,7 +317,7 @@ that makes a container above 10 observable is stop 17.
 | `test/helpers/layered-compound-anchored.ts`      | row loading and projections for the anchored files                                                                                                                                                                       |
 | `test/helpers/layered-compound-site-arms.json`   | arms named per site row, read by `tools/vectors/compound-site-arms.mjs`; `LayeredCompoundSites.test.ts` fails when a named line starts no such arm                                                                       |
 | `src/alg/layered/LayeredCompoundVectors.test.ts` | every row of the four groups through the real provider and enum, no injection (542 tests, 5.3 s alone at batch 7)                                                                                                        |
-| `src/alg/layered/LayeredCompoundSites.test.ts`   | the 41 `sites` rows under their scenario titles and the table checks (45 tests)                                                                                                                                          |
+| `src/alg/layered/LayeredCompoundSites.test.ts`   | the 45 `sites` rows under their scenario titles and the table checks (50 tests)                                                                                                                                          |
 | `src/alg/layered/LayeredCompoundTwins.test.ts`   | the H3 reversal twins and the reach counts (14 s alone)                                                                                                                                                                  |
 | `test/golden/layered-hierarchy-goldens.test.ts`  | the 27 layered goldens                                                                                                                                                                                                   |
 | `test/corpus/compound-sweep.test.ts`             | the breadth sweep at stride 1                                                                                                                                                                                            |
@@ -373,18 +373,18 @@ was re-recorded by its script (16 added keys, nothing else changed).
 
 ## 8. Evidence {#part-i-evidence}
 
-| Layer                      | What                                                                                                                                                                                                                                                                    |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rows (T1, T9, T14, #60)    | `layered-compound.json`: `full` 355, `models` 73, `scenarios` 88, `sites` 41; `LayeredCompoundVectors.test.ts` (559 tests) replays every row through the real driver at the AD-4 bar with 0 mismatches                                                                  |
-| Goldens (T3, T10)          | 24 layered refs, byte-stable, equal to the TS layout at AD-4 (27 tests); no-flag run byte-equal on all 24                                                                                                                                                               |
-| Breadth sweep (T13)        | 1,169 oracle cases, 1,164 ok, 5 throws, 0 timeouts, 0 refusals; TS at stride 1: 1,164 hash-equal, 5 throws equal, 0 mismatches                                                                                                                                          |
-| Twins (T6, T7, T9)         | § 5: five sites order-independent on every row that reaches them, one (`:89`) observable in the intermediate tree only                                                                                                                                                  |
-| Coverage of the 7h classes | From the whole compound evidence: statements 99.6, branches 98.0, functions 100, lines 99.6; the untaken arms are five items proved dead in `unreached.md` (`CompoundGraphPostprocessorSections.ts` :239, :245, :259; `CompoundGraphPreprocessorSegments.ts` :95, :122) |
-| Coverage map (T12)         | Replay-alone: in-scope untaken items S 43, J 31, U 187, open 26 (E 721 not listed); 16 scenarios `Sc1`-`Sc16`; 17 H8 closure rows (reached 7, S 4, U 2, open 1, mixed 2, keep 1)                                                                                        |
-| Anchored cases (T15)       | 42 cases in five files (10, 12, 8, 7, 5), 0.59 s of test time                                                                                                                                                                                                           |
-| Mutation checks (T15)      | 206 mutants in four scratch copies: the replay stage killed 168, class tests and twins 17 more, 21 survived; the anchored files alone kill 129 of the 206                                                                                                               |
-| C7 (T9, T12)               | The kept recursion of `countCurrentNumberOfCrossings`: the deepest recorded hierarchy has 4 levels; depth reached 3 (58 rows), 2 (114), 1 (all 516). Kept, as ported                                                                                                    |
-| Whole suite (batch 8)      | Coverage 98.82 / 96.83 / 98.78 / 98.82 (lines / branches / functions / statements), 956 files, 45,206 tests                                                                                                                                                             |
+| Layer                         | What                                                                                                                                                                                                                                                                    |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rows (T1, T9, T14, #60, #156) | `layered-compound.json`: `full` 355, `models` 73, `scenarios` 88, `sites` 45; `LayeredCompoundVectors.test.ts` (563 tests) replays every row through the real driver at the AD-4 bar with 0 mismatches                                                                  |
+| Goldens (T3, T10)             | 24 layered refs, byte-stable, equal to the TS layout at AD-4 (27 tests); no-flag run byte-equal on all 24                                                                                                                                                               |
+| Breadth sweep (T13)           | 1,169 oracle cases, 1,164 ok, 5 throws, 0 timeouts, 0 refusals; TS at stride 1: 1,164 hash-equal, 5 throws equal, 0 mismatches                                                                                                                                          |
+| Twins (T6, T7, T9)            | § 5: five sites order-independent on every row that reaches them, one (`:89`) observable in the intermediate tree only                                                                                                                                                  |
+| Coverage of the 7h classes    | From the whole compound evidence: statements 99.6, branches 98.0, functions 100, lines 99.6; the untaken arms are five items proved dead in `unreached.md` (`CompoundGraphPostprocessorSections.ts` :239, :245, :259; `CompoundGraphPreprocessorSegments.ts` :95, :122) |
+| Coverage map (T12)            | Replay-alone: in-scope untaken items S 43, J 31, U 187, open 26 (E 721 not listed); 16 scenarios `Sc1`-`Sc16`; 17 H8 closure rows (reached 7, S 4, U 2, open 1, mixed 2, keep 1)                                                                                        |
+| Anchored cases (T15)          | 42 cases in five files (10, 12, 8, 7, 5), 0.59 s of test time                                                                                                                                                                                                           |
+| Mutation checks (T15)         | 206 mutants in four scratch copies: the replay stage killed 168, class tests and twins 17 more, 21 survived; the anchored files alone kill 129 of the 206                                                                                                               |
+| C7 (T9, T12)                  | The kept recursion of `countCurrentNumberOfCrossings`: the deepest recorded hierarchy has 4 levels; depth reached 3 (58 rows), 2 (114), 1 (all 516). Kept, as ported                                                                                                    |
+| Whole suite (batch 8)         | Coverage 98.82 / 96.83 / 98.78 / 98.82 (lines / branches / functions / statements), 956 files, 45,206 tests                                                                                                                                                             |
 
 The mutation survivors are of two kinds. Equivalent mutants (G1, G21, G22, D23, D41, D42, Q15, R19, R20, H1 and the class-test
 only C6, Q5, Q20) change nothing observable; for example the importer orders edges by container depth, outside edge first, so
@@ -404,8 +404,8 @@ C3 files (S, J, U, open, E; the classes are defined at its head). At the end of 
 nor proven dead (issue #59): six arms of `NorthToSouthRoutingStrategy`/`SouthToNorthRoutingStrategy` (`:38 if[0]`,
 `:58 if[1]`, `:78 if[0]`; H8 (3)) and 19 arms of 7c's list (H8 (4)). Mission layered-arm-search settled them
 (`unreached.md` § "Search outcomes"): 8 are reached through layout (the six routing arms among them), 9 by a site scenario
-only, 8 are proven dead, none stays open. The inputs are under `tools/arm-search/`; their ten oracle rows are recorded but
-withheld until issue #156 is ruled, because three tests pin lists of row ids ([conformance.md](../conformance.md#alg-layered-compound)).
+only, 8 are proven dead, none stays open. The inputs are under `tools/arm-search/`; their ten oracle rows are in
+`layered-order.json` (six) and `layered-compound.json` (four) since issue #156 ([conformance.md](../conformance.md#alg-layered-compound)).
 The arms stay ported verbatim. `CrossHierarchyEdge.toString`, the 26th open item, is closed: the logged site row calls it
 216 times and the text equals the oracle's.
 
@@ -437,10 +437,12 @@ MODELS_REPO=$ELK_MODELS_DIR bash tools/oracle/java-tests.sh <the suites of plans
 ```
 
 The site-arm check reads the arms named per row in `test/helpers/layered-compound-site-arms.json` and reports any not taken
-(34 rows with 78 named arms, 0 not taken, about 100 s on a quiet machine). It is run by hand: a coverage run inside a test
+(38 rows with 84 named arms, 0 not taken, about 100 s on a quiet machine). It is run by hand: a coverage run inside a test
 that may itself run under coverage would reset v8's counters. The suite holds the table to the sources without coverage:
 `LayeredCompoundSites.test.ts` fails when no branch of the named form starts on a named line. Its message names
 the row and gives the steps to correct the entry; the last is to run the tool, from `packages/elk-engine`, for that row.
+The tool's header has the command for the arm table of the six order rows of issue #59
+(`test/helpers/layered-order-search-arms.json`).
 
 The graph.json suites of the baseline run with the landed `java-tests.sh`, which
 carries `org.eclipse.elk.graph.json.test` (issue #97). Check `uptime` before a JVM run

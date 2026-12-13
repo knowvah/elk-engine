@@ -62,6 +62,12 @@ const ROW_NAMES: readonly string[] = [
   'scenarios/SortByInputModelProcessor/preserve-order-long',
   'scenarios/SortByInputModelProcessor/group-enforced',
   'scenarios/SortByInputModelProcessor/feedback-edges',
+  // The rows of the arm search that stop at this processor (issue #59, added under the ruling on #156)
+  'scenarios/ModelOrderPortComparator/noModelOrderPorts',
+  'sites/ModelOrderNodeComparator/sourceThenTargetFeedback',
+  'sites/ModelOrderNodeComparator/targetFeedbackPair',
+  'sites/ModelOrderPortComparator/westLongEdgeSources',
+  'sites/ModelOrderPortComparator/edgesWithoutModelOrder',
 ];
 
 /** The entries a row replays, spelled like prefix entries (`NAME` or `PHASE/STRATEGY`). */

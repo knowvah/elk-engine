@@ -1,0 +1,69 @@
+{
+  "scenarios/ModelOrderPortComparator/noModelOrderPorts": [
+    {
+      "file": "src/alg/layered/intermediate/preserveorder/ModelOrderPortComparator.ts",
+      "line": 148,
+      "arm": "if[1]"
+    }
+  ],
+  "sites/ModelOrderNodeComparator/sourceThenTargetFeedback": [
+    {
+      "file": "src/alg/layered/intermediate/preserveorder/ModelOrderNodeComparatorHelperDummies.ts",
+      "line": 172,
+      "arm": "if[0]"
+    },
+    {
+      "file": "src/alg/layered/intermediate/preserveorder/ModelOrderNodeComparatorHelperDummies.ts",
+      "line": 172,
+      "arm": "binary-expr[1]"
+    }
+  ],
+  "sites/ModelOrderNodeComparator/targetFeedbackPair": [
+    {
+      "file": "src/alg/layered/intermediate/preserveorder/ModelOrderNodeComparatorHelperDummies.ts",
+      "line": 120,
+      "arm": "if[1]"
+    },
+    {
+      "file": "src/alg/layered/intermediate/preserveorder/ModelOrderNodeComparatorHelperDummies.ts",
+      "line": 175,
+      "arm": "if[1]"
+    },
+    {
+      "file": "src/alg/layered/intermediate/preserveorder/ModelOrderNodeComparatorHelperDummies.ts",
+      "line": 178,
+      "arm": "if[0]"
+    },
+    {
+      "file": "src/alg/layered/intermediate/preserveorder/ModelOrderNodeComparatorHelperDummies.ts",
+      "line": 178,
+      "arm": "binary-expr[0]"
+    },
+    {
+      "file": "src/alg/layered/intermediate/preserveorder/ModelOrderNodeComparatorHelperDummies.ts",
+      "line": 178,
+      "arm": "binary-expr[1]"
+    }
+  ],
+  "sites/ModelOrderPortComparator/westLongEdgeSources": [
+    {
+      "file": "src/alg/layered/intermediate/preserveorder/ModelOrderPortComparatorIncoming.ts",
+      "line": 157,
+      "arm": "if[1]"
+    }
+  ],
+  "sites/ModelOrderPortComparator/edgesWithoutModelOrder": [
+    {
+      "file": "src/alg/layered/intermediate/preserveorder/ModelOrderPortComparatorOutgoing.ts",
+      "line": 109,
+      "arm": "if[1]"
+    }
+  ],
+  "scenarios/ForsterConstraintResolver/equalFloatBarycenter": [
+    {
+      "file": "src/alg/layered/p3order/ForsterConstraintResolver.ts",
+      "line": 340,
+      "arm": "if[0]"
+    }
+  ]
+}

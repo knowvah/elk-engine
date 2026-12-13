@@ -31,16 +31,12 @@ npx tsx tools/arm-search/barycenter/generate.ts             # rewrites candidate
 # the port: the candidate takes arm 24 once
 tools/arm-search/screen.sh --each tools/arm-search/barycenter/candidates.json
 
-# the oracle: a scratch copy of the order recorder (a multi-file program: the entry file and its helper directory
-# LayeredOrderVectors/, copied together) with the row appended after siteScenarios() in scenarioSpecs, which is in
-# LayeredOrderVectors/LayeredOrderVectorsScenarios.java:
-#   sc("ForsterConstraintResolver/equalFloatBarycenter", "<the candidate's elk as one JSON string>")
-#       .base().procs(SIC, LES, PSP, PLS, SBI).p3("LAYER_SWEEP").done();
-cp -R tools/vectors/LayeredOrderVectors{,.java} "$scratch/"
+# the oracle: the instrumented classes, and the order recorder itself, which holds the candidate as a row since issue
+# #156 (armSearchScenarios in LayeredOrderVectors/LayeredOrderVectorsArmSearch.java)
 tools/arm-search/instrument.sh apply "$scratch/src" tools/arm-search/barycenter/instrument/forster.patch
 tools/arm-search/instrument.sh build "$scratch/src" "$scratch/classes"
 ORDER_FILTER=ForsterConstraintResolver/equalFloatBarycenter tools/arm-search/instrument.sh run "$scratch/classes" \
-  "$scratch/LayeredOrderVectors.java" "$scratch/out" tools/vectors   # prints "ARM24 ForsterConstraintResolver.java:261 ..."
+  tools/vectors/LayeredOrderVectors.java "$scratch/out" tools/vectors   # prints "ARM24 ForsterConstraintResolver.java:261 ..."
 ```
 
 ## Arm 24: how the graph reaches it

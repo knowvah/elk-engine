@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
-// Helper 4 of 5 of the recorder tools/vectors/LayeredOrderVectors.java (issue #143):
+// Helper 4 of 6 of the recorder tools/vectors/LayeredOrderVectors.java (issue #143):
 // the ELK JSON builders, the scenarios and the group sites.
 // The helpers are one chain of superclasses in the order of the former single file. The header of the entry file
 // says why, what a helper names without a qualifier, and how the program is built and run.

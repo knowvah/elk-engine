@@ -5727,3 +5727,29 @@ They change when a fix reaches the port, under a ruling. `docs/conformance.md` n
 | knowvah/elk#56 | `AlternatingLayerUnzipper` | `AlternatingLayerUnzipperSites.test.ts`: "… to a NORTH port through its node", "throws for the NORTH port with splines …" |
 | knowvah/elk#57 | `PolylineEdgeRouter` or `AlternatingLayerUnzipper` | `AlternatingLayerUnzipperSites.test.ts`: "draws a polyline edge through a node …" |
 | knowvah/elk#58 | `OneDimensionalComponentsCompaction` | `ComponentsCompactorAnchored.test.ts`: both "gives the NaN of the oracle …" and "draws the SOUTH edge through the other component …" |
+
+## Revision 2026-12-13 (arm-search-rows)
+
+Appended; no earlier line is edited. Source: issue #156, the maintainer's ruling "Extend by the 10 ids above". The journal is
+`plans/arm-search-rows/decision-journal.md`. Recorder input, refs, tests and prose only: no `src/` code changed.
+
+**Landed.** The ten rows that mission layered-arm-search (#59) withheld. They are the oracle evidence for the 17 arms it reached.
+
+| Ref | Rows | Bytes | New rows |
+| --- | --- | --- | --- |
+| `layered-order.json` | 820 -> 826 | 3,890,355 -> 3,918,912 | six, the last of the file |
+| `layered-compound.json` | 557 -> 561 | 12,575,221 -> 12,671,618 | four `sites` rows, before the throw rows |
+
+Every earlier row is byte-identical and in its order. Both refs equal the files that planning predicted from the November recordings.
+
+**Lists that grew:** `ROW_NAMES` (`SortByInputModelProcessor.test.ts`) 42 -> 47, `LAYER_SWEEP_ROWS` (`LayerSweepCrossingMinimizer.test.ts`)
+76 -> 77, `DIFFERING_ROWS` (`LayeredCompoundTwins.test.ts`) 22 -> 26. No other inventory changed.
+
+**Arm check.** `compound-site-arms.mjs` takes the flags `--table`, `--test` and `--title`, so it also checks the order rows
+(`test/helpers/layered-order-search-arms.json`, the fourth table whose source lines a test holds to the code).
+
+**Coverage baseline.** 151 -> 147 entries. `NorthToSouthRoutingStrategy.ts`, `SouthToNorthRoutingStrategy.ts`,
+`ModelOrderNodeComparatorHelperDummies.ts` and `ModelOrderPortComparatorIncoming.ts` are at 90% or more in all four metrics.
+
+**Left alone.** `docs/architecture/overview.md` says "820 oracle order rows" for mission 7c, and an edit makes 23 translations stale.
+Nothing was filed.

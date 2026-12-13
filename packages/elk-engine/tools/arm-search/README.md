@@ -50,6 +50,7 @@ Each arm ends with exactly one outcome:
 | `coverage.sh [<test files>...]`                                 | Counts of the 25 arms under the landed evidence (default: every layered replay suite and ported JUnit suite). One v8 coverage run over the arm files. |
 | `arm-counts.mjs <coverage-final.json>`                          | The counts of the 25 arms in a v8 coverage report.                                                                                                    |
 | `screen.sh [--each] <candidates.json> [<id>]`                   | The TypeScript screen: replays candidates through the replay helpers (`screen.spec.ts`) and prints the arms they take.                                |
+| `../vectors/compound-site-arms.mjs [flags] [<row id>...]`       | Replays each recorded row alone and fails when it does not take an arm its table names (§ State of the rows has the two commands).                    |
 | `instrument.sh copy\|diff\|apply\|build\|classpath\|probe\|run` | Scratch instrumentation of the oracle and JVM runs on the instrumented classpath. Usage: the script's header.                                         |
 
 ## Screening a candidate in TypeScript
@@ -71,7 +72,7 @@ A candidates file is a JSON array (format: the header of `screen.spec.ts`):
 
 An `order` candidate is a step row of `tools/vectors/LayeredOrderVectors.java` (steps: its header), replayed by
 `runSteps` as `LayeredOrderVectors.test.ts` replays a `scenarios` or `sites` row. A `compound` candidate is a `run` row
-of `SITE_ROWS` in `tools/vectors/LayeredCompoundVectors/LayeredCompoundVectorsSites.java` (a full layout through the
+of `SITE_ROWS` in `tools/vectors/LayeredCompoundVectors/LayeredCompoundVectorsSiteRows.java` (a full layout through the
 recursive engine), replayed by `runRow` as `LayeredCompoundSites.test.ts` replays one.
 
 ```sh
@@ -102,7 +103,10 @@ final layers of an order candidate, the layout of a compound one, or the error) 
 
    A step row runs through a scratch copy of the order recorder with the candidate appended to its `SCENARIOS`. The
    recorder is a multi-file program (issue #143): copy the helper directory beside the entry file, and edit
-   `LayeredOrderVectors/LayeredOrderVectorsScenarios.java` (it holds `scenarioSpecs`, the block that sets `SCENARIOS`):
+   `LayeredOrderVectors/LayeredOrderVectorsScenarios.java` (it holds `scenarioSpecs`, the block that sets `SCENARIOS`).
+   The candidate needs an id of its own: the recorder stops with `duplicate row id` on one it already holds. A recorded
+   row, such as the six order rows of this search, needs no copy: run `tools/vectors/LayeredOrderVectors.java` itself
+   with `ORDER_FILTER` set to its id.
 
    ```sh
    cp -R tools/vectors/LayeredOrderVectors{,.java} "$scratch/"
@@ -118,15 +122,31 @@ final layers of an order candidate, the layout of a compound one, or the error) 
      --sweep "$ELK_MODELS_DIR" "$scratch/order-sweep" 2>"$scratch/order-sweep.log"
    ```
 
-A candidate that takes its arm in both places is recorded by appending it to the recorder (`SCENARIOS` of
-`LayeredOrderVectorsScenarios.java` in `LayeredOrderVectors/`, `SITE_ROWS` of `LayeredCompoundVectorsSites.java` (in
-`LayeredCompoundVectors/`)) and regenerating the ref by script, with the
-row's arms in an arm table that `tools/vectors/compound-site-arms.mjs` checks row by row.
+A candidate that takes its arm in both places is recorded by appending it to the recorder (`armSearchScenarios` of
+`LayeredOrderVectorsArmSearch.java` in `LayeredOrderVectors/`, `SITE_ROWS` of `LayeredCompoundVectorsSiteRows.java` in
+`LayeredCompoundVectors/`) and regenerating the ref by script, from `packages/elk-engine`:
+
+```sh
+tools/vectors/layered-order-vectors.sh test/golden/refs/java     # layered-order.json
+tools/vectors/layered-compound-vectors.sh test/golden/refs/java  # layered-compound.json
+```
+
+Refs are recorded on the reference platform only (`docs/architecture/elk-upgrade.md` § 2), and the regeneration is
+journaled. Apart from `rowCounts`, the diff must hold the new rows and nothing else: every earlier row stays
+byte-identical and in its order. The row's arms go into an arm table that `tools/vectors/compound-site-arms.mjs` checks
+row by row.
 
 ## State of the rows
 
-The ten rows of the 17 reached arms were recorded and replayed, and are withheld: three existing tests pin exact lists of
-row ids that the rows join, and extending those lists waits for the ruling on issue #156.
-`plans/layered-arm-search/withheld/record-rows.patch` holds the recorder entries, the arm tables, the flags that let
-`compound-site-arms.mjs` check the order rows, and the list extensions. The outcome of each arm is in
-`plans/layered-compound/unreached.md` § "Search outcomes (issue #59, layered-arm-search)".
+The ten rows of the 17 reached arms are recorded: six at the end of `layered-order.json`, four among the `sites` rows of
+`layered-compound.json`. They landed with issue #156. Their arms are in `test/helpers/layered-order-search-arms.json` and
+`test/helpers/layered-compound-site-arms.json`. These commands, from `packages/elk-engine`, check each table row by row
+(seconds per row; row ids as arguments select rows), and must print `every named arm is taken`:
+
+```sh
+node tools/vectors/compound-site-arms.mjs
+node tools/vectors/compound-site-arms.mjs --table test/helpers/layered-order-search-arms.json \
+  --test src/alg/layered/LayeredOrderVectors.test.ts --title ': replays the recorded result$'
+```
+
+The outcome of each arm is in `plans/layered-compound/unreached.md` § "Search outcomes (issue #59, layered-arm-search)".

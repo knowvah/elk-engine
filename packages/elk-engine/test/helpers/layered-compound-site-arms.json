@@ -456,5 +456,43 @@
       "line": 185,
       "arm": "if[0]"
     }
+  ],
+  "sites/HierarchicalPortOrthogonalEdgeRouter/splitSegment/north": [
+    {
+      "file": "src/alg/layered/p5edges/orthogonal/direction/SouthToNorthRoutingStrategy.ts",
+      "line": 38,
+      "arm": "if[0]"
+    },
+    {
+      "file": "src/alg/layered/p5edges/orthogonal/direction/SouthToNorthRoutingStrategy.ts",
+      "line": 78,
+      "arm": "if[0]"
+    }
+  ],
+  "sites/HierarchicalPortOrthogonalEdgeRouter/splitSegment/south": [
+    {
+      "file": "src/alg/layered/p5edges/orthogonal/direction/NorthToSouthRoutingStrategy.ts",
+      "line": 38,
+      "arm": "if[0]"
+    },
+    {
+      "file": "src/alg/layered/p5edges/orthogonal/direction/NorthToSouthRoutingStrategy.ts",
+      "line": 78,
+      "arm": "if[0]"
+    }
+  ],
+  "sites/HierarchicalPortOrthogonalEdgeRouter/straightEdge/north": [
+    {
+      "file": "src/alg/layered/p5edges/orthogonal/direction/SouthToNorthRoutingStrategy.ts",
+      "line": 58,
+      "arm": "if[1]"
+    }
+  ],
+  "sites/HierarchicalPortOrthogonalEdgeRouter/straightEdge/south": [
+    {
+      "file": "src/alg/layered/p5edges/orthogonal/direction/NorthToSouthRoutingStrategy.ts",
+      "line": 58,
+      "arm": "if[1]"
+    }
   ]
 }

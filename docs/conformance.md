@@ -1267,14 +1267,14 @@ Decisions: `plans/layered-crossing-min/decisions.md` (C1–C13).
 
 **Evidence.**
 
-- `test/golden/refs/java/layered-order.json` (3,890,355 bytes; JDK 21.0.1; oracle `8bca22f4`; recorder
-  `tools/vectors/layered-order-vectors.sh`, JVM flag `-XX:hashCode=2`): 820 rows, byte-stable; `models` 669 (the nine
+- `test/golden/refs/java/layered-order.json` (3,918,912 bytes; JDK 21.0.1; oracle `8bca22f4`; recorder
+  `tools/vectors/layered-order-vectors.sh`, JVM flag `-XX:hashCode=2`): 826 rows, byte-stable; `models` 669 (the nine
   vendored ptolemy models at every hierarchy level plus the flat `ptango_cookies_Cookies`, and 24 `.elkt` models
   vendored from elk-models — `north_south_ports`, `preserve_order`, ticket 528 — run through the real Java pipeline to a
   P3 strategy, a greedy-switch processor or one of the eight processors, the processor `prefix` recorded), `scenarios`
-  89 (the Java tests' hand-built graphs as step rows), `sites` 62 (step rows for the T9 branch scenarios).
-  `LayeredOrderVectors.test.ts` replays all 820 at the AD-4 bar, with the port order of every node (`ports`) compared
-  exactly; step rows under ten nodes also match the full 7a dump.
+  91 (the Java tests' hand-built graphs as step rows, and two rows of the arm search, issue #59), `sites` 66 (step rows for
+  the T9 branch scenarios, and four rows of the arm search). `LayeredOrderVectors.test.ts` replays all 826 at the AD-4 bar,
+  with the port order of every node (`ports`) compared exactly; step rows under ten nodes also match the full 7a dump.
 - Ten JUnit invariant tests (`BasicCrossingMinimizationTest`, `ForsterConstraintResolverTest`,
   `ModelOrderBarycenterHeuristicTest`, `PortListSorterTest`, `LongEdgeSplitterTest`, `InvertedPortProcessorTest`,
   `PortSideProcessorTest`, `NorthSouthPortPreprocessorTest`, `SortByInputModelProcessorTest`,
@@ -1771,19 +1771,19 @@ a dated note; this section states the state after 7h: the enum tally is **59 por
 
 **Evidence.**
 
-- `test/golden/refs/java/layered-compound.json` (12,575,221 bytes; JDK 21.0.1; oracle `8bca22f4`; recorder
-  `tools/vectors/layered-compound-vectors.sh`, `-XX:hashCode=2`): byte-stable; 557 rows. Row counts per group and family:
+- `test/golden/refs/java/layered-compound.json` (12,671,618 bytes; JDK 21.0.1; oracle `8bca22f4`; recorder
+  `tools/vectors/layered-compound-vectors.sh`, `-XX:hashCode=2`): byte-stable; 561 rows. Row counts per group and family:
 
   | Group       | Rows | Families                                                                                                                                                                                                                                                                                          |
   | ----------- | ---: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
   | `full`      |  355 | issues 17, include-children 253, ptolemy-include 48, hierarchy-aware 16, resizer 21                                                                                                                                                                                                               |
   | `models`    |   73 | `edge_label_placement-hierarchy01` 30, `ticket-455_longHierarchicalEdges` 27, `ptolemy-clockdrifthierarchy` 6, `ticket-160` 5, `ticket-552` 5; by processor: resizer 41, preprocessor 10, postprocessor 10, `LAYER_SWEEP` 9, `MEDIAN_LAYER_SWEEP` 1, one-sided and two-sided greedy switch 1 each |
   | `scenarios` |   88 | `CompoundGraphPreprocessor` 48, `CompoundGraphPostprocessor` 28, `ElkLayered` 12                                                                                                                                                                                                                  |
-  | `sites`     |   41 | 19 run rows (one logged: `sites/JsonDebugUtil/loggedCompound`, 89 DOT and JSON pairs) and 5 throw rows; the 17 evidence rows of issue #60 (16 run rows, one worked: `sites/ElkLayered/recursiveWork`)                                                                                             |
+  | `sites`     |   45 | 19 run rows (one logged: `sites/JsonDebugUtil/loggedCompound`, 89 DOT and JSON pairs) and 5 throw rows; the 4 run rows of the arm search (issue #59); the 17 evidence rows of issue #60 (16 run rows, one worked: `sites/ElkLayered/recursiveWork`)                                               |
 
   `LayeredCompoundVectors.test.ts` replays every row of the four groups through the real driver and enum at the AD-4 bar
-  with 0 mismatches (559 tests; 5.3 s alone at batch 7, when it had 542; budget 30 s); `LayeredCompoundSites.test.ts` replays
-  the 41 `sites` rows again under their scenario titles (44 tests). A `models` row is a stop of the hierarchical run with the whole `LGraph`
+  with 0 mismatches (563 tests; 5.3 s alone at batch 7, when it had 542; budget 30 s); `LayeredCompoundSites.test.ts` replays
+  the 45 `sites` rows again under their scenario titles (50 tests). A `models` row is a stop of the hierarchical run with the whole `LGraph`
   tree dumped from the root (the preprocessor, each hierarchy-aware processor on the root, the resizer on every graph, the
   postprocessor). The dump carries `layerNodes` (the node objects of layer-only nodes), added by T1 before any TS existed;
   with it removed the second recording equals the first on all 516 rows. The five throw rows pin `ElkLayered.java:344`,
@@ -1887,15 +1887,15 @@ it. Each arm has one outcome in `plans/layered-compound/unreached.md` § "Search
 reached through layout 8, reached by a site scenario only 9, proven dead 8, unreached and not proven dead 0. The arms stay
 ported verbatim; no production file changed.
 
-- **Reached (17 arms), rows withheld.** Every reached arm has a candidate input under `tools/arm-search/`, built by a
-  deterministic generator, that takes the arm on an instrumented copy of the oracle and in the port. The candidates were
-  recorded once as ten oracle rows (six in `layered-order.json`, four in `layered-compound.json`), and each row replayed at
-  the AD-4 bar. The rows are not in the refs: three existing tests pin exact lists of row ids that the new rows join, and
-  extending those lists waits for a ruling (issue #156, `needs-ruling`; the recorder entries are kept in
-  `plans/layered-arm-search/withheld/record-rows.patch`). Until then these 17 arms have no oracle row.
+- **Reached (17 arms), each by an oracle row.** Every reached arm has a candidate input under `tools/arm-search/`, built by
+  a deterministic generator, that takes the arm on an instrumented copy of the oracle and in the port. The candidates are
+  recorded as ten oracle rows (six in `layered-order.json`, four in `layered-compound.json`), and each row replays at the AD-4 bar. They
+  landed on 2026-12-13, after the maintainer ruled on issue #156 that the three tests which pin lists of row ids may grow by
+  the ten. `tools/vectors/compound-site-arms.mjs` replays each row alone and finds every arm named for it taken
+  (`test/helpers/layered-order-search-arms.json`, `test/helpers/layered-compound-site-arms.json`).
   - North/south routing, through layout: `NorthToSouthRoutingStrategy.ts` and `SouthToNorthRoutingStrategy.ts` `:38 if[0]`
-    and `:78 if[0]` (candidates `sites/HierarchicalPortOrthogonalEdgeRouter/splitSegment/{north,south}`: two ports whose
-    segments conflict both ways, so one is split) and `:58 if[1]` (`…/straightEdge/{north,south}`: a port 5e-4 from one of
+    and `:78 if[0]` (`sites/HierarchicalPortOrthogonalEdgeRouter/splitSegment/{north,south}`: two ports whose segments conflict both ways, so
+    one is split) and `:58 if[1]` (`…/straightEdge/{north,south}`: a port 5e-4 from one of
     its layer dummies).
   - Model-order comparators: `ModelOrderPortComparator.ts:148 if[1]` through layout
     (`scenarios/ModelOrderPortComparator/noModelOrderPorts`: a node with `considerModelOrder.noModelOrder`). By a site

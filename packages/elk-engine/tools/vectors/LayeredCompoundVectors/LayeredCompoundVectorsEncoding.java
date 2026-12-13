@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
-// Helper 1 of 7 of the recorder tools/vectors/LayeredCompoundVectors.java (issue #143):
+// Helper 1 of 8 of the recorder tools/vectors/LayeredCompoundVectors.java (issue #143):
 // the constants, the JSON helpers, the LGraph dump and the C4 encoder.
 // The helpers are one chain of superclasses in the order of the former single file. The header of the entry file
 // says why, what a helper names without a qualifier, and how the program is built and run.

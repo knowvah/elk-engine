@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: EPL-2.0
-// Which branch arms start on which line of a TypeScript source, read from its AST (issue #186). The tables that name arms by line
-// (test/helpers/layered-compound-site-arms.json, tools/arm-search/arms.json) are held to it, so that an edit above a named branch
-// fails a test. Branches are keyed as the v8 coverage JSON keys them (ast-v8-to-istanbul, the converter behind
-// tools/vectors/compound-site-arms.mjs and tools/arm-search/arm-counts.mjs): `if`, `cond-expr` and `binary-expr` on the line where
-// the expression or statement starts, a method on its key, a declared function on its name. It says that an arm exists, not that a
-// test takes it. The converter's other forms, `switch[k]` and `default-arg[k]`, are not supported: no entry names one.
+// Which branch arms start on which line of a TypeScript source, read from its AST (issue #186). The tables that name
+// arms by line (test/helpers/layered-compound-site-arms.json, test/helpers/layered-order-search-arms.json,
+// tools/arm-search/arms.json) are held to it, so that an edit above a named branch fails a test. Branches are keyed as
+// the v8 coverage JSON keys them (ast-v8-to-istanbul, the converter behind tools/vectors/compound-site-arms.mjs and
+// tools/arm-search/arm-counts.mjs): `if`, `cond-expr` and `binary-expr` on the line where the expression or statement
+// starts, a method on its key, a declared function on its name. It says that an arm exists, not that a test takes it.
+// The converter's other forms, `switch[k]` and `default-arg[k]`, are not supported: no entry names one.
 // Known differences. Two arise because v8 sees the compiled code through a source map, where a position without a mapping of its own
 // takes the one before it. They matter when a construct starts a line of its own; there v8 gives the line of the preceding token:
 // - an anonymous function that is a call argument or a property value (the call, the previous argument, or the key);
@@ -214,3 +215,16 @@ export function parseArmTable(tableFile: string, text: string): ArmTable {
 
 /** {@link parseArmTable} of a file of the package. */
 export const readArmTable = (tableFile: string): ArmTable => parseArmTable(tableFile, readSource(tableFile));
+
+/** The candidates of the arm search (issue #59), one file per group. Each candidate is a recorded row. */
+const ARM_SEARCH_CANDIDATES: readonly string[] = ['north-south', 'model-order', 'barycenter'].map(
+  (group) => `tools/arm-search/${group}/candidates.json`,
+);
+
+/** The ids of the recorded arm search rows of one ref: `order` layered-order.json, `compound` layered-compound.json. */
+export function armSearchIds(kind: 'order' | 'compound'): string[] {
+  const candidates = ARM_SEARCH_CANDIDATES.flatMap(
+    (file) => JSON.parse(readSource(file)) as { readonly id: string; readonly kind: string }[],
+  );
+  return candidates.filter((candidate) => candidate.kind === kind).map((candidate) => candidate.id);
+}

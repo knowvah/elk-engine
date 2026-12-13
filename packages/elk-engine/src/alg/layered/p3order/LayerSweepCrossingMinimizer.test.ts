@@ -117,6 +117,8 @@ const LAYER_SWEEP_ROWS: readonly string[] = [
   'sites/ExternalPorts/newFirstLastLayer',
   'sites/NorthSouth/portOptions/portAnchors',
   'sites/NorthSouth/portOptions/allowNonFlow',
+  // The row of the arm search that runs LAYER_SWEEP (issue #59, added under the ruling on #156)
+  'scenarios/ForsterConstraintResolver/equalFloatBarycenter',
 ];
 
 const MEDIAN_ROWS: readonly string[] = [

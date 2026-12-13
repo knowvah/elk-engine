@@ -636,3 +636,22 @@ Seventeen rows, 557 in the ref (`sites` 24 → 41), 12,575,221 bytes. Every earl
 **Base status of the two resizer groups.** Their mutants survived every row at base but were already killed by the Java-structure class test (`HierarchicalNodeResizingProcessor.test.ts`), as 7h's journal says. The rows above make the oracle kill them too.
 
 Rebuilt and not listed above: 24 mutants that the landed rows killed at base (first guesses at the arms), and four `newExternalPort.exported` → `true` mutants that are equivalent for the reason 7h gave for G21 and G22 (the importer orders the outside edge before the edge to the parent's port).
+
+## Arm search rows landed (issue #156, arm-search-rows, 2026-12-13)
+
+The ten rows that § "Search outcomes (issue #59, layered-arm-search)" calls withheld are in the refs. The maintainer ruled on #156 that the three tests which pin lists of row ids may be extended by the ten ids. The outcomes of that section stand; the rows are now the oracle evidence for the 17 arms of outcomes 1 and 2.
+
+| Row | Ref | Arms (numbers of § "Search outcomes") | Pinned list that grew |
+| --- | --- | --- | --- |
+| `scenarios/ModelOrderPortComparator/noModelOrderPorts` | `layered-order.json` | 15 | `ROW_NAMES` |
+| `sites/ModelOrderNodeComparator/sourceThenTargetFeedback` | `layered-order.json` | 8, 9 | `ROW_NAMES` |
+| `sites/ModelOrderNodeComparator/targetFeedbackPair` | `layered-order.json` | 7, 10, 11, 13, 14 | `ROW_NAMES` |
+| `sites/ModelOrderPortComparator/westLongEdgeSources` | `layered-order.json` | 16 | `ROW_NAMES` |
+| `sites/ModelOrderPortComparator/edgesWithoutModelOrder` | `layered-order.json` | 17 | `ROW_NAMES` |
+| `scenarios/ForsterConstraintResolver/equalFloatBarycenter` | `layered-order.json` | 24 | `LAYER_SWEEP_ROWS` |
+| `sites/HierarchicalPortOrthogonalEdgeRouter/splitSegment/north` | `layered-compound.json` | 2, 6 | `DIFFERING_ROWS` |
+| `sites/HierarchicalPortOrthogonalEdgeRouter/splitSegment/south` | `layered-compound.json` | 1, 5 | `DIFFERING_ROWS` |
+| `sites/HierarchicalPortOrthogonalEdgeRouter/straightEdge/north` | `layered-compound.json` | 4 | `DIFFERING_ROWS` |
+| `sites/HierarchicalPortOrthogonalEdgeRouter/straightEdge/south` | `layered-compound.json` | 3 | `DIFFERING_ROWS` |
+
+Every earlier row of both refs is byte-identical and in its order (`layered-order.json` 820 -> 826 rows, `layered-compound.json` 557 -> 561). `tools/vectors/compound-site-arms.mjs` replayed each of the ten rows alone under v8 coverage: every named arm is taken, 17 in all. `tools/arm-search/coverage.sh` over the landed evidence counts the same 17 and leaves the eight dead ones at 0. Lines in the arm tables are today's: arm 17 is at `:109` and arm 24 at `:340`.

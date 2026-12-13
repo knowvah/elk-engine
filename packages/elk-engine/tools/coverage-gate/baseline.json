@@ -849,17 +849,6 @@
     "note": "The null guard for the unboxing at SplineSelfLoopRouter.java:46: SPACING_EDGE_LABEL has a non-null default."
   },
   {
-    "file": "packages/elk-engine/src/alg/layered/intermediate/preserveorder/ModelOrderNodeComparatorHelperDummies.ts",
-    "coverage": {
-      "lines": 88.63,
-      "statements": 88.63,
-      "branches": 83.33,
-      "functions": 100
-    },
-    "reason": "unreachable",
-    "note": "A dummy that meets its own source or target node, ModelOrderNodeComparator.java:345 and :350 (proof in plans/layered-crossing-min/unreached.md), and the false arm of ModelOrderNodeComparator.java:456. Reachable: dummies with one reference node, see #156."
-  },
-  {
     "file": "packages/elk-engine/src/alg/layered/intermediate/preserveorder/ModelOrderNodeComparatorPreviousLayer.ts",
     "coverage": {
       "lines": 87.14,
@@ -881,17 +870,6 @@
     "reason": "needs-evidence",
     "note": "A port-local default of the compare field, which the comparator's constructor overwrites.",
     "issue": 228
-  },
-  {
-    "file": "packages/elk-engine/src/alg/layered/intermediate/preserveorder/ModelOrderPortComparatorIncoming.ts",
-    "coverage": {
-      "lines": 95.34,
-      "statements": 95.34,
-      "branches": 88.23,
-      "functions": 100
-    },
-    "reason": "unreachable",
-    "note": "No port found on the same node (ModelOrderPortComparator.java:160) and a zero from checkReferenceLayer (ModelOrderPortComparator.java:423, 'Should never happen'). Reachable: two ports not both EAST (:185), see #156."
   },
   {
     "file": "packages/elk-engine/src/alg/layered/intermediate/wrapping/BreakingPointRemover.ts",
@@ -1014,30 +992,6 @@
     },
     "reason": "unreachable",
     "note": "The default arm of forRoutingDirection, BaseRoutingDirectionStrategy.java:65: every constant of the enum has a case."
-  },
-  {
-    "file": "packages/elk-engine/src/alg/layered/p5edges/orthogonal/direction/NorthToSouthRoutingStrategy.ts",
-    "coverage": {
-      "lines": 69.69,
-      "statements": 69.69,
-      "branches": 62.5,
-      "functions": 100
-    },
-    "reason": "needs-evidence",
-    "note": "A dummy segment, a straight edge and a split partner. #156 holds oracle rows that reach all three.",
-    "issue": 156
-  },
-  {
-    "file": "packages/elk-engine/src/alg/layered/p5edges/orthogonal/direction/SouthToNorthRoutingStrategy.ts",
-    "coverage": {
-      "lines": 69.69,
-      "statements": 69.69,
-      "branches": 62.5,
-      "functions": 100
-    },
-    "reason": "needs-evidence",
-    "note": "A dummy segment, a straight edge and a split partner. #156 holds oracle rows that reach all three.",
-    "issue": 156
   },
   {
     "file": "packages/elk-engine/src/alg/layered/p5edges/splines/SplineEdgeRouterSegments.ts",

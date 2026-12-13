@@ -2,7 +2,7 @@
 // The keying rules of source-arms.ts, on small literal sources: one case per construct of the table in
 // plans/line-anchor-checks/decisions.md (D1).
 import { describe, expect, it } from 'vitest';
-import { armsOf, missingArms, movedArmHelp, parseArmTable, readArmTable } from './source-arms.js';
+import { armSearchIds, armsOf, missingArms, movedArmHelp, parseArmTable, readArmTable } from './source-arms.js';
 
 const FILE = 'src/sample.ts';
 const ROW = 'row';
@@ -170,5 +170,25 @@ describe('arm tables', () => {
     expect(help).toContain(`git blame -- ${TABLE}`);
     expect(help).toContain('From packages/elk-engine:');
     expect(help).toMatch(/node tool\.mjs \(exit 0\)$/);
+  });
+});
+
+describe('armSearchIds', () => {
+  it('lists the recorded rows of the arm search by kind', () => {
+    const portRouter = 'sites/HierarchicalPortOrthogonalEdgeRouter';
+    expect(armSearchIds('order')).toEqual([
+      'scenarios/ModelOrderPortComparator/noModelOrderPorts',
+      'sites/ModelOrderNodeComparator/sourceThenTargetFeedback',
+      'sites/ModelOrderNodeComparator/targetFeedbackPair',
+      'sites/ModelOrderPortComparator/westLongEdgeSources',
+      'sites/ModelOrderPortComparator/edgesWithoutModelOrder',
+      'scenarios/ForsterConstraintResolver/equalFloatBarycenter',
+    ]);
+    expect(armSearchIds('compound')).toEqual([
+      `${portRouter}/splitSegment/north`,
+      `${portRouter}/splitSegment/south`,
+      `${portRouter}/straightEdge/north`,
+      `${portRouter}/straightEdge/south`,
+    ]);
   });
 });

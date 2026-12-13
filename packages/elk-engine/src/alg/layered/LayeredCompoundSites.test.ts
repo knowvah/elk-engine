@@ -22,7 +22,7 @@ import {
   isSiteThrowRow,
   replaySiteRow,
 } from '../../../test/helpers/layered-compound-replay-sites.js';
-import { ARM_FORM, missingArms, movedArmHelp, readArmTable } from '../../../test/helpers/source-arms.js';
+import { ARM_FORM, armSearchIds, missingArms, movedArmHelp, readArmTable } from '../../../test/helpers/source-arms.js';
 
 /** The engine run of one row, with the coverage-instrumentation headroom of the other replay suites. */
 const ROW_TIMEOUT_MS = 120_000;
@@ -58,6 +58,11 @@ describe('layered-compound sites rows', () => {
     expect(specs.filter((spec) => !existsSync(path.join(repoRoot(), spec.file)))).toEqual([]);
     expect(specs.filter((spec) => !ARM_FORM.test(spec.arm))).toEqual([]);
     expect(specs.filter((spec) => sourceLines(spec.file)[spec.line - 1] === undefined)).toEqual([]);
+  });
+
+  it('names the arms of every compound row of the arm search', () => {
+    const withoutArms = armSearchIds('compound').filter((id) => (arms[id] ?? []).length === 0);
+    expect(withoutArms, `${ARMS_FILE} has no entry for candidates of tools/arm-search`).toEqual([]);
   });
 
   it('names lines on which a branch of the named arm form starts', () => {

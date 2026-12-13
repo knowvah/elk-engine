@@ -142,6 +142,12 @@ const DIFFERING_ROWS: Readonly<Record<string, readonly string[]>> = {
     'sites/OrthogonalEdgeRouter/extPortSelfLoop/north',
     'sites/OrthogonalEdgeRouter/extPortSelfLoop/south',
     'sites/JsonDebugUtil/loggedCompound',
+    // The four north/south rows of the arm search (issue #59, added under the ruling on #156): a north/south port that
+    // two or three original edges share; the loop below asserts the same per-row conditions on them
+    'sites/HierarchicalPortOrthogonalEdgeRouter/splitSegment/north',
+    'sites/HierarchicalPortOrthogonalEdgeRouter/splitSegment/south',
+    'sites/HierarchicalPortOrthogonalEdgeRouter/straightEdge/north',
+    'sites/HierarchicalPortOrthogonalEdgeRouter/straightEdge/south',
     // #60 (compound-mutant-rows): the evidence rows with a port that two cross-hierarchy original edges share (the maintainer's ruling
     // on #156, applied to #60); the loop below asserts the same per-row conditions on them
     'sites/CompoundGraphPreprocessor/mergeInDeep',
