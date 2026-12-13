@@ -856,7 +856,7 @@ node ...` on the models `examples/edges/insideSelfLoops`, `tickets/core/562_insi
   Mechanism: `ElkUtil.resizeNode` (`ElkUtil.java:257-306`) computes `heightRatio = newSize.y / oldSize.y`; the
   retargeted hierarchical models have a parent of size 0 x 0, the ratio is `Infinity` or `NaN`, and a west or east port
   without fixed port constraints gets `y = y * ratio`, so `0 * Infinity = NaN`. The port reproduces it
-  (`ElkUtilSizing.ts:98-119,193`).
+  (`ElkUtilSizing.ts:98-119,193`); the defect is ELK's (ruling R2, knowvah/elk#44).
 - **Last-ulp `Math.*` differences.** None found in these cases (every coordinate is within 1e-6).
 
 **Upstream quirks of `core` kept (mission 5).** Each is read from the Java and reproduced; all are "kept: upstream
@@ -2414,8 +2414,9 @@ spore:
   `full/overlap/scanlineHitboxes/default` with its stops. The throw is still reachable through `NaN` rectangles, which the
   scanline `TreeSet` compares as equal (`:131-141`, `Double.compare`): 27 corpus cases, all hierarchical ptolemy models under
   sporeOverlap, where a compound node without a size gets `NaN` port positions from `ElkUtil.resizeNode` (`ElkUtil.java:266-267`)
-  and so a `NaN` margin. Both sides throw the same exception (upstream behaviour, kept). With oracle patch `0004` it is 26
-  cases ([carried upstream patches](#carried-upstream-patches)).
+  and so a `NaN` margin. Both sides throw the same exception (upstream behaviour, kept: ruling R2, knowvah/elk#44; pinned in
+  `OverlapRemovalLayoutProvider.sites.test.ts`). With oracle patch `0004` it is 26 cases
+  ([carried upstream patches](#carried-upstream-patches)).
 - `ElkUtil.debugFolderPath('spore')` is `null` in the port and the Java concatenates the string `"null..."`; the five sites write
   `String(...)` (`DelaunayTriangulationPhase.java:46`, `MinSTPhase.java:62`, `MaxSTPhase.java:48`, `GrowTreePhase.java:52`,
   `ShrinkTreeCompactionPhase.java:46`); nothing is written to disk. `DEBUG_SVG` is a programmatic option and is kept.

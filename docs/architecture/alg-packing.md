@@ -246,7 +246,8 @@ not compared, PK4).
 | topdownpacking  |     906 |   906 |        0 |          0 |             0 |                 0 |                           0 |
 
 The sporeOverlap ranges are four cases (section 5, issue #79). The table is the sweep of mission 8c; since the `8bca22f4` pin
-(#104) the spore rows are sporeOverlap 879 `ok` and 27 `both-throw`, sporeCompaction 906 `ok`, with no excluded case
+(#104) and oracle patch `0004` the spore rows are sporeOverlap 880 `ok` and 26 `both-throw` (879 and 27 before the patch),
+sporeCompaction 906 `ok`, with no excluded case
 (section 3.2). No timeout and no hang (no corpus case reaches issue #73). The
 8b residuals closed by registering rectpacking: the 6 force, stress and disco cases over
 `interactiveRectpacking_{hierarchy,oneBigNode}` are `ok` and so are the 7 tree residuals of issue #68 item A.
@@ -324,7 +325,8 @@ centres differed, and "nondeterministic" was a property of the input. What that 
 - **Goldens.** Every `packing` input has distinct centres, so goldens compare in full.
 - **Sweep.** The oracle sweep runs each case twice; a case whose runs disagree is `nondeterministic` and is counted, not
   compared. That was 788 sporeOverlap and 807 sporeCompaction cases, plus four that flickered (issue #79). Now no spore case
-  is `nondeterministic`: sporeCompaction is 906 `ok`, sporeOverlap 879 `ok` and 27 `throws`, and the port agrees on all 1,812.
+  is `nondeterministic`: sporeCompaction is 906 `ok`, sporeOverlap 880 `ok` and 26 `throws` (879 and 27 before oracle patch
+  `0004`), and the port agrees on all 1,812.
 - A seeded source in the port alone had been rejected (an API the Java lacked); the Java has it now.
 - **One replaced test.** The hand-written unit test of `updateGraph`'s old collapse of equal centres contradicted #1244; under
   the ruling of issue #105 (2026-11-19) it asserts the shift instead: both nodes stay mapped and both are placed.
@@ -524,9 +526,10 @@ modules passes except for that one.
 - **Delaunay set order.** The `TTriangle` set order inside `BowyerWatsonTriangulation` is not observable; a `delaunay` mismatch is
   checked against `TriangulationVectors` first.
 - **NaN centres.** Some ptolemy models have a NaN centre component; `KVector.equals` is false against itself, so the shim
-  `JavaObjects.equals` needs the identity test (section 5, landed shim). The same models are the 27 sporeOverlap cases that throw
-  "Invalid hitboxes for scanline overlap calculation." on both sides: the scanline `TreeSet` compares two `NaN` rectangles as
-  equal (`ScanlineOverlapCheck.java:131-141`), and `shiftUntilUnique` cannot see a `NaN` centre as taken (issue #108).
+  `JavaObjects.equals` needs the identity test (section 5, landed shim). The same models include the 26 sporeOverlap cases (27
+  before oracle patch `0004`) that throw "Invalid hitboxes for scanline overlap calculation." on both sides: the scanline
+  `TreeSet` compares two `NaN` rectangles as equal (`ScanlineOverlapCheck.java:131-141`), and `shiftUntilUnique` cannot see a
+  `NaN` centre as taken (issue #108; ruling R2, knowvah/elk#44).
 
 ## 5. Known divergences and open issues {#alg-packing-open}
 
@@ -550,7 +553,7 @@ modules passes except for that one.
 |  #105 | ruled          | the `updateGraph` collapse unit test of `ElkGraphImporter.test.ts`, which eclipse-elk/elk#1244 contradicts: ruled 2026-11-19, replaced by the test of the shift                                                                                                                                                                                                                                                  |
 |  #106 | `follow-up`    | exact rows for the seeded shift: done by the additive `shift` group, 4 rows replayed at raw bits beside the unchanged `jitter` rows (section 3.2)                                                                                                                                                                                                                                                                |
 |  #107 | `follow-up`    | the `rows.size() > nextRowIndex` false arm of `placeBelow` and `placeBeside` (`Compaction.java:325`, `:416`), unreached since eclipse-elk/elk#1239: proven dead at the pin (`U` 20 of `plans/alg-packing/unreached.md`). Both guards run only when `wasFromNextRow` holds, which since #1239 means the next row exists, and nothing shortens the list before them (`plans/rectpacking-next-row-arm/evidence.md`) |
-|  #108 | `follow-up`    | 27 sporeOverlap corpus cases throw "Invalid hitboxes" through `NaN` rectangles (a zero-size compound node, `ElkUtil.resizeNode`): whether to draft an upstream issue                                                                                                                                                                                                                                             |
+|  #108 | `follow-up`    | 26 sporeOverlap corpus cases throw "Invalid hitboxes" through `NaN` rectangles (a zero-size compound node, `ElkUtil.resizeNode`): filed as knowvah/elk#44 (ruling R2)                                                                                                                                                                                                                                            |
 |  #175 | `follow-up`    | spore, time at depth after #76 (section 3.4): the loop form of `minUnderlapWithSubtree` costs 20 to 30 % on the compaction chain, and the oracle's sporeCompaction limit between 4,000 and 5,000 is not narrowed                                                                                                                                                                                                 |
 
 Issue #68 stays with the maintainer (evidence comments only); #58 was ruled on 2026-11-13 and carried out by mission

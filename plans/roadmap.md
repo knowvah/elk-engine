@@ -5626,3 +5626,25 @@ English-only (`showcase/` is generated per locale), so each of those pages would
 
 **Filed.** #225 (`follow-up`, `cause:tooling`): `docs:linkcheck` sometimes scans 199 of 561 links and exits 0, because its roots share one
 URL cache. The fix changes a pinned assertion.
+
+## Revision 2026-12-13 (resize-zero-size-nan)
+
+Appended; no earlier line is edited. Source: issue #108. The journal is `plans/resize-zero-size-nan/decision-journal.md`. Tests and prose
+only: no non-test `src/` file, recorder or ref changed.
+
+**Mechanism.** `ElkUtil.resizeNode` (`core`, `ElkUtil.java:266-267`) scales a free port's position by `newSize / oldSize`. For a node that
+starts at size 0 that is `0 * Infinity = NaN`. In sporeOverlap the `NaN` reaches the node's centre after the first iteration, and the
+scanline's `TreeSet` takes two such nodes for one: "Invalid hitboxes for scanline overlap calculation."
+
+**The ruling applied.** R2: an ELK defect goes to the fork queue. Filed as knowvah/elk#44, with the throw as a consequence of the same
+defect. Two lines of `.elkt` and no options show the `NaN` (`port p1`, `node c1`).
+
+**Weight.** Traced over the corpus: all 26 sporeOverlap throws start at this multiplication, and so does the `NaN` in 782 cases that lay
+out (sporeCompaction 271, `fixed` 261, sporeOverlap 245, `box` 5).
+
+**Landed.** The port keeps the Java behaviour, and now tests hold it: the port positions per side in `ElkUtilSizing.test.ts`, the throw
+and a sized control in `OverlapRemovalLayoutProvider.sites.test.ts`. When the fix reaches the port, these expected values change under a
+ruling. `docs/conformance.md` and `docs/architecture/alg-packing.md` name the fork issue, and the latter says 26 cases.
+
+**Open.** The same formula in `LGraphUtil.resizeNode` makes `NaN` ports inside layered too; no output with them was found. It is in the
+fork issue under "Not checked".
