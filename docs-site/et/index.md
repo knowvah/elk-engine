@@ -37,7 +37,7 @@ features:
 `@knowvah/elk-engine@1.0.0` on npm-is. Kõik ELK-i paigutusalgoritmid, mis projekti ulatusse kuuluvad, on portitud ja
 lähtekoodist ehitatud ELK-iga kontrollitud; tulemused leiate [pariteediaruandest](/parity) ja veel avatud erinevusi
 jälgitakse issue'dena. Avalik API, 72 eksporti, on versioonis 1.0.0 külmutatud ja versioonid järgivad semver'it.
-Alustage jaotisest [Alustamine](/guide/getting-started); mis tuleb järgmisena, selle leiate
+Alustage jaotisest [Alustamine](/et/guide/getting-started); mis tuleb järgmisena, selle leiate
 [teekaardilt](/guide/roadmap).
 :::
 

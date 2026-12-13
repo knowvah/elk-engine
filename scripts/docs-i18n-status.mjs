@@ -36,7 +36,6 @@ export const TRANSLATABLE_EXCLUDES = [
   'guide/port-map.md',
   'guide/inventory.md',
   'guide/roadmap.md',
-  'guide/getting-started.md',
   'showcase/',
   'reference/',
 ];

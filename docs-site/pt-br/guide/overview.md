@@ -16,8 +16,8 @@ implementação em Java.
 `@knowvah/elk-engine@1.0.0` está no npm. Todos os algoritmos de layout do ELK previstos foram portados e verificados
 contra o ELK compilado a partir do código-fonte; o [relatório de paridade](/parity) traz os resultados, e as
 diferenças ainda em aberto são acompanhadas como issues. A API pública, com 72 exports, está congelada na 1.0.0 e as
-versões seguem semver. Comece pelos [Primeiros passos](/guide/getting-started). Veja o [roteiro](/guide/roadmap) para
-saber o que vem a seguir.
+versões seguem semver. Comece pelos [Primeiros passos](/pt-br/guide/getting-started). Veja o [roteiro](/guide/roadmap)
+para saber o que vem a seguir.
 :::
 
 ## O Java é a especificação
@@ -51,8 +51,8 @@ A API pública é a superfície de exportação aceita em
 [#90](https://github.com/knowvah/elk-engine/issues/90), 72 exports: o modelo de objetos ElkGraph e as fábricas
 `ElkGraphUtil`, o motor de layout, o provedor de metadados e a classe de opções de cada algoritmo, os tipos de valor
 das opções centrais, o adaptador ELK JSON e a função assíncrona `layout`. ELK JSON é um adaptador de E/S, não o modelo
-central. [Primeiros passos](/guide/getting-started) mostra a superfície em uso. A superfície está congelada na 1.0.0 e
-as versões seguem semver: remover um export é uma versão major.
+central. [Primeiros passos](/pt-br/guide/getting-started) mostra a superfície em uso. A superfície está congelada na
+1.0.0 e as versões seguem semver: remover um export é uma versão major.
 
 ## Restrições de runtime
 

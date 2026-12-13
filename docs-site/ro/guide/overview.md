@@ -15,7 +15,7 @@ WASM: algoritmii de layout sunt reimplementați în TypeScript simplu și verifi
 `@knowvah/elk-engine@1.0.0` este pe npm. Toți algoritmii de layout ELK prevăzuți sunt portați și verificați față de
 ELK compilat din surse; [raportul de paritate](/parity) conține rezultatele, iar diferențele încă deschise sunt
 urmărite ca issue-uri. API-ul public, cu 72 de exporturi, este înghețat la 1.0.0, iar versiunile urmează semver.
-Începeți cu [Primii pași](/guide/getting-started) și consultați [foaia de parcurs](/guide/roadmap) pentru ce urmează.
+Începeți cu [Primii pași](/ro/guide/getting-started) și consultați [foaia de parcurs](/guide/roadmap) pentru ce urmează.
 :::
 
 ## Java este specificația
@@ -52,7 +52,7 @@ API-ul public este suprafața de export acceptată în
 [#90](https://github.com/knowvah/elk-engine/issues/90), 72 de exporturi: modelul de obiecte ElkGraph și fabricile
 `ElkGraphUtil`, motorul de layout, furnizorul de metadate și clasa de opțiuni ale fiecărui algoritm, tipurile
 valorilor opțiunilor de bază, adaptorul ELK JSON și funcția asincronă `layout`. ELK JSON este un adaptor de I/O, nu
-modelul de bază. [Primii pași](/guide/getting-started) arată suprafața în uz. Suprafața este înghețată la 1.0.0, iar
+modelul de bază. [Primii pași](/ro/guide/getting-started) arată suprafața în uz. Suprafața este înghețată la 1.0.0, iar
 versiunile urmează semver: eliminarea unui export înseamnă o versiune majoră.
 
 ## Restricții de runtime

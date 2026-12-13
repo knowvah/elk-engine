@@ -36,7 +36,7 @@ features:
 `@knowvah/elk-engine@1.0.0` staat op npm. Alle beoogde ELK-layoutalgoritmen zijn geporteerd en gecontroleerd tegen
 ELK gebouwd vanuit de broncode; de [pariteitsrapportage](/parity) bevat de resultaten, en nog openstaande
 verschillen worden bijgehouden als issues. De publieke API, 72 exports, ligt vast in 1.0.0 en versies volgen semver.
-Begin met [Aan de slag](/guide/getting-started). Wat er daarna komt, staat in de [routekaart](/guide/roadmap).
+Begin met [Aan de slag](/nl/guide/getting-started). Wat er daarna komt, staat in de [routekaart](/guide/roadmap).
 :::
 
 ## Kies uw route

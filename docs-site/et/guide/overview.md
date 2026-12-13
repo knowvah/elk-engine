@@ -15,7 +15,7 @@ ja Java realisatsiooni vastu kontrollitud.
 `@knowvah/elk-engine@1.0.0` on npm-is. Kõik ELK-i paigutusalgoritmid, mis projekti ulatusse kuuluvad, on portitud ja
 lähtekoodist ehitatud ELK-iga kontrollitud; tulemused leiate [pariteediaruandest](/parity) ja veel avatud erinevusi
 jälgitakse issue'dena. Avalik API, 72 eksporti, on versioonis 1.0.0 külmutatud ja versioonid järgivad semver'it.
-Alustage jaotisest [Alustamine](/guide/getting-started); mis tuleb järgmisena, leiate [teekaardilt](/guide/roadmap).
+Alustage jaotisest [Alustamine](/et/guide/getting-started); mis tuleb järgmisena, leiate [teekaardilt](/guide/roadmap).
 :::
 
 ## Java on spetsifikatsioon
@@ -49,7 +49,7 @@ Avalik API on ekspordipind, mis kiideti heaks ülesandes
 [#90](https://github.com/knowvah/elk-engine/issues/90), 72 eksporti: ElkGraphi objektimudel ja
 `ElkGraphUtil`i fabrikud, paigutusmootor, iga algoritmi metaandmete pakkuja ja valikute klass, põhivalikute
 väärtusetüübid, ELK JSON-i adapter ja asünkroonne `layout` funktsioon. ELK JSON on I/O adapter, mitte põhimudel.
-[Alustamine](/guide/getting-started) näitab pinda kasutuses. Pind on versioonis 1.0.0 külmutatud ja versioonid
+[Alustamine](/et/guide/getting-started) näitab pinda kasutuses. Pind on versioonis 1.0.0 külmutatud ja versioonid
 järgivad semver'it: ekspordi eemaldamine on suur versioon.
 
 ## Käitusaja piirangud

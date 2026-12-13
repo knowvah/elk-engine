@@ -7,7 +7,9 @@ const locale: DocsLocale = {
   ui: {
     overview: 'Áttekintés',
     guide: 'Útmutató',
+    gettingStarted: 'Első lépések',
     reference: 'Referencia',
+    apiReference: 'API-referencia',
     showcase: 'Galéria',
     conformance: 'Megfelelőség',
     parity: 'Paritás',

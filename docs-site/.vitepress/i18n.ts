@@ -57,7 +57,10 @@ import { EN_COMPONENTS, pickStrings, type ComponentStrings } from './theme/strin
 export interface NavLabels {
   overview: string;
   guide: string;
+  gettingStarted: string;
   reference: string;
+  /** The generated TypeDoc pages under `/reference/`; `reference` is the group of reference pages. */
+  apiReference: string;
   showcase: string;
   conformance: string;
   parity: string;
@@ -136,7 +139,6 @@ export const TRANSLATABLE_EXCLUDES: readonly string[] = [
   'guide/port-map.md',
   'guide/inventory.md',
   'guide/roadmap.md',
-  'guide/getting-started.md',
   'showcase/',
   'reference/',
 ];
@@ -265,7 +267,9 @@ export function assertLocaleComplete(
 export const EN: NavLabels = {
   overview: 'Overview',
   guide: 'Guide',
+  gettingStarted: 'Getting started',
   reference: 'Reference',
+  apiReference: 'API reference',
   showcase: 'Showcase',
   conformance: 'Conformance',
   parity: 'Parity',
@@ -282,12 +286,33 @@ export const EN: NavLabels = {
   englishOnly: '(English)',
 };
 
+/** `group` + key for every key of `english` that `actual` lacks or leaves blank, and every key only `actual` has. */
+function stringProblems(group: string, actual: object | undefined, english: object): string[] {
+  const texts = new Map<string, unknown>(Object.entries(actual ?? {}));
+  const isText = (text: unknown): boolean => typeof text === 'string' && text.trim() !== '';
+  const missing = Object.keys(english).filter((key) => !isText(texts.get(key)));
+  const unknown = [...texts.keys()].filter((key) => !(key in english));
+  return [...missing, ...unknown].map((key) => `${group}${key}`);
+}
+
 /**
- * Labels of the two English-only pages of the public surface (getting started, generated TypeDoc). They are not
- * `NavLabels` keys: the pages are English-only, so the locales carry no translation of them.
+ * Fails the build if the module of locale `prefix` lacks a string of `DocsLocale`, leaves one blank, or has one nobody
+ * reads. The compiler does not check this: no tsconfig includes the modules, and `LOCALES` imports them dynamically.
+ * Without this check the nav would show an entry without text, or "undefined (English)" for an English-only page.
  */
-const GETTING_STARTED_LABEL = 'Getting started';
-const API_REFERENCE_LABEL = 'API reference';
+export function assertLocaleStrings(prefix: string, locale: DocsLocale): void {
+  const problems = [
+    ...stringProblems('', { label: locale.label, lang: locale.lang }, { label: '', lang: '' }),
+    ...stringProblems('ui.', locale.ui, EN),
+    ...stringProblems('components.', locale.components, EN_COMPONENTS),
+  ];
+  if (problems.length === 0) return;
+  throw new Error(
+    `docs-site/.vitepress/locales/${prefix}.ts has missing, blank or unknown strings:\n` +
+      problems.map((key) => `  ${key}`).join('\n') +
+      `\n\nGive it exactly the keys of NavLabels (i18n.ts) and ComponentStrings (theme/strings.ts).`,
+  );
+}
 
 /** Algorithms that have goldens, hence a `/showcase/<id>` page. */
 const SHOWCASE_ALGORITHMS: readonly string[] = ['layered'];
@@ -318,8 +343,8 @@ export function navFor(prefix: string, ui: NavLabels): NavLink[] {
   const { page, english } = linker(prefix, ui);
   return [
     page(ui.guide, '/guide/overview'),
-    english(GETTING_STARTED_LABEL, '/guide/getting-started'),
-    english(API_REFERENCE_LABEL, '/reference/'),
+    page(ui.gettingStarted, '/guide/getting-started'),
+    english(ui.apiReference, '/reference/'),
     english(ui.reference, '/guide/translation-rules'),
     english(ui.conformance, '/conformance'),
     english(ui.parity, '/parity'),
@@ -333,7 +358,7 @@ function guideAndReferenceGroups(prefix: string, ui: NavLabels): SidebarGroup[] 
     {
       text: ui.guide,
       items: [
-        english(GETTING_STARTED_LABEL, '/guide/getting-started'),
+        page(ui.gettingStarted, '/guide/getting-started'),
         page(ui.overview, '/guide/overview'),
         page(ui.architecture, '/guide/architecture'),
         page(ui.javaFoundations, '/guide/java-foundations'),
@@ -343,7 +368,7 @@ function guideAndReferenceGroups(prefix: string, ui: NavLabels): SidebarGroup[] 
     {
       text: ui.reference,
       items: [
-        english(API_REFERENCE_LABEL, '/reference/'),
+        english(ui.apiReference, '/reference/'),
         english(ui.translationRules, '/guide/translation-rules'),
         english(ui.collectionsRules, '/guide/collections-rules'),
         english(ui.portMap, '/guide/port-map'),

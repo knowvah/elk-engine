@@ -7,7 +7,9 @@ const locale: DocsLocale = {
   ui: {
     overview: 'Yfirlit',
     guide: 'Handbók',
+    gettingStarted: 'Fyrstu skref',
     reference: 'Tilvísun',
+    apiReference: 'API-tilvísun',
     showcase: 'Sýningarsalur',
     conformance: 'Samræmi',
     parity: 'Jöfnuður',

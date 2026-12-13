@@ -37,7 +37,7 @@ features:
 `@knowvah/elk-engine@1.0.0` está en npm. Todos los algoritmos de layout de ELK previstos están portados y verificados
 contra el ELK compilado desde el código fuente; el [informe de paridad](/parity) recoge los resultados, y las
 diferencias que siguen abiertas se siguen como issues. La API pública, 72 exportaciones, queda congelada en 1.0.0 y
-las versiones siguen semver. Empieza por [Primeros pasos](/guide/getting-started). Consulta la
+las versiones siguen semver. Empieza por [Primeros pasos](/es/guide/getting-started). Consulta la
 [hoja de ruta](/guide/roadmap) para saber qué viene después.
 :::
 

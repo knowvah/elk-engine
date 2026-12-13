@@ -36,7 +36,7 @@ features:
 `@knowvah/elk-engine@1.0.0` on npm:ssä. Kaikki ELKin tavoitteena olleet asettelualgoritmit on porttattu ja varmennettu
 lähdekoodista käännettyä ELKiä vasten; tulokset ovat [pariteettiraportissa](/parity), ja vielä avoimet erot on kirjattu
 issueiksi. Julkinen API, 72 vientiä, on lukittu versioon 1.0.0 ja versiot noudattavat semveria. Aloita
-[Aloitusoppaasta](/guide/getting-started); seuraavaksi tulevat asiat löydät [tiekartasta](/guide/roadmap).
+[Aloitusoppaasta](/fi/guide/getting-started); seuraavaksi tulevat asiat löydät [tiekartasta](/guide/roadmap).
 :::
 
 ## Valitse polkusi

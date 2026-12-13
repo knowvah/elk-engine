@@ -15,7 +15,7 @@ TypeScriptben vannak újraimplementálva, és a Java implementációval szemben 
 A `@knowvah/elk-engine@1.0.0` elérhető az npm-en. Az ELK összes hatókörbe tartozó elrendezési algoritmusa portolva
 van, és a forrásból fordított ELK-val szemben ellenőrzött; az eredményeket a [paritásjelentés](/parity) tartalmazza, a
 még nyitott eltéréseket pedig issue-k követik. A nyilvános API, 72 export, az 1.0.0-s verziótól fagyasztott, és a
-verziók a semvert követik. Kezdje az [Első lépések](/guide/getting-started) oldallal. Hogy mi következik, azt az
+verziók a semvert követik. Kezdje az [Első lépések](/hu/guide/getting-started) oldallal. Hogy mi következik, azt az
 [ütemterv](/guide/roadmap) tartalmazza.
 :::
 
@@ -49,7 +49,7 @@ A teljes eljárás a [megfelelőség](/conformance) oldalon található.
 A nyilvános API a [#90](https://github.com/knowvah/elk-engine/issues/90) hibajegyben elfogadott exportfelület,
 72 export: az ElkGraph objektummodell és az `ElkGraphUtil` factoryk, az elrendezési motor, az egyes algoritmusok
 metaadat-szolgáltatója és opcióosztálya, a magopciók értéktípusai, az ELK JSON adapter és az aszinkron `layout`
-függvény. Az ELK JSON I/O-adapter, nem a magmodell. Az [Első lépések](/guide/getting-started) oldal a felületet
+függvény. Az ELK JSON I/O-adapter, nem a magmodell. Az [Első lépések](/hu/guide/getting-started) oldal a felületet
 használat közben mutatja be. A felület az 1.0.0-ban fagyasztott, a verziók a semvert követik: egy export
 eltávolítása főverziót jelent.
 

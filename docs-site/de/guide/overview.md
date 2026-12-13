@@ -16,7 +16,7 @@ Java-Implementierung verifiziert.
 `@knowvah/elk-engine@1.0.0` ist auf npm. Alle vorgesehenen ELK-Layoutalgorithmen sind portiert und gegen aus den
 Quellen gebautes ELK geprüft; die Ergebnisse stehen im [Paritätsbericht](/parity), noch offene Abweichungen werden
 als Issues verfolgt. Die öffentliche API, 72 Exporte, ist ab 1.0.0 eingefroren, und die Versionen folgen semver.
-Beginnen Sie mit [Erste Schritte](/guide/getting-started). Was als Nächstes kommt, steht in der
+Beginnen Sie mit [Erste Schritte](/de/guide/getting-started). Was als Nächstes kommt, steht in der
 [Roadmap](/guide/roadmap).
 :::
 
@@ -51,7 +51,7 @@ Die öffentliche API ist die in [#90](https://github.com/knowvah/elk-engine/issu
 Export-Oberfläche, 72 Exporte: das ElkGraph-Objektmodell und die `ElkGraphUtil`-Factories, die Layout-Engine, der
 Metadaten-Provider und die Optionsklasse jedes Algorithmus, die Werttypen der Kernoptionen, der ELK-JSON-Adapter und
 die asynchrone Funktion `layout`. ELK JSON ist ein E/A-Adapter, nicht das Kernmodell.
-[Erste Schritte](/guide/getting-started) zeigt die Oberfläche im Einsatz. Die Oberfläche ist ab 1.0.0 eingefroren,
+[Erste Schritte](/de/guide/getting-started) zeigt die Oberfläche im Einsatz. Die Oberfläche ist ab 1.0.0 eingefroren,
 und die Versionen folgen semver: Das Entfernen eines Exports ist eine Hauptversion.
 
 ## Laufzeit-Einschränkungen

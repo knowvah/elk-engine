@@ -16,7 +16,7 @@ Java-implementeringen.
 `@knowvah/elk-engine@1.0.0` er på npm. Alle de ELK-layoutalgoritmer, der er omfattet, er porteret og kontrolleret mod
 ELK bygget fra kildekode; [paritetsrapporten](/parity) har resultaterne, og forskelle, der stadig er åbne, spores som
 issues. Den offentlige API, 72 eksporter, er frosset ved 1.0.0, og versionerne følger semver. Start med
-[Kom i gang](/guide/getting-started), og se [køreplanen](/guide/roadmap) for, hvad der kommer næste gang.
+[Kom i gang](/da/guide/getting-started), og se [køreplanen](/guide/roadmap) for, hvad der kommer næste gang.
 :::
 
 ## Java er specifikationen
@@ -50,7 +50,7 @@ Den offentlige API er den eksportoverflade, der er godkendt i
 [#90](https://github.com/knowvah/elk-engine/issues/90), 72 eksporter: ElkGraph-objektmodellen og
 `ElkGraphUtil`-factories, layoutmotoren, hver algoritmes metadataudbyder og indstillingsklasse, værdityperne for
 kerneindstillingerne, ELK JSON-adapteren og den asynkrone `layout`-funktion. ELK JSON er en I/O-adapter, ikke
-kernemodellen. [Kom i gang](/guide/getting-started) viser overfladen i brug. Overfladen er frosset ved 1.0.0, og
+kernemodellen. [Kom i gang](/da/guide/getting-started) viser overfladen i brug. Overfladen er frosset ved 1.0.0, og
 versionerne følger semver: at fjerne en eksport er en major-version.
 
 ## Runtime-begrænsninger

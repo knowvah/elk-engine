@@ -35,7 +35,7 @@ features:
 `@knowvah/elk-engine@1.0.0` er á npm. Öll uppröðunaralgrím ELK innan umfangs hafa verið yfirfærð og sannprófuð gegn
 ELK byggðu úr frumkóða; [jafngildisskýrslan](/parity) geymir niðurstöðurnar, og munur sem enn er óleystur er rakinn
 sem issues. Opinbera API-ið, 72 útflutningar, er fryst við 1.0.0 og útgáfur fylgja semver. Byrjaðu á
-[Fyrstu skrefum](/guide/getting-started) og sjá [vegvísinn](/guide/roadmap) fyrir það sem kemur næst.
+[Fyrstu skrefum](/is/guide/getting-started) og sjá [vegvísinn](/guide/roadmap) fyrir það sem kemur næst.
 :::
 
 ## Veldu leiðina þína

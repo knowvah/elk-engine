@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: EPL-2.0
 import { describe, expect, it } from 'vitest';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   assertLocaleComplete,
+  assertLocaleStrings,
   EN,
   LOCALES,
   navFor,
   sidebarFor,
   stringsForLang,
   TRANSLATABLE_EXCLUDES,
+  type DocsLocale,
   type NavLabels,
   type SidebarGroup,
 } from '../.vitepress/i18n.js';
@@ -17,7 +19,13 @@ import { EN_COMPONENTS, pickStrings, type ComponentStrings } from '../.vitepress
 
 const FIXTURE_ROOT = fileURLToPath(new URL('./fixtures/site/', import.meta.url));
 const FIXTURE_LOCALES = ['xx', 'yy'];
-const XX_UI: NavLabels = { ...EN, guide: 'Gyde', englishOnly: '(Inglish)' };
+const XX_UI: NavLabels = {
+  ...EN,
+  guide: 'Gyde',
+  gettingStarted: 'Gitting sterted',
+  apiReference: 'API riference',
+  englishOnly: '(Inglish)',
+};
 
 /** The English sidebar, group by group (decisions.md#english-only). */
 const EN_SIDEBAR: SidebarGroup[] = [
@@ -90,11 +98,22 @@ describe('navFor / sidebarFor', () => {
     expect(nav.some((i) => i.link.startsWith('/xx/parity'))).toBe(false);
   });
 
+  it('labels getting started as a translated page and the API reference as an English-only one', () => {
+    const sidebarLinks = sidebarFor('/xx', XX_UI).flatMap((g) => g.items);
+    for (const links of [nav, sidebarLinks]) {
+      expect(links.filter((i) => i.link.endsWith('/guide/getting-started'))).toEqual([
+        { text: 'Gitting sterted', link: '/xx/guide/getting-started' },
+      ]);
+      expect(links.filter((i) => i.link.endsWith('/reference/'))).toEqual([
+        { text: 'API riference (Inglish)', link: '/reference/' },
+      ]);
+    }
+  });
+
   it('marks exactly the unprefixed sidebar links English-only', () => {
     const links = sidebarFor('/xx', XX_UI).flatMap((g) => g.items);
     const unprefixed = links.filter((i) => !i.link.startsWith('/xx/'));
     expect(unprefixed.map((i) => i.link)).toEqual([
-      '/guide/getting-started',
       '/reference/',
       '/guide/translation-rules',
       '/guide/collections-rules',
@@ -157,5 +176,44 @@ describe('LOCALES', () => {
       : [];
     expect(Object.keys(LOCALES).sort()).toEqual(modules);
     for (const loc of Object.values(LOCALES)) expect(stringsForLang(loc.lang)).toBe(loc.components);
+  });
+
+  // No tsconfig includes the locale modules, and they load through a dynamic import, so the compiler does not see a
+  // missing label: the nav would show an entry without text, or "undefined (English)" for an English-only page.
+  // Code review: an English label copied into a locale passes this check, and some labels legitimately equal English.
+  // Revisit if a locale ships an untranslated nav label.
+  it.each(Object.entries(LOCALES))('%s has every nav label, none empty', (_prefix, { ui }) => {
+    expect(Object.keys(ui).sort()).toEqual(Object.keys(EN).sort());
+    expect(Object.entries(ui).filter(([, label]) => label.trim() === '')).toEqual([]);
+  });
+
+  it.each(Object.entries(LOCALES))('%s titles the getting-started page with its nav label', (prefix, { ui }) => {
+    const page = readFileSync(new URL(`../${prefix}/guide/getting-started.md`, import.meta.url), 'utf8');
+    expect(/^title: (.+)$/m.exec(page)?.[1]).toBe(ui.gettingStarted);
+    expect(/^# (.+)$/m.exec(page)?.[1]).toBe(ui.gettingStarted);
+  });
+});
+
+describe('assertLocaleStrings', () => {
+  const XX: DocsLocale = { label: 'Xx', lang: 'xx-XX', ui: XX_UI, components: EN_COMPONENTS };
+  const broken = (change: object): DocsLocale => ({ ...XX, ...change });
+
+  it('accepts a complete module and every registered locale', () => {
+    const checked = Object.entries({ xx: XX, ...LOCALES }).map(([prefix, loc]) => assertLocaleStrings(prefix, loc));
+    expect(checked).toEqual(Array(Object.keys(LOCALES).length + 1).fill(undefined));
+  });
+
+  it.each([
+    ['a missing nav label', { ui: { ...XX_UI, apiReference: undefined } }, 'ui.apiReference'],
+    ['a blank nav label', { ui: { ...XX_UI, gettingStarted: ' ' } }, 'ui.gettingStarted'],
+    ['an unknown nav label', { ui: { ...XX_UI, gettingStartd: 'Gitting sterted' } }, 'ui.gettingStartd'],
+    ['a missing component string', { components: { ...EN_COMPONENTS, close: undefined } }, 'components.close'],
+    ['a missing group', { components: undefined }, 'components.elkSource'],
+    ['a missing language tag', { lang: undefined }, 'lang'],
+    ['a label that is not a string', { label: 7 }, 'label'],
+  ])('rejects %s', (_case, change, key) => {
+    const check = (): void => assertLocaleStrings('xx', broken(change));
+    expect(check).toThrow('docs-site/.vitepress/locales/xx.ts');
+    expect(check).toThrow(`\n  ${key}`);
   });
 });

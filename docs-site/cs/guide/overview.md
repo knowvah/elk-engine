@@ -16,7 +16,7 @@ v Javě.
 `@knowvah/elk-engine@1.0.0` je na npm. Všechny algoritmy rozvržení ELK v rozsahu projektu jsou portovány a ověřeny
 proti ELK sestavenému ze zdrojů; výsledky najdete ve [zprávě o shodě](/parity), rozdíly, které jsou stále otevřené,
 se sledují jako issues. Veřejné API, 72 exportů, je od verze 1.0.0 zmrazeno a verze se řídí semver. Začněte
-v [Začínáme](/guide/getting-started). Co přijde dál, najdete v [plánu vývoje](/guide/roadmap).
+v [Začínáme](/cs/guide/getting-started). Co přijde dál, najdete v [plánu vývoje](/guide/roadmap).
 :::
 
 ## Java je specifikace
@@ -50,7 +50,7 @@ Veřejné API je exportní povrch schválený v
 [#90](https://github.com/knowvah/elk-engine/issues/90), 72 exportů: objektový model ElkGraph a továrny
 `ElkGraphUtil`, engine rozvržení, poskytovatel metadat a třída voleb každého algoritmu, typy hodnot základních voleb,
 adaptér ELK JSON a asynchronní funkce `layout`. ELK JSON je adaptér vstupu a výstupu, nikoli jádro modelu.
-[Začínáme](/guide/getting-started) ukazuje povrch v praxi. Povrch je zmrazen ve verzi 1.0.0 a verze se řídí semver:
+[Začínáme](/cs/guide/getting-started) ukazuje povrch v praxi. Povrch je zmrazen ve verzi 1.0.0 a verze se řídí semver:
 odebrání exportu je hlavní verze.
 
 ## Omezení běhového prostředí

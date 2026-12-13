@@ -7,7 +7,9 @@ const locale: DocsLocale = {
   ui: {
     overview: 'Przegląd',
     guide: 'Przewodnik',
+    gettingStarted: 'Pierwsze kroki',
     reference: 'Referencja',
+    apiReference: 'Referencja API',
     showcase: 'Galeria',
     conformance: 'Zgodność',
     parity: 'Parytet',

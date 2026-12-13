@@ -7,7 +7,9 @@ const locale: DocsLocale = {
   ui: {
     overview: '개요',
     guide: '가이드',
+    gettingStarted: '시작하기',
     reference: '참고 자료',
+    apiReference: 'API 레퍼런스',
     showcase: '쇼케이스',
     conformance: '적합성',
     parity: '패리티',

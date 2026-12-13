@@ -16,7 +16,7 @@ tegen de Java-implementatie.
 `@knowvah/elk-engine@1.0.0` staat op npm. Alle beoogde ELK-layoutalgoritmen zijn geporteerd en gecontroleerd tegen
 ELK gebouwd vanuit de broncode; de [pariteitsrapportage](/parity) bevat de resultaten, en nog openstaande
 verschillen worden bijgehouden als issues. De publieke API, 72 exports, ligt vast in 1.0.0 en versies volgen semver.
-Begin met [Aan de slag](/guide/getting-started). In de [routekaart](/guide/roadmap) staat wat er daarna komt.
+Begin met [Aan de slag](/nl/guide/getting-started). In de [routekaart](/guide/roadmap) staat wat er daarna komt.
 :::
 
 ## De Java is de specificatie
@@ -50,7 +50,7 @@ De publieke API is het exportoppervlak dat is goedgekeurd in
 [#90](https://github.com/knowvah/elk-engine/issues/90), 72 exports: het ElkGraph-objectmodel en de
 `ElkGraphUtil`-factories, de layout-engine, de metadataprovider en de opties-klasse van elk algoritme,
 de waardetypen van de kernopties, de ELK JSON-adapter en de asynchrone functie `layout`. ELK JSON is een
-I/O-adapter, niet het kernmodel. [Aan de slag](/guide/getting-started) laat het oppervlak in gebruik zien.
+I/O-adapter, niet het kernmodel. [Aan de slag](/nl/guide/getting-started) laat het oppervlak in gebruik zien.
 Het oppervlak ligt vast in 1.0.0 en versies volgen semver: het verwijderen van een export is een major-versie.
 
 ## Runtimebeperkingen

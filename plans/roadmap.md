@@ -5601,3 +5601,28 @@ once, then the 46 `sourceHash` values.
 **Not changed.** Nothing stops the copies from drifting again: a failing staleness check is a separate decision (out of scope in #218).
 
 **Filed.** #223 (`follow-up`, `cause:stale-doc`): the built English architecture page loses its "Key flows" section.
+
+## Revision 2026-12-13 (getting-started-locales)
+
+Appended; no earlier line is edited. Source: issue #92. The journal is `plans/getting-started-locales/decision-journal.md`. Docs site
+only: no engine code, recorder or ref changed.
+
+**What it waited for.** The page and the API reference came with roadmap 12 (#43) and stayed out of translation until the export surface
+was accepted (#90, 2026-11-23), since each edit of an English page makes 23 translations stale.
+
+**Landed.** 23 pages `docs-site/<l>/guide/getting-started.md`. The page left both `TRANSLATABLE_EXCLUDES` lists. `NavLabels` has the keys
+`gettingStarted` and `apiReference`, so a locale's nav links its own page and marks only `/reference/` as English. The 69 links to the page
+in the locale pages carry the prefix. The docs build and a new test check that every locale module has every label; no compiler sees these modules.
+
+**Two assertions changed**, both because #92 asks for what they excluded. `docs-site/test/site-config.test.ts`: the excludes contain
+`guide/getting-started.md`, now `guide/roadmap.md`. `docs-site/test/locale-complete.test.ts`: nine unprefixed sidebar links, now eight,
+without `/guide/getting-started`.
+
+**How the translations were checked.** The site's lint, a one-off comparison of fences, snippet lines, headings, bullets, link targets and
+code spans with the English (equal on all 23), and a read-back for meaning by the session that wrote them. No native speaker has read them.
+
+**Left alone.** `i18nRouting: false` (ruling 3 on #90 asked to revert it): eight of the nine remaining excludes are
+English-only (`showcase/` is generated per locale), so each of those pages would have one dead link per locale.
+
+**Filed.** #225 (`follow-up`, `cause:tooling`): `docs:linkcheck` sometimes scans 199 of 561 links and exits 0, because its roots share one
+URL cache. The fix changes a pinned assertion.

@@ -7,7 +7,9 @@ const locale: DocsLocale = {
   ui: {
     overview: '概览',
     guide: '指南',
+    gettingStarted: '快速开始',
     reference: '参考',
+    apiReference: 'API 参考',
     showcase: '示例集',
     conformance: '一致性',
     parity: '对齐度',

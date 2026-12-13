@@ -44,8 +44,9 @@ describe('docs-site config: what the link check depends on (DP5)', () => {
 
   it('has the condition that makes corresponding-page links dead: locales and English-only pages', () => {
     expect(Object.keys(LOCALES).length).toBeGreaterThan(0);
-    expect(TRANSLATABLE_EXCLUDES).toContain('guide/getting-started.md');
+    expect(TRANSLATABLE_EXCLUDES).toContain('guide/roadmap.md');
     expect(TRANSLATABLE_EXCLUDES).toContain('reference/');
+    expect(TRANSLATABLE_EXCLUDES).not.toContain('guide/getting-started.md');
   });
 });
 
@@ -99,9 +100,10 @@ describe('heading ids outside the API reference (issue #94)', () => {
 });
 
 // linkinator recurses only into URLs that start with the root they were found from (linkinator
-// build/src/index.js:892, `href.startsWith(rootPath)`). The site root covers every page a link reaches; the two pages no
-// nav links (DP6) need roots of their own, and the reference needs a directory root so that its pages are crawled, not
-// only fetched: with `reference/index.html` as the root, 18 dead anchors inside the reference went unreported.
+// build/src/index.js:892, `href.startsWith(rootPath)`). The site root covers every page a link reaches. The other two
+// roots date from when no nav linked their pages (DP6); the nav links both now. Back then the reference root had to be
+// a directory so that its pages were crawled, not only fetched: with `reference/index.html` as the root, 18 dead
+// anchors inside the reference went unreported. Both roots stay until #225 is decided.
 describe('docs:linkcheck (DP5)', () => {
   const scripts = readJson('package.json')['scripts'] as Record<string, string>;
 

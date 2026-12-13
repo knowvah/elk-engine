@@ -5,6 +5,7 @@ import { defineConfigWithTheme, type DefaultTheme, type MarkdownRenderer } from 
 import type { ComponentStrings } from './theme/strings.js';
 import {
   assertLocaleComplete,
+  assertLocaleStrings,
   COMPONENTS_BY_LANG,
   EN,
   LOCALES,
@@ -23,7 +24,8 @@ export interface SiteThemeConfig extends DefaultTheme.Config {
 }
 
 const DOCS_ROOT = path.resolve(import.meta.dirname, '..');
-for (const prefix of Object.keys(LOCALES)) {
+for (const [prefix, locale] of Object.entries(LOCALES)) {
+  assertLocaleStrings(prefix, locale);
   assertLocaleComplete(DOCS_ROOT, prefix, TRANSLATABLE_EXCLUDES);
 }
 
@@ -219,7 +221,7 @@ export default defineConfigWithTheme<SiteThemeConfig>({
     // The language switcher links each locale's home page, not the page being read. With i18nRouting unset the
     // default theme (`useLangs({ correspondingLink: true })`, theme-default/composables/langs.js:15) appends the
     // current page path to every locale prefix, and it has no per-page switch. English-only pages
-    // (TRANSLATABLE_EXCLUDES: the reference wrappers, parity, getting-started, the API reference) exist under no
+    // (TRANSLATABLE_EXCLUDES: the reference wrappers, conformance, parity, the API reference) exist under no
     // locale, so each of them carried one dead link per registered locale. `npm run docs:linkcheck` guards this.
     i18nRouting: false,
     socialLinks: [{ icon: 'github', link: 'https://github.com/knowvah/elk-engine' }],
