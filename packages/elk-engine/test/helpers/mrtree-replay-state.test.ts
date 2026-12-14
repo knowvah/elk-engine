@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 // Tests of the isolated-step replay state (mrtree-replay-state.ts): the imported row, the rebuilt "before" graphs of a transition (templates,
-// ORIGIN resolution, the refused states) and dumpElk, with mutation checks on the replayed ELK graph. Expectations are the recorded rows.
+// ORIGIN resolution, a refused state) and dumpElk, with mutation checks on the replayed ELK graph. Expectations are the recorded rows.
 import { describe, expect, it } from 'vitest';
 import { ElkGraphImporter } from '../../src/alg/mrtree/ElkGraphImporter.js';
 import { MrTreeOptions } from '../../src/alg/mrtree/options/MrTreeOptions.js';
@@ -90,24 +90,42 @@ describe('buildBeforeGraphs', () => {
     expect(built.graphs.map((g) => dumpTGraph(g))).toEqual(pack.before);
   });
 
-  // Whole-ref loop (every transition re-imports its row input): 1.6 s alone, over the 5 s default under v8 coverage at load.
-  it('returns null for the states whose in-edge order is not dumped and counts them', { timeout: 60_000 }, () => {
+  // Whole-ref loop (every transition re-imports its row input): seconds alone, many more under v8 coverage at load.
+  it('rebuilds the before state of every transition of the ref and refuses none', { timeout: 60_000 }, () => {
     let rebuilt = 0;
     let refused = 0;
+    const refusals: string[] = [];
     for (const r of rows) {
       for (const t of transitionsOf(r)) {
         if (t.before === null) {
           continue;
         }
-        if (buildBeforeGraphs(r, t) === null) {
+        const built = buildBeforeGraphs(r, t, refusals);
+        if (built === null) {
           refused++;
         } else {
           rebuilt++;
+          const text = JSON.stringify(built.graphs.map((g) => dumpTGraph(g)));
+          expect(text, `${r.id} ${t.step} comp ${String(t.comp)}`).toBe(JSON.stringify(t.before));
         }
       }
     }
-    expect(refused).toBeGreaterThan(0);
-    expect(rebuilt).toBeGreaterThan(refused);
+    expect(refusals).toEqual([]);
+    expect({ rebuilt, refused }).toEqual({ rebuilt: 1479, refused: 0 });
+  });
+
+  it('returns null for a state that contradicts itself, and says which one and why', () => {
+    const transition = transitionsOf(row).find((t) => t.step === 'DFSTreeifyer' && t.comp === 0)!;
+    const graph = transition.before![0]!;
+    const broken = { ...graph, nodes: graph.nodes.map((node) => ({ ...node, in: [] })) };
+    expect(buildBeforeGraphs(row, { ...transition, before: [graph] })!.graphs).toHaveLength(1);
+    expect(buildBeforeGraphs(row, { ...transition, before: [broken] })).toBeNull();
+    const refusals: string[] = [];
+    buildBeforeGraphs(row, { ...transition, before: [broken] }, refusals);
+    const edge = graph.edges[0]!;
+    expect(refusals).toEqual([
+      `${row.id} DFSTreeifyer comp 0: node ${edge.target}: edge ${edge.ref} leads here from a child entry but is not in its in-edge list`,
+    ]);
   });
 
   it('refuses an ORIGIN that is not an element of the input', () => {

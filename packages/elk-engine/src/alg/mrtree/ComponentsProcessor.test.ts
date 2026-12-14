@@ -81,14 +81,15 @@ describe('split against the recorded split stops (acceptance)', () => {
 });
 
 describe('pack against the recorded pack stops (acceptance)', () => {
-  it('equals the pack stop, merged properties included, for every row whose component states can be rebuilt', () => {
+  it('equals the pack stop, merged properties included, for every row that reaches pack', () => {
     const transitions = transitionsOfStep(STEP_PACK);
     expect(transitions).toHaveLength(53);
     let replayed = 0;
     let skipped = 0;
     let multi = 0;
+    const refusals: string[] = [];
     for (const { rowId, transition } of transitions) {
-      const built = buildBeforeGraphs(rowOf(rowId), transition);
+      const built = buildBeforeGraphs(rowOf(rowId), transition, refusals);
       if (built === null) {
         skipped++;
         continue;
@@ -98,10 +99,11 @@ describe('pack against the recorded pack stops (acceptance)', () => {
       expect(formatDifferences(compareStop(transition.stop, dumpStop(STEP_PACK, -1, [result]))), rowId).toBe('');
       replayed++;
     }
+    expect(refusals).toEqual([]);
     expect({ replayed, skipped, multi, total: transitions.length }).toEqual({
-      replayed: 44,
-      skipped: 9,
-      multi: 11,
+      replayed: 53,
+      skipped: 0,
+      multi: 12,
       total: 53,
     });
   });

@@ -5,15 +5,12 @@
 //                                  unless OMIT_NODE_MICRO_LAYOUT (TreeLayoutProvider.java:56, which is what the recorder ran before its first
 //                                  stop), imported by the ported ElkGraphImporter: `{ root, tGraph, elkNodes, elkEdges }` (the identifier maps
 //                                  resolve ORIGIN values);
-//   buildBeforeGraphs(row, t)      the "before" TGraphs of a transition: every graph of `t.before` rebuilt with `buildTGraph`, the properties the
-//                                  recorder does not dump taken from the importer's TNodes/TEdges/TGraph (`templates`) and ORIGIN resolved to the
-//                                  real ElkNode/ElkEdge of the imported root. `null` when `t.before` is null (the import) or the dump cannot be
-//                                  rebuilt (`ReplayRebuildError`: the 27 graphs of T6 note 1; the caller counts those as skipped);
+//   buildBeforeGraphs(row, t)      the "before" TGraphs of a transition: every graph of `t.before` rebuilt with `buildTGraph` (in-edge order and
+//                                  DIRECTION included), the properties the recorder does not dump taken from the importer's
+//                                  TNodes/TEdges/TGraph (`templates`) and ORIGIN resolved to the real ElkNode/ElkEdge of the imported root.
+//                                  `null` when `t.before` is null (the import) or the dump contradicts itself (`ReplayRebuildError`; no
+//                                  recorded state does, and the replays assert that); the reason goes to the optional `refusals` list;
 //   dumpElk(root)                  the ELK graph in the recorder's `dumpElk(root, micro=false)` shape (the `elk` of the applyLayout stop).
-// A state after NodePlacer also needs one fact the dump does not carry: `NodePlacer.java:103-105` writes the graph property DIRECTION = DOWN when it
-// is UNDEFINED, and the recorder dumps only InternalProperties, TREE_LEVEL, POSITION_CONSTRAINT and PRIORITY. buildBeforeGraphs restores that write
-// on the graphs of every transition whose before state is NodePlacer's or later (every step after NodePlacer, pack, applyLayout): every recorded
-// component passed NodePlacer before those states, and without it `switch (direction)` of CompactionProcessor (java:78, :110) has no case.
 // A replay that runs a step on `before.graphs` and `dumpStop`s the result compares against `t.stop` with `compareStop`. The ELK graph of
 // the replay (`imported.root`) is the one `ElkGraphImporter.applyLayout` writes to.
 import { NodeMicroLayout } from '../../src/alg/common/NodeMicroLayout.js';
@@ -22,7 +19,6 @@ import type { TGraph } from '../../src/alg/mrtree/graph/TGraph.js';
 import { MrTreeMetaDataProvider } from '../../src/alg/mrtree/options/MrTreeMetaDataProvider.js';
 import { MrTreeOptions } from '../../src/alg/mrtree/options/MrTreeOptions.js';
 import { LayoutMetaDataService } from '../../src/core/data/LayoutMetaDataService.js';
-import { Direction } from '../../src/core/options/Direction.js';
 import { CoreOptions } from '../../src/core/options/CoreOptions.js';
 import type { ElkEdge } from '../../src/graph/ElkEdge.js';
 import type { ElkNode } from '../../src/graph/ElkNode.js';
@@ -31,9 +27,6 @@ import { ReplayRebuildError, buildTGraph, edgeRef, nodeRef, type BuildOptions } 
 import {
   encodeHex,
   encodeHexPair,
-  PROCESSOR_STEPS,
-  STEP_APPLY,
-  STEP_PACK,
   type ElkResult,
   type Hex,
   type StopsRow,
@@ -109,29 +102,14 @@ export function buildOptionsFor(imported: ImportedRow): BuildOptions {
   };
 }
 
-const STEP_NODE_PLACER = 'NodePlacer';
-
-/** Whether the state a step starts from is the result of NodePlacer or a later step (pack and applyLayout follow every processor). */
-function isAfterNodePlacer(step: string): boolean {
-  return (
-    step === STEP_PACK ||
-    step === STEP_APPLY ||
-    (PROCESSOR_STEPS as readonly string[]).indexOf(step) >
-      (PROCESSOR_STEPS as readonly string[]).indexOf(STEP_NODE_PLACER)
-  );
-}
-
-/** `NodePlacer.java:103-105`: DIRECTION UNDEFINED becomes DOWN on the graph. */
-function restoreNodePlacerDirection(graph: TGraph): void {
-  if (graph.getProperty(MrTreeOptions.DIRECTION) === Direction.UNDEFINED) {
-    graph.setProperty(MrTreeOptions.DIRECTION, Direction.DOWN);
-  }
-}
-
-/** The graphs a transition started from, rebuilt (see the header); `null` for the import and for a state the dump cannot rebuild. */
+/**
+ * The graphs a transition started from, rebuilt (see the header); `null` for the import and for a dump that contradicts itself. The reason
+ * of such a refusal is appended to `refusals` with the row, step and component.
+ */
 export function buildBeforeGraphs(
   row: StopsRow,
   transition: Transition,
+  refusals: string[] = [],
 ): { readonly graphs: TGraph[]; readonly imported: ImportedRow } | null {
   if (transition.before === null) {
     return null;
@@ -140,12 +118,10 @@ export function buildBeforeGraphs(
   const options = buildOptionsFor(imported);
   try {
     const graphs = transition.before.map((dump) => buildTGraph(dump, options));
-    if (isAfterNodePlacer(transition.step)) {
-      graphs.forEach(restoreNodePlacerDirection);
-    }
     return { graphs, imported };
   } catch (error) {
     if (error instanceof ReplayRebuildError) {
+      refusals.push(`${row.id} ${transition.step} comp ${String(transition.comp)}: ${error.message}`);
       return null;
     }
     throw error;

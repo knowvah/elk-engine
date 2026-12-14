@@ -130,8 +130,8 @@ describe('importGraph hand cases (ElkGraphImporter.java:49-135)', () => {
 });
 
 describe('applyLayout against the recorded applyLayout stops', () => {
-  const replay = (row: StopsRow): ReturnType<typeof compareElk> | 'skipped' => {
-    const built = buildBeforeGraphs(row, applyTransition(row)!);
+  const replay = (row: StopsRow, refusals: string[]): ReturnType<typeof compareElk> | 'skipped' => {
+    const built = buildBeforeGraphs(row, applyTransition(row)!, refusals);
     if (built === null) {
       return 'skipped';
     }
@@ -139,11 +139,12 @@ describe('applyLayout against the recorded applyLayout stops', () => {
     return compareElk(row.expected.stops.find((s) => s.step === STEP_APPLY)!.elk!, dumpElk(built.imported.root));
   };
 
-  it('equals the recorded ELK result for every row that has the stop and a rebuildable pack state', () => {
+  it('equals the recorded ELK result for every row that has the stop', () => {
+    const refusals: string[] = [];
     let compared = 0;
     let skipped = 0;
     for (const row of stopsRows.filter((r) => r.expected.stops.some((s) => s.step === STEP_APPLY))) {
-      const outcome = replay(row);
+      const outcome = replay(row, refusals);
       if (outcome === 'skipped') {
         skipped++;
       } else {
@@ -151,10 +152,8 @@ describe('applyLayout against the recorded applyLayout stops', () => {
         compared++;
       }
     }
-    expect(compared + skipped).toBe(
-      stopsRows.filter((r) => r.expected.stops.some((s) => s.step === STEP_APPLY)).length,
-    );
-    expect(compared).toBeGreaterThan(30);
+    expect(refusals).toEqual([]);
+    expect({ compared, skipped }).toEqual({ compared: 50, skipped: 0 });
   });
 
   it('throws the recorded IllegalArgumentException for an edge without bend points (edgeRoutingMode=NONE)', () => {

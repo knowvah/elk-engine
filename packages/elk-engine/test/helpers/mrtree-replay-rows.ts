@@ -9,6 +9,7 @@
 // started from, which is what a replay needs: the "before" graphs (rebuilt as a TS TGraph) and the "after" graphs (compared).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { Direction } from '../../src/core/options/Direction.js';
 import { repoRoot } from '../corpus/corpus.js';
 import { canonicalHex } from './double-hex.js';
 
@@ -67,6 +68,8 @@ export interface StopNode {
   readonly h: Hex;
   readonly parent: string | null;
   readonly children: readonly string[];
+  /** The refs of `getIncomingEdges()` in list order. */
+  readonly in: readonly string[];
   readonly props: DumpProps;
 }
 
@@ -80,6 +83,8 @@ export interface StopEdge {
 
 export interface StopGraph {
   readonly props: DumpProps;
+  /** The name of the `DIRECTION` set on the graph, `null` when none is set. */
+  readonly direction: string | null;
   readonly nodes: readonly StopNode[];
   readonly edges: readonly StopEdge[];
 }
@@ -185,8 +190,16 @@ export const encodeHexPair = (x: number, y: number): HexPair => [encodeHex(x), e
 // ------------------------------------------------------------------------------------------------------------
 // the loader
 
+/** The refs of the recorder, in the order it writes them. */
+export const MRTREE_REF_FILES = ['mrtree.json', 'mrtree-extra.json', 'mrtree-extra2.json'] as const;
+export type MrTreeRefFile = (typeof MRTREE_REF_FILES)[number];
+
+/** The path of one ref of the recorder. */
+export const mrTreeRefPathOf = (name: MrTreeRefFile): string =>
+  path.join(repoRoot(), 'test', 'golden', 'refs', 'java', name);
+
 /** The path of the mrtree ref. */
-export const mrTreeRefPath = (): string => path.join(repoRoot(), 'test', 'golden', 'refs', 'java', 'mrtree.json');
+export const mrTreeRefPath = (): string => mrTreeRefPathOf('mrtree.json');
 
 type Obj = Record<string, unknown>;
 const isObject = (value: unknown): value is Obj => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -195,9 +208,22 @@ function reject(id: string, what: string): never {
   throw new Error(`mrtree row ${id}: ${what}`);
 }
 
+const DIRECTION_NAMES: readonly unknown[] = Direction.values().map((direction) => direction.name());
+
 function checkGraph(id: string, graph: unknown): void {
   if (!isObject(graph) || !isObject(graph.props) || !Array.isArray(graph.nodes) || !Array.isArray(graph.edges)) {
     reject(id, 'a graph dump needs props, nodes and edges');
+  }
+  if (graph.direction !== null && !DIRECTION_NAMES.includes(graph.direction)) {
+    reject(id, `a graph dump needs direction, a Direction name or null, not ${JSON.stringify(graph.direction)}`);
+  }
+  for (const node of graph.nodes as readonly unknown[]) {
+    if (!isObject(node)) {
+      reject(id, `node dump ${JSON.stringify(node)} is not an object`);
+    }
+    if (!Array.isArray(node.in) || !node.in.every((ref) => typeof ref === 'string')) {
+      reject(id, `node dump ${String(node.ref)} needs in, a list of edge refs`);
+    }
   }
 }
 
@@ -289,7 +315,7 @@ export const loadThrowsRows = (file?: string): readonly ThrowsRow[] =>
   loadMrTreeRows(THROWS_GROUP, file).filter(isThrowsRow);
 
 /** The second ref (same contract, recorded in mission 8a after T1), next to the first. */
-export const mrTreeExtraRefPath = (): string => path.join(path.dirname(mrTreeRefPath()), 'mrtree-extra.json');
+export const mrTreeExtraRefPath = (): string => mrTreeRefPathOf('mrtree-extra.json');
 
 /** The family of a row: the second segment of its id (`stops/<family>/<name>`). */
 export const familyOf = (row: MrTreeRow): string => row.id.split('/')[1] ?? '';

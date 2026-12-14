@@ -67,28 +67,26 @@
 //   or "MrTree.updateModules" / "NodeMicroLayout") and throws = { class, message, frame } (shape of group throws below); the stop of
 //   the throwing step is not recorded. Stops recorded before the throw are complete. Such a row keeps group "stops"
 //   (e.g. edgeRoutingMode=NONE with an edge throws in ElkGraphImporter.applyLayout after the EdgeRouter stop).
-//   G (a TGraph dump) = { props: P, nodes: [ NODE... ], edges: [ EDGE... ] } with nodes/edges in TGraph.getNodes()/getEdges() order. A component's edge list repeats an edge that has two endpoints
-//   in it (ComponentsProcessor.dfs adds each incident edge once per node): the dump keeps the repeats, so edge refs are not unique there.
-//   NODE = { ref, id, label, x: H, y: H, w: H, h: H, parent, children: [ref...], props: P }
-//     ref    stable node key within one graph dump: the ElkNode identifier when the TNode has an ElkNode ORIGIN, else its label
-//            ("DUMMY_ROOT" / "SUPER_ROOT", the dummy nodes of RootProcessor, which also carry TNode.id 0). A TS replay derives it the
-//            same way (origin identifier, else label). Duplicate refs in one dump fail the recording.
+//   G (a TGraph dump) = { props: P, direction, nodes: [ NODE... ], edges: [ EDGE... ] } with nodes/edges in TGraph.getNodes()/getEdges() order;
+//   direction = the name of the DIRECTION value that is SET on the graph ("UNDEFINED" included; NodePlacer.java:103-105 replaces it by DOWN), else null.
+//   A component's edge list repeats an edge with two endpoints in it (ComponentsProcessor.dfs adds each incident edge once per node), and so does the dump: edge
+//   refs are not unique there, but one ref names one TEdge (the twin's rebuild refuses a dump that breaks this, or an `in` ref that it cannot resolve).
+//   NODE = { ref, id, label, x: H, y: H, w: H, h: H, parent, children: [ref...], in: [edge ref...], props: P }
+//     ref    stable node key within one graph dump: the ElkNode identifier when the TNode has an ElkNode ORIGIN, else its label ("DUMMY_ROOT" /
+//            "SUPER_ROOT", RootProcessor's dummy nodes, TNode.id 0). A TS replay derives it the same way. Duplicate refs in one dump fail the recording.
 //     id     the TNode.id int at that moment (the importer assigns the index among the root's children; ComponentsProcessor.split
 //            renumbers per component when >1 component; DFSTreeifyer.init renumbers 0..n-1 in graph order; dummies are created with 0).
 //     label  TNode.getLabel() ("" for a node without label; the first label text otherwise)
 //     x,y,w,h TShape position (the node CENTRE, as the importer sets it) and size
 //     parent ref of getParent() (source of the first incoming edge) or null
-//     children refs of the targets of the outgoing edges, in outgoing-edge order (the incoming and outgoing edge lists
-//            themselves are not dumped: edge order is the graph's edge list order, child order is `children`)
+//     children refs of the targets of the outgoing edges, in outgoing-edge order (the out list is not dumped: `children` and the edges give it, but not the order among parallel edges)
+//     in     refs of getIncomingEdges(), in list order (it can differ from the graph's edge order: after split, and once Untreeifyer has put edges back)
 //   EDGE = { ref, source, target, bends: [[H,H]...], props: P }
-//     ref   the ElkEdge identifier when the TEdge has an ElkEdge ORIGIN, else "d:<source ref>><target ref>" (dummy edges of
-//           TNode.addChild); source/target are node refs
-//   P (properties) = object of the properties that are SET (MapPropertyHolder.getAllProperties) among: every InternalProperties
-//     field (key = the Java field name, e.g. ROOT, FAN, LEVELHEIGHT, REMOVABLE_EDGES), plus MrTreeOptions.TREE_LEVEL ("TREE_LEVEL"),
-//     POSITION_CONSTRAINT ("POSITION_CONSTRAINT") and PRIORITY ("PRIORITY"; pack writes it on the component graphs). Values:
-//     Integer -> number, Boolean -> boolean, Double -> H, String -> string, TNode -> node ref, TEdge -> edge ref,
-//     KVector -> [H,H], ORIGIN -> the origin element's identifier, List<..> -> array of the above (REMOVABLE_EDGES,
-//     COMPACT_CONSTRAINTS). RANDOM and any other type fail the recording (none is set at the pin).
+//     ref   the ElkEdge identifier when the TEdge has an ElkEdge ORIGIN, else "d:<source ref>><target ref>" (dummy edges of TNode.addChild); source/target: node refs
+//   P (properties) = object of the properties that are SET (MapPropertyHolder.getAllProperties) among: every InternalProperties field (key = the Java field name, e.g. ROOT,
+//     FAN, LEVELHEIGHT, REMOVABLE_EDGES), plus TREE_LEVEL, POSITION_CONSTRAINT and PRIORITY of MrTreeOptions (same key; pack writes PRIORITY on the component graphs); DIRECTION
+//     is a field of G. Values: Integer -> number, Boolean -> boolean, Double -> H, String -> string, TNode -> node ref, TEdge -> edge ref, KVector -> [H,H], ORIGIN -> the
+//     origin element's identifier, List<..> -> array of the above (REMOVABLE_EDGES, COMPACT_CONSTRAINTS). RANDOM and any other type fail the recording (none is set at the pin).
 //   Dumps are snapshots taken immediately after each step (strings), so no later mutation leaks into an earlier stop.
 //
 // ---- group throws --------------------------------------------------------------------------------------------------------
@@ -186,8 +184,8 @@
 // Re-record: tools/vectors/mrtree-vectors.sh <outDir>; ELK_VECTORS_CACHE=off runs cold. The cache salt covers this source, the script
 //   and the oracle build; the generated corpus input read from test/corpus/generated is pinned in INPUT_TABLE (the script checks it).
 //   MRTREE_ONLY=<row id substring> records only those rows, MRTREE_FILE=main|extra|extra2 writes one file (unset: all three),
-//   MRTREE_CAP_MB raises the extra cap (not the extra2 cap), MRTREE_HITS=<file> appends per row the branch-coverage agent's hits (never for a ref); MRTREE_TRACE=<substring> prints each stop's node
-//   children on stderr. MRTREE_STATS=1 prints on stderr, per step name, how often a stop differs from the preceding stop of the same component.
+//   MRTREE_CAP_MB raises the extra cap (not the extra2 cap), MRTREE_HITS=<file> appends per row the branch-coverage agent's hits (never for a ref); MRTREE_TRACE=<substring> prints each stop's
+//   directions, node children and in-edges on stderr. MRTREE_STATS=1 prints on stderr, per step name, how often a stop differs from the preceding stop of the same component.
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -245,6 +243,7 @@ public class MrTreeVectors {
     static final String SEED_PROPERTY = "org.eclipse.elk.graph.json.exportSeed";
     static final String CORPUS_INPUT = "test/corpus/generated/mrtree-tree-small.json";
     static final long SHAPE_SEED = 8101L, RANDOM_SEED = 8102L, EXTRA_SHAPE_SEED = 8201L, EXTRA_RANDOM_SEED = 8202L;
+    // Code review: mrtree-extra.json is 94,218 bytes under its cap (EXTRA_MAX_BYTES). Revisit if the dump format grows or a row is added.
     static final long MAX_BYTES = 16L * 1024 * 1024, EXTRA_MAX_BYTES = (System.getenv("MRTREE_CAP_MB") == null ? 8L : parseLongArg("MRTREE_CAP_MB", System.getenv("MRTREE_CAP_MB"))) * 1024 * 1024;
     static final long EXTRA2_SHAPE_SEED = 8601L, EXTRA2_RANDOM_SEED = 8602L, EXTRA2_MAX_BYTES = 1L * 1024 * 1024;
     static final String FULL = "full", STOPS = "stops", THROWS = "throws";
@@ -1278,6 +1277,7 @@ d002e5a2eac3086de326c108f6582caa66356ffcc2e707ad7faf59778d92df49  repo:test/corp
         TNode parent = n.getParent();
         m.put("parent", parent == null ? null : nodeRef(parent));
         m.put("children", refs(n.getChildren()));
+        m.put("in", enc(n.getIncomingEdges()));
         m.put("props", props(n));
         return m;
     }
@@ -1299,6 +1299,7 @@ d002e5a2eac3086de326c108f6582caa66356ffcc2e707ad7faf59778d92df49  repo:test/corp
     static Map<String, Object> dumpGraph(TGraph g) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("props", props(g));
+        m.put("direction", g.hasProperty(MrTreeOptions.DIRECTION) ? g.getProperty(MrTreeOptions.DIRECTION).name() : null);
         Set<String> seen = new HashSet<>();
         List<Object> ns = new ArrayList<>();
         for (TNode n : g.getNodes()) {
@@ -1452,7 +1453,7 @@ d002e5a2eac3086de326c108f6582caa66356ffcc2e707ad7faf59778d92df49  repo:test/corp
         }
     }
 
-    /** Diagnosis aid: MRTREE_TRACE=<row id substring> prints every stop's step and node children on stderr. */
+    /** Diagnosis aid: MRTREE_TRACE=<row id substring> prints every stop's step, directions, node children and in-edges on stderr. */
     static final String TRACE = System.getenv("MRTREE_TRACE");
     static String currentRow = "";
 
@@ -1460,13 +1461,12 @@ d002e5a2eac3086de326c108f6582caa66356ffcc2e707ad7faf59778d92df49  repo:test/corp
         if (TRACE == null || !currentRow.contains(TRACE)) {
             return;
         }
-        System.err.println("TRACE " + currentRow + " " + step);
+        System.err.println("TRACE " + currentRow + " " + step + " direction=" + graphs.stream().map(g -> ((Map<?, ?>) g).get("direction")).toList());
         for (Object g : graphs) {
             for (Object n : (List<?>) ((Map<?, ?>) g).get("nodes")) {
                 Map<?, ?> m = (Map<?, ?>) n;
-                System.err.println("   " + m.get("ref") + " id=" + m.get("id") + " parent=" + m.get("parent") + " children="
-                        + m.get("children") + " rs="
-                        + ((Map<?, ?>) m.get("props")).get("RIGHTSIBLING") + " ls=" + ((Map<?, ?>) m.get("props")).get("LEFTSIBLING"));
+                System.err.println("   " + m.get("ref") + " id=" + m.get("id") + " parent=" + m.get("parent") + " children=" + m.get("children")
+                        + " in=" + m.get("in") + " rs=" + ((Map<?, ?>) m.get("props")).get("RIGHTSIBLING") + " ls=" + ((Map<?, ?>) m.get("props")).get("LEFTSIBLING"));
             }
         }
     }

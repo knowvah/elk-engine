@@ -3,22 +3,22 @@
 // contract) through the real ported classes at the AD-4 bar (ids, counts and non-numeric values exact, doubles within 1e-6):
 //   full    the RecursiveGraphLayoutEngine run with the REAL TreeLayoutProvider (MrTreeMetaDataProvider registered explicitly, TR5);
 //   stops   the whole pipeline from the row's `input`, every stop compared (step name, comp, every graph, the ELK result): the importer,
-//           the component split, each processor of MrTree's assembled list per component, the pack and applyLayout. This is the first
-//           run of the 27 graphs the isolated replays had to skip (multi-parent in-edge order after Untreeifyer);
+//           the component split, each processor of MrTree's assembled list per component, the pack and applyLayout. The in-edge order
+//           of every node and the DIRECTION of every graph are compared at each stop;
 //   throws  the engine and the stops runner throw the recorded class, message (not the JVM's NullPointerException text) and first
 //           ELK frame; a stops row with `throwsAt` also throws at that step with every earlier stop equal.
-// To add a ref recorded with the same contract (e.g. mrtree-extra.json) append its file name to REF_FILES.
+// To add a ref recorded with the same contract (e.g. mrtree-extra.json) append its file name to MRTREE_REF_FILES (mrtree-replay-rows.ts).
 import { existsSync } from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { compareStop, formatDifferences } from '../../../test/helpers/mrtree-replay-dump.js';
 import { compareFull, runEngine, runStops, throwDiffs } from '../../../test/helpers/mrtree-replay-run.js';
 import {
+  MRTREE_REF_FILES,
   isFullRow,
   isStopsRow,
   isThrowsRow,
   loadMrTreeRows,
-  mrTreeRefPath,
+  mrTreeRefPathOf,
   type FullRow,
   type StopsRow,
   type ThrowsRow,
@@ -27,19 +27,16 @@ import { registerMrTree } from '../../../test/helpers/mrtree-replay-state.js';
 
 const HEAVY = { timeout: 60_000 } as const;
 
-/** The ref files replayed, relative to test/golden/refs/java (the second and third only when they have been recorded). */
-const REF_FILES: readonly string[] = ['mrtree.json', 'mrtree-extra.json', 'mrtree-extra2.json'];
-const refPath = (name: string): string => path.join(path.dirname(mrTreeRefPath()), name);
-
 registerMrTree();
 
 /** The recorded row counts of the first ref: 188 rows (full 122, stops 54, throws 12). */
 const FIRST_REF_COUNTS = [122, 54, 12] as const;
 
-describe.each(REF_FILES.filter((name) => name === 'mrtree.json' || existsSync(refPath(name))))(
+// the second and third ref only when they have been recorded
+describe.each(MRTREE_REF_FILES.filter((name) => name === 'mrtree.json' || existsSync(mrTreeRefPathOf(name))))(
   'mrtree ref %s',
   (name) => {
-    const rows = loadMrTreeRows(undefined, refPath(name));
+    const rows = loadMrTreeRows(undefined, mrTreeRefPathOf(name));
     const fullRows = rows.filter(isFullRow) as readonly FullRow[];
     const stopsRows = rows.filter(isStopsRow) as readonly StopsRow[];
     const throwsRows = rows.filter(isThrowsRow) as readonly ThrowsRow[];

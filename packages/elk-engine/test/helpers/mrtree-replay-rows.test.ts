@@ -189,6 +189,31 @@ describe('rejections', () => {
     expect(() => parseMrTreeFile(f)).toThrow('a graph dump needs props, nodes and edges');
   });
 
+  it('rejects a graph dump without direction and a node dump without in', () => {
+    const parse = (graph: Record<string, unknown>): unknown => {
+      const stop = { step: 'a', comp: 0, graphs: [{ props: {}, direction: null, nodes: [], edges: [], ...graph }] };
+      return parseMrTreeFile(writeScratch('fields.json', file([stopsRow({ expected: { stops: [stop] } })])));
+    };
+    expect(parse({ nodes: [{ ref: 'n0', in: [] }] })).toHaveLength(1);
+    expect(parse({ direction: 'DOWN' })).toHaveLength(1);
+    expect(() => parse({ direction: undefined })).toThrow('mrtree row stops/x/y: a graph dump needs direction');
+    expect(() => parse({ nodes: [{ ref: 'n0' }] })).toThrow('mrtree row stops/x/y: node dump n0 needs in');
+  });
+
+  it('rejects a direction that is no Direction name, a node dump that is no object and an in-edge ref that is no string', () => {
+    const parse = (graph: Record<string, unknown>): unknown => {
+      const stop = { step: 'a', comp: 0, graphs: [{ props: {}, direction: null, nodes: [], edges: [], ...graph }] };
+      return parseMrTreeFile(writeScratch('values.json', file([stopsRow({ expected: { stops: [stop] } })])));
+    };
+    expect(() => parse({ direction: 'SIDEWAYS' })).toThrow(
+      'mrtree row stops/x/y: a graph dump needs direction, a Direction name or null, not "SIDEWAYS"',
+    );
+    expect(() => parse({ nodes: [null] })).toThrow('mrtree row stops/x/y: node dump null is not an object');
+    expect(() => parse({ nodes: [{ ref: 'n0', in: ['e0', 5] }] })).toThrow(
+      'mrtree row stops/x/y: node dump n0 needs in, a list of edge refs',
+    );
+  });
+
   it('rejects a throws row without throws and a full row without graph', () => {
     const t = writeScratch(
       'throws.json',

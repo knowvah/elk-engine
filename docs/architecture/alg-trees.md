@@ -122,21 +122,25 @@ step), `throws` (class, message, first ELK frame).
 | `vertiflex-extra.json`               | the same launcher, second output      |    4 |    3 |     1 |      0 |
 
 `mrtree-units.json` (recorder `tools/vectors/MrTreeUnitVectors.java`, `mrtree-unit-vectors.sh`) holds 2,656 rows of code the
-pipeline rows cannot reach or isolate: `edgeRouter` 422 (hand-built `TGraph`s through the oracle's `EdgeRouter`,
-`Random(8161)`), `cyrusBeck` 46 (by reflection on the private method), `orderBalance` 18 (`Random(12)`), `average` 2,170
-(`Random(8163)`). `mrtree-extra.json` and the vertiflex ref's extra scenarios were added in the same mission, additively: the
-committed rows are JSON-identical and in place (`fix(T3)`, T1 `fix`), and `mrtree.json` is byte-identical because committed tests
-pin its counts. `mrtree-extra.json` holds the scenarios the first ref did not reach: compaction x five directions x two routing
-modes, MIDDLE_TO_MIDDLE x four directions, multi-level gaps, cycle-inducing edges, node-order constraints with priorities 2-4,
-fans of 11, 12 and 100, BFS two-parent shapes (4 complete and 4 throwing), `deepLevel` (a same-level edge at level 130), debug
-logs, `omitNodeMicroLayout`. `radial-extra.json`, `vertiflex-extra.json` and `mrtree-extra2.json` (issue #66) are separate
-files because committed tests pin the row counts of `radial.json`, `vertiflex.json` and `mrtree.json`, and `mrtree-extra.json`
-is at its 8 MiB cap. Each recorder writes its new file after the earlier ones from a plan of its own, so the earlier files stay
-byte-identical. Their rows take the `tau` arm of `EadesRadial` and the `sorter != null` arms of `RadialCompaction`, give stops
-rows to four multi-level gap arms of the mrtree `EdgeRouter`, and kill eight mutants the earlier rows let survive (a node at
-exactly angle 0 in the polar sorter, exactly touching boxes in the radial compaction, an outline tie in `RelativeXPlacer`, the
-`BendEdgeRouter` epsilon, a compaction into level 0). `RadialExtraVectors.test.ts` and `VertiFlexExtraVectors.test.ts` replay
-the first two; `MrTreeVectors.test.ts` replays all three mrtree files.
+pipeline rows cannot reach or isolate: `edgeRouter` 422 (hand-built `TGraph`s through the oracle's `EdgeRouter`, `Random(8161)`),
+`cyrusBeck` 46 (by reflection on the private method), `orderBalance` 18 (`Random(12)`), `average` 2,170 (`Random(8163)`).
+`mrtree-extra.json` and the vertiflex ref's extra scenarios were added in the same mission, additively: the committed rows are
+JSON-identical and in place (`fix(T3)`, T1 `fix`), and `mrtree.json` stayed byte-identical (until issue #161, below) because
+committed tests pin its counts. `mrtree-extra.json` holds the scenarios the first ref did not reach: compaction x five directions
+x two routing modes, MIDDLE_TO_MIDDLE x four directions, multi-level gaps, cycle-inducing edges, node-order constraints with
+priorities 2-4, fans of 11, 12 and 100, BFS two-parent shapes (4 complete and 4 throwing), `deepLevel` (a same-level edge at
+level 130), debug logs, `omitNodeMicroLayout`. `radial-extra.json`, `vertiflex-extra.json` and `mrtree-extra2.json` (issue #66)
+are separate files because committed tests pin the row counts of `radial.json`, `vertiflex.json` and `mrtree.json`, and
+`mrtree-extra.json` is near its 8 MiB cap. Each recorder writes its new file after the earlier ones from a plan of its own, so a
+new file leaves the earlier ones as they are. The rows of the separate files take the `tau` arm of `EadesRadial` and the `sorter
+!= null` arms of `RadialCompaction`, give stops rows to four multi-level gap arms of the mrtree `EdgeRouter`, and kill eight
+mutants the earlier rows let survive (a node at exactly angle 0 in the polar sorter, exactly touching boxes in the radial
+compaction, an outline tie in `RelativeXPlacer`, the `BendEdgeRouter` epsilon, a compaction into level 0).
+`RadialExtraVectors.test.ts` and `VertiFlexExtraVectors.test.ts` replay the first two; `MrTreeVectors.test.ts` replays all three
+mrtree files.
+
+Issue #161 later re-recorded the three mrtree refs with two more fields in every stop, the in-edge order of each node (`in`) and
+the `DIRECTION` of each graph (`direction`); every other byte is the same, and `mrtree-extra.json` has 94 KB left under its cap.
 
 **Replays (TR1 exit).** `src/alg/mrtree/MrTreeVectors.test.ts`, `src/alg/radial/RadialVectors.test.ts` and
 `src/alg/vertiflex/VertiFlexVectors.test.ts` replay every row through the real provider (a `full` row through
@@ -144,10 +148,11 @@ the first two; `MrTreeVectors.test.ts` replays all three mrtree files.
 `throws` row by class, message unless a JVM NPE text, and the first ELK frame), at the AD-4 bar: **0 mismatches, except the two
 radial rows classified in § 8**. Isolated per-phase transitions (each processor from its recorded "before" state to its "after"
 stop, 88 per mrtree processor) back the whole-pipeline replays; helpers are in `test/helpers/{mrtree,radial,vertiflex}-replay-*.ts`.
-mrtree states with a multi-parent node cannot be rebuilt from the dump (only a node's first parent is dumped); `buildTGraph`
-refuses them, and the whole-pipeline replay covers those rows. The dump does not carry `DIRECTION` after `NodePlacer` writes it
-(`NodePlacer.java:103-105`), so `buildBeforeGraphs` restores that one write. Replay times alone: mrtree 1.4 s, radial 5.9 s,
-vertiflex 4.3 s (budget 30 s); every whole-ref loop carries an explicit 60 s timeout.
+An mrtree dump holds the in-edge refs of each node in list order, which `Untreeifyer` changes for a node with several parents, and
+the `DIRECTION` of each graph, which `NodePlacer` writes (`NodePlacer.java:103-105`). So `buildTGraph` rebuilds every recorded
+state and refuses only a dump that contradicts itself, and the whole-pipeline replay compares both facts at every stop. Replay
+times alone, measured in mission 8a (before #161): mrtree 1.4 s, radial 5.9 s, vertiflex 4.3 s (budget 30 s); every whole-ref loop
+has a 60 s timeout, its own or the suite's `testTimeout`.
 
 **Goldens (TR2).** `tools/oracle/regen-goldens.sh --set trees` writes `test/golden/refs/elk-trees/`: 37 refs (manifest
 `test/golden/trees.json`, inputs under `test/golden/trees-inputs/`, `jvmFlags` in `_meta.json`): 34 from T4 (mrtree 13, radial

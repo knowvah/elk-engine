@@ -9,6 +9,7 @@ import { TNode } from '../../src/alg/mrtree/graph/TNode.js';
 import { InternalProperties } from '../../src/alg/mrtree/options/InternalProperties.js';
 import { MrTreeOptions } from '../../src/alg/mrtree/options/MrTreeOptions.js';
 import { KVector } from '../../src/core/math/KVector.js';
+import { Direction } from '../../src/core/options/Direction.js';
 import { LinkedList } from '../../src/java/util/LinkedList.js';
 import { Random } from '../../src/java/util/Random.js';
 import {
@@ -29,13 +30,15 @@ import {
   nodeRef,
 } from './mrtree-replay-dump.js';
 import {
+  MRTREE_REF_FILES,
   STEP_APPLY,
   STEP_IMPORT,
-  STEP_PACK,
   decodeHex,
   encodeHex,
   loadStopsRows,
+  mrTreeRefPathOf,
   type ElkResult,
+  type MrTreeRefFile,
   type Stop,
   type StopGraph,
   type StopsRow,
@@ -57,10 +60,12 @@ const stopOf = (row: StopsRow, step: string, comp = -1): Stop =>
 const graphOf = (id: string, step: string, comp = -1): StopGraph => stopOf(rowById(id), step, comp).graphs[0]!;
 const roundTrip = (g: StopGraph): StopGraph => dumpTGraph(buildTGraph(g));
 
-/** The graphs whose in-edge list order the dump cannot restore: all are after `Untreeifyer` re-added edges (T6 report). */
-const UNRESTORABLE_STEPS = ['Untreeifyer', 'EdgeRouter', STEP_PACK];
-const UNRESTORABLE_GRAPHS = 27;
-const IN_ORDER_MESSAGE = 'the in-edge list order is not dumped';
+/** The number of graphs the stops of each ref hold (counted in the refs; it moves with their rows). */
+const REF_GRAPHS: Readonly<Record<MrTreeRefFile, number>> = {
+  'mrtree.json': 1518,
+  'mrtree-extra.json': 1471,
+  'mrtree-extra2.json': 54,
+};
 
 describe('the property table', () => {
   it('lists every InternalProperties field exactly once', () => {
@@ -138,6 +143,7 @@ describe('dumpTGraph on a hand-built graph (the recorder format)', () => {
       h: '0000000000000000',
       parent: null,
       children: ['n0'],
+      in: [],
       props: {},
     });
     expect(dump.nodes[1]).toEqual({
@@ -150,11 +156,41 @@ describe('dumpTGraph on a hand-built graph (the recorder format)', () => {
       h: '4039000000000000',
       parent: 'DUMMY_ROOT',
       children: [],
+      in: ['d:DUMMY_ROOT>n0'],
       props: { ORIGIN: 'n0' },
     });
     expect(dump.edges).toEqual([
       { ref: 'd:DUMMY_ROOT>n0', source: 'DUMMY_ROOT', target: 'n0', bends: [], props: { DUMMY: true } },
     ]);
+  });
+
+  it('dumps the in-edges of a node with two parents in list order, not in graph edge order, and rebuilds them so', () => {
+    const graph = new TGraph();
+    const nodes = ['a', 'b', 'c'].map((label, id) => new TNode(id, graph, label));
+    nodes.forEach((node) => graph.getNodes().add(node));
+    const [a, b, c] = nodes as [TNode, TNode, TNode];
+    const edges = [new TEdge(a, c), new TEdge(b, c)];
+    for (const edge of edges) {
+      graph.getEdges().add(edge);
+      edge.getSource()!.getOutgoingEdges().add(edge);
+    }
+    [...edges].reverse().forEach((edge) => c.getIncomingEdges().add(edge));
+    const dump = dumpTGraph(graph);
+    expect(dump.edges.map((e) => e.ref)).toEqual(['d:a>c', 'd:b>c']);
+    expect(dump.nodes[2]!.in).toEqual(['d:b>c', 'd:a>c']);
+    expect(dump.nodes[2]!.parent).toBe('b');
+    expect(roundTrip(dump)).toEqual(dump);
+  });
+
+  it('dumps the DIRECTION that is set on the graph by name, a set UNDEFINED included, and null when none is set', () => {
+    const { graph } = build();
+    expect(dumpTGraph(graph).direction).toBeNull();
+    for (const direction of [Direction.UNDEFINED, Direction.LEFT]) {
+      graph.setProperty(MrTreeOptions.DIRECTION, direction);
+      expect(dumpTGraph(graph).direction).toBe(direction.name());
+    }
+    // a field of the graph, not an entry of the property table (the recorder's P)
+    expect(dumpTGraph(graph).props).toEqual({});
   });
 
   it('encodes each property kind: Integer, Boolean, String, Double as hex, KVector, node and edge refs and lists', () => {
@@ -225,29 +261,32 @@ describe('rebuilding a recorded stop', () => {
     }
   });
 
-  it('rebuilds every recorded graph of every stop, text-exact, except the graphs whose in-edge order is not dumped', () => {
-    let rebuilt = 0;
-    const refused: string[] = [];
-    for (const row of rows) {
-      for (const stop of row.expected.stops) {
-        for (const graph of stop.graphs) {
-          try {
-            expect(JSON.stringify(roundTrip(graph)), `${row.id} ${stop.step}`).toBe(JSON.stringify(graph));
-            rebuilt++;
-          } catch (error) {
-            if (!(error instanceof ReplayRebuildError)) {
-              throw error;
+  // Whole-ref loop: slow under v8 coverage at load.
+  it.each(MRTREE_REF_FILES)(
+    'rebuilds every recorded graph of every stop of %s, text-exact, and refuses none',
+    { timeout: 60_000 },
+    (name) => {
+      let rebuilt = 0;
+      const refused: string[] = [];
+      for (const row of loadStopsRows(mrTreeRefPathOf(name))) {
+        for (const stop of row.expected.stops) {
+          for (const graph of stop.graphs) {
+            try {
+              expect(JSON.stringify(roundTrip(graph)), `${row.id} ${stop.step}`).toBe(JSON.stringify(graph));
+              rebuilt++;
+            } catch (error) {
+              if (!(error instanceof ReplayRebuildError)) {
+                throw error;
+              }
+              refused.push(`${row.id} ${stop.step}: ${error.message}`);
             }
-            expect(error.message).toContain(IN_ORDER_MESSAGE);
-            refused.push(stop.step);
           }
         }
       }
-    }
-    expect(rebuilt).toBe(1491);
-    expect(refused).toHaveLength(UNRESTORABLE_GRAPHS);
-    expect(refused.every((step) => UNRESTORABLE_STEPS.includes(step))).toBe(true);
-  });
+      expect(refused).toEqual([]);
+      expect(rebuilt).toBe(REF_GRAPHS[name]);
+    },
+  );
 
   it('gives the TNode accessors of the import stop: ids by index, children, parent, parents, leaf', () => {
     const recorded = graphOf('stops/default/path6', STEP_IMPORT);
@@ -320,6 +359,20 @@ describe('rebuilding a recorded stop', () => {
     expect(Object.keys(dumpTGraph(rebuilt).props)).toEqual(['GRAPH_XMAX', 'ORIGIN', 'REMOVABLE_EDGES']);
   });
 
+  it('sets DIRECTION from the dump over the template, and keeps the template value when the dump has none', () => {
+    const recorded = graphOf('stops/default/pair', 'NodePlacer', 0);
+    expect(recorded.direction).toBe('DOWN');
+    const template = new TGraph();
+    template.setProperty(MrTreeOptions.DIRECTION, Direction.LEFT);
+    const directionOf = (direction: string | null): string =>
+      buildTGraph({ ...recorded, direction }, { templates: { graph: template } })
+        .getProperty(MrTreeOptions.DIRECTION)
+        .name();
+    expect(directionOf('DOWN')).toBe('DOWN');
+    expect(directionOf('UNDEFINED')).toBe('UNDEFINED');
+    expect(directionOf(null)).toBe('LEFT');
+  });
+
   it('keeps an edge that the dump lists twice as one TEdge listed twice', () => {
     const split = stopOf(rowById('stops/default/forest'), 'ComponentsProcessor.split');
     const multi = split.graphs.find((g) => new Set(g.edges.map((e) => e.ref)).size < g.edges.length)!;
@@ -331,6 +384,11 @@ describe('rebuilding a recorded stop', () => {
 
 describe('what a rebuild refuses', () => {
   const base = (): Mutable<StopGraph> => copy(graphOf('stops/default/path6', STEP_IMPORT));
+  // the class too, which `buildBeforeGraphs` goes by: toThrow(error) compares the message only
+  const expectRefusal = (dump: StopGraph, message: string): void => {
+    expect(() => buildTGraph(dump)).toThrow(ReplayRebuildError);
+    expect(() => buildTGraph(dump)).toThrow(new ReplayRebuildError(message));
+  };
 
   it('a child the dump lacks', () => {
     const g = base();
@@ -347,9 +405,32 @@ describe('what a rebuild refuses', () => {
   it('a recorded parent that contradicts the rebuilt in-edge list', () => {
     const g = base();
     g.nodes[1]!.parent = 'n4';
-    expect(() => buildTGraph(g)).toThrow(
-      `node n1: the rebuilt first incoming edge comes from n0, the dump records parent n4 (${IN_ORDER_MESSAGE})`,
-    );
+    expectRefusal(g, 'node n1: the rebuilt first incoming edge comes from n0, the dump records parent n4');
+  });
+
+  it('an in-edge list that names an unknown edge, or an edge that ends at another node', () => {
+    const unknown = base();
+    unknown.nodes[1]!.in = ['e99'];
+    expectRefusal(unknown, 'node n1: in-edge ref "e99" is not in the dump');
+    const elsewhere = base();
+    elsewhere.nodes[1]!.in = ['e0', 'e1'];
+    expectRefusal(elsewhere, 'node n1: in-edge e1 ends at n2, not at this node');
+  });
+
+  it('an in-edge that no child entry leads along, or that is listed twice', () => {
+    const orphan = base();
+    orphan.nodes[0]!.children = [];
+    expectRefusal(orphan, 'node n1: in-edge e0 has no child entry of its own');
+    const twice = base();
+    twice.nodes[1]!.in = ['e0', 'e0'];
+    expectRefusal(twice, 'node n1: in-edge e0 is listed twice');
+  });
+
+  it('a child entry whose edge the in-edge list of the child lacks', () => {
+    const g = base();
+    g.nodes[1]!.in = [];
+    g.nodes[1]!.parent = null;
+    expectRefusal(g, 'node n1: edge e0 leads here from a child entry but is not in its in-edge list');
   });
 
   it('a duplicate node ref, an edge listed twice with other endpoints and an unknown property', () => {
@@ -419,6 +500,19 @@ describe('compareGraph mutations: every perturbed field is named', () => {
     const l = copy(recorded);
     l.nodes[0]!.label = 'other';
     expect(diffs(l)).toEqual(['graph.nodes[0:n0].label']);
+  });
+
+  it('a reordered in-edge list and a changed direction', () => {
+    const multi = rows
+      .flatMap((r) => r.expected.stops.flatMap((s) => s.graphs))
+      .find((g) => g.nodes.some((n) => n.in.length > 1))!;
+    const index = multi.nodes.findIndex((n) => n.in.length > 1);
+    const m = copy(multi);
+    m.nodes[index]!.in.reverse();
+    expect(diffs(m, multi)).toEqual([`graph.nodes[${String(index)}:${multi.nodes[index]!.ref}].in`]);
+    const d = copy(recorded);
+    d.direction = 'UP';
+    expect(compareGraph(recorded, d)).toEqual([{ path: 'graph.direction', expected: 'DOWN', actual: 'UP' }]);
   });
 
   it('a different property value: Integer, Boolean, Double (beyond tolerance), node ref', () => {

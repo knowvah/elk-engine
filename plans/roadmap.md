@@ -5753,3 +5753,27 @@ Every earlier row is byte-identical and in its order. Both refs equal the files 
 
 **Left alone.** `docs/architecture/overview.md` says "820 oracle order rows" for mission 7c, and an edit makes 23 translations stale.
 Nothing was filed.
+
+## Revision 2026-12-13 (mrtree-dump-in-edges)
+
+Appended; no earlier line is edited. Source: issue #161, the maintainer's ruling "yes, it may be extended". The journal is
+`plans/mrtree-dump-in-edges/decision-journal.md`. Recorder, refs, tests and prose only: no `src/` code changed.
+
+**Landed.** Every node of an mrtree stop dump carries `in` (the refs of its incoming edges, in list order) and every graph
+`direction` (the name of the `DIRECTION` that is set, else `null`). The three refs were re-recorded by script.
+
+| Ref | Bytes |
+| --- | --- |
+| `mrtree.json` | 5,678,609 -> 5,814,327 |
+| `mrtree-extra.json` | 8,117,818 -> 8,294,390 (cap 8 MiB, unchanged; 94,218 left) |
+| `mrtree-extra2.json` | 142,767 -> 146,499 |
+
+With the two keys removed, each new file equals the old one byte for byte.
+
+**Isolated replays.** No recorded graph is refused any more: 27 of `mrtree.json`, 33 of `mrtree-extra.json` and 6 of
+`mrtree-extra2.json` were. The port equals the oracle on each state that is new to a replay, and on both new facts at every stop.
+
+**Counts that moved** (ruling R1 and the ruling on #161): graphs of `mrtree.json` rebuilt 1,491 -> 1,518, refused 27 -> 0; `EdgeRouter`
+replayed 79 -> 88; pack replayed 44 -> 53, with several components 11 -> 12.
+
+Nothing was filed. Issue #163 (two `EdgeRouter` arms without recorded evidence) still wants rows of its own; `mrtree-extra.json` has no room for many.

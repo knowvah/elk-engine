@@ -16,7 +16,7 @@ import { CompactionProcessor } from './CompactionProcessor.js';
 
 const STEP = 'CompactionProcessor';
 
-/** Transitions of the second ref, those the dump cannot rebuild, and those with compaction on (measured on the first run). */
+/** Transitions of the second ref, those refused (none), and those with compaction on (measured on the first run). */
 const EXTRA_TOTAL = 82;
 const EXTRA_REFUSED = 0;
 const EXTRA_COMPACTING = 45;

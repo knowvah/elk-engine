@@ -32,6 +32,8 @@
 - **Impact**: an isolated replay after such a step must restore the write (`buildBeforeGraphs` does); a whole-pipeline replay is the
   check for states the dump cannot rebuild.
 - **Confidence**: High
+- **Superseded in part** (2026-12-13, issue #161): the mrtree dump now carries each node's in-edge order and the graph's
+  `DIRECTION`. Every recorded graph is rebuilt, and `buildBeforeGraphs` restores no write by hand.
 
 ## Observation: a landed tripwire asserts `PENDING_TYPES` is `[]`
 
