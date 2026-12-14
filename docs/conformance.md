@@ -2006,7 +2006,7 @@ staged provider classes, not `PENDING_TYPES`, because of the tripwire `test/melk
   | ---------------------- | ---: | ---: | ----: | -----: | ------------------------------------- |
   | `mrtree.json`          |  188 |  122 |    54 |     12 | `tools/vectors/MrTreeVectors.java`    |
   | `mrtree-extra.json`    |  213 |  140 |    68 |      5 | the same launcher, second output      |
-  | `mrtree-extra2.json`   |    3 |    0 |     3 |      0 | the same launcher, third output       |
+  | `mrtree-extra2.json`   |    6 |    0 |     6 |      0 | the same launcher, third output       |
   | `radial.json`          |  309 |  148 |   150 |     11 | `tools/vectors/RadialVectors.java`    |
   | `radial-extra.json`    |    7 |    5 |     2 |      0 | the same launcher, second output      |
   | `vertiflex.json`       |  471 |  247 |   216 |      8 | `tools/vectors/VertiFlexVectors.java` |
@@ -2017,11 +2017,13 @@ staged provider classes, not `PENDING_TYPES`, because of the tripwire `test/melk
   `radial-extra.json`, `vertiflex-extra.json` and `mrtree-extra2.json` were added later by issue #66 (oracle `8bca22f4`): rows
   for two radial arms no earlier row took, stops rows for four mrtree gap arms only full rows took, and rows that kill eight
   mutants the earlier rows let survive. They are separate files because committed tests pin the row counts of the first refs.
+  Issue #163 added three stops rows to `mrtree-extra2.json`: the first-side counter of the mrtree `EdgeRouter` (one row per axis)
+  and the LEFT end point of an edge without any bend point.
   `RadialExtraVectors.test.ts`, `VertiFlexExtraVectors.test.ts` and `MrTreeVectors.test.ts` replay every row: 0 mismatches.
   The recorded throws of `mrtree.json` are 9 `IllegalArgumentException` at `ElkUtil.java:938`, 2
   `StringIndexOutOfBoundsException` at `FanProcessor.java:128` and 1 `NullPointerException` at `NodePlacer.java:219`.
 
-- Replays: `MrTreeVectors.test.ts` (both mrtree refs, 401 rows), `RadialVectors.test.ts` (309), `VertiFlexVectors.test.ts` (471)
+- Replays: `MrTreeVectors.test.ts` (the three mrtree refs, 407 rows), `RadialVectors.test.ts` (309), `VertiFlexVectors.test.ts` (471)
   run every row through the real provider: 0 mismatches except the two classified radial rows below. Isolated transitions
   for each mrtree processor (88 each) and for every radial and vertiflex step match at 1e-6.
 - Goldens (TR2): `tools/oracle/regen-goldens.sh --set trees` writes `test/golden/refs/elk-trees/`: 37 refs (the `trees` set
@@ -2086,6 +2088,10 @@ mrtree:
   `i += 2*2*2*2*2`; `:648` a non-short-circuit `&`; `:368-371` the final `else` also takes `DOWN` and `UNDEFINED`; gap bend
   placeholders stay (0, 0) when both neighbours are null; unused `root` and `nodeBendpointPadding` locals (the `getRoot` call stays,
   it can throw); `cyrusBeck` (`:603`) is private and has no caller.
+- `EdgeRouter.java:197-198, 224-225`: the interpolated coordinate `a * (1 - t) + b * t` of a multi-level edge can round below both
+  `a` and `b` (`-15` and `-15` at `t = 1/3` give `-15.000000000000002`). When source, target and the first node of a level between
+  them all sit at the graph's minimum, the edge can then pass before that node and count as a side edge (`:268`, `:278`). That also
+  needs a `t` that rounds down for this coordinate, and a start point that the skip test (`:215`, `:242`) does not drop.
 - `MultiLevelEdgeNodeNodeGap` reads `LEVELMIN` and `LEVELMAX` from `neighborTwo` in the first-node arm.
 - `EdgeRouter.java:313-315, 328-330`: `DoubleStream.average` (a compensated sum; vector-proven, alg-trees.md § 6).
 - `edgeRoutingMode=NONE` with an edge throws `IllegalArgumentException` at `ElkUtil.java:938` (9 recorded rows).

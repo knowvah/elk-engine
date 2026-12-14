@@ -130,10 +130,12 @@
 //   read by no mrtree code; InteractiveMrTreeGraphVisitor is referenced by no registration or caller, so the engine never applies it),
 //   deepLevel (a 135-level spine; a same-level non-tree edge at level 130 (deepHigh) or at level 21 (deepLow): TreeUtil.java:115-116 and
 //   163-164 compare two boxed Integer TREE_LEVELs with != , so above the Integer cache (127) a same-level edge counts as a level change).
+// Code review: the dead-arm arguments below were made in real arithmetic; #163 showed one (a * (1 - t) + b * t) wrong in doubles.
+// Revisit if any of them rests on an interpolation or sum of doubles.
 // Not reached by any row (argued dead by the invariant named; random search over several thousand seeded graphs and options found no
 // counter-example, a proof is not claimed for CompactionProcessor.java:108 and 166): NodePlacer.java:202,285,292,320; NodeOrderer.java:177-184 (the ascending sort puts
-//   leaves first, so `leaves` is empty whenever `inners` is not), 223.1T, 235.2T, 242.1T, 263.2T; EdgeRouter.java:267-268 and 277-278
-//   (a gap before the first node needs the interpolated coordinate below the global minimum), 604-704 (private cyrusBeck, never called);
+//   leaves first, so `leaves` is empty whenever `inners` is not), 223.1T, 235.2T, 242.1T, 263.2T; EdgeRouter.java:604-704 (private
+//   cyrusBeck, never called);
 //   CompactionProcessor.java:78,110,315 (UNDEFINED direction), 108, 166, 291-292, 308; MultiLevelEdgeNodeNodeGap.java:150.2T;
 //   ElkGraphImporter.toNodeBorder and most of TreeUtil (no caller); OrderBalance (no caller); MrTree.java:175-176 and 193-194 (the
 //   monitor is never null or cancelled through the provider); FanProcessor 55,109-112; LevelHeightProcessor/NeighborsProcessor/
@@ -144,13 +146,20 @@
 // A third file written by the same run after the other two (same header fields, same row and dump contract as above; own seeds 8601
 // (shapes) and 8602 (random), both reserved: the extra2 shapes are explicit lists and the file has no `rand` batch; cap 1 MiB). It
 // records stops rows for arms only full rows of the other files reach and a row that observes a mutant their fields do not (mission
-// tree-recorder-gaps, issue #66). The shapes were found by a TS screen and are recorded from the oracle like every other row.
+// tree-recorder-gaps, issue #66), and stops rows for two EdgeRouter arms that had none (mission edge-router-arms, issue #163). The #66
+// shapes and leftEnd5 were found by a TS screen, minX5 and minY5 were derived by hand; all are recorded from the oracle like every other row.
 // Families: gaps66 (stops rows, AVOID_OVERLAP: gapUp7 under UP with compaction, a multi-level edge after the last node of a level
 //   (MultiLevelEdgeNodeNodeGap.java:123, the UP arm), the vertical end-of-level side counter (EdgeRouter.java:270-274) and the vertical
 //   skip-level-side test with an empty bend list (EdgeRouter.java:230); gapDown4 under DOWN, a multi-level edge before the first node
 //   of a level (MultiLevelEdgeNodeNodeGap.java:180, the final else) and the vertical side counter), compact66 (a stops row with
 //   compaction under DOWN and spacing.nodeNode=-20, which RecursiveGraphLayoutEngine does not validate: the child fits inside the
-//   root's level, so CompactionProcessor.java:165 finds index 0 and the `newIndex > 0` guard of :166 keeps its TREE_LEVEL).
+//   root's level, so CompactionProcessor.java:165 finds index 0 and the `newIndex > 0` guard of :166 keeps its TREE_LEVEL),
+//   side163 (AVOID_OVERLAP: the first-side counter sideOneEdges++ of multi-level edges; minX5 under DOWN takes the vertical copy,
+//   EdgeRouter.java:266-269, and minY5 under LEFT the horizontal one, :276-279. Nodes 0, 1 and 3 sit at the graph's minimum
+//   m = -15, and the interpolation m * (1 - t) + m * t of :224-225 and :197-198 rounds below m for t = 1/3, so edge 0>3 passes before
+//   node 1. The back edge 3>1 comes later and is routed at m - 3 * sideOneEdges: -21 shows the count, it would be -18 without it),
+//   end163 (leftEnd5 under LEFT with compaction, AVOID_OVERLAP: compaction moves node 2 up a level, so edge 2>3 gets no start bend
+//   point and takes neither arm of the LEFT end point, EdgeRouter.java:481 and :485: no level bend point and an empty bend list).
 //
 // =================================================== SCENARIO GENERATOR ===================================================
 // Seeds: shapes use java.util.Random(8101) consumed in the fixed order of buildShapes(); the `rand` batch uses Random(8102) consumed
@@ -245,6 +254,7 @@ public class MrTreeVectors {
     static final long SHAPE_SEED = 8101L, RANDOM_SEED = 8102L, EXTRA_SHAPE_SEED = 8201L, EXTRA_RANDOM_SEED = 8202L;
     // Code review: mrtree-extra.json is 94,218 bytes under its cap (EXTRA_MAX_BYTES). Revisit if the dump format grows or a row is added.
     static final long MAX_BYTES = 16L * 1024 * 1024, EXTRA_MAX_BYTES = (System.getenv("MRTREE_CAP_MB") == null ? 8L : parseLongArg("MRTREE_CAP_MB", System.getenv("MRTREE_CAP_MB"))) * 1024 * 1024;
+    // Code review: mrtree-extra2.json is 746,373 bytes under its cap (EXTRA2_MAX_BYTES). Revisit if the dump format grows or a row is added.
     static final long EXTRA2_SHAPE_SEED = 8601L, EXTRA2_RANDOM_SEED = 8602L, EXTRA2_MAX_BYTES = 1L * 1024 * 1024;
     static final String FULL = "full", STOPS = "stops", THROWS = "throws";
     static final double LABEL_CHAR_WIDTH = 6.5, LABEL_HEIGHT = 13.0;
@@ -1011,7 +1021,7 @@ d002e5a2eac3086de326c108f6582caa66356ffcc2e707ad7faf59778d92df49  repo:test/corp
         return l;
     }
 
-    /** Stops rows only: the arms sit inside the EdgeRouter and CompactionProcessor steps (issue #66). */
+    /** Stops rows only: the arms sit inside the EdgeRouter and CompactionProcessor steps (issues #66 and #163). */
     static Plan extra2Plan() {
         Plan p = new Plan(new LinkedHashMap<>());
         Shape up7 = shape("gapUp7", sized(108, 23, 32, 64, 30, 57, 12, 68, 116, 21, 46, 16, 73, 44), new int[][] {{0, 1}, {0, 2},
@@ -1022,6 +1032,15 @@ d002e5a2eac3086de326c108f6582caa66356ffcc2e707ad7faf59778d92df49  repo:test/corp
         Shape level0 = shape("levelZero2", sized(40, 40, 20, 10), new int[][] {{0, 1}});
         p.add("compact66", STOPS, level0, o("direction", "DOWN", "compaction", true, "spacingNodeNode", -20.0,
                 "edgeRoutingMode", AVOID));
+        // nodes 0, 1 and 3 sit at the graph's minimum; 0>3 takes the first-side counter, the later back edge 3>1 shows its value
+        int[][] sideEdges = {{0, 1}, {1, 2}, {2, 3}, {0, 4}, {0, 3}, {3, 1}};
+        Shape minX = shape("minX5", sized(86, 20, 30, 20, 20, 20, 30, 20, 42, 20), sideEdges);
+        p.add("side163", STOPS, minX, o("direction", "DOWN", "edgeRoutingMode", AVOID));
+        Shape minY = shape("minY5", sized(20, 86, 20, 30, 20, 20, 20, 30, 20, 42), sideEdges);
+        p.add("side163", STOPS, minY, o("direction", "LEFT", "edgeRoutingMode", AVOID));
+        // compaction moves node 2 up a level, so 2>3 reaches the LEFT end point with an empty bend list
+        Shape leftEnd = shape("leftEnd5", sized(20, 40, 40, 70, 10, 30, 10, 20, 80, 30), new int[][] {{0, 1}, {1, 2}, {2, 3}, {0, 4}});
+        p.add("end163", STOPS, leftEnd, o("direction", "LEFT", "compaction", true, "edgeRoutingMode", AVOID));
         return p;
     }
 

@@ -64,7 +64,7 @@ const roundTrip = (g: StopGraph): StopGraph => dumpTGraph(buildTGraph(g));
 const REF_GRAPHS: Readonly<Record<MrTreeRefFile, number>> = {
   'mrtree.json': 1518,
   'mrtree-extra.json': 1471,
-  'mrtree-extra2.json': 54,
+  'mrtree-extra2.json': 108,
 };
 
 describe('the property table', () => {

@@ -5777,3 +5777,26 @@ With the two keys removed, each new file equals the old one byte for byte.
 replayed 79 -> 88; pack replayed 44 -> 53, with several components 11 -> 12.
 
 Nothing was filed. Issue #163 (two `EdgeRouter` arms without recorded evidence) still wants rows of its own; `mrtree-extra.json` has no room for many.
+
+## Revision 2026-12-13 (edge-router-arms)
+
+Appended; no earlier line is edited. Source: issue #163. The journal is `plans/edge-router-arms/decision-journal.md`. Recorder, one ref,
+one test count and prose only: no `src/` code changed.
+
+**Landed.** Three stops rows at the end of `mrtree-extra2.json` (3 -> 6 rows, 146,499 -> 302,203 bytes, cap 1 MiB). Its first three rows,
+`mrtree.json` and `mrtree-extra.json` are byte-identical.
+
+| Row | Arm of `EdgeRouter.java` |
+| --- | --- |
+| `stops/side163/minX5/direction=DOWN+edgeRoutingMode=AVOID_OVERLAP` | `sideOneEdges++`, the vertical copy (`:266-269`) |
+| `stops/side163/minY5/direction=LEFT+edgeRoutingMode=AVOID_OVERLAP` | `sideOneEdges++`, the horizontal copy (`:276-279`) |
+| `stops/end163/leftEnd5/direction=LEFT+compaction=true+edgeRoutingMode=AVOID_OVERLAP` | the LEFT end point with an empty bend list (`:485`, false arm) |
+
+The port equals the oracle on every stop.
+
+**Corrected claim.** The recorder header held the first arm to be dead. It is reachable from ELK input: the interpolated coordinate of a
+multi-level edge can round below the graph's minimum. `docs/conformance.md` lists it as a kept quirk.
+
+**Count that moved** (ruling R1): graphs of `mrtree-extra2.json` rebuilt, 54 -> 108.
+
+Nothing was filed.

@@ -115,7 +115,7 @@ step), `throws` (class, message, first ELK frame).
 | ------------------------------------ | ------------------------------------- | ---: | ---: | ----: | -----: |
 | `mrtree.json`                        | `tools/vectors/MrTreeVectors.java`    |  188 |  122 |    54 |     12 |
 | `mrtree-extra.json`                  | the same launcher, second output      |  213 |  140 |    68 |      5 |
-| `mrtree-extra2.json`                 | the same launcher, third output       |    3 |    0 |     3 |      0 |
+| `mrtree-extra2.json`                 | the same launcher, third output       |    6 |    0 |     6 |      0 |
 | `radial.json`                        | `tools/vectors/RadialVectors.java`    |  309 |  148 |   150 |     11 |
 | `radial-extra.json`                  | the same launcher, second output      |    7 |    5 |     2 |      0 |
 | `vertiflex.json`                     | `tools/vectors/VertiFlexVectors.java` |  471 |  247 |   216 |      8 |
@@ -141,6 +141,9 @@ mrtree files.
 
 Issue #161 later re-recorded the three mrtree refs with two more fields in every stop, the in-edge order of each node (`in`) and
 the `DIRECTION` of each graph (`direction`); every other byte is the same, and `mrtree-extra.json` has 94 KB left under its cap.
+
+Issue #163 later added three stops rows to `mrtree-extra2.json`: the first-side counter of multi-level edges (`sideOneEdges++`, one
+row per axis) and the LEFT end point of an edge without any bend point. Its first three rows did not change.
 
 **Replays (TR1 exit).** `src/alg/mrtree/MrTreeVectors.test.ts`, `src/alg/radial/RadialVectors.test.ts` and
 `src/alg/vertiflex/VertiFlexVectors.test.ts` replay every row through the real provider (a `full` row through
