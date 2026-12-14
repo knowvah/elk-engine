@@ -146,7 +146,7 @@ The ten rows of the 17 reached arms are recorded: six at the end of `layered-ord
 ```sh
 node tools/vectors/compound-site-arms.mjs
 node tools/vectors/compound-site-arms.mjs --table test/helpers/layered-order-search-arms.json \
-  --test src/alg/layered/LayeredOrderVectors.test.ts --title ': replays the recorded result$'
+  --test src/alg/layered/LayeredOrderVectors.test.ts --title ': replays the recorded result'
 ```
 
 The outcome of each arm is in `plans/layered-compound/unreached.md` § "Search outcomes (issue #59, layered-arm-search)".

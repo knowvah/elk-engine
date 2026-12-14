@@ -13,10 +13,10 @@
 // The flags point the same measurement at another arm table and replay suite (paths relative to packages/elk-engine, or absolute):
 //   --table <file>    the arm table (default test/helpers/layered-compound-site-arms.json)
 //   --test <file>     the replay suite that has one test per row (default src/alg/layered/LayeredCompoundSites.test.ts)
-//   --title <suffix>  what follows the row id in the test title, as a regular expression (default `$`: the title is the id)
+//   --title <suffix>  what follows the row id in the test title, taken literally (default empty: the title is the id)
 // The order rows, whose titles are `<id>: replays the recorded result`:
 //   node tools/vectors/compound-site-arms.mjs --table test/helpers/layered-order-search-arms.json \
-//     --test src/alg/layered/LayeredOrderVectors.test.ts --title ': replays the recorded result$'
+//     --test src/alg/layered/LayeredOrderVectors.test.ts --title ': replays the recorded result'
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -27,7 +27,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const FLAG_DEFAULTS = {
   '--table': 'test/helpers/layered-compound-site-arms.json',
   '--test': 'src/alg/layered/LayeredCompoundSites.test.ts',
-  '--title': '$',
+  '--title': '',
 };
 const ARM = /^(.*)\[(\d+)\]$/;
 const EXIT_USAGE = 2;
@@ -80,21 +80,12 @@ function selectRows(rowIds) {
   return ids;
 }
 
-function checkFlagValues() {
-  if (!existsSync(path.resolve(root, flags['--test']))) usageError(`no replay suite ${flags['--test']}`);
-  try {
-    new RegExp(flags['--title']);
-  } catch (error) {
-    usageError(`--title is not a regular expression: ${error.message}`);
-  }
-}
-
 const { flags, rowIds } = parseArguments(process.argv.slice(2));
-checkFlagValues();
+if (!existsSync(path.resolve(root, flags['--test']))) usageError(`no replay suite ${flags['--test']}`);
 const table = readTable(flags['--table']);
 const ids = selectRows(rowIds);
-/** The `-t` pattern of one row: its id taken literally, then the title suffix. */
-const titlePattern = (id) => `${id.replace(REGEX_METACHARACTERS, '\\$&')}${flags['--title']}`;
+/** The `-t` pattern of one row: the end of its test title, its id and the suffix, taken literally. */
+const titlePattern = (id) => `${`${id}${flags['--title']}`.replace(REGEX_METACHARACTERS, '\\$&')}$`;
 
 /** Count of one arm of `file` at `line` in a coverage-final entry: the largest count over the branches of that kind at that line. */
 function armCount(entry, spec) {

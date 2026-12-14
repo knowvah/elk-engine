@@ -28,7 +28,7 @@ const ARMS_FILE = 'test/helpers/layered-order-search-arms.json';
 // if the replay test title ('<id>: replays the recorded result') is renamed, or share one constant.
 const ARMS_COMMAND =
   `node tools/vectors/compound-site-arms.mjs --table ${ARMS_FILE} --test src/alg/layered/LayeredOrderVectors.test.ts ` +
-  `--title ': replays the recorded result$'`;
+  `--title ': replays the recorded result'`;
 const ARMS_TOOL = `this command (seconds per row); it must print "every named arm is taken":\n${ARMS_COMMAND}`;
 
 const rows = loadOrderRows(ROWS_FILE);
