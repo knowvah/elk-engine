@@ -37,7 +37,7 @@ features:
 `@knowvah/elk-engine@1.0.0` er på npm. Alle de ELK-layoutalgoritmer, der er omfattet, er porteret og kontrolleret mod
 ELK bygget fra kildekode; [paritetsrapporten](/parity) har resultaterne, og forskelle, der stadig er åbne, spores som
 issues. Den offentlige API, 72 eksporter, er frosset ved 1.0.0, og versionerne følger semver. Start med
-[Kom i gang](/guide/getting-started), og se [køreplanen](/guide/roadmap) for, hvad der kommer næste gang.
+[Kom i gang](/da/guide/getting-started), og se [køreplanen](/guide/roadmap) for, hvad der kommer næste gang.
 :::
 
 ## Vælg din vej

@@ -37,7 +37,7 @@ features:
 `@knowvah/elk-engine@1.0.0` este pe npm. Toți algoritmii de layout ELK prevăzuți sunt portați și verificați față de
 ELK compilat din surse; [raportul de paritate](/parity) conține rezultatele, iar diferențele încă deschise sunt
 urmărite ca issue-uri. API-ul public, cu 72 de exporturi, este înghețat la 1.0.0, iar versiunile urmează semver.
-Începeți cu [Primii pași](/guide/getting-started) și consultați [foaia de parcurs](/guide/roadmap) pentru ce urmează.
+Începeți cu [Primii pași](/ro/guide/getting-started) și consultați [foaia de parcurs](/guide/roadmap) pentru ce urmează.
 :::
 
 ## Alegeți drumul dumneavoastră

@@ -4,7 +4,9 @@ import { PortConstraints } from '../../../../core/options/PortConstraints.js';
 import { PortSide } from '../../../../core/options/PortSide.js';
 import type { IElkProgressMonitor } from '../../../../core/util/IElkProgressMonitor.js';
 import * as Int32 from '../../../../java/lang/Int32.js';
+import { unboxInteger } from '../../../../java/lang/Unbox.js';
 import { ArrayListIterator } from '../../../../java/util/ListIterator.js';
+import { ITERATOR_NEXT } from '../../LayeredUnboxSources.js';
 import { LEdge } from '../../graph/LEdge.js';
 import type { LGraph } from '../../graph/LGraph.js';
 import { LNode } from '../../graph/LNode.js';
@@ -19,7 +21,7 @@ import { ARDCutIndexHeuristic } from './ARDCutIndexHeuristic.js';
 import { BPInfo } from './BreakingPointInserterBPInfo.js';
 import { Cut } from './BreakingPointInserterCut.js';
 import { GraphStats } from './GraphStats.js';
-import { ManualCutIndexCalculator, type ICutIndexCalculator } from './ICutIndexCalculator.js';
+import { ManualCutIndexCalculator, type CutIndexes, type ICutIndexCalculator } from './ICutIndexCalculator.js';
 import { MSDCutIndexHeuristic } from './MSDCutIndexHeuristic.js';
 import { SingleEdgeGraphWrapper } from './SingleEdgeGraphWrapper.js';
 
@@ -73,7 +75,7 @@ export class BreakingPointInserter implements ILayoutProcessor<LGraph> {
 
     // #1 determine the cut points
     const icic = this.createCutIndexCalculator(graph);
-    let cuts = icic.getCutIndexes(graph, gs);
+    let cuts: CutIndexes = icic.getCutIndexes(graph, gs);
 
     // #2 improve cuts
     if (graph.getProperty(LayeredOptions.WRAPPING_MULTI_EDGE_IMPROVE_CUTS)) {
@@ -113,13 +115,13 @@ export class BreakingPointInserter implements ILayoutProcessor<LGraph> {
     return new MSDCutIndexHeuristic();
   }
 
-  private applyCuts(graph: LGraph, cuts: readonly number[]): number {
+  private applyCuts(graph: LGraph, cuts: CutIndexes): number {
     // initialize iterators
     const layerIt = new ArrayListIterator<Layer>(graph.getLayers());
     const cutIt = cuts[Symbol.iterator]();
 
     let idx = 0;
-    let cut = cutIt.next().value as number;
+    let cut = unboxInteger(cutIt.next().value, ITERATOR_NEXT);
     let noSplitEdges = 0;
 
     const alreadySplit = new Set<LEdge>();
@@ -138,7 +140,7 @@ export class BreakingPointInserter implements ILayoutProcessor<LGraph> {
 
         const nextCut = cutIt.next();
         if (nextCut.done !== true) {
-          cut = nextCut.value;
+          cut = unboxInteger(nextCut.value, ITERATOR_NEXT);
         } else {
           // done
           break;
@@ -249,14 +251,14 @@ export class BreakingPointInserter implements ILayoutProcessor<LGraph> {
     return { node, inPort, outPort };
   }
 
-  private improveCuts(graph: LGraph, cuts: readonly number[]): number[] {
+  private improveCuts(graph: LGraph, cuts: CutIndexes): number[] {
     const improvedCuts: number[] = [];
 
     // convert to cut object
     const ccuts: Cut[] = [];
     let lastCut: Cut | null = null;
     for (const cutIdx of cuts) {
-      const cut = new Cut(cutIdx);
+      const cut = new Cut(unboxInteger(cutIdx, '"cutIdx"'));
       ccuts.push(cut);
       if (lastCut !== null) {
         cut.prev = lastCut;

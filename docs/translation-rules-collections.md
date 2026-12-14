@@ -257,12 +257,12 @@ copy's own hash order, not the source order (relevant for I9, `ComponentsCompact
 
 All frozen in `test/golden/refs/java/`; none was edited to pass (AD-13).
 
-| Former gap                                                                                    | Closed by                                        | Shim                                                                                        |
-| --------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `HashMap/HashSet` iteration order (String, Integer, Double, KVector-style; removals, resizes) | `collections.json`                               | `JavaHashMap.ts`, `JavaHashSet.ts` (27 identity-dependent scripts per section skipped, 2.1) |
-| `PriorityQueue` tie order                                                                     | `collections.json`                               | `PriorityQueue.ts` (55 `Collection`-constructor scripts skipped)                            |
-| `String.hashCode`, `Double.hashCode`                                                          | `hash.json`                                      | `JavaString.hashCode`, `JavaDouble.hashCode`                                                |
-| Guava containers and helpers                                                                  | `guava.json` (`tools/vectors/GuavaVectors.java`) | `src/guava/*`                                                                               |
+| Former gap                                                                                    | Closed by                                                                                 | Shim                                                                                        |
+| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `HashMap/HashSet` iteration order (String, Integer, Double, KVector-style; removals, resizes) | `collections.json`                                                                        | `JavaHashMap.ts`, `JavaHashSet.ts` (27 identity-dependent scripts per section skipped, 2.1) |
+| `PriorityQueue` tie order                                                                     | `collections.json`                                                                        | `PriorityQueue.ts` (55 `Collection`-constructor scripts skipped)                            |
+| `String.hashCode`, `Double.hashCode`                                                          | `hash.json`                                                                               | `JavaString.hashCode`, `JavaDouble.hashCode`                                                |
+| Guava containers and helpers                                                                  | `guava.json` (`tools/vectors/GuavaVectors.java`, run by `tools/vectors/guava-vectors.sh`) | `src/guava/*`                                                                               |
 
 `tools/vectors/java-vectors.sh` writes `collections.json` by running `tools/vectors/JavaVectors.java` with the
 identity hash pinned (`-XX:hashCode=2`); record it only through that script (see the runbook).

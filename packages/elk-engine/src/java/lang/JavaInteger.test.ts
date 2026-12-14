@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: EPL-2.0
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { hashCode, MAX_VALUE, MIN_VALUE, reverse, sameValueOfBox, valueOf } from './JavaInteger.js';
+import { compareTo, hashCode, MAX_VALUE, MIN_VALUE, reverse, sameValueOfBox, valueOf } from './JavaInteger.js';
 import { NumberFormatException } from './NumberFormatException.js';
 
 const HASH_URL = new URL('../../../test/golden/refs/java/hash.json', import.meta.url);
 const TEXT_URL = new URL('../../../test/golden/refs/java/text.json', import.meta.url);
+const SOURCE = '"sourcePartition"';
 const REVERSE_ROWS = 36;
 const VALUE_OF_ROWS = 33;
 
@@ -54,6 +55,24 @@ describe('JavaInteger named cases', () => {
   it('exposes the int range', () => {
     expect(MIN_VALUE).toBe(-2147483648);
     expect(MAX_VALUE).toBe(2147483647);
+  });
+
+  it('compareTo orders numerically and answers -1, 0 or 1', () => {
+    // Integer.compareTo(Integer) Javadoc: numerical (signed) comparison. MIN_VALUE against MAX_VALUE is no difference.
+    expect([compareTo(1, 2, SOURCE), compareTo(2, 2, SOURCE), compareTo(2, 1, SOURCE)]).toEqual([-1, 0, 1]);
+    expect([compareTo(MIN_VALUE, MAX_VALUE, SOURCE), compareTo(MAX_VALUE, MIN_VALUE, SOURCE)]).toEqual([-1, 1]);
+  });
+
+  it('compareTo throws the NullPointerException of the JVM for a null receiver, then for a null argument', () => {
+    // observed on the JVM: plans/layered-null-unboxing/sites.md, PartitionPreprocessor.java:99
+    const nullReceiver = new TypeError(
+      'Cannot invoke "java.lang.Integer.compareTo(java.lang.Integer)" because "sourcePartition" is null',
+    );
+    expect(() => compareTo(null, 1, SOURCE)).toThrow(nullReceiver);
+    expect(() => compareTo(null, null, SOURCE)).toThrow(nullReceiver);
+    expect(() => compareTo(1, null, SOURCE)).toThrow(
+      new TypeError('Cannot read field "value" because "anotherInteger" is null'),
+    );
   });
 
   it('sameValueOfBox is value equality inside the valueOf cache and false outside it', () => {

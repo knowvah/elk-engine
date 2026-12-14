@@ -30,7 +30,7 @@ import {
   type RoutingFileRow,
   type RoutingRow,
 } from '../../../test/helpers/layered-routing-replay-rows.js';
-import { dumpWithPropertyValues } from '../../../test/helpers/layered-site-replay-dump.js';
+import { dumpLGraph } from '../../../test/helpers/layered-framework-replay.js';
 import {
   NUB_SPLINE_CALLERS,
   NUBS_SELF_LOOP_CALLERS,
@@ -79,13 +79,13 @@ function callersOf(row: RoutingFileRow): CallerTable {
 
 function replay(
   row: RoutingRow,
-): ReturnType<typeof routingDump> & { fullDump: ReturnType<typeof dumpWithPropertyValues> | undefined } {
+): ReturnType<typeof routingDump> & { fullDump: ReturnType<typeof dumpLGraph> | undefined } {
   const graph =
     row.steps === null
       ? runRoutingPrefix(row, STRICT_ROUTING_PHASE_FACTORIES)
       : runRoutingSteps(row, STRICT_ROUTING_PHASE_FACTORIES);
   const actual = routingDump(graph, importRow(row).importDump);
-  return { ...actual, fullDump: row.expected.dump === undefined ? undefined : dumpWithPropertyValues(graph) };
+  return { ...actual, fullDump: row.expected.dump === undefined ? undefined : dumpLGraph(graph) };
 }
 
 beforeAll(() => {

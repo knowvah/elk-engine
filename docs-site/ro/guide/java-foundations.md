@@ -1,6 +1,6 @@
 ---
 title: Fundamente Java
-sourceHash: c7954cf57f261df3e6e03a8fae3dba0bf0eec8b9b945c1f54f1f40e4903a0a6a
+sourceHash: 224b1106d8d7fe734180709467fd0789b7da8b0f9e52e8bb0daea8bafeabe1e1
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -30,8 +30,10 @@ Guava nu este niciodată o dependență; `src/guava/` conține mici funcții aju
 
 ## Vectori JVM
 
-Vectorii sunt înregistrați de `tools/vectors/JavaVectors.java` (și de `GuavaVectors.java` pentru Guava
-33.3.0-jre). Sunt înghețați: regenerarea lor produce fișiere identice la nivel de octet.
+Vectorii sunt înregistrați de `tools/vectors/JavaVectors.java`, rulat de
+`tools/vectors/java-vectors.sh` (și de `GuavaVectors.java`, rulat de
+`tools/vectors/guava-vectors.sh`, pentru Guava 33.3.0-jre). Sunt înghețați: regenerarea lor
+produce fișiere identice la nivel de octet.
 
 | Grup     | Rânduri sau scripturi                                                                                      |
 | -------- | ---------------------------------------------------------------------------------------------------------- |

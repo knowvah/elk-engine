@@ -156,7 +156,7 @@ describe('ElkGraphJsonValueConverterService vectors', () => {
       if (isUnrepresentable(row)) continue;
       const label = `${row.converter}.${row.op}(${JSON.stringify(row.input)})`;
       if (row.error?.cls === CLASS_CAST) {
-        // the JDK's cast message is JDK-version text (ElktLexerVectors.java:36): the class only
+        // the JDK's cast message is JDK-version text (header of ElktLexerVectors.java): the class only
         expect(() => run(service, row), label).toThrow(ClassCastException);
       } else if (row.error !== undefined) {
         let thrown: unknown = null;

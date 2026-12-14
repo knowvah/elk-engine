@@ -193,6 +193,73 @@ describe('ElkUtil.resizeNode (5 arguments)', () => {
     expect(node.getProperty(CoreOptions.NODE_SIZE_CONSTRAINTS).isEmpty()).toBe(true);
   });
 
+  describe('a node of size 0 (knowvah/elk#44, copied from the Java)', () => {
+    // ElkUtil.java:266-267 divides by the old size: a free port is scaled by Infinity, or by NaN when the new size is 0
+    // too, along its side. Expected values: oracle runs of `algorithm: fixed` on a 0x0 graph that becomes 30x30 or stays
+    // 0x0 (plans/resize-zero-size-nan/fork-issue.md). The non-finite ones pin the ELK defect: revisit them when the fork
+    // fix is carried, and change them only under a ruling (AD-13). The FIXED_POS rows stay valid.
+    const GROWN_SIZE = 30;
+    const { NaN: nan, POSITIVE_INFINITY: infinity } = Number;
+
+    /** Resizes a 0x0 node with one port on `side` at (x, y) to a square and returns the port's new location. */
+    function resizedPortLocation(
+      newSize: number,
+      side: PortSide,
+      x: number,
+      y: number,
+      constraints = PortConstraints.UNDEFINED,
+    ): [number, number] {
+      const node = sizedNode(0, 0);
+      node.setProperty(CoreOptions.PORT_CONSTRAINTS, constraints);
+      const port = sidedPort(node, side, x, y, 0, 0);
+      ElkUtil.resizeNode(node, newSize, newSize, true, true);
+      return locationOf(port);
+    }
+
+    it.each([
+      [PortSide.NORTH, 0, 0, [nan, 0]],
+      [PortSide.NORTH, 3, 5, [infinity, 5]],
+      [PortSide.EAST, 0, 0, [30, nan]],
+      [PortSide.EAST, 3, 5, [33, infinity]],
+      [PortSide.SOUTH, 0, 0, [nan, 30]],
+      [PortSide.SOUTH, 3, 5, [infinity, 35]],
+      [PortSide.WEST, 0, 0, [0, nan]],
+      [PortSide.WEST, 3, 5, [3, infinity]],
+    ])('moves a free %s port at (%d, %d) to NaN or Infinity when it grows (:287-308)', (side, x, y, expected) => {
+      expect(resizedPortLocation(GROWN_SIZE, side, x, y)).toEqual(expected);
+    });
+
+    it.each([
+      [PortSide.NORTH, 0, 0, [nan, 0]],
+      [PortSide.NORTH, 3, 5, [nan, 5]],
+      [PortSide.EAST, 0, 0, [0, nan]],
+      [PortSide.EAST, 3, 5, [3, nan]],
+      [PortSide.SOUTH, 0, 0, [nan, 0]],
+      [PortSide.SOUTH, 3, 5, [nan, 5]],
+      [PortSide.WEST, 0, 0, [0, nan]],
+      [PortSide.WEST, 3, 5, [3, nan]],
+    ])('moves a free %s port at (%d, %d) to NaN when it stays 0x0 (:287-308)', (side, x, y, expected) => {
+      expect(resizedPortLocation(0, side, x, y)).toEqual(expected);
+    });
+
+    it.each([
+      [PortSide.NORTH, [0, 0]],
+      [PortSide.EAST, [30, 0]],
+      [PortSide.SOUTH, [0, 30]],
+      [PortSide.WEST, [0, 0]],
+    ])('only shifts a FIXED_POS %s port (:287-308)', (side, expected) => {
+      expect(resizedPortLocation(GROWN_SIZE, side, 0, 0, PortConstraints.FIXED_POS)).toEqual(expected);
+    });
+
+    it.each([
+      { newSize: GROWN_SIZE, ratio: infinity },
+      { newSize: 0, ratio: nan },
+    ])('returns the ratio $ratio for the new size $newSize (:341)', ({ newSize, ratio }) => {
+      const ratios = ElkUtil.resizeNode(sizedNode(0, 0), newSize, newSize, true, true);
+      expect([ratios.x, ratios.y]).toEqual([ratio, ratio]);
+    });
+  });
+
   describe('label movement (old 100x100, new 200x300: ratios 2/3, diffs 100/200)', () => {
     function labelAt(node: ElkNode, x: number, y: number, size: number): ElkShape {
       const label = ElkGraphUtil.createLabel(node);

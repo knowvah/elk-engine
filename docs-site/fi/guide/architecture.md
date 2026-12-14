@@ -1,6 +1,6 @@
 ---
 title: Arkkitehtuuri
-sourceHash: bd9497d352debbb8c889e45fc334c90f3e318451e38381e96d0a09fdce150fe5
+sourceHash: b99383dd9a8a68eee12177e972d0c132703ed0c9b6ccd149f559582d45d4c85c
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -17,6 +17,7 @@ sourceHash: bd9497d352debbb8c889e45fc334c90f3e318451e38381e96d0a09fdce150fe5
 | [elk-text.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-text.md)                           | ELK Textin (`.elkt`) porttaus, Xtext-osajoukko, runbook ja lykätyt osat                                                                                                 |
 | [elk-json-text.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-json-text.md)                 | ELK Textual JSONin (`.elkj`) porttaus, laiska linkitys, runbook ja lykätyt osat                                                                                         |
 | [grandom.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/grandom.md)                             | grandomin (`.elkr`) satunnaisgraafigeneraattorin porttaus, todisteet ja runbook                                                                                         |
+| [graphviz-dot.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/graphviz-dot.md)                   | Graphviz DOT -kielen (`alg.graphviz.dot`) porttaus: malli, jäsennin, automaattisesti rivittävä kirjoittaja, `DotExporter`/`DotImporter`, todisteet ja runbook           |
 | [core-engine.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/core-engine.md)                     | Asettelumoottori sekä fixed-, box- ja random-providerit (tehtävä 5a)                                                                                                    |
 | [melk-codegen.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/melk-codegen.md)                   | `.melk`-generaattori, odottavat tyypit, laiskat vakiot, uudelleengenerointi                                                                                             |
 | [complexity.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/complexity.md)                       | Kompleksisuusportti, joka mittaa jokaisen funktion (`npm run complexity`)                                                                                               |
@@ -83,14 +84,14 @@ täsmäävät kummallakin puolella, sekä yhdeksän haaran kytkennällä, joka j
 [alg-layered-loops.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-loops.md)).
 Yhdistetyt graafit toimivat myös (tehtävä 7h: `compound`-paketti, `HierarchicalNodeResizingProcessor` ja viimeinen
 haara, todistettu 540 oraakkelin rivillä (`full` 355, `models` 73 koko puun pysäytyksineen, `scenarios` 88, `sites`
-24), 24 kerroksellisella goldenilla, yhdeksällä issue-sarjalla ja kolmella graph.json-metodilla, 1 169 tapauksen
+24), 24 kerroksellisella goldenilla (27 #68:sta alkaen), yhdeksällä issue-sarjalla ja kolmella graph.json-metodilla, 1 169 tapauksen
 sweepillä, jonka 1 164 ok-tapausta täsmäävät tarkasti ja 5 heittoa täsmäävät kummallakin puolella;
 [alg-layered-compound.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-compound.md)).
 Kerroksellinen algoritmi ajaa nyt kaikki hierarkiankäsittelytilat: 59 enum-haaraa on porttattu, yhtään ei ole
 odottamassa, ja vaiheistettu lista on tyhjä. Issuen #58 kolme `elk.stress`-tapausta odottivat tehtävää 8b, ja ne ajetaan siitä lähtien, kun sen ratkaisu pantiin toimeen (tehtävä layered-stress-cases).
 Mitään muuta asettelualgoritmia ei vielä ajeta (mrtree, radial, force, disco, rectpacking, spore, topdownpacking,
 vertiflex). Tehtävästä 8a lähtien myös mrtree, radial ja vertiflex toimivat (todistettu 1 181 oraakkelin rivillä
-neljässä kokonaisten asettelujen ja pysäytysten viitteessä, 2 656 rivin yksikkövektoriviitteellä, 40 `trees`-
+neljässä kokonaisten asettelujen ja pysäytysten viitteessä, 2 656 rivin yksikkövektoriviitteellä, 37 `trees`-
 goldenilla, `MrTreeGraphSizeTest`illä ja `CenterOnRootTest`illä tuloksin 6/6 ja 2/2 sekä 906 tapauksen sweepillä
 algoritmia kohden, jossa jokainen tapaus joko täsmää tai on diagnosoitu; kaksi radial-riviä, joiden tulos riippuu
 puutetun hajautuskorin järjestyksestä, on luokiteltu, ei täsmätty;
@@ -144,6 +145,14 @@ ElkGrapheiksi tarkalleen JVM:n `Random`-sarjalla. Siemenellinen tuloste on tavut
 yhdeksän `test/corpus/generated/*.json`-tiedostoa; siemenettömät polut (särmänimiön teksti, hierarkian ylittävä
 sekoitus, puuttuva siemen) tarkistetaan vain invariantein. Sisääntulopiste on sisäinen; katso
 [grandom.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/grandom.md).
+
+Graphviz DOT (`alg.graphviz.dot`, `GraphvizDot`): DOT-teksti jäsennetään DOT-malliksi käsin kirjoitetulla lekserillä
+ja jäsentimellä samalla Xtext-osajoukolla, ja malli serialisoituu takaisin niin, että rivit katkaistaan 255
+sarakkeen kohdalla (Xtextin automaattisen rivityksen polku hakemistossa `src/xtext/formatting2`). `DotExporter`
+muuttaa ElkGraphin DOT-malliksi ja lukee takaisin DOT-mallin, jonka asettelu on laskettu; `DotImporter` tekee
+päinvastoin. Mikään tässä ei aja Graphvizia: sen tekee `alg.graphviz.layouter`, jota ei ole vielä portattu (#95).
+Sisääntulopiste on sisäinen; katso
+[graphviz-dot.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/graphviz-dot.md).
 
 ## Teknologiapino
 

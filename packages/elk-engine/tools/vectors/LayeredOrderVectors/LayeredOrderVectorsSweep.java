@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
-// Helper 5 of 5 of the recorder tools/vectors/LayeredOrderVectors.java (issue #143):
+// Helper 6 of 6 of the recorder tools/vectors/LayeredOrderVectors.java (issue #143):
 // the sweep and dump modes and the build.
 // The helpers are one chain of superclasses in the order of the former single file. The header of the entry file
 // says why, what a helper names without a qualifier, and how the program is built and run.
@@ -19,7 +19,7 @@ import org.eclipse.elk.graph.json.ElkGraphJson;
 import org.eclipse.emf.common.util.TreeIterator;
 import org.eclipse.emf.ecore.EObject;
 
-abstract class LayeredOrderVectorsSweep extends LayeredOrderVectorsScenarios {
+abstract class LayeredOrderVectorsSweep extends LayeredOrderVectorsArmSearch {
 
     // ------------------------------------------------------------------------------------------------------------
     // Sweep and dump modes (mission 7c, T10, B6): the breadth of the Java tests over every ptolemy model, hashed. The
@@ -384,6 +384,7 @@ abstract class LayeredOrderVectorsSweep extends LayeredOrderVectorsScenarios {
         List<Spec> specs = new ArrayList<>();
         modelSpecs(specs);
         scenarioSpecs(specs);
+        armSearchScenarios();
         Set<String> ids = new HashSet<>();
         Map<String, Integer> counts = new LinkedHashMap<>();
         counts.put("models", 0);

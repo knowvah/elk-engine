@@ -101,18 +101,18 @@
     {
       "n": 17,
       "file": "src/alg/layered/intermediate/preserveorder/ModelOrderPortComparatorOutgoing.ts",
-      "line": 107,
+      "line": 109,
       "arm": "if[1]"
     }
   ],
   "barycenter": [
     { "n": 18, "file": "src/alg/layered/p3order/AbstractBarycenterPortDistributor.ts", "line": 272, "arm": "if[1]" },
-    { "n": 19, "file": "src/alg/layered/p3order/ModelOrderBarycenterHeuristic.ts", "line": 77, "arm": "if[0]" },
-    { "n": 20, "file": "src/alg/layered/p3order/ModelOrderBarycenterHeuristic.ts", "line": 179, "arm": "if[0]" },
-    { "n": 21, "file": "src/alg/layered/p3order/ModelOrderBarycenterHeuristic.ts", "line": 184, "arm": "if[0]" },
-    { "n": 22, "file": "src/alg/layered/p3order/ModelOrderBarycenterHeuristic.ts", "line": 189, "arm": "if[0]" },
-    { "n": 23, "file": "src/alg/layered/p3order/ModelOrderBarycenterHeuristic.ts", "line": 194, "arm": "if[0]" },
-    { "n": 24, "file": "src/alg/layered/p3order/ForsterConstraintResolver.ts", "line": 323, "arm": "if[0]" },
+    { "n": 19, "file": "src/alg/layered/p3order/ModelOrderBarycenterHeuristic.ts", "line": 79, "arm": "if[0]" },
+    { "n": 20, "file": "src/alg/layered/p3order/ModelOrderBarycenterHeuristic.ts", "line": 181, "arm": "if[0]" },
+    { "n": 21, "file": "src/alg/layered/p3order/ModelOrderBarycenterHeuristic.ts", "line": 186, "arm": "if[0]" },
+    { "n": 22, "file": "src/alg/layered/p3order/ModelOrderBarycenterHeuristic.ts", "line": 191, "arm": "if[0]" },
+    { "n": 23, "file": "src/alg/layered/p3order/ModelOrderBarycenterHeuristic.ts", "line": 196, "arm": "if[0]" },
+    { "n": 24, "file": "src/alg/layered/p3order/ForsterConstraintResolver.ts", "line": 340, "arm": "if[0]" },
     {
       "n": 25,
       "file": "src/alg/layered/p3order/ForsterConstraintResolverConstraintGroup.ts",

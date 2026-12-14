@@ -2,6 +2,6 @@
   {
     "caseId": "retarget/radial/default/tests/layered/splines/sloppy_overlaps_2",
     "issue": 68,
-    "note": "accepted last-ulp Math.sin divergence (AD-4, #68 B): one option string, childAreaHeight; every coordinate agrees within 1e-13"
+    "note": "accepted last-ulp Math.sin divergence (AD-4, #68 B): one option string, childAreaHeight; every coordinate agrees within 4.55e-13"
   }
 ]

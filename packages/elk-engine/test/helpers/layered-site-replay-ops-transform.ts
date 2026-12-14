@@ -19,8 +19,7 @@ import { isElkNode, type ElkNode } from '../../src/graph/ElkNode.js';
 import { JsonExporter } from '../../src/graph/json/JsonExporter.js';
 import { ElkGraphUtil } from '../../src/graph/util/ElkGraphUtil.js';
 import { Random } from '../../src/java/util/Random.js';
-import { findImportTarget } from './layered-framework-replay.js';
-import { dumpWithPropertyValues } from './layered-site-replay-dump.js';
+import { dumpLGraph, findImportTarget } from './layered-framework-replay.js';
 import { Args, assignPaths, type Op } from './layered-site-replay-args.js';
 import { Handle, Raw, ReplayBug, dyn, exceptionOf, type Json } from './layered-site-replay-context.js';
 import { ENUM_INFO_CLASSES, type EnumClass, type EnumConstant } from './layered-site-replay-registry.js';
@@ -101,17 +100,6 @@ export function hierarchyAwareClasses(): string[] {
     .sort();
 }
 
-/** Whether the TS port has the source file of a Java layered class (a staged class has none). */
-export function isPorted(binaryName: string): boolean {
-  const relative = binaryName.slice(`${LAYERED_PACKAGE}.`.length).replaceAll('.', '/');
-  try {
-    readFileSync(new URL(`${relative}.ts`, LAYERED_SOURCE));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export const TRANSFORM_OPS: Readonly<Record<string, Op>> = {
   // new ElkGraphTransformer().importGraph(root or the node whose identifier is targetId)
   importGraph: (a) => {
@@ -122,7 +110,7 @@ export const TRANSFORM_OPS: Readonly<Record<string, Op>> = {
     return graph;
   },
   // T1's whole-graph dump under system property exportSeed=1
-  dumpLGraph: (a) => new Raw(dumpWithPropertyValues(a.onG()) as unknown as Json),
+  dumpLGraph: (a) => new Raw(dumpLGraph(a.onG()) as unknown as Json),
   // new ElkGraphTransformer().applyLayout(lgraph)
   applyLayout: (a) => {
     new ElkGraphTransformer().applyLayout(a.onG());

@@ -7,7 +7,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 // the enum first: tests enter through it, never through the class (E1/F10, module cycle)
 import { repoRoot } from '../../../../test/corpus/corpus.js';
-import { decodeHex, registerLayered } from '../../../../test/helpers/layered-framework-replay.js';
+import { decodeHex, dumpLGraph, registerLayered } from '../../../../test/helpers/layered-framework-replay.js';
 import {
   comparePipeline,
   pipelineDump,
@@ -22,7 +22,6 @@ import {
 import type { RoutingExpected } from '../../../../test/helpers/layered-routing-replay-rows.js';
 import { compareRoutingFullDump } from '../../../../test/helpers/layered-routing-replay-compare.js';
 import { addNode, addPort } from '../../../../test/helpers/lgraph-builders.js';
-import { dumpWithPropertyValues } from '../../../../test/helpers/layered-site-replay-dump.js';
 import { Direction } from '../../../core/options/Direction.js';
 import { PortSide } from '../../../core/options/PortSide.js';
 import { NullElkProgressMonitor } from '../../../core/util/NullElkProgressMonitor.js';
@@ -196,7 +195,7 @@ const rows = new Map(
 
 interface Replayed {
   readonly actual: RoutingExpected;
-  readonly dump: ReturnType<typeof dumpWithPropertyValues>;
+  readonly dump: ReturnType<typeof dumpLGraph>;
 }
 
 /** Replays the row, asserts the whole recorded state (compare and full dump), and returns the live dumps. */
@@ -208,7 +207,7 @@ function replay(id: string): Replayed {
   const result = runPipelineSteps(row, CHECKED_ROUTING_PHASE_FACTORIES, new ComponentsProcessor());
   const actual = pipelineDump(result) as RoutingExpected;
   expect(comparePipeline(actual, row.expected)).toEqual([]);
-  const dump = dumpWithPropertyValues(result.graph);
+  const dump = dumpLGraph(result.graph);
   expect(compareRoutingFullDump({ ...actual, dump }, row.expected)).toEqual([]);
   return { actual, dump };
 }

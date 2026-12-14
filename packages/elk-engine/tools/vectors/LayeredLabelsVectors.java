@@ -106,8 +106,8 @@
 //     ["interactive"] a TERMINAL step (the last, after importGraph and normalise, no componentsSplit): runs
 //                    new LayeredLayoutProvider().layout(<ElkNode importGraph read>, new BasicProgressMonitor()), exports the node as
 //                    "layout1", applies new InteractiveLayeredGraphVisitor().visit(node), runs the provider again. expected = phaseDump of
-//                    the imported (untouched) LGraph plus "layout1" and "layout" (the exports after run 1 and after run 2, compact JSON as
-//                    CaseRunner.java:87-92). Graphs set GENERATE_POSITION_AND_LAYER_IDS in their layoutOptions.
+//                    the imported (untouched) LGraph plus "layout1" and "layout" (the exports after run 1 and after run 2, with the flags of
+//                    CaseRunner.export, but compact). Graphs set GENERATE_POSITION_AND_LAYER_IDS in their layoutOptions.
 //     ["logging"]    a TERMINAL step like "layout": runs new LayeredLayoutProvider().layout(node, new BasicProgressMonitor().withLogging(true)).
 //                    expected = phaseDump of the imported LGraph plus "layout" (export) and "logged" =
 //                    { tags: [string], dot: [string], json: [string] }: every graph the monitor tree logged, depth first (a monitor's own

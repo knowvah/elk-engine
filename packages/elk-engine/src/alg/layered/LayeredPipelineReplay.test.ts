@@ -5,8 +5,6 @@
 // (`GraphConfigurator` decides the plan; no `normalise` mirror), `runLayoutTestStep` once per prefix entry, then the
 // dump and comparator of the row's own mission (full-dump twin where the row carries a `dump`).
 import { beforeAll, describe, expect, it } from 'vitest';
-import { PINNED_PHASE_ROWS } from '../../../test/helpers/layered-pipeline-pinned-rows.js';
-import { UnsupportedOperationException } from '../../java/lang/UnsupportedOperationException.js';
 import { repoRoot } from '../../../test/corpus/corpus.js';
 import { dumpLGraph } from '../../../test/helpers/layered-framework-replay.js';
 import { compareOrder, compareOrderFullDump } from '../../../test/helpers/layered-order-replay-compare.js';
@@ -27,7 +25,6 @@ import {
   loadRoutingRows,
   registerRoutingEnums,
 } from '../../../test/helpers/layered-routing-replay-rows.js';
-import { dumpWithPropertyValues } from '../../../test/helpers/layered-site-replay-dump.js';
 import { LayoutMetaDataService } from '../../core/data/LayoutMetaDataService.js';
 import type { LGraph } from './graph/LGraph.js';
 import { ElkLayered } from './ElkLayered.js';
@@ -60,7 +57,7 @@ const hasDump = (row: PipelineStopRow): boolean =>
 type Phase = ReturnType<typeof phaseDump>;
 type Order = ReturnType<typeof orderDump>;
 type Placement = ReturnType<typeof placementDump>;
-type Routing = ReturnType<typeof routingDump> & { fullDump?: ReturnType<typeof dumpWithPropertyValues> };
+type Routing = ReturnType<typeof routingDump> & { fullDump?: ReturnType<typeof dumpLGraph> };
 
 const phaseRows = asStop(loadRows(`${REFS}/layered-phases.json`));
 const orderRows = asStop(loadOrderRows(`${REFS}/layered-order.json`));
@@ -121,7 +118,7 @@ const families: readonly Family<PipelineStopRow, unknown>[] = [
     rows: routingRows,
     dump: (graph, importDump, row): Routing => ({
       ...routingDump(graph, importDump),
-      fullDump: hasDump(row) ? dumpWithPropertyValues(graph) : undefined,
+      fullDump: hasDump(row) ? dumpLGraph(graph) : undefined,
     }),
     compare: (actual, row): readonly unknown[] => {
       const { fullDump, ...rest } = actual as Routing;
@@ -140,22 +137,12 @@ beforeAll(() => {
   registerRoutingEnums();
 });
 
-it('pins exactly the 0 layered-phases.json rows of FX6', () => {
-  expect(phaseRows.filter((row) => PINNED_PHASE_ROWS.has(row.id))).toHaveLength(0);
-  expect(PINNED_PHASE_ROWS.size).toBe(0);
-});
-
 describe.each(families)('SC4 replay of $name through ElkLayered', (family) => {
   it('has models rows', () => {
     expect(family.rows.length).toBeGreaterThan(0);
   });
 
   it.each(family.rows.map((row) => [row.id, row] as const))('%s: plan equals prefix, result matches', (_id, row) => {
-    const pinned = PINNED_PHASE_ROWS.get(row.id);
-    if (pinned === undefined) {
-      expect(replayOf(family, row)).toEqual([]);
-    } else {
-      expect(() => replayOf(family, row)).toThrow(new UnsupportedOperationException(pinned));
-    }
+    expect(replayOf(family, row)).toEqual([]);
   });
 });

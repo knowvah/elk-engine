@@ -135,3 +135,25 @@ This section supersedes four earlier rows, which stay as written above:
 
 Met on the way, outside the 11 items, not searched for: `sideOneEdges++` (`EdgeRouterSpecialEdges.ts:323`, `EdgeRouter.java:266-269`
 and `:276-279`) is taken by no recorded row, full or stops.
+
+## edge-router-arms (#163), 2026-12-13
+
+Mission `edge-router-arms` recorded three stops rows in `mrtree-extra2.json` (3 -> 6 rows; its first three rows and the two other refs are
+byte-identical). Evidence: `plans/edge-router-arms/decision-journal.md` (T1). Outcomes as in the section above.
+
+This section supersedes two remarks of the #66 section, which stay as written: its last paragraph (`sideOneEdges++` is taken by no
+recorded row) and "Not added: `EdgeRouterEndPoints.ts:89` false arm (LEFT)" in row M-a.
+
+| Item | Java | TS | Outcome | Rows | Evidence |
+| ---- | ---- | -- | ------- | ---- | -------- |
+| `sideOneEdges++`, vertical copy | `EdgeRouter.java:266-269` | `EdgeRouterSpecialEdges.ts:324` | 1 | `stops/side163/minX5/direction=DOWN+edgeRoutingMode=AVOID_OVERLAP` | kills "no increment", "`< min`" and "horizontal directions only"; the two other refs survive all three |
+| `sideOneEdges++`, horizontal copy | `EdgeRouter.java:276-279` | `EdgeRouterSpecialEdges.ts:324` | 1 | `stops/side163/minY5/direction=LEFT+edgeRoutingMode=AVOID_OVERLAP` | kills "no increment", "`< min`" and "vertical directions only"; the two other refs survive all three |
+| LEFT end point: no level bend point, empty bend list | `EdgeRouter.java:485` false arm | `EdgeRouterEndPoints.ts:89` false arm | 1 | `stops/end163/leftEnd5/direction=LEFT+compaction=true+edgeRoutingMode=AVOID_OVERLAP` | kills "`else if` → `else`", as the one full row does |
+
+**Why the first arm is reachable.** The header of `MrTreeVectors.java` held it to be dead, because a gap before the first node of a level
+needs an interpolated coordinate below the graph's minimum `m`. In real numbers that cannot happen; in doubles `m * (1 - t) + m * t` can
+round below `m` (`m = -15`, `t = 1/3`: `-15.000000000000002`). So a multi-level edge whose source, target and first node in between
+all sit at `m` takes the arm.
+
+**Why the second arm is reachable.** Compaction moves a node up a level, its outgoing one-level edge gets no start bend point, and the
+target ends too close to its level's edge for a level bend point.

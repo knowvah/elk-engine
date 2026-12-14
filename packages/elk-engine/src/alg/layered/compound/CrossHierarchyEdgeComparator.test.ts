@@ -7,10 +7,9 @@
 // root): the tie returning 0 and the IllegalArgumentException, tested below from the Java's structure only.
 import { describe, expect, it } from 'vitest';
 import {
-  describeCompound,
   isCompoundModelsRow,
   isCompoundScenarioRow,
-  loadCompoundRowsIfPresent,
+  loadCompoundRows,
 } from '../../../../test/helpers/layered-compound-replay-rows.js';
 import { IllegalArgumentException } from '../../../java/lang/IllegalArgumentException.js';
 import { LEdge } from '../graph/LEdge.js';
@@ -64,7 +63,7 @@ const typeOf = (name: string): PortType => PortType.valueOf(name);
 const describeSegment = (segment: CrossHierarchyEdge, paths: Map<LGraph, string>): string =>
   `${segment.getType().toString()}:${paths.get(segment.getGraph())!}`;
 
-const rows = [...loadCompoundRowsIfPresent('models'), ...loadCompoundRowsIfPresent('scenarios')];
+const rows = [...loadCompoundRows('models'), ...loadCompoundRows('scenarios')];
 /** One row per distinct sorted (type, graph) list, so every shape of recorded list is replayed once. */
 const shapes = new Map<string, { readonly id: string; readonly tree: RecordedTree; readonly key: RecordedKey }>();
 for (const row of rows) {
@@ -80,7 +79,7 @@ for (const row of rows) {
   }
 }
 
-describeCompound('CrossHierarchyEdgeComparator sorts the recorded cross-hierarchy segment lists', () => {
+describe('CrossHierarchyEdgeComparator sorts the recorded cross-hierarchy segment lists', () => {
   it('has recorded lists with both types and several levels', () => {
     const lists = [...shapes.values()].map(({ key }) => key.segments);
     expect(lists.some((list) => list.some((s) => s.type === 'OUTPUT') && list.some((s) => s.type === 'INPUT'))).toBe(

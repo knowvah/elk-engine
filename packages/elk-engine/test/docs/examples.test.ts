@@ -96,8 +96,9 @@ const ids = EXAMPLES.map((example) => example.id).sort();
 
 describe('documentation examples against the oracle (DP4, AD-4)', () => {
   beforeAll(() => {
-    // The oracle registers every algorithm (ElkOracle.java:218-221) and the exporter names an option by its shortest
-    // unique suffix, so the refs' option keys need the same registry. An example registers only what it uses.
+    // The oracle registers every algorithm (ElkOracle.registerMetaDataProviders) and the exporter names an option by
+    // its shortest unique suffix, so the refs' option keys need the same registry. An example registers only what it
+    // uses.
     LayoutMetaDataService.getInstance().registerLayoutMetaDataProviders(
       new PolyominoOptions(),
       new DisCoMetaDataProvider(),

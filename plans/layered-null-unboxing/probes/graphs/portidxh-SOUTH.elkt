@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: EPL-2.0
+algorithm: layered
+hierarchyHandling: INCLUDE_CHILDREN
+node a { layout [ size: 30, 30 ]  }
+node p { layout [ size: 30, 30 ]
+ portConstraints: FIXED_ORDER
+
+ port q { layout [ size: 4, 4 ] ^port.index: null ^port.side: SOUTH  }
+ node c { layout [ size: 30, 30 ]  }
+ edge c -> q
+}
+edge p.q -> a

@@ -1,22 +1,17 @@
 // SPDX-License-Identifier: EPL-2.0
 // Proof of SelfLoopPostProcessor (mission 7g, T13): every `scenarios/SelfLoopPostProcessor/*` row and every
-// `models/*/SELF_LOOP_POSTPROCESSOR/*` row of test/golden/refs/java/layered-loops.json, replayed with all nine pending 7g
-// arms injected through `factoriesWith` (the enum arms keep throwing until the wiring task). A row passes when
-// `replayLoopsRow` reports no mismatch (numbers within 1e-6, everything else exactly), `expected.selfLoops` included. W6
-// twin: `SelfHyperLoop.getSLEdges()` (a Java `HashSet`) iterated in reverse inside the post-processor. Expectations come
-// only from the rows (L4).
+// `models/*/SELF_LOOP_POSTPROCESSOR/*` row of test/golden/refs/java/layered-loops.json, replayed with the nine arms of
+// 7g injected through `factoriesWith` (the enum arms build the same classes). A row passes when `replayLoopsRow`
+// reports no mismatch (numbers within 1e-6, everything else exactly), `expected.selfLoops` included. W6 twin:
+// `SelfHyperLoop.getSLEdges()` (a Java `HashSet`) iterated in reverse inside the post-processor. Expectations come only
+// from the rows (L4).
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   factoriesWith,
   registerTwinHook,
   unregisterTwinHook,
 } from '../../../../test/helpers/layered-loops-replay-ops.js';
-import {
-  loadLoopsRowsIfPresent,
-  replayLoopsRow,
-  type LoopsRow,
-} from '../../../../test/helpers/layered-loops-replay-rows.js';
-import { withListOptions } from '../../../../test/helpers/layered-loops-replay-wrapping.js';
+import { loadLoopsRows, replayLoopsRow, type LoopsRow } from '../../../../test/helpers/layered-loops-replay-rows.js';
 import { LayoutMetaDataService } from '../../../core/data/LayoutMetaDataService.js';
 import type { IElkProgressMonitor } from '../../../core/util/IElkProgressMonitor.js';
 import type { LGraph } from '../graph/LGraph.js';
@@ -52,7 +47,7 @@ const factories = factoriesWith({
 const isStopRow = (row: LoopsRow): boolean =>
   row.group === 'models' && row.id.split('/').at(-STOP_SEGMENT_FROM_END) === STOP;
 
-const rows = loadLoopsRowsIfPresent();
+const rows = loadLoopsRows();
 const scenarios = rows.filter((row) => row.id.startsWith(SCENARIO_PREFIX));
 const models = rows.filter(isStopRow);
 
@@ -82,8 +77,7 @@ beforeAll(() => {
   };
 });
 
-const replay = (row: LoopsRow, twins: readonly string[] = []) =>
-  replayLoopsRow(withListOptions(row), { factories, twins });
+const replay = (row: LoopsRow, twins: readonly string[] = []) => replayLoopsRow(row, { factories, twins });
 
 describe('the rows of SelfLoopPostProcessor', () => {
   it('finds 83 scenario rows and 42 models rows', () => {

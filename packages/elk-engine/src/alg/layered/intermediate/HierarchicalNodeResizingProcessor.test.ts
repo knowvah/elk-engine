@@ -12,7 +12,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   isCompoundModelsRow,
-  loadCompoundRowsIfPresent,
+  loadCompoundRows,
   type CompoundModelsRow,
 } from '../../../../test/helpers/layered-compound-replay-rows.js';
 import { HIERARCHICAL_NODE_RESIZER } from '../../../../test/helpers/layered-compound-replay-run.js';
@@ -372,7 +372,7 @@ describe('HierarchicalNodeResizingProcessor (NODE_SIZE_FIXED_GRAPH_SIZE true: no
 // ---------------------------------------------------------------------------------------------------------------------
 // rows
 
-const resizerRows: readonly CompoundModelsRow[] = loadCompoundRowsIfPresent('models')
+const resizerRows: readonly CompoundModelsRow[] = loadCompoundRows('models')
   .filter(isCompoundModelsRow)
   .filter((row) => row.expected.stop.processor === HIERARCHICAL_NODE_RESIZER);
 

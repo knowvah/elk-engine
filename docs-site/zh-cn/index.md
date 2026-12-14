@@ -31,7 +31,7 @@ features:
 <!-- SPDX-License-Identifier: EPL-2.0 -->
 
 ::: tip 1.0 版本
-`@knowvah/elk-engine@1.0.0` 已发布到 npm。范围内的所有 ELK 布局算法均已移植，并已对照从源码构建的 ELK 进行验证；结果见[一致性报告](/parity)，仍未解决的差异以 issue 跟踪。公共 API 共 72 个导出，自 1.0.0 起冻结，版本号遵循 semver。请从[快速开始](/guide/getting-started)入手；后续计划请参阅[路线图](/guide/roadmap)。
+`@knowvah/elk-engine@1.0.0` 已发布到 npm。范围内的所有 ELK 布局算法均已移植，并已对照从源码构建的 ELK 进行验证；结果见[一致性报告](/parity)，仍未解决的差异以 issue 跟踪。公共 API 共 72 个导出，自 1.0.0 起冻结，版本号遵循 semver。请从[快速开始](/zh-cn/guide/getting-started)入手；后续计划请参阅[路线图](/guide/roadmap)。
 :::
 
 ## 选择您的路径

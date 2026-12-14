@@ -20,7 +20,7 @@ import {
 } from '../../../../test/helpers/layered-order-replay-rows.js';
 import { runSteps } from '../../../../test/helpers/layered-phase-replay-ops.js';
 import { importRow } from '../../../../test/helpers/layered-phase-replay-rows.js';
-import { dumpWithPropertyValues } from '../../../../test/helpers/layered-site-replay-dump.js';
+import { dumpLGraph } from '../../../../test/helpers/layered-framework-replay.js';
 import { LayerSweepCrossingMinimizer } from './LayerSweepCrossingMinimizer.js';
 import { LayerSweepCrossingMinimizerCrossMinType as CrossMinType } from './LayerSweepCrossingMinimizerCrossMinType.js';
 import { InternalProperties } from '../options/InternalProperties.js';
@@ -117,6 +117,8 @@ const LAYER_SWEEP_ROWS: readonly string[] = [
   'sites/ExternalPorts/newFirstLastLayer',
   'sites/NorthSouth/portOptions/portAnchors',
   'sites/NorthSouth/portOptions/allowNonFlow',
+  // The row of the arm search that runs LAYER_SWEEP (issue #59, added under the ruling on #156)
+  'scenarios/ForsterConstraintResolver/equalFloatBarycenter',
 ];
 
 const MEDIAN_ROWS: readonly string[] = [
@@ -161,7 +163,7 @@ describe('LayerSweepCrossingMinimizer (oracle rows)', () => {
     const { row, graph } = replayRow(id);
     const actual = orderDump(graph, importRow(row).importDump);
     expect(compareOrder(actual, row.expected)).toEqual([]);
-    expect(compareOrderFullDump({ ...actual, dump: dumpWithPropertyValues(graph) }, row.expected)).toEqual([]);
+    expect(compareOrderFullDump({ ...actual, dump: dumpLGraph(graph) }, row.expected)).toEqual([]);
   });
 });
 

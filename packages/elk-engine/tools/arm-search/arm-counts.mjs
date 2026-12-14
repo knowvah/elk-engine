@@ -14,6 +14,8 @@ const groups = JSON.parse(readFileSync(path.join(here, 'arms.json'), 'utf8'));
 const ARM = /^(.*)\[(\d+)\]$/;
 const NOT_FOUND = -1;
 
+// Code review: the shared arm-form check (test/helpers/source-arms.ts) accepts `fn`, but armCount destructures
+// `ARM.exec(spec.arm)` and throws on it. Revisit if arms.json ever gains an `fn` entry.
 function armCount(entry, spec) {
   const [, type, index] = ARM.exec(spec.arm);
   const counts = Object.entries(entry.branchMap)

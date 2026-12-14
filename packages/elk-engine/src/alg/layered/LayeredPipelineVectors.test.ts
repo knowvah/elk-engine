@@ -3,19 +3,16 @@
 // tools/vectors/LayeredPipelineVectors.java from the source-built oracle): `full` rows through the recursive engine and
 // the oracle's export, `models` rows through the real driver (`ElkLayered` test API) with 7e's dump and comparator,
 // `scenarios` and `sites` rows through the step interpreter with the real factories. Numbers within 1e-6 (AD-4),
-// everything else exactly. A test title is its row id, so `-t '<row id>'` isolates one row. FX7: 0 rows are pinned since 7g
-// wired its arms (the 1 models row of 7g replays its recorded expectation); the 57 rows of 7f2 replay since G9.
+// everything else exactly. A test title is its row id, so `-t '<row id>'` isolates one row.
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { formatDiffs } from '../../../test/golden/compare-json.js';
 import { repoRoot } from '../../../test/corpus/corpus.js';
-import { registerLayered } from '../../../test/helpers/layered-framework-replay.js';
-import { PINNED_PIPELINE_ROWS } from '../../../test/helpers/layered-pipeline-pinned-rows.js';
+import { dumpLGraph, registerLayered } from '../../../test/helpers/layered-framework-replay.js';
 import { STRICT_ROUTING_PHASE_FACTORIES } from '../../../test/helpers/layered-replay-factories.js';
 import { compareRouting, compareRoutingFullDump } from '../../../test/helpers/layered-routing-replay-compare.js';
 import { routingDump } from '../../../test/helpers/layered-routing-replay-dump.js';
 import type { RoutingExpected } from '../../../test/helpers/layered-routing-replay-rows.js';
-import { dumpWithPropertyValues } from '../../../test/helpers/layered-site-replay-dump.js';
 import {
   compareFullRow,
   comparePipeline,
@@ -34,7 +31,6 @@ import {
   type PipelineRow,
   type PipelineRowGroup,
 } from '../../../test/helpers/layered-pipeline-replay-rows.js';
-import { UnsupportedOperationException } from '../../java/lang/UnsupportedOperationException.js';
 import { ComponentsProcessor } from './components/ComponentsProcessor.js';
 import { ElkLayered } from './ElkLayered.js';
 
@@ -56,12 +52,12 @@ function stopDumps(row: Extract<PipelineRow, { group: 'models' | 'scenarios' | '
   }
   if (row.steps === null) {
     let actual: RoutingExpected | undefined;
-    let fullDump: ReturnType<typeof dumpWithPropertyValues> | undefined;
+    let fullDump: ReturnType<typeof dumpLGraph> | undefined;
     const diffs = runStopRow(row, {
       driver: new ElkLayered(),
       dump: (graph, importDump) => {
         actual = routingDump(graph, importDump);
-        fullDump = row.expected.dump === undefined ? undefined : dumpWithPropertyValues(graph);
+        fullDump = row.expected.dump === undefined ? undefined : dumpLGraph(graph);
         return actual;
       },
       compare: compareRouting,
@@ -76,7 +72,7 @@ function stopDumps(row: Extract<PipelineRow, { group: 'models' | 'scenarios' | '
   const actual = pipelineDump(result);
   expect(comparePipeline(actual, row.expected)).toEqual([]);
   if (row.expected.dump !== undefined && !('components' in actual)) {
-    const dump = dumpWithPropertyValues(result.graph);
+    const dump = dumpLGraph(result.graph);
     expect(compareRoutingFullDump({ ...actual, dump }, row.expected)).toEqual([]);
   }
 }
@@ -99,12 +95,6 @@ describe('layered-pipeline replay', () => {
     expect(rows.filter((row) => row.group === group).length).toBe(rowCounts[group] ?? 0);
   });
 
-  it('pins exactly the 0 models rows of FX7', () => {
-    const pinned = rows.filter((row) => PINNED_PIPELINE_ROWS.has(row.id));
-    expect(pinned).toHaveLength(0);
-    expect(PINNED_PIPELINE_ROWS.size).toBe(0);
-  });
-
   describe.each(
     PIPELINE_ROW_GROUPS.map((group): [PipelineRowGroup, PipelineRow[]] => [
       group,
@@ -116,14 +106,7 @@ describe('layered-pipeline replay', () => {
         const diffs = compareFullRow(runFullRow(row), row);
         expect(formatDiffs(diffs)).toBe('');
       } else if (isStopRow(row)) {
-        const pinned = PINNED_PIPELINE_ROWS.get(row.id);
-        if (pinned === undefined) {
-          stopDumps(row);
-        } else {
-          expect(() => {
-            stopDumps(row);
-          }).toThrow(new UnsupportedOperationException(pinned));
-        }
+        stopDumps(row);
       }
     });
   });

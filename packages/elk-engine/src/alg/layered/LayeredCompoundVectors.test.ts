@@ -13,13 +13,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   COMPOUND_ROW_GROUPS,
-  compoundRefExists,
   compoundRefPath,
   compoundRowCountsDifference,
   isCompoundFullRow,
   isCompoundModelsRow,
   isCompoundScenarioRow,
-  loadCompoundRowsIfPresent,
+  loadCompoundRows,
   type CompoundRow,
   type CompoundRowGroup,
 } from '../../../test/helpers/layered-compound-replay-rows.js';
@@ -29,7 +28,7 @@ import { replaySiteRow } from '../../../test/helpers/layered-compound-replay-sit
 /** The engine run of one row, with the coverage-instrumentation headroom of the other replay suites. */
 const ROW_TIMEOUT_MS = 120_000;
 
-const rows = loadCompoundRowsIfPresent();
+const rows = loadCompoundRows();
 const byGroup = (group: CompoundRowGroup): readonly CompoundRow[] => rows.filter((row) => row.group === group);
 
 function replayRow(row: CompoundRow): string[] {
@@ -45,7 +44,7 @@ function replayRow(row: CompoundRow): string[] {
   return replaySiteRow(row);
 }
 
-describe.skipIf(!compoundRefExists())('layered-compound rows', () => {
+describe('layered-compound rows', () => {
   it('has unique row ids', () => {
     expect(new Set(rows.map((row) => row.id)).size).toBe(rows.length);
   });
@@ -67,7 +66,7 @@ describe.each(
   }
 });
 
-describe.skipIf(!compoundRefExists())('sites rows', () => {
+describe('sites rows', () => {
   for (const row of byGroup('sites')) {
     it(row.id, { timeout: ROW_TIMEOUT_MS }, () => {
       expect(replayRow(row)).toEqual([]);

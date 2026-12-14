@@ -8,7 +8,7 @@ import { JsonExporter } from '../../src/graph/json/JsonExporter.js';
 export const ORACLE_EXPORT_SEED = 1;
 
 /**
- * The oracle's `CaseRunner.export` (tools/oracle/harness/CaseRunner.java:71-78): omitLayout false,
+ * The oracle's `CaseRunner.export` (tools/oracle/harness/CaseRunner.java): omitLayout false,
  * omitZeroDimension false, omitZeroPositions false, omitUnknownLayoutOptions true, prettyPrint true,
  * short layout option keys (default). The calls `ExportBuilder.toJson` makes, with the seeded exporter
  * (the builder takes no seed, J4). The oracle's file is this text plus "\n".

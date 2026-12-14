@@ -7,11 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { longBitsToDouble } from '../../src/java/lang/JavaDouble.js';
 import { canonicalHex } from './double-hex.js';
-import {
-  isCompoundModelsRow,
-  loadCompoundRowsIfPresent,
-  type CompoundModelsRow,
-} from './layered-compound-replay-rows.js';
+import { isCompoundModelsRow, loadCompoundRows, type CompoundModelsRow } from './layered-compound-replay-rows.js';
 import { runRow } from './layered-compound-replay-run.js';
 import { compareTree } from './layered-compound-replay-dump.js';
 
@@ -112,7 +108,7 @@ interface Subject {
 
 /** The first models row whose recorded tree holds a site of every kind (a stop between layering and the postprocessor: the tree still has layer nodes), run through the real driver. */
 function subject(): Subject {
-  for (const row of loadCompoundRowsIfPresent().filter(isCompoundModelsRow)) {
+  for (const row of loadCompoundRows().filter(isCompoundModelsRow)) {
     const tree = row.expected.tree;
     if (Object.values(KINDS).every((kind) => sitesOf(tree, kind.pick).length > 0)) {
       const run = runRow(row, { wantTree: (stop) => stop.index === row.expected.stop.index });

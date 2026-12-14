@@ -2,6 +2,7 @@
 // Contract cases whose expectations follow from the Java code by inspection (ModelOrderNodeComparator.java:117-283,
 // :309-328, :530); the comparator is proven on the oracle rows by the order replay (mission 7c, T7/T8).
 import { describe, expect, it } from 'vitest';
+import { INT_VALUE, LGRAPH, nullPropertyMessage } from '../../../../../test/helpers/null-unboxing.js';
 import { PortSide } from '../../../../core/options/PortSide.js';
 import { LGraph } from '../../graph/LGraph.js';
 import type { LNode } from '../../graph/LNode.js';
@@ -33,12 +34,24 @@ function nodeWithModelOrder(graph: LGraph, modelOrder: number): LNode {
   return node;
 }
 
+/** The JVM's message for `ModelOrderNodeComparator.java:268` (`plans/layered-null-unboxing/sites.md`, B9). */
+const JVM_UNBOXING_MESSAGE = nullPropertyMessage(INT_VALUE, LGRAPH);
+
 describe('ModelOrderNodeComparator by model order', () => {
   const setup = () => {
     const graph = graphWithEnforcedOrders();
+    // the importer sets it on every top-level graph (`ElkGraphImporter.java:254-256`); the comparator unboxes it
+    graph.setProperty(InternalProperties.MAX_MODEL_ORDER_NODES, 3);
     const [a, b, c] = [1, 2, 3].map((order) => nodeWithModelOrder(graph, order)) as [LNode, LNode, LNode];
     return { graph, a, b, c, cmp: comparator(graph, [], OrderingStrategy.PREFER_NODES) };
   };
+
+  it('throws the NullPointerException of the JVM on a graph without MAX_MODEL_ORDER_NODES (java:268)', () => {
+    const graph = graphWithEnforcedOrders();
+    const [a, b] = [1, 2].map((order) => nodeWithModelOrder(graph, order)) as [LNode, LNode];
+    const cmp = comparator(graph, [], OrderingStrategy.PREFER_NODES);
+    expect(() => cmp.compare(a, b)).toThrow(new TypeError(JVM_UNBOXING_MESSAGE));
+  });
 
   it('orders by MODEL_ORDER: the smaller model order is -1', () => {
     const { a, b, cmp } = setup();

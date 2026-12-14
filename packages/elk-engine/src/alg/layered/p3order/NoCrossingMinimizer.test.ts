@@ -12,7 +12,7 @@ import { orderDump } from '../../../../test/helpers/layered-order-replay-dump.js
 import { loadOrderRows } from '../../../../test/helpers/layered-order-replay-rows.js';
 import { runSteps } from '../../../../test/helpers/layered-phase-replay-ops.js';
 import { importRow } from '../../../../test/helpers/layered-phase-replay-rows.js';
-import { dumpWithPropertyValues } from '../../../../test/helpers/layered-site-replay-dump.js';
+import { dumpLGraph } from '../../../../test/helpers/layered-framework-replay.js';
 import { NoCrossingMinimizer } from './NoCrossingMinimizer.js';
 import { GREEDY_SWITCH_FACTORIES } from '../../../../test/helpers/layered-replay-factories.js';
 
@@ -40,7 +40,7 @@ describe('NoCrossingMinimizer (oracle rows)', () => {
     const graph = runSteps(row, GREEDY_SWITCH_FACTORIES);
     const actual = orderDump(graph, importRow(row).importDump);
     expect(compareOrder(actual, row.expected)).toEqual([]);
-    expect(compareOrderFullDump({ ...actual, dump: dumpWithPropertyValues(graph) }, row.expected)).toEqual([]);
+    expect(compareOrderFullDump({ ...actual, dump: dumpLGraph(graph) }, row.expected)).toEqual([]);
   });
 
   it('leaves the graph exactly as the phase before it left it', () => {

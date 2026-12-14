@@ -1,6 +1,6 @@
 ---
 title: Java-grunder
-sourceHash: c7954cf57f261df3e6e03a8fae3dba0bf0eec8b9b945c1f54f1f40e4903a0a6a
+sourceHash: 224b1106d8d7fe734180709467fd0789b7da8b0f9e52e8bb0daea8bafeabe1e1
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -30,8 +30,10 @@ Guava är aldrig ett beroende; `src/guava/` innehåller små lokala hjälpfunkti
 
 ## JVM-vektorer
 
-Vektorerna spelas in av `tools/vectors/JavaVectors.java` (och `GuavaVectors.java` för Guava
-33.3.0-jre). De är frysta: om man genererar dem igen får man byte-identiska filer.
+Vektorerna spelas in av `tools/vectors/JavaVectors.java`, som körs av
+`tools/vectors/java-vectors.sh` (och av `GuavaVectors.java`, som körs av
+`tools/vectors/guava-vectors.sh`, för Guava 33.3.0-jre). De är frysta: om man genererar dem igen
+får man byte-identiska filer.
 
 | Grupp       | Rader eller skript                                                                                         |
 | ----------- | ---------------------------------------------------------------------------------------------------------- |

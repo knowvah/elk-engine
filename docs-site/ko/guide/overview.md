@@ -15,7 +15,7 @@ Kernel](https://www.eclipse.org/elk)(ELK)을 충실하게 포팅한 TypeScript �
 `@knowvah/elk-engine@1.0.0`이 npm에 공개되어 있습니다. 범위에 포함된 모든 ELK 레이아웃 알고리즘을 포팅했으며,
 소스에서 빌드한 ELK와 대조하여 검증했습니다. 결과는 [패리티 보고서](/parity)(영어)에 있으며, 아직 남아 있는 차이는
 이슈로 추적하고 있습니다. 공개 API(내보내기 72개)는 1.0.0에서 동결되었고 버전은 semver를 따릅니다.
-[시작하기](/guide/getting-started)부터 보시고, 다음 계획은 [로드맵](/guide/roadmap)(영어)을 참고하십시오.
+[시작하기](/ko/guide/getting-started)부터 보시고, 다음 계획은 [로드맵](/guide/roadmap)(영어)을 참고하십시오.
 :::
 
 ## Java가 곧 명세입니다
@@ -46,7 +46,7 @@ Kernel](https://www.eclipse.org/elk)(ELK)을 충실하게 포팅한 TypeScript �
 공개 API는 [#90](https://github.com/knowvah/elk-engine/issues/90)에서 승인된 내보내기 표면으로, 내보내기 72개입니다.
 ElkGraph 객체 모델과 `ElkGraphUtil` 팩토리, 레이아웃 엔진, 각 알고리즘의 메타데이터 제공자와 옵션 클래스, 코어 옵션의
 값 타입, ELK JSON 어댑터, 비동기 `layout` 함수가 여기에 포함됩니다. ELK JSON은 핵심 모델이 아니라 I/O 어댑터입니다.
-[시작하기](/guide/getting-started)(영어)는 이 표면을 실제로 사용하는 모습을 보여 줍니다. 이 표면은 1.0.0에서 동결되었으며
+[시작하기](/ko/guide/getting-started)는 이 표면을 실제로 사용하는 모습을 보여 줍니다. 이 표면은 1.0.0에서 동결되었으며
 버전은 semver를 따릅니다. 내보내기를 제거하면 메이저 버전입니다.
 
 ## 런타임 제약

@@ -5,7 +5,9 @@ import { devAssert } from '../../../../java/lang/DevAssert.js';
 import { IndexOutOfBoundsException } from '../../../../java/lang/IndexOutOfBoundsException.js';
 import * as Int32 from '../../../../java/lang/Int32.js';
 import { MAX_VALUE, MIN_VALUE } from '../../../../java/lang/JavaInteger.js';
+import { unboxInteger } from '../../../../java/lang/Unbox.js';
 import { ArrayListIterator } from '../../../../java/util/ListIterator.js';
+import { ITERATOR_NEXT } from '../../LayeredUnboxSources.js';
 import type { LEdge } from '../../graph/LEdge.js';
 import type { LGraph } from '../../graph/LGraph.js';
 import type { LNode } from '../../graph/LNode.js';
@@ -17,15 +19,19 @@ import { ValidifyStrategy } from '../../options/ValidifyStrategy.js';
 import { ARDCutIndexHeuristic } from './ARDCutIndexHeuristic.js';
 import { CuttingUtils } from './CuttingUtils.js';
 import { GraphStats } from './GraphStats.js';
-import { ManualCutIndexCalculator, type ICutIndexCalculator } from './ICutIndexCalculator.js';
+import { ManualCutIndexCalculator, type CutIndexes, type ICutIndexCalculator } from './ICutIndexCalculator.js';
 import { MSDCutIndexHeuristic } from './MSDCutIndexHeuristic.js';
 
+/** `List.get(int)` of the desired cuts, as the JVM names it. */
+const LIST_GET = 'the return value of "java.util.List.get(int)"';
+
 /** Java `List.get(index)`: an index outside the list throws, where a JavaScript array answers `undefined`. */
-function listGet(list: readonly number[], index: number): number {
+function listGet<T>(list: readonly T[], index: number): T {
   if (index < 0 || index >= list.length) {
     throw new IndexOutOfBoundsException(`Index ${index} out of bounds for length ${list.length}`);
   }
-  return list[index]!;
+  // in range, so never `undefined`; an element of a `List<Integer>` may be null, which `T` then says
+  return list[index] as T;
 }
 
 /**
@@ -75,7 +81,7 @@ export class SingleEdgeGraphWrapper implements ILayoutProcessor<LGraph> {
 
     // get indexes for cutting
     const icic = this.createCutIndexCalculator(graph);
-    let cuts = icic.getCutIndexes(graph, gs);
+    let cuts: CutIndexes = icic.getCutIndexes(graph, gs);
 
     // if they are not guaranteed to be valid, make them valid
     if (!icic.guaranteeValid()) {
@@ -106,14 +112,14 @@ export class SingleEdgeGraphWrapper implements ILayoutProcessor<LGraph> {
   }
 
   /** Validify `cuts` by increasing every forbidden index (and its successors) until they are valid. */
-  static validifyIndexesGreedily(gs: GraphStats, cuts: readonly number[]): number[] {
+  static validifyIndexesGreedily(gs: GraphStats, cuts: CutIndexes): number[] {
     const validCuts: number[] = [];
     let offset = 0;
 
     for (const next of cuts) {
       // `next` is a user cut (any int), so the sum is `Int32`. `cut++` stays below `gs.longestPath`; `offset` adds up
       // the skips of every cut, which no one collection bounds
-      let cut = Int32.add(next, offset);
+      let cut = Int32.add(unboxInteger(next, ITERATOR_NEXT), offset);
       while (cut < gs.longestPath && !gs.isCutAllowed(cut)) {
         cut++;
         offset = Int32.add(offset, 1);
@@ -129,7 +135,7 @@ export class SingleEdgeGraphWrapper implements ILayoutProcessor<LGraph> {
   }
 
   /** Validify `desiredCuts` by finding the closest valid cuts. */
-  static validifyIndexesLookingBack(gs: GraphStats, desiredCuts: readonly number[]): number[] {
+  static validifyIndexesLookingBack(gs: GraphStats, desiredCuts: CutIndexes): number[] {
     if (desiredCuts.length === 0) {
       return [];
     }
@@ -154,7 +160,7 @@ export class SingleEdgeGraphWrapper implements ILayoutProcessor<LGraph> {
    * Validify the `desiredCuts` s.t. the resulting cuts are all out of `validCuts`. `validCuts` is expected to be a list
    * that contains -inf as initial element and +inf as last element.
    */
-  private static validifyIndexesLookingBackIn(desiredCuts: readonly number[], validCuts: readonly number[]): number[] {
+  private static validifyIndexesLookingBackIn(desiredCuts: CutIndexes, validCuts: readonly number[]): number[] {
     devAssert(() => listGet(validCuts, 0) === MIN_VALUE);
     devAssert(() => listGet(validCuts, validCuts.length - 1) === MAX_VALUE);
 
@@ -165,7 +171,7 @@ export class SingleEdgeGraphWrapper implements ILayoutProcessor<LGraph> {
     let offset = 0;
 
     while (iIdx < validCuts.length - 1 && cIdx < desiredCuts.length) {
-      const current = Int32.add(listGet(desiredCuts, cIdx), offset);
+      const current = Int32.add(unboxInteger(listGet(desiredCuts, cIdx), LIST_GET), offset);
 
       while (listGet(validCuts, iIdx + 1) < current) {
         iIdx++;
@@ -183,7 +189,7 @@ export class SingleEdgeGraphWrapper implements ILayoutProcessor<LGraph> {
       cIdx++;
       while (
         cIdx < desiredCuts.length &&
-        Int32.add(listGet(desiredCuts, cIdx), offset) <= listGet(validCuts, iIdx + select)
+        Int32.add(unboxInteger(listGet(desiredCuts, cIdx), LIST_GET), offset) <= listGet(validCuts, iIdx + select)
       ) {
         cIdx++;
       }
@@ -210,7 +216,7 @@ export class SingleEdgeGraphWrapper implements ILayoutProcessor<LGraph> {
   /**
    * Preconditions: all cuts are allowed; no cut larger than number of layers; cuts are ordered increasingly.
    */
-  private performCuts(graph: LGraph, gs: GraphStats, cuts: readonly number[]): void {
+  private performCuts(graph: LGraph, gs: GraphStats, cuts: CutIndexes): void {
     if (cuts.length === 0) {
       return;
     }
@@ -221,7 +227,7 @@ export class SingleEdgeGraphWrapper implements ILayoutProcessor<LGraph> {
     let newIndex = 0;
 
     const cutIt = cuts[Symbol.iterator]();
-    let nextCut = cutIt.next().value as number; // guaranteed to exist
+    let nextCut = unboxInteger(cutIt.next().value, ITERATOR_NEXT); // guaranteed to exist
 
     // iterate all original layers
     while (index < gs.longestPath) {
@@ -230,7 +236,7 @@ export class SingleEdgeGraphWrapper implements ILayoutProcessor<LGraph> {
         newIndex = 0;
         const following = cutIt.next();
         if (following.done !== true) {
-          nextCut = following.value;
+          nextCut = unboxInteger(following.value, ITERATOR_NEXT);
         } else {
           // no further cut to apply
           nextCut = gs.longestPath + 1;

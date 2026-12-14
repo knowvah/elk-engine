@@ -4,7 +4,7 @@ import { repoRoot } from '../../../../test/corpus/corpus.js';
 import { compareExpected, compareFullDump } from '../../../../test/helpers/layered-phase-replay-compare.js';
 import { phaseDump } from '../../../../test/helpers/layered-phase-replay-dump.js';
 import { runSteps, type Factories } from '../../../../test/helpers/layered-phase-replay-ops.js';
-import { dumpWithPropertyValues } from '../../../../test/helpers/layered-site-replay-dump.js';
+import { dumpLGraph } from '../../../../test/helpers/layered-framework-replay.js';
 import { importRow, loadRows } from '../../../../test/helpers/layered-phase-replay-rows.js';
 import { ReversedEdgeRestorer } from './ReversedEdgeRestorer.js';
 
@@ -34,7 +34,7 @@ describe('ReversedEdgeRestorer (oracle rows)', () => {
   it.each(rows.map((row) => [row.id, row] as const))('replays %s', (_id, row) => {
     const { importDump } = importRow(row);
     const graph = runSteps(row, factories);
-    const actual = { ...phaseDump(graph, importDump), dump: dumpWithPropertyValues(graph) };
+    const actual = { ...phaseDump(graph, importDump), dump: dumpLGraph(graph) };
     expect(compareExpected(actual, row.expected)).toEqual([]);
     expect(row.expected.dump).toBeDefined();
     expect(compareFullDump(actual, row.expected)).toEqual([]);

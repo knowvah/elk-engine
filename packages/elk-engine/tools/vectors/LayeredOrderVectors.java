@@ -11,7 +11,7 @@
 //   compiled by javac and started by jp_run of tools/vectors/java-program.sh (the script and tools/oracle/order-sweep.sh go through it;
 //   so does tools/arm-search/instrument.sh). JDK 21's source launcher takes one file, so `java LayeredOrderVectors.java` no longer
 //   compiles. The helpers hold the former single file, cut at its section comments and kept in its order: LayeredOrderVectorsEncoding,
-//   -Inputs, -Rows, -Scenarios, -Sweep. They are ONE CHAIN OF SUPERCLASSES that ends in this class, for two reasons:
+//   -Inputs, -Rows, -Scenarios, -Sweep; -ArmSearch (issue #156) stands between the last two. They are ONE CHAIN OF SUPERCLASSES that ends in this class, for two reasons:
 //     (1) a superclass is initialized before its subclass (JLS 12.4.1), so every static initializer runs in the single file's textual
 //         order, before main, as it did;
 //     (2) a class inherits static members and member types, so a helper names everything an earlier helper declares without a
@@ -28,6 +28,7 @@
 //   { jdk, oracle, rowCounts: { models, scenarios, sites }, rows: [row...] }
 //   row = { id, group, input, target, options, steps, prefix, expected }; ids are unique and stable, rows are ordered
 //   group "models", then "scenarios", then "sites" (T11: step rows for the branches the others leave untaken, see sites below).
+//   The six rows of the arm search (below) come last, after the sites rows: two more scenarios rows and four more sites rows.
 //   The row kind is told by steps: null = pipeline row, else step row.
 //
 // input: { path, sha256 } = a vendored file under test/golden/inputs (repo-relative path, SHA-256 of its bytes; .json is
@@ -146,6 +147,12 @@
 //   the stop and a dump. The first draw of InternalProperties.RANDOM decides ISweepPortDistributor.create
 //   (ISweepPortDistributor.java:55-62): seed 1 gives LayerTotalPortDistributor, seed 2 NodeRelativePortDistributor
 //   (observed), hence the seed-2/-3 rows.
+//   Arm search (issue #59, landed with #156; LayeredOrderVectorsArmSearch.java): six step rows, each for branch arms that no other row
+//   takes (test/helpers/layered-order-search-arms.json names them). Their graphs are the candidates of tools/arm-search/model-order and
+//   tools/arm-search/barycenter. scenarios/ModelOrderPortComparator/noModelOrderPorts and
+//   scenarios/ForsterConstraintResolver/equalFloatBarycenter run the plan prefix of their graph;
+//   sites/ModelOrderNodeComparator/{sourceThenTargetFeedback,targetFeedbackPair} and
+//   sites/ModelOrderPortComparator/{westLongEdgeSources,edgesWithoutModelOrder} build state that no layout produces.
 //
 // Checks: every row runs twice from scratch (input re-loaded, or exported and re-imported for elk inputs) and must
 //   agree; the whole file is built twice and must be byte-identical; the output is strict-parsed and stays under 16 MiB (raised from 5 MB on 2026-11-03);

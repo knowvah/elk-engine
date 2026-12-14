@@ -16,7 +16,7 @@ Java-útfærslunni.
 `@knowvah/elk-engine@1.0.0` er á npm. Öll uppröðunaralgrím ELK innan umfangs hafa verið yfirfærð og sannprófuð gegn
 ELK byggðu úr frumkóða; [jafngildisskýrslan](/parity) geymir niðurstöðurnar, og munur sem enn er óleystur er rakinn
 sem issues. Opinbera API-ið, 72 útflutningar, er fryst við 1.0.0 og útgáfur fylgja semver. Byrjaðu á
-[Fyrstu skrefum](/guide/getting-started) og sjá [vegvísinn](/guide/roadmap) fyrir það sem kemur næst.
+[Fyrstu skrefum](/is/guide/getting-started) og sjá [vegvísinn](/guide/roadmap) fyrir það sem kemur næst.
 :::
 
 ## Java er skilgreiningin
@@ -50,7 +50,7 @@ Opinbera API er útflutningsyfirborðið sem var samþykkt í
 [#90](https://github.com/knowvah/elk-engine/issues/90), 72 útflutningar: ElkGraph-hlutalíkanið og
 `ElkGraphUtil`-smiðjurnar, uppröðunarvélin, lýsigagnaveita og valkostaflokkur hvers algríms,
 gildistegundir kjarnavalkostanna, ELK JSON-millistykkið og ósamstillta `layout`-fallið. ELK JSON er
-I/O-millistykki, ekki kjarnalíkanið. [Fyrstu skref](/guide/getting-started) sýna yfirborðið í notkun.
+I/O-millistykki, ekki kjarnalíkanið. [Fyrstu skref](/is/guide/getting-started) sýna yfirborðið í notkun.
 Yfirborðið er fryst við 1.0.0 og útgáfur fylgja semver: að fjarlægja útflutning er stór útgáfa (major).
 
 ## Takmarkanir á keyrslutíma

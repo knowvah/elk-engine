@@ -1,24 +1,25 @@
 // SPDX-License-Identifier: EPL-2.0
-// Structural tests of the compound row loader: the skip message, what it accepts, and which rejection names which row.
-import { mkdtempSync, writeFileSync } from 'node:fs';
+// Structural tests of the compound row loader: the absent-ref message, what it accepts, and which rejection names which
+// row.
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   COMPOUND_ROW_GROUPS,
-  compoundRefExists,
+  compoundAbsentMessage,
   compoundRefPath,
-  compoundSkipMessage,
   isCompoundFullRow,
   isCompoundModelsRow,
   isCompoundScenarioRow,
   loadCompoundRows,
-  loadCompoundRowsIfPresent,
   parseCompoundFile,
   registerCompoundEnums,
 } from './layered-compound-replay-rows.js';
+import { repoRoot } from '../corpus/corpus.js';
 import { ENUM_TYPES } from './layered-site-replay-registry.js';
 
+const RECORDER = 'tools/vectors/layered-compound-vectors.sh';
 const INPUT = { elk: { id: 'root' } };
 const STOP = {
   index: 0,
@@ -71,22 +72,25 @@ function write(rows: unknown[], counts: Record<string, number> | undefined): str
 
 const COUNTS = { full: 1, models: 1, scenarios: 1, sites: 0 };
 
-describe('compound ref location and skip message', () => {
+describe('compound ref location and absent-ref message', () => {
   it('points at the compound ref under test/golden/refs/java', () => {
     expect(compoundRefPath().endsWith(path.join('test', 'golden', 'refs', 'java', 'layered-compound.json'))).toBe(true);
   });
 
-  it('names T1 in the landed skip-message form', () => {
-    expect(compoundSkipMessage('/x/layered-compound.json')).toBe(
-      'layered-compound.json is absent: T1 (tools/vectors/LayeredCompoundVectors.java recording) has not landed',
+  it('names the absent file and its recorder script', () => {
+    expect(compoundAbsentMessage('/x/layered-compound.json')).toBe(
+      'layered-compound.json is absent: record it with tools/vectors/layered-compound-vectors.sh',
     );
   });
 
-  it('throws the skip message and lists nothing when the file is absent', () => {
+  it('names a recorder script that exists', () => {
+    expect(compoundAbsentMessage()).toContain(RECORDER);
+    expect(existsSync(path.join(repoRoot(), RECORDER))).toBe(true);
+  });
+
+  it('throws that message when the file is absent', () => {
     const absent = path.join(tmpdir(), 'compound-rows-absent', 'layered-compound.json');
-    expect(compoundRefExists(absent)).toBe(false);
-    expect(() => loadCompoundRows(undefined, absent)).toThrow(compoundSkipMessage(absent));
-    expect(loadCompoundRowsIfPresent(undefined, absent)).toEqual([]);
+    expect(() => loadCompoundRows(undefined, absent)).toThrow(compoundAbsentMessage(absent));
   });
 });
 

@@ -1,6 +1,6 @@
 ---
 title: Java-grundlag
-sourceHash: c7954cf57f261df3e6e03a8fae3dba0bf0eec8b9b945c1f54f1f40e4903a0a6a
+sourceHash: 224b1106d8d7fe734180709467fd0789b7da8b0f9e52e8bb0daea8bafeabe1e1
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -30,8 +30,10 @@ aldrig en afhængighed; `src/guava/` rummer små lokale hjælpefunktioner.
 
 ## JVM-vektorer
 
-Vektorerne optages af `tools/vectors/JavaVectors.java` (og `GuavaVectors.java` til Guava
-33.3.0-jre). De er frosne: regenerering giver byte-identiske filer.
+Vektorerne optages af `tools/vectors/JavaVectors.java`, der køres af
+`tools/vectors/java-vectors.sh` (og af `GuavaVectors.java`, der køres af
+`tools/vectors/guava-vectors.sh`, til Guava 33.3.0-jre). De er frosne: regenerering giver
+byte-identiske filer.
 
 | Gruppe      | Rækker eller scripts                                                                                       |
 | ----------- | ---------------------------------------------------------------------------------------------------------- |

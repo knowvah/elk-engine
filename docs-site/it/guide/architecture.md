@@ -1,6 +1,6 @@
 ---
 title: Architettura
-sourceHash: bd9497d352debbb8c889e45fc334c90f3e318451e38381e96d0a09fdce150fe5
+sourceHash: b99383dd9a8a68eee12177e972d0c132703ed0c9b6ccd149f559582d45d4c85c
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -17,6 +17,7 @@ sourceHash: bd9497d352debbb8c889e45fc334c90f3e318451e38381e96d0a09fdce150fe5
 | [elk-text.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-text.md)                           | Porting di ELK Text (`.elkt`), il sottoinsieme di Xtext, runbook e rinvii                                                                                    |
 | [elk-json-text.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-json-text.md)                 | Porting di ELK Textual JSON (`.elkj`), linking lazy, runbook e rinvii                                                                                        |
 | [grandom.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/grandom.md)                             | Porting del generatore di grafi casuali grandom (`.elkr`), evidenze e runbook                                                                                |
+| [graphviz-dot.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/graphviz-dot.md)                   | Porting del linguaggio Graphviz DOT (`alg.graphviz.dot`): modello, parser, writer con a capo automatico, `DotExporter`/`DotImporter`, evidenze e runbook     |
 | [core-engine.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/core-engine.md)                     | Il motore di layout e i provider fixed, box e random (missione 5a)                                                                                           |
 | [melk-codegen.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/melk-codegen.md)                   | Il generatore `.melk`, tipi in sospeso, costanti lazy, rigenerazione                                                                                         |
 | [complexity.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/complexity.md)                       | Il gate di complessità che misura ogni funzione (`npm run complexity`)                                                                                       |
@@ -83,14 +84,14 @@ esattamente e 76 eccezioni coincidono su entrambi i lati, e il cablaggio a nove 
 [alg-layered-loops.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-loops.md)).
 Girano anche i grafi composti (missione 7h: il pacchetto `compound`, `HierarchicalNodeResizingProcessor` e
 l'ultimo ramo, provati da 540 righe dell'oracolo (`full` 355, `models` 73 con stop sull'intero albero,
-`scenarios` 88, `sites` 24), 24 golden layered, le nove suite di issue e tre metodi di graph.json, uno sweep di
+`scenarios` 88, `sites` 24), 24 golden layered (27 da #68), le nove suite di issue e tre metodi di graph.json, uno sweep di
 1.169 casi i cui 1.164 casi ok coincidono esattamente e 5 eccezioni coincidono su entrambi i lati;
 [alg-layered-compound.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-compound.md)).
 L'algoritmo layered ora gira in ogni modalità di gestione della gerarchia: 59 rami di enum sono portati,
 nessuno è in sospeso e l'elenco dei rami in staging è vuoto. I tre casi `elk.stress` dell'issue #58 attendevano la missione 8b e girano da quando la sua decisione è stata applicata (missione layered-stress-cases). Nessun altro algoritmo di layout gira ancora (mrtree, radial, force, disco,
 rectpacking, spore, topdownpacking, vertiflex). Dalla missione 8a girano anche mrtree, radial e vertiflex
 (provati da 1.181 righe dell'oracolo in quattro ref di layout completi e stop, un ref di vettori unitari di
-2.656 righe, 40 golden `trees`, `MrTreeGraphSizeTest` e `CenterOnRootTest` a 6/6 e 2/2, e uno sweep di 906 casi
+2.656 righe, 37 golden `trees`, `MrTreeGraphSizeTest` e `CenterOnRootTest` a 6/6 e 2/2, e uno sweep di 906 casi
 per algoritmo in cui ogni caso o coincide o è diagnosticato; due righe radial il cui risultato dipende
 dall'ordine di un hash bin trasformato in albero sono classificate, non fatte coincidere;
 [alg-trees.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-trees.md)). Dalla missione
@@ -142,6 +143,14 @@ configurazione in ElkGraph con l'esatta sequenza di `Random` della JVM. L'output
 all'oracolo e riproduce i nove file `test/corpus/generated/*.json`; i percorsi senza seed (testo delle etichette
 degli archi, shuffle tra gerarchie, seed mancante) sono verificati solo tramite invarianti. Il punto di ingresso è
 interno; vedi [grandom.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/grandom.md).
+
+Graphviz DOT (`alg.graphviz.dot`, `GraphvizDot`): il testo DOT viene trasformato nel modello DOT da un lexer e un
+parser scritti a mano sullo stesso sottoinsieme di Xtext, e il modello viene serializzato di nuovo con le righe
+mandate a capo a 255 colonne (il percorso di a capo automatico di Xtext, in `src/xtext/formatting2`). `DotExporter`
+trasforma un ElkGraph in un modello DOT e rilegge un modello DOT con il layout già calcolato; `DotImporter` fa
+l'inverso. Qui nulla esegue Graphviz: è compito di `alg.graphviz.layouter`, non ancora portato (#95). Il punto di
+ingresso è interno; vedi
+[graphviz-dot.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/graphviz-dot.md).
 
 ## Stack tecnologico
 

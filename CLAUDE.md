@@ -50,10 +50,10 @@ where."
   `test/golden/refs/java/`; comparator `test/golden/compare-json.ts`. Regenerate refs by script, never by hand, and
   journal the regeneration with the patch id.
 - Gates before any commit, run from the repository root (the names are unchanged by AD-18; the engine's delegate to
-  the package): `npm run typecheck` clean, `npm run coverage` green (90% lines/branches/functions/statements), golden
-  suite green, `npm run complexity` clean (plain lizard skips functions; never trust its exit code), `npm run codeql`
-  clean (every finding of GitHub Code Quality's CodeQL suites is accepted in `tools/codeql/accepted.json` with a reason,
-  such as a Java-faithful quirk).
+  the package): `npm run typecheck` clean, `npm run coverage` green (90% lines/branches/functions/statements, in
+  total and per file), golden suite green, `npm run complexity` clean (plain lizard skips functions; never trust its
+  exit code), `npm run codeql` clean (every finding of GitHub Code Quality's CodeQL suites is accepted in
+  `tools/codeql/accepted.json` with a reason, such as a Java-faithful quirk).
 - Journal every fix in the active mission's `decision-journal.md`.
 
 ## Tests Are Immutable (AD-13)

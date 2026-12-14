@@ -81,8 +81,9 @@ yields it (T9), not in insertion order as G3's text says. A new type printed thr
 `JsonDebugUtilJavaString.ts`'s class table; it breaks under minification.
 
 **Unpinning (G9, FX5).** T11 deleted the 59 entries of `test/helpers/layered-pipeline-pinned-rows.ts` naming 7f2 (57
-`layered-pipeline.json` rows, 2 `layered-phases.json` rows); all 59 replay their recorded expectations. One entry stays,
-`models/ptolemy-sinewaveoptimization/N1/DIRECTION_PREPROCESSOR/DOWN` (7g). `site/provider/flat` and
+`layered-pipeline.json` rows, 2 `layered-phases.json` rows); all 59 replay their recorded expectations. The last entry,
+`models/ptolemy-sinewaveoptimization/N1/DIRECTION_PREPROCESSOR/DOWN`, went with 7g; the file, empty since then, was
+deleted on 2026-12-12 (#206). `site/provider/flat` and
 `site/provider/cancelled` compare their recorded layout; at 7f2 only `INCLUDE_CHILDREN` provider rows still expected a throw, and since 7h those rows compare their recorded layout too.
 The assertion changes are G11's and G11a's, each journaled with old and new text.
 
@@ -143,6 +144,14 @@ Later candidates not branched: the visitor's `IndexOutOfBoundsException` at `:65
 **Upstream prose typo (carve-out).** `LabelManagementProcessor.java`'s comment "edge Unand tail labels" is corrected to
 "edge head and tail labels" at the port site (T5); listed under "upstream typos" in
 [conformance.md](../conformance.md#alg-layered-labels).
+
+**Copied ELK defects of the unzipper (issue #148).** `AlternatingLayerUnzipper` assigns sub-layers by the position of a node in its
+layer. Two nodes that belong together can end up in different sub-layers: a node with an inverted port and its dummy
+(knowvah/elk#55), and a node and its north/south port dummy (knowvah/elk#56). `shiftNode` then treats an edge inside the layer as one to
+the next or previous layer. The results are an exception in `SplineEdgeRouter` or `BKCompactor`, or an edge through a node. A
+sub-layer can also hold only dummies, and `PolylineEdgeRouter` sets no bend points there (knowvah/elk#57). The port keeps all of it;
+the traces are in
+`plans/unzip-in-layer-edges/diagnosis.md`, the pins under "Oracle throws and wrong routes" in [conformance.md](../conformance.md).
 
 ## 6. Runbook and failures {#part-g-runbook}
 

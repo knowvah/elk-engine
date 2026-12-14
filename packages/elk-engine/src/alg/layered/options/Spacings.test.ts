@@ -3,6 +3,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { addNode } from '../../../../test/helpers/lgraph-builders.js';
 import { LayoutMetaDataService } from '../../../core/data/LayoutMetaDataService.js';
 import { IndividualSpacings } from '../../../core/util/IndividualSpacings.js';
+import type { IProperty } from '../../../graph/properties/IProperty.js';
+import { ElkGraphText } from '../../../graph/text/ElkGraphText.js';
 import { LGraph } from '../graph/LGraph.js';
 import { NodeType } from '../graph/LNodeNodeType.js';
 import { LNode } from '../graph/LNode.js';
@@ -131,6 +133,40 @@ describe('Spacings by node', () => {
     expect(() => spacings.getHorizontalSpacing(node, new LGraph())).toThrow(UnspecifiedSpacingException);
     expect(() => spacings.getHorizontalSpacing(new LGraph(), node)).toThrow(UnspecifiedSpacingException);
     expect(() => spacings.getHorizontalSpacing(graph, new LGraph())).toThrow(UnspecifiedSpacingException);
+  });
+});
+
+/**
+ * `getLocalSpacing` unboxes two `Double`s (`Spacings.java:216-219`). They are never null: every option of both tables has a
+ * non-null default, which `getProperty` answers for a null value. The counts and values are the JVM's
+ * (`plans/layered-null-unboxing/probes/{Direct,Spacing}.java`, issue #190, row C1).
+ */
+describe('Spacings never answers null', () => {
+  type Tables = Record<'nodeTypeSpacingOptionsHorizontal' | 'nodeTypeSpacingOptionsVertical', SpacingTable>;
+  type SpacingTable = readonly (readonly (IProperty<number> | null)[])[];
+
+  it.each([
+    ['nodeTypeSpacingOptionsHorizontal', 18],
+    ['nodeTypeSpacingOptionsVertical', 32],
+  ] as const)('every option of %s has a non-null default', (table, cells) => {
+    const tables = new Spacings(new LGraph()) as unknown as Tables;
+    const options = tables[table].flat().filter((option) => option !== null);
+    expect(options).toHaveLength(cells);
+    expect(options.filter((option) => typeof option.getDefault() !== 'number').map((option) => option.getId())).toEqual(
+      [],
+    );
+  });
+
+  it('answers the default for an individual spacing whose key holds null', () => {
+    const graph = new LGraph();
+    graph.setProperty(LayeredOptions.SPACING_NODE_NODE, 7);
+    const [a, b] = [addNode(graph), addNode(graph)];
+    const individual = new IndividualSpacings();
+    individual.copyProperties(ElkGraphText.load('spacing.nodeNode: null').root);
+    expect(individual.hasProperty(LayeredOptions.SPACING_NODE_NODE)).toBe(true);
+    a.setProperty(LayeredOptions.SPACING_INDIVIDUAL, individual);
+    const spacings = new Spacings(graph);
+    expect([spacings.getVerticalSpacing(a, b), spacings.getHorizontalSpacing(a, a)]).toEqual([20, 20]);
   });
 });
 

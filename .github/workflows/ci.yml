@@ -46,15 +46,19 @@ jobs:
       - run: npm run complexity
       # `coverage` = tools/coverage-gate/run.sh around `vitest run --coverage`: same
       # suite as `npm test`, plus the vitest.config.ts coverage thresholds and a
-      # Cobertura report; the full output is kept in coverage-logs/. The suite
-      # includes the documentation examples (test/docs/examples.test.ts), which
-      # must equal their oracle refs.
+      # Cobertura report; the full output is kept in coverage-logs/. It also fails
+      # on a file below 90%, or below its entry in tools/coverage-gate/baseline.json.
+      # The suite includes the documentation examples (test/docs/examples.test.ts),
+      # which must equal their oracle refs.
       - run: npm run coverage
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: coverage-log
-          path: coverage-logs/
+          # The summary shows what CI measured for each file (absent when a test failed).
+          path: |
+            coverage-logs/
+            coverage/coverage-summary.json
           retention-days: 7
       # Release rehearsal; publishes nothing and contacts no registry (PUBLISHING.md).
       # `publish:check` = typecheck, build, `npm pack --dry-run`: the build and

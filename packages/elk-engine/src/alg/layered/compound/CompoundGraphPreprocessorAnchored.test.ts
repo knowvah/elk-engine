@@ -4,21 +4,25 @@
 // of `CompoundGraphPreprocessor*.ts` decides, so a regression names the branch instead of "row N differs". Every literal is the row's
 // (`expected.tree`; doubles within AD-4, 1e-6). The `sites/*` rows are the scenarios Sc1..Sc5 of plans/layered-compound/unreached.md;
 // the tree of a site row is the one after the compound postprocessor, which keeps the dummies, their sides and the cross-hierarchy
-// map. The last case is a structural fact of the Java text (no row can reach it: the importer clears the junction points).
+// map. The last case is a structural fact of the Java text (no row can reach it: the importer clears the junction points), and the one
+// before it runs a recorded input with two values exchanged.
 import { describe, expect, it } from 'vitest';
-import { loadCompoundRowsIfPresent } from '../../../../test/helpers/layered-compound-replay-rows.js';
 import {
   actualFinalTree,
   actualStopTree,
+  compoundRowById,
   enumName,
   expectedTree,
   nodesOfType,
   numberOf,
   perGraph,
   projectionDiffs,
+  recordedStopIndexOf,
+  treeAtStop,
   vectorOf,
 } from '../../../../test/helpers/layered-compound-anchored.js';
 import type { TreeDump, TreeGraphDump } from '../../../../test/helpers/layered-compound-replay-dump.js';
+import type { CompoundModelsRow } from '../../../../test/helpers/layered-compound-replay-rows.js';
 import { KVector } from '../../../core/math/KVector.js';
 import { KVectorChain } from '../../../core/math/KVectorChain.js';
 import { LEdge } from '../graph/LEdge.js';
@@ -29,7 +33,6 @@ import { LGraph } from '../graph/LGraph.js';
 const ROW_TIMEOUT_MS = 120_000;
 const EXTERNAL_PORT = 'EXTERNAL_PORT';
 const EXTERNAL_PORT_SIDE = 'externalPortSide';
-const hasRef = loadCompoundRowsIfPresent().length > 0;
 
 /** Compares one projection of the actual tree with the same projection of the recorded tree; both must be non-trivial. */
 function sameProjection<T>(
@@ -56,12 +59,29 @@ const EDGE_THICKNESS = 'org.eclipse.elk.edge.thickness';
 const thicknessOf = (properties: Readonly<Record<string, unknown>>): number | null =>
   properties[EDGE_THICKNESS] === undefined ? null : numberOf(properties[EDGE_THICKNESS]);
 
+const edgeThicknesses = (graph: TreeGraphDump): (number | null)[] =>
+  graph.edges.map((edge) => thicknessOf(edge.properties));
+
+/** The stop after the preprocessor of the inline graph in which e1 (thickness 1) and e2 (thickness 3) leave the same port. */
+const THICKNESS_STOP = 'models/evidence/0-root-CompoundGraphPreprocessor/thickness';
+
+/** The input of the row with the thickness of its two edges exchanged. */
+function withSwappedThickness(row: CompoundModelsRow): CompoundModelsRow['input'] {
+  const { elk } = row.input as { readonly elk: { readonly edges: readonly { readonly layoutOptions: object }[] } };
+  const [e1, e2] = elk.edges;
+  const edges = [
+    { ...e1, layoutOptions: e2!.layoutOptions },
+    { ...e2, layoutOptions: e1!.layoutOptions },
+  ];
+  return { elk: { ...elk, edges } };
+}
+
 const dummyCount = (graph: TreeGraphDump): number => nodesOfType(graph, EXTERNAL_PORT).length;
 
 const parentPortSides = (graph: TreeGraphDump): [string, string][] =>
   graph.layerlessNodes.flatMap((node) => node.ports.map((port): [string, string] => [port.path, port.side]));
 
-describe.skipIf(!hasRef)('CompoundGraphPreprocessor anchored cases', () => {
+describe('CompoundGraphPreprocessor anchored cases', () => {
   it(
     'sizes the label of a NORTH external port dummy on the other axis (Java :217-218, Sc1)',
     { timeout: ROW_TIMEOUT_MS },
@@ -169,6 +189,26 @@ describe.skipIf(!hasRef)('CompoundGraphPreprocessor anchored cases', () => {
         'stop',
         (graph) => graph.edges.map((edge) => [edge.path, thicknessOf(edge.properties)]),
         (edges) => edges.some(([, thickness]) => thickness !== null),
+      );
+    },
+  );
+
+  it(
+    'keeps the larger thickness when it belongs to the first edge of the port (Java :792-794)',
+    { timeout: ROW_TIMEOUT_MS },
+    () => {
+      // The row has thickness 1 on e1 and 3 on e2, so a merge that keeps the last edge's value passes it. Exchanging the two must give the
+      // same merged dummy edges, since Java takes Math.max of the old value and the edge's; the unmerged ones in the root graph change places.
+      const row = compoundRowById(THICKNESS_STOP) as CompoundModelsRow;
+      const swapped = treeAtStop({ ...row, input: withSwappedThickness(row) }, recordedStopIndexOf(row));
+      const recorded = perGraph(expectedTree(THICKNESS_STOP), edgeThicknesses);
+      expect(recorded).toEqual([
+        ['root', [1, 3]],
+        ['root/c', [3]],
+        ['root/c/d', [3]],
+      ]);
+      expect(perGraph(swapped, edgeThicknesses)).toEqual(
+        recorded.map(([path, values]) => [path, path === 'root' ? [...values].reverse() : values]),
       );
     },
   );

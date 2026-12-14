@@ -30,7 +30,9 @@ right operand.
   directory `tools/vectors/LayeredOrderVectors/`; it patches `LayeredOrderVectorsScenarios.java`, which holds
   `scenarioSpecs`, the block that sets `SCENARIOS`): appends the order candidates of the JSON file named by
   `MO_CANDIDATES` to `SCENARIOS`, so that a filtered scratch run records them as rows. It also adds the imports its
-  code needs to that helper. The recorder in the repository is not changed.
+  code needs to that helper. The recorder in the repository is not changed. It is for new candidates only: the five of
+  `candidates.json` are recorded rows since issue #156, and the recorder stops with `duplicate row id` when the patch
+  adds an id it already holds.
 - `instrument/model-order-comparators.patch`: logging lines for scratch copies of `ModelOrderNodeComparator.java` and
   `ModelOrderPortComparator.java`: one `ARM<n>` line in each arm, and `MOARM` lines with the inputs of the guards (the
   feedback flags, reference nodes and `beforePorts` at `:429` and `:434`, the sources at `PC:183`). It is not an oracle
@@ -45,17 +47,21 @@ npx tsx tools/arm-search/model-order/generate.ts            # rewrites candidate
 # the port: every candidate takes its arms
 tools/arm-search/screen.sh --each tools/arm-search/model-order/candidates.json
 
-# the oracle: a scratch copy of the order recorder (entry file and helper directory) that reads the candidates, and the
-# instrumented classes
+# the oracle: the instrumented classes, and the recorder itself, which holds the five candidates as rows
+tools/arm-search/instrument.sh apply "$scratch/src" tools/arm-search/model-order/instrument/model-order-comparators.patch
+tools/arm-search/instrument.sh build "$scratch/src" "$scratch/classes"
+ORDER_FILTER=<candidate id> tools/arm-search/instrument.sh run "$scratch/classes" \
+  tools/vectors/LayeredOrderVectors.java "$scratch/out" tools/vectors 2>"$scratch/run.err"
+grep '^ARM' "$scratch/run.err"
+
+# a new candidate, with an id the recorder does not hold: a scratch copy of the order recorder (entry file and helper
+# directory) that reads a candidates file, on the same classes
 cp -R tools/vectors/LayeredOrderVectors{,.java} "$scratch/"
 (cd "$scratch" && patch -p1 -F 0 <"$OLDPWD/tools/arm-search/model-order/order-recorder-candidates.patch") ||
   echo "error: the patch no longer applies to the recorder (test/vectors/arm-search-recorder-patch.test.ts)" >&2
-tools/arm-search/instrument.sh apply "$scratch/src" tools/arm-search/model-order/instrument/model-order-comparators.patch
-tools/arm-search/instrument.sh build "$scratch/src" "$scratch/classes"
-MO_CANDIDATES="$PWD/tools/arm-search/model-order/candidates.json" ORDER_FILTER=<candidate id> \
+MO_CANDIDATES="$scratch/new-candidates.json" ORDER_FILTER=<candidate id> \
   tools/arm-search/instrument.sh run "$scratch/classes" "$scratch/LayeredOrderVectors.java" \
   "$scratch/out" tools/vectors 2>"$scratch/run.err"
-grep '^ARM' "$scratch/run.err"
 ```
 
 Each `ARM` line appears twice: the recorder runs every row twice. The recorded rows replay in the port through

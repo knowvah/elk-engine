@@ -2,7 +2,7 @@
 // The TS twin of the whole-tree dump of tools/vectors/LayeredCompoundVectors/LayeredCompoundVectorsEncoding.java
 // (`Dump.treeDump`; mission 7h, T2, H2). One tree dump is
 //   { graphs: [ <graph> ... ], crossHierarchyMap: null | [ { origEdge, segments: [ { edge, graph, type } ] } ] }
-// where <graph> is the landed per-graph dump (`dumpWithPropertyValues`, layered-site-replay-dump.ts: the recorder's positional paths
+// where <graph> is the landed per-graph dump (`dumpWithOutsideRefs`, layered-site-replay-dump.ts: the recorder's positional paths
 // `g<k>` in pre-order, `g<k>/n<i>`, ports, labels, layers and edges, which `assignPaths` numbers as the recorder does: an edge that two
 // graphs meet belongs to the first one; raw IEEE hex numbers; per node the landed `nested` link, the path of its nested graph) with the
 // additions of this module:
@@ -15,23 +15,22 @@
 //                         `origEdge` is the key's path, else `orig/<k>`; `edge` the path of the segment's edge, else `seg/<k>/<i>`
 //                         (i = position in the sorted values); `graph` the segment graph's path (an unknown one is a bug and throws);
 //                         `type` the `PortType` name.
-// THE COMPARATOR SEAM: `CrossHierarchyEdgeComparator` (T4, `src/alg/layered/compound/CrossHierarchyEdgeComparator.ts`, `new
-// CrossHierarchyEdgeComparator(graph)` and `compare(a, b)`) was not ported when this helper was written, so it is injected: `dumpTree(root,
-// { comparatorFor })`. The default is the ported class, resolved once when this module is evaluated and only if its file exists (it does since
-// T4); without the file the default leaves each key's values in the map's own iteration order (no sort) and `HAS_PORTED_COMPARATOR` is false. A
-// test passes `comparatorFor` to sort with a stand-in. `comparatorFor: null` forces "no sort".
+// THE COMPARATOR SEAM: the values of a key are sorted by `CrossHierarchyEdgeComparator`, as the recorder sorts them. A
+// test passes `dumpTree(root, { comparatorFor })` to sort with a stand-in; `comparatorFor: null` leaves them in the
+// map's own iteration order (no sort).
 // LAYER NODES: `layerNodes` per graph = the node objects of the nodes that only sit in a layer, in layer order (the order of their
 // `g<k>/n<i>` paths). ROUTE: the landed node dump is private to `dumpLGraph` and writes objects for layerless nodes only, so no
 // exported route gives a layer node's object; instead of a twin of the node dump, `dumpTree` appends the layer-only nodes (those not
 // in `getLayerlessNodes()`, deduplicated, in layer order) to each graph's layerless list for the duration of one
-// `dumpWithPropertyValues` call and removes them again (try/finally). The landed path assignment numbers a graph's nodes as layerless
+// `dumpWithOutsideRefs` call and removes them again (try/finally). The landed path assignment numbers a graph's nodes as layerless
 // then layer-only nodes in layer order, so the appended nodes keep exactly their paths and the landed node dump, path assignment and
 // value encoding produce their objects: the two dumps cannot drift. The objects past the original layerless count are `layerNodes`.
 // Comparison (AD-4): the landed `compareLGraphDump` over `graphs` (structure and strings exact, numbers within 1e-6), then the level
 // paths and the cross-hierarchy map exactly.
-import { existsSync } from 'node:fs';
 import { isElkNode, type ElkNode } from '../../src/graph/ElkNode.js';
 import { CoreOptions } from '../../src/core/options/CoreOptions.js';
+import type { CrossHierarchyEdge } from '../../src/alg/layered/compound/CrossHierarchyEdge.js';
+import { CrossHierarchyEdgeComparator } from '../../src/alg/layered/compound/CrossHierarchyEdgeComparator.js';
 import type { LEdge } from '../../src/alg/layered/graph/LEdge.js';
 import type { LGraph } from '../../src/alg/layered/graph/LGraph.js';
 import { InternalProperties } from '../../src/alg/layered/options/InternalProperties.js';
@@ -45,7 +44,7 @@ import {
   type Properties,
 } from './layered-framework-replay.js';
 import { assignPaths } from './layered-site-replay-args.js';
-import { dumpWithPropertyValues } from './layered-site-replay-dump.js';
+import { dumpWithOutsideRefs } from './layered-site-replay-dump.js';
 import { levelPathOf } from './layered-pipeline-replay-ops.js';
 
 export const LEVEL_PATH_FIELD = 'levelPath';
@@ -53,7 +52,7 @@ export const CROSS_HIERARCHY_FIELD = 'crossHierarchyMap';
 const ORIG_FALLBACK = 'orig';
 const SEGMENT_FALLBACK = 'seg';
 
-/** What this module needs of a `CrossHierarchyEdge` (the class is ported by T4): its three accessors. */
+/** What this module needs of a `CrossHierarchyEdge`: its three accessors (a test passes stand-ins). */
 export interface CrossHierarchySegment {
   getEdge(): LEdge;
   getGraph(): LGraph;
@@ -72,7 +71,7 @@ export type SegmentComparator = (a: CrossHierarchySegment, b: CrossHierarchySegm
 export type ComparatorFactory = (root: LGraph) => SegmentComparator;
 
 export interface TreeDumpOptions {
-  /** The comparator of the map's values (default: the ported class when it exists, else no sort; `null`: no sort). */
+  /** The comparator of the map's values (default: `CrossHierarchyEdgeComparator`; `null`: no sort). */
   readonly comparatorFor?: ComparatorFactory | null;
 }
 
@@ -98,29 +97,14 @@ export interface TreeDump {
 // ------------------------------------------------------------------------------------------------------------
 // the comparator seam
 
-const COMPARATOR_FILE = new URL('../../src/alg/layered/compound/CrossHierarchyEdgeComparator.ts', import.meta.url);
-const COMPARATOR_MODULE = '../../src/alg/layered/compound/CrossHierarchyEdgeComparator.js';
-
-interface ComparatorModule {
-  readonly CrossHierarchyEdgeComparator: new (graph: LGraph) => { compare: SegmentComparator };
-}
-
-/** The ported comparator as a factory, or `null` if its file does not exist (it exists since T4 ported it). */
-async function loadPortedComparator(): Promise<ComparatorFactory | null> {
-  if (!existsSync(COMPARATOR_FILE)) {
-    return null;
-  }
-  const module = (await import(/* @vite-ignore */ COMPARATOR_MODULE)) as ComparatorModule;
-  return (root) => {
-    const comparator = new module.CrossHierarchyEdgeComparator(root);
-    return (a, b) => comparator.compare(a, b);
-  };
-}
-
-const PORTED_COMPARATOR: ComparatorFactory | null = await loadPortedComparator();
-
-/** Whether the default comparator is the ported `CrossHierarchyEdgeComparator` (`true` since T4 ported it). */
-export const HAS_PORTED_COMPARATOR: boolean = PORTED_COMPARATOR !== null;
+/**
+ * The default: `CrossHierarchyEdgeComparator` of the root graph. Its `compare` reads only `getType()` and `getGraph()`,
+ * which `CrossHierarchySegment` has, so the cast holds for a stand-in too.
+ */
+const defaultComparator: ComparatorFactory = (root) => {
+  const comparator = new CrossHierarchyEdgeComparator(root);
+  return (a, b) => comparator.compare(a as CrossHierarchyEdge, b as CrossHierarchyEdge);
+};
 
 // ------------------------------------------------------------------------------------------------------------
 // level path
@@ -246,7 +230,7 @@ function graphsByPath(paths: ReadonlyMap<object, string>, graphPaths: ReadonlySe
 }
 
 function comparatorOf(root: LGraph, options: TreeDumpOptions): SegmentComparator | null {
-  const factory = options.comparatorFor === undefined ? PORTED_COMPARATOR : options.comparatorFor;
+  const factory = options.comparatorFor === undefined ? defaultComparator : options.comparatorFor;
   return factory === null ? null : factory(root);
 }
 
@@ -292,7 +276,7 @@ function withLayerNodesListed<T>(graphs: readonly LGraph[], action: () => T): { 
  * the root's cross-hierarchy map (see the header for the comparator seam).
  */
 export function dumpTree(root: LGraph, options: TreeDumpOptions = {}): TreeDump {
-  const { result: base, counts } = withLayerNodesListed(treeGraphs(root), () => dumpWithPropertyValues(root));
+  const { result: base, counts } = withLayerNodesListed(treeGraphs(root), () => dumpWithOutsideRefs(root));
   const paths = assignPaths(root);
   const graphs = graphsByPath(paths, new Set(base.graphs.map((graph) => graph.path)));
   const source = root.getProperty(InternalProperties.CROSS_HIERARCHY_MAP) as CrossHierarchySource | null;
@@ -311,7 +295,7 @@ export function dumpTree(root: LGraph, options: TreeDumpOptions = {}): TreeDump 
 // The recorder writes every property value in the C4 form of the site recorders (`{t:'int',v}`, `{t:'double',v:'<text>'}`, a list of
 // references as a bare array, an enum's `c` as the Java binary-style name `Outer.Inner`, an element outside the dump as
 // `{class:'<fqcn>'}`). The TS dump writes T1's form for what its encoder knows (`{t:'number',v}`, `{t:'list',...}` for an array) and the
-// C4 encoder's for the values it patches in (`dumpWithPropertyValues`), so the two forms meet in one dump. The landed
+// C4 encoder's `x/` path for an element outside the dumped tree (`dumpWithOutsideRefs`), so the two forms meet in one dump. The landed
 // `compareLGraphDump` compares an expected `int`/`double` with an actual `{t:'number'}` only and an expected bare array with an actual
 // array only. These two maps bring both sides to the form the comparison reads; neither changes a number, a name or a tolerance.
 // T9 (audit): an element outside the dumped tree is marked by its LGraph class on both sides (the recorder's `{ class:
@@ -378,15 +362,6 @@ function mapValues(value: Json, leaf: (v: JsonObject) => Json | undefined): Json
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, mapValues(item, leaf)]));
 }
 
-/**
- * AD-10: an identity-hashed Java `HashMap` is ported as an insertion-ordered `Map`, and the C4 encoder names an unknown object by its
- * constructor, so the TS dump of such a property value is `{ class: 'Map' }` where the recorder has `{ class: 'java.util.HashMap' }`
- * (`SortByInputModelProcessor.java:110` stores one as `TARGET_NODE_MODEL_ORDER`; the same twin as `JAVA_CLASS_TWINS` of
- * layered-order-replay-compare.ts, first recorded by the 7c rows). The marker holds no entries, so only the class is compared.
- */
-const JAVA_HASH_MAP = 'java.util.HashMap';
-const isTsMapMarker = (value: JsonObject): boolean => isOnlyKey(value, 'class') && value.class === 'Map';
-
 const simpleName = (name: unknown): unknown => (typeof name === 'string' ? (name.split('.').pop() ?? name) : name);
 
 /** An actual dump value as `compareLGraphDump` reads it against a recorder value. */
@@ -408,7 +383,7 @@ function actualLeaf(value: JsonObject): Json | undefined {
   if (value.t === 'enum') {
     return { ...value, c: simpleName(value.c) };
   }
-  return isTsMapMarker(value) ? { class: JAVA_HASH_MAP } : undefined;
+  return undefined;
 }
 
 /** A recorder value as `compareLGraphDump` reads it: the enum's class by its simple name, an outside element by its class. */

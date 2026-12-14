@@ -1,24 +1,25 @@
 // SPDX-License-Identifier: EPL-2.0
-// The behaviour of the loops row helpers themselves (T2), proven on the landed layered-labels.json (same row shape): every row
-// replays with no mismatch through the new loader and comparator; a perturbed row reports a mismatch naming element and field;
-// an absent ref is reported with a message naming T1. Nothing here is an oracle literal: expectations are the recorded rows.
-import { readFileSync } from 'node:fs';
+// The behaviour of the loops row helpers themselves (T2), proven on the landed layered-labels.json (same row shape):
+// every row replays with no mismatch through the new loader and comparator; a perturbed row reports a mismatch naming
+// element and field; an absent ref fails with a message naming its recorder script. Nothing here is an oracle literal:
+// expectations are the recorded rows.
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { EndLabelPostprocessor } from '../../src/alg/layered/intermediate/EndLabelPostprocessor.js';
 import { InternalProperties } from '../../src/alg/layered/options/InternalProperties.js';
+import { repoRoot } from '../corpus/corpus.js';
 import { canonicalHex } from './double-hex.js';
 import { registerLayered } from './layered-framework-replay.js';
 import { labelsRefPath } from './layered-labels-replay-rows.js';
 import { registerTwinHook, reverseNodeMapProperty, unregisterTwinHook } from './layered-loops-replay-ops.js';
 import {
   LOOPS_ROW_GROUPS,
-  describeLoops,
   familyOf,
   isFullRow,
   isStopRow,
   loadLoopsRows,
-  loadLoopsRowsIfPresent,
-  loopsSkipMessage,
+  loopsAbsentMessage,
   registerLoopsEnums,
   replayLoopsRow,
   rowsByClass,
@@ -73,24 +74,19 @@ describe('loader and listing', () => {
     expect(rowsByClass('scenarios/LabelDummy', labelsRows())).toEqual([]);
   });
 
-  it('reports an absent ref with a message naming T1', () => {
-    expect(loopsSkipMessage(ABSENT)).toContain('T1');
-    expect(loopsSkipMessage(ABSENT)).toContain('layered-loops.json');
-    expect(loadLoopsRowsIfPresent(undefined, ABSENT)).toEqual([]);
-    expect(() => loadLoopsRows('full', ABSENT)).toThrow(/T1/);
+  it('throws on an absent ref, naming the file and its recorder script', () => {
+    expect(loopsAbsentMessage(ABSENT)).toBe(
+      'layered-loops.json is absent: record it with tools/vectors/layered-loops-vectors.sh',
+    );
+    expect(() => loadLoopsRows('full', ABSENT)).toThrow(loopsAbsentMessage(ABSENT));
+  });
+
+  it.each(['layered-loops', 'layered-labels'])('names the recorder script of %s.json, which exists', (ref) => {
+    const script = `tools/vectors/${ref}-vectors.sh`;
+    expect(loopsAbsentMessage(`/nonexistent-dir/${ref}.json`)).toBe(`${ref}.json is absent: record it with ${script}`);
+    expect(existsSync(path.join(repoRoot(), script))).toBe(true);
   });
 });
-
-// registered with an absent path: vitest reports one skipped test titled with the T1 message, and the body never runs
-describeLoops(
-  'absent loops ref (expected skip, names T1)',
-  () => {
-    it('never runs', () => {
-      throw new Error('a suite behind an absent ref must not run');
-    });
-  },
-  ABSENT,
-);
 
 describe('enum registry', () => {
   it('holds the loops option enums by simple name', () => {

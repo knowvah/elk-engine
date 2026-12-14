@@ -27,6 +27,8 @@
   arm names, not by a throw. Listed in #197.
 - **Impact**: Removing the filters changes row counts (ruling R1); removing the detectors changes nothing that runs.
 - **Confidence**: High (grep of the tree; the two filters read at their `it` blocks).
+- **Superseded (2026-12-12, #206)**: The detectors and the filters are gone. A third filter existed, in
+  `GraphTransformer.test.ts` (39 of 606 rows); see `staging-detectors-planning.md`.
 
 ## Observation: a recorder's refusal rule outlives the mission that ported the refused processor
 

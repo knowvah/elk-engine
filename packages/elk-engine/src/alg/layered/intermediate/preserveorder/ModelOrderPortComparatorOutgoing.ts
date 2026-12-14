@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 import { PortSide } from '../../../../core/options/PortSide.js';
+import { unboxInteger } from '../../../../java/lang/Unbox.js';
+import { LGRAPH_PROPERTY } from '../../LayeredUnboxSources.js';
 import type { LNode } from '../../graph/LNode.js';
 import type { LPort } from '../../graph/LPort.js';
 import { InternalProperties } from '../../options/InternalProperties.js';
@@ -86,13 +88,13 @@ function compareByTargetNodeModelOrder(
     p1TargetNode,
     p2TargetNode,
     s.graph,
-    s.graph.getProperty(InternalProperties.MAX_MODEL_ORDER_NODES),
+    unboxInteger(s.graph.getProperty(InternalProperties.MAX_MODEL_ORDER_NODES), LGRAPH_PROPERTY),
   );
   const p2MO = CMGroupModelOrderCalculator.calculateModelOrderOrGroupModelOrder(
     p2TargetNode,
     p1TargetNode,
     s.graph,
-    s.graph.getProperty(InternalProperties.MAX_MODEL_ORDER_NODES),
+    unboxInteger(s.graph.getProperty(InternalProperties.MAX_MODEL_ORDER_NODES), LGRAPH_PROPERTY),
   );
   return orderByGreater(s, p1MO, p2MO, ports, reverseOrder);
 }

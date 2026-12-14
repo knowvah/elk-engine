@@ -1,6 +1,6 @@
 ---
 title: Java temelleri
-sourceHash: c7954cf57f261df3e6e03a8fae3dba0bf0eec8b9b945c1f54f1f40e4903a0a6a
+sourceHash: 224b1106d8d7fe734180709467fd0789b7da8b0f9e52e8bb0daea8bafeabe1e1
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -30,8 +30,10 @@ asla bir bağımlılık değildir; `src/guava/` küçük yerel yardımcılar iç
 
 ## JVM vektörleri
 
-Vektörler `tools/vectors/JavaVectors.java` tarafından kaydedilir (Guava 33.3.0-jre için
-`GuavaVectors.java`). Donmuş durumdadırlar: yeniden üretmek bayt bayt özdeş dosyalar verir.
+Vektörler, `tools/vectors/java-vectors.sh` tarafından çalıştırılan
+`tools/vectors/JavaVectors.java` ile kaydedilir (Guava 33.3.0-jre için
+`tools/vectors/guava-vectors.sh` tarafından çalıştırılan `GuavaVectors.java` ile). Donmuş
+durumdadırlar: yeniden üretmek bayt bayt özdeş dosyalar verir.
 
 | Grup          | Satırlar veya betikler                                                                                     |
 | ------------- | ---------------------------------------------------------------------------------------------------------- |

@@ -23,6 +23,9 @@ module's `ui` labels. A locale module is data only, and default-exports one `Doc
 Import nothing from the module but types (`import type`): Node loads it directly with type
 stripping.
 
+No compiler checks these modules. A new key in `NavLabels` goes into `EN` and into all 23 modules in the same change; a
+missing, blank or unknown key fails `npm run docs:build` and `npm test`.
+
 ## Adding a language
 
 The translated set per language (`conformance.md` and `parity.md` stay English, #133) (the full spec is `plans/docs-site/translation-spec.md`):
@@ -30,6 +33,7 @@ The translated set per language (`conformance.md` and `parity.md` stay English, 
 | Page                        | Source                                                                        |
 | --------------------------- | ----------------------------------------------------------------------------- |
 | `index.md`                  | `docs-site/index.md`                                                          |
+| `guide/getting-started.md`  | `docs-site/guide/getting-started.md`; its `<<<` snippet lines stay unchanged  |
 | `guide/overview.md`         | `docs-site/guide/overview.md`                                                 |
 | `guide/architecture.md`     | a full translation of `docs/architecture/overview.md` plus `component-map.md` |
 | `guide/java-foundations.md` | `docs-site/guide/java-foundations.md`                                         |
@@ -60,10 +64,11 @@ until it catches up. Removing an English page removes it from the required set.
 
 These stay English and are listed in `TRANSLATABLE_EXCLUDES`:
 
-- `parity.md`
+- `conformance.md`, `parity.md`
 - `guide/translation-rules.md`, `guide/collections-rules.md`, `guide/port-map.md`,
   `guide/inventory.md`, `guide/roadmap.md`
 - `showcase/`, which is generated per locale by `docs-site/copy-goldens.mjs`
+- `reference/`, the API reference, which `npm run docs:api` generates
 
 Every locale links to the English-only pages unprefixed, and the nav marks them with the locale's
 `englishOnly` label. The generated `<prefix>/showcase/` pages link with the locale prefix.
@@ -112,20 +117,27 @@ A Pages deploy failure leaves the previous deployment live; nothing is torn down
 ### Completeness gate
 
 - **Detection:** `npm run docs:build` throws
-  `Locale "<p>" is registered ... missing N of M pages`, listing each missing path.
-- **Mitigation:** write the missing pages, or delete `docs-site/.vitepress/locales/<p>.ts` to
+  `Locale "<p>" is registered ... missing N of M pages`, listing each missing path, or
+  `docs-site/.vitepress/locales/<p>.ts has missing, blank or unknown strings`, listing each key.
+- **Mitigation:** write the missing pages or labels, or delete `docs-site/.vitepress/locales/<p>.ts` to
   de-register the locale until they exist.
 
 ### Link check
 
 - **Detection:** `npm run docs:linkcheck` (CI, after `docs:build`) exits non-zero and lists each broken link under the
   page that holds it, with `[404]` for a missing page or a "Fragment identifier … not found" detail for a dead anchor.
-- **Mitigation:** fix the link or the heading it targets. Three things this check depends on:
+- **Mitigation:** fix the link or the heading it targets. Four things this check depends on:
   - It runs linkinator over `docs-site/.vitepress/dist` with `docs-site/linkinator.config.json`: internal links and
     fragments only, clean URLs on (the site sets `cleanUrls: true`).
   - linkinator follows links only below the root they were found from. The roots in the `docs:linkcheck` script are the
-    site root, `guide/getting-started.html` and `reference/`: the last two are pages no nav links. A new page outside
-    the nav needs a root of its own, and a directory root (trailing `/`) to have its sub-pages crawled.
+    site root, `guide/getting-started.html` and `reference/`. The nav links both of the last two, so the site root alone
+    reaches every page. Link a new page from the nav or from another page; do not add a root for it, because each
+    further root joins the race below.
+  - Read the number of scanned links, not only the exit code. The roots race for each page, and a run in which the
+    second root wins checks about a third of the site and still exits 0 (issue #225, which proposes the site root as
+    the only root). A full run scans 561 links (2026-12-13; the number grows with the site). After a run with far
+    fewer, such as 199, run the check again. The weekly external check has the same roots and the same race, but also
+    counts external links, so compare it with its own earlier runs.
   - The language switcher links each locale's home page (`themeConfig.i18nRouting: false`). With corresponding-page
     links, every English-only page had one dead link per locale.
 - The generated API reference gets its heading ids from `referenceHeadingSlug` in `config.ts`, the rule its generator

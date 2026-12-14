@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: EPL-2.0
 import * as Int32 from '../../../java/lang/Int32.js';
 import * as JavaInteger from '../../../java/lang/JavaInteger.js';
+import { unboxInteger } from '../../../java/lang/Unbox.js';
+import { LGRAPH_PROPERTY } from '../LayeredUnboxSources.js';
 import type { LNode } from '../graph/LNode.js';
 import { GroupOrderStrategy } from '../options/GroupOrderStrategy.js';
 import { InternalProperties } from '../options/InternalProperties.js';
@@ -19,11 +21,13 @@ export class GreedyModelOrderCycleBreaker extends GreedyCycleBreaker {
   protected override chooseNodeWithMaxOutflow(nodes: readonly LNode[]): LNode {
     let returnNode: LNode | null = null;
     let minimumModelOrder = JavaInteger.MAX_VALUE;
+    // Both reads unbox an `Integer` property without a default (`:37-38`); only a direct call finds it unset.
     const offset = Math.max(
       this.layeredGraph.getLayerlessNodes().length,
-      this.layeredGraph.getProperty(InternalProperties.MAX_MODEL_ORDER_NODES),
+      unboxInteger(this.layeredGraph.getProperty(InternalProperties.MAX_MODEL_ORDER_NODES), LGRAPH_PROPERTY),
     );
-    const bigOffset = Int32.mul(offset, this.layeredGraph.getProperty(InternalProperties.CB_NUM_MODEL_ORDER_GROUPS));
+    const groups = this.layeredGraph.getProperty(InternalProperties.CB_NUM_MODEL_ORDER_GROUPS);
+    const bigOffset = Int32.mul(offset, unboxInteger(groups, LGRAPH_PROPERTY));
     const moCalculator = new GroupModelOrderCalculator();
     const enforceGroupModelOrder =
       this.layeredGraph.getProperty(LayeredOptions.CONSIDER_MODEL_ORDER_GROUP_MODEL_ORDER_CB_GROUP_ORDER_STRATEGY) ===

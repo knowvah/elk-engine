@@ -72,7 +72,8 @@ const REGISTRATIONS: readonly AlgorithmRegistration[] = [
   { id: VertiFlexOptions.ALGORITHM_ID, providers: () => [new VertiFlexMetaDataProvider()] },
   { id: ForceOptions.ALGORITHM_ID, providers: () => [new ForceMetaDataProvider()] },
   { id: StressOptions.ALGORITHM_ID, providers: () => [new StressMetaDataProvider()] },
-  // PolyominoOptions beside DisCo, as the oracle harness registers it (ElkOracle.java:218-221); it owns no algorithm.
+  // PolyominoOptions beside DisCo, as the oracle harness registers it (ElkOracle.registerMetaDataProviders); it owns no
+  // algorithm.
   { id: DisCoOptions.ALGORITHM_ID, providers: () => [new PolyominoOptions(), new DisCoMetaDataProvider()] },
   // Mission 8c: rectpacking, the two spore algorithms (one provider) and topdownpacking.
   { id: RectPackingOptions.ALGORITHM_ID, providers: () => [new RectPackingMetaDataProvider()] },

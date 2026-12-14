@@ -32,8 +32,8 @@ const hasSuccOf = (node: ElkNode): boolean => node.hasProperty(LayeredOptions.CR
 const positionChoiceOf = (node: ElkNode): number =>
   node.getProperty(LayeredOptions.CROSSING_MINIMIZATION_POSITION_CHOICE_CONSTRAINT);
 /**
- * The position choice as an `int` (`:575`, `:622`, `:642`): Java unboxes the `Integer`, so a key with a null value is its
- * NullPointerException (`hasProperty` is `containsKey`). `:698` and `:848-849` unbox too and still read raw (issue #190).
+ * The position choice as an `int` (`:575`, `:622`, `:642`, `:698`, `:848-849`): Java unboxes the `Integer`, so a key with a
+ * null value is its NullPointerException (`hasProperty` is `containsKey`). `:636-637` reads raw: never null there.
  */
 const positionChoiceInt = (node: ElkNode): number => unboxInteger(positionChoiceOf(node), ELK_NODE_PROPERTY);
 
@@ -197,7 +197,7 @@ function collectTargets(
 ): { readonly targets: (ElkNode | null)[]; readonly vals: number[] } {
   const targets: (ElkNode | null)[] = [];
   const vals: number[] = [];
-  const val = positionChoiceOf(node);
+  const val = positionChoiceInt(node);
   if (hasPredOf(node)) {
     // pred is defined
     const nodeProp = LayeredOptions.CROSSING_MINIMIZATION_IN_LAYER_PRED_OF;
@@ -260,7 +260,7 @@ function handleNodesWithPCAndRC(
  */
 function sortNodesInLayer(nodesWithPositionConstraint: ElkNode[], nodes: ElkNode[], direction: Direction): void {
   // Sort nodes with constraint by their position constraint.
-  nodesWithPositionConstraint.sort((a, b) => sub(positionChoiceOf(a), positionChoiceOf(b)));
+  nodesWithPositionConstraint.sort((a, b) => sub(positionChoiceInt(a), positionChoiceInt(b)));
   // Sort other nodes based on their y(RIGHT/LEFT)/x(DOWN/UP) coordinate.
   nodes.sort((a, b) => {
     switch (direction) {

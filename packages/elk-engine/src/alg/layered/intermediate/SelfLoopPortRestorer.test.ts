@@ -1,17 +1,12 @@
 // SPDX-License-Identifier: EPL-2.0
-// Proof of SelfLoopPortRestorer, PortSideAssigner and PortRestorer (mission 7g, T9): every scenario row of the class and
-// every `models` row of the SELF_LOOP_PORT_RESTORER stop in layered-loops.json, with the classes injected through
-// `factoriesWith` (the enum arm is wired by T15). A row passes when `replayLoopsRow` reports no mismatch (numbers within
-// 1e-6, everything else exactly), `expected.selfLoops` included. Expectations come only from the rows (L4). A row whose
-// prefix names a still unported arm is skipped by a computed filter and counted.
+// Proof of SelfLoopPortRestorer, PortSideAssigner and PortRestorer (mission 7g, T9): every scenario row of the class
+// and every `models` row of the SELF_LOOP_PORT_RESTORER stop in layered-loops.json, with the classes injected through
+// `factoriesWith` (the enum arms build the same classes). A row passes when `replayLoopsRow` reports no mismatch
+// (numbers within 1e-6, everything else exactly), `expected.selfLoops` included. Expectations come only from the rows
+// (L4).
 import { describe, expect, it } from 'vitest';
 import { factoriesWith } from '../../../../test/helpers/layered-loops-replay-ops.js';
-import {
-  describeLoops,
-  loadLoopsRowsIfPresent,
-  replayLoopsRow,
-  type LoopsRow,
-} from '../../../../test/helpers/layered-loops-replay-rows.js';
+import { loadLoopsRows, replayLoopsRow, type LoopsRow } from '../../../../test/helpers/layered-loops-replay-rows.js';
 import { SelfLoopPortRestorer } from './SelfLoopPortRestorer.js';
 import { SelfLoopPreProcessor } from './SelfLoopPreProcessor.js';
 
@@ -23,7 +18,7 @@ const STOP_SEGMENT_FROM_END = 2;
 const isStopRow = (row: LoopsRow): boolean =>
   row.group === 'models' && row.id.split('/').at(-STOP_SEGMENT_FROM_END) === STOP;
 
-const rows = loadLoopsRowsIfPresent();
+const rows = loadLoopsRows();
 const scenarios = rows.filter((row) => row.id.startsWith(SCENARIO_PREFIX));
 const models = rows.filter(isStopRow);
 const factories = factoriesWith({
@@ -33,7 +28,7 @@ const factories = factoriesWith({
 
 const hasSelfLoops = (row: LoopsRow): boolean => (row.expected as { selfLoops?: unknown }).selfLoops !== undefined;
 
-describeLoops('SelfLoopPortRestorer against layered-loops.json', () => {
+describe('SelfLoopPortRestorer against layered-loops.json', () => {
   it('finds the scenario and models rows', () => {
     expect(scenarios.length).toBeGreaterThan(0);
     expect(models.length).toBeGreaterThan(0);

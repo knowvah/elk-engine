@@ -2,8 +2,10 @@
 import { Direction } from '../../../../core/options/Direction.js';
 import { ArrayIndexOutOfBoundsException } from '../../../../java/lang/ArrayIndexOutOfBoundsException.js';
 import { IndexOutOfBoundsException } from '../../../../java/lang/IndexOutOfBoundsException.js';
+import { unboxInteger } from '../../../../java/lang/Unbox.js';
 import { NoSuchElementException } from '../../../../java/util/NoSuchElementException.js';
 import { ArrayListIterator } from '../../../../java/util/ListIterator.js';
+import { ITERATOR_NEXT } from '../../LayeredUnboxSources.js';
 import type { LGraph } from '../../graph/LGraph.js';
 import type { LNode } from '../../graph/LNode.js';
 import { NodeType } from '../../graph/LNodeNodeType.js';
@@ -307,7 +309,9 @@ export class GraphStats {
     if (this.graph.hasProperty(LayeredOptions.WRAPPING_VALIDIFY_FORBIDDEN_INDICES)) {
       // user-specified forbidden indices
       const forbidden = this.graph.getProperty(LayeredOptions.WRAPPING_VALIDIFY_FORBIDDEN_INDICES);
-      for (const f of forbidden) {
+      for (const element of forbidden) {
+        // `for (int f : forbidden)` (`:311`): an API caller's `List<Integer>` can hold a null
+        const f = unboxInteger(element, ITERATOR_NEXT);
         if (f > 0 && f < cutsAllowed.length) {
           cutsAllowed[f] = false;
         }

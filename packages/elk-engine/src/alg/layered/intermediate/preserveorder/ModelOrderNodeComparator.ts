@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
+import { unboxInteger } from '../../../../java/lang/Unbox.js';
+import { LGRAPH_PROPERTY } from '../../LayeredUnboxSources.js';
 import type { LGraph } from '../../graph/LGraph.js';
 import type { LNode } from '../../graph/LNode.js';
 import { Layer } from '../../graph/Layer.js';
@@ -122,13 +124,13 @@ export class ModelOrderNodeComparator {
         n1,
         n2,
         graph,
-        graph.getProperty(InternalProperties.MAX_MODEL_ORDER_NODES),
+        unboxInteger(graph.getProperty(InternalProperties.MAX_MODEL_ORDER_NODES), LGRAPH_PROPERTY),
       );
       const n2ModelOrder = CMGroupModelOrderCalculator.calculateModelOrderOrGroupModelOrder(
         n2,
         n1,
         graph,
-        graph.getProperty(InternalProperties.MAX_MODEL_ORDER_NODES),
+        unboxInteger(graph.getProperty(InternalProperties.MAX_MODEL_ORDER_NODES), LGRAPH_PROPERTY),
       );
       if (n1ModelOrder > n2ModelOrder) {
         updateBiggerAndSmallerAssociations(this.state, n1, n2);

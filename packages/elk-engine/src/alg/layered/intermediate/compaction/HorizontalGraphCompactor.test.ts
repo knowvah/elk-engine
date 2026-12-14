@@ -1,19 +1,14 @@
 // SPDX-License-Identifier: EPL-2.0
 // Oracle rows of HorizontalGraphCompactor (mission 7g, T7): every `scenarios/HorizontalGraphCompactor/*` row and every
-// `models/*/HORIZONTAL_COMPACTOR/*` row whose plan names no arm of `OTHER_UNPORTED_ARMS`, replayed with the class injected
-// through `factoriesWith` (the enum arm threw until T15 wired it; the injection stays), plus the W6 reversal twins of the identity
-// hashed containers whose iteration order is observable.
+// `models/*/HORIZONTAL_COMPACTOR/*` row, replayed with every processor built by its enum arm, plus the W6 reversal
+// twins of the identity hashed containers whose iteration order is observable.
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { repoRoot } from '../../../../../test/corpus/corpus.js';
+import { registerTwinHook, unregisterTwinHook } from '../../../../../test/helpers/layered-loops-replay-ops.js';
 import {
-  factoriesWith,
-  registerTwinHook,
-  unregisterTwinHook,
-} from '../../../../../test/helpers/layered-loops-replay-ops.js';
-import {
-  loadLoopsRowsIfPresent,
+  loadLoopsRows,
   replayLoopsRow,
   rowsByClass,
   rowsByLastPrefixEntry,
@@ -28,37 +23,13 @@ import { LGraphToCGraphTransformer } from './LGraphToCGraphTransformer.js';
 const SCENARIO_CLASS = 'scenarios/HorizontalGraphCompactor';
 const COMPACTOR_ARM = 'HORIZONTAL_COMPACTOR';
 const SPAWN_TIMEOUT_MS = 60_000;
-/** The arms of 7g that were unported at T7 (T15 wired them all): this file still leaves out a row whose plan names one. */
-const OTHER_UNPORTED_ARMS: ReadonlySet<string> = new Set([
-  'SELF_LOOP_PREPROCESSOR',
-  'SELF_LOOP_PORT_RESTORER',
-  'SELF_LOOP_ROUTER',
-  'SELF_LOOP_POSTPROCESSOR',
-  'BREAKING_POINT_INSERTER',
-  'BREAKING_POINT_PROCESSOR',
-  'BREAKING_POINT_REMOVER',
-  'SINGLE_EDGE_GRAPH_WRAPPER',
-]);
 const TWIN_TRANSFORMER_MAPS = 'T7-twin-transformer-maps';
 
-/** The processor and phase names a row's plan runs (a model row's `prefix`, a scenario row's `steps`). */
-function planNames(row: LoopsRow): string[] {
-  const fromPrefix = (row.prefix ?? []).map((entry) => entry.split('/')[0]!);
-  const fromSteps = (row.steps ?? []).flatMap((step) => (step[0] === 'runProcessor' ? [String(step[1])] : []));
-  return [...fromPrefix, ...fromSteps];
-}
-
-const needsOtherArm = (row: LoopsRow): boolean => planNames(row).some((name) => OTHER_UNPORTED_ARMS.has(name));
-
-const allRows = (): readonly LoopsRow[] => loadLoopsRowsIfPresent();
-const compactorRows = (): LoopsRow[] => [
+const allRows = (): readonly LoopsRow[] => loadLoopsRows();
+const compactorRows: readonly LoopsRow[] = [
   ...rowsByClass(SCENARIO_CLASS, allRows()),
   ...rowsByLastPrefixEntry(COMPACTOR_ARM, allRows()).filter((row) => row.id.startsWith('models/')),
 ];
-const replayable = compactorRows().filter((row) => !needsOtherArm(row));
-const skipped = compactorRows().filter(needsOtherArm);
-
-const factories = factoriesWith({ [COMPACTOR_ARM]: () => new HorizontalGraphCompactor() });
 
 // ------------------------------------------------------------------------------------------------------------
 // W6 twins
@@ -113,27 +84,24 @@ beforeAll(() => {
 });
 
 describe('the rows of HorizontalGraphCompactor', () => {
-  it('replays the 93 rows that name no other unported arm and skips the 35 that do', () => {
+  it('holds the 69 scenario rows and the 59 models rows', () => {
     expect(rowsByClass(SCENARIO_CLASS, allRows()).length).toBe(69);
-    expect(compactorRows().length).toBe(128);
-    expect(replayable.length).toBe(93);
-    expect(skipped.length).toBe(35);
-    expect(skipped.every((row) => planNames(row).some((name) => OTHER_UNPORTED_ARMS.has(name)))).toBe(true);
+    expect(compactorRows.length).toBe(128);
   });
 });
 
 describe('HorizontalGraphCompactor (oracle rows)', () => {
-  for (const row of replayable) {
+  for (const row of compactorRows) {
     it(`replays ${row.id}`, () => {
-      expect(replayLoopsRow(row, { factories })).toEqual([]);
+      expect(replayLoopsRow(row)).toEqual([]);
     });
   }
 });
 
 describe('HorizontalGraphCompactor (W6 reversal twins)', () => {
-  for (const row of replayable) {
+  for (const row of compactorRows) {
     it(`replays ${row.id} with the transformer maps iterated in reverse`, () => {
-      expect(replayLoopsRow(row, { factories, twins: [TWIN_TRANSFORMER_MAPS] })).toEqual([]);
+      expect(replayLoopsRow(row, { twins: [TWIN_TRANSFORMER_MAPS] })).toEqual([]);
     });
   }
 });
@@ -177,7 +145,7 @@ describe('NetworkSimplexCompaction on a comment box under EDGE_LENGTH (Java Netw
     input.elk.layoutOptions['postCompaction.strategy'] = 'EDGE_LENGTH';
     let thrown: unknown = null;
     try {
-      replayLoopsRow({ ...row, input: input as unknown as LoopsRow['input'] }, { factories });
+      replayLoopsRow({ ...row, input: input as unknown as LoopsRow['input'] });
     } catch (error) {
       thrown = error;
     }

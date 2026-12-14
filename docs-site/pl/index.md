@@ -37,7 +37,7 @@ features:
 `@knowvah/elk-engine@1.0.0` jest na npm. Wszystkie algorytmy layoutu ELK objęte zakresem projektu są zportowane
 i sprawdzone względem ELK zbudowanego ze źródeł; wyniki zawiera [raport zgodności](/parity), a wciąż otwarte różnice
 są śledzone jako zgłoszenia (issues). Publiczne API, 72 eksporty, jest zamrożone w wersji 1.0.0, a wersje podlegają
-semver. Zacznij od [Pierwszych kroków](/guide/getting-started). Co nastąpi dalej, opisuje
+semver. Zacznij od [Pierwszych kroków](/pl/guide/getting-started). Co nastąpi dalej, opisuje
 [plan rozwoju](/guide/roadmap).
 :::
 

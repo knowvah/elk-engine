@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: EPL-2.0
 import { HierarchyHandling } from '../../../../core/options/HierarchyHandling.js';
 import type { ElkNode } from '../../../../graph/ElkNode.js';
+import { unboxDouble } from '../../../../java/lang/Unbox.js';
+import { LGRAPH_PROPERTY } from '../../LayeredUnboxSources.js';
 import { GraphProperties } from '../../options/GraphProperties.js';
 import { InternalProperties } from '../../options/InternalProperties.js';
 import { LayeredOptions } from '../../options/LayeredOptions.js';
@@ -80,7 +82,9 @@ export class ElkGraphImporter {
     //  input graph - with a different base value - would yield an unexpected result as the computed spacing
     //  values of the first layout run would be used (explicitly set spacing values are not overwritten).
     if (topLevelGraph.hasProperty(LayeredOptions.SPACING_BASE_VALUE)) {
-      LayeredSpacings.withBaseValue(topLevelGraph.getProperty(LayeredOptions.SPACING_BASE_VALUE)).apply(topLevelGraph);
+      // `withBaseValue(double)` unboxes: `hasProperty` is `containsKey`, so the `baseValue: null` of a graph text gets here
+      const baseValue = unboxDouble(topLevelGraph.getProperty(LayeredOptions.SPACING_BASE_VALUE), LGRAPH_PROPERTY);
+      LayeredSpacings.withBaseValue(baseValue).apply(topLevelGraph);
     }
 
     // Import the graph either with or without multiple nested levels of hierarchy

@@ -9,8 +9,8 @@
 // A MULTI-FILE program (issue #143, the method of #50): this entry file plus the helper sources in tools/vectors/LayeredCompoundVectors/,
 //   compiled by javac and started by jp_run of tools/vectors/java-program.sh (the script and tools/oracle/compound-sweep.sh go through it).
 //   JDK 21's source launcher takes one file, so `java LayeredCompoundVectors.java` no longer compiles. The helpers hold the former single
-//   file, cut at its section comments and kept in its order: LayeredCompoundVectorsEncoding, -Inputs, -Steps, -Models, -Families, -Sites,
-//   -Sweep. They are ONE CHAIN OF SUPERCLASSES that ends in this class, for two reasons:
+//   file, cut at its section comments and kept in its order: LayeredCompoundVectorsEncoding, -Inputs, -Steps, -Models, -Families,
+//   -SiteRows (the table of group sites, moved out of -Sites by issue #156), -Sites, -Sweep. They are ONE CHAIN OF SUPERCLASSES that ends in this class, for two reasons:
 //     (1) a superclass is initialized before its subclass (JLS 12.4.1), so every static initializer runs in the single file's textual
 //         order, before main, as it did;
 //     (2) a class inherits static members and member types, so a helper names everything an earlier helper declares without a
@@ -106,7 +106,8 @@
 //   every level), "greedy-hierarchical-one-sided" and "greedy-hierarchical-two-sided" (crossingMinimization.greedySwitchHierarchical.type on
 //   the root: one more stop each) and "median-sweep" (crossingMinimization.strategy MEDIAN_LAYER_SWEEP baked into every level);
 //   edge_label_placement-hierarchy01 "default" and "DOWN"; ticket-552_hierarchySelfLoopPorts, ticket-160_externalPortDummyNullPointer and
-//   ptolemy-clockdrifthierarchy "default" (the ptolemy model gets INCLUDE_CHILDREN at the root through options).
+//   ptolemy-clockdrifthierarchy "default" (the ptolemy model gets INCLUDE_CHILDREN at the root through options); and the inline graphs of
+//   the model id "evidence" (see "Evidence models" at the end of this group).
 //   WHEN a stop fires: ElkLayered notifies its TestController around every (graph, processor) pair through notifyProcessorReady /
 //   notifyProcessorFinished (the Root variants when the graph has no parent node). doCompoundLayout notifies the two compound processors
 //   directly: ready, process, finished on the ROOT graph, the preprocessor before hierarchicalLayout and the postprocessor after it.
@@ -164,6 +165,11 @@
 //       "seg/<k>/<i>" (i = position in the sorted values); graph = the path of CrossHierarchyEdge.getGraph(); type = PortType name
 //       (INPUT, OUTPUT, UNDEFINED). Null when the property is not set (never after the first stop).
 //   The row's input and options are those of a full row; the stops of one run share them.
+//   Evidence models (issues #60 and #165, EVIDENCE_MODEL_ROWS, model id "evidence", the variant names the graph; right after every models
+//   row above, so none of them changes or moves). Inline graphs (input = { elk }, options = {}), every stop of the run recorded as above:
+//     thickness             deepOutMerged (sites) with elk.edge.thickness 1 on e1 and 3 on e2. The merged dummy edges carry the larger
+//                           thickness (CompoundGraphPreprocessor.java:792-794) at every stop before the postprocessor, which removes them:
+//                           the last stop and the export do not show it.
 //
 // Group scenarios, id scenarios/<Class>/<name>/<direction>: inline compound graphs of 3 to 12 nodes run as above (INCLUDE_CHILDREN set in the
 //   graph at the root; children inherit it), in all four directions RIGHT, LEFT, DOWN, UP for parent-to-child, child-to-parent, both,
@@ -220,6 +226,17 @@
 //   .../hierarchicalPortFIXED_POS runs (a compound node c, port p without an explicit side at (0, 13), edges a -> p outside and p -> x
 //   inside, direction RIGHT, INCLUDE_CHILDREN; the oracle decides which, see the row). A throw outside a row of kind throws is an oracle
 //   throw (the row is not recorded).
+//   Arm search rows (issue #59, landed with #156; the last four of SITE_ROWS, so they stand before the throw rows): the graphs of
+//   tools/arm-search/north-south (its generate.ts derives each from the guards of the arms it reaches; the arms per row are in
+//   test/helpers/layered-compound-site-arms.json). All run rows: a root with INCLUDE_CHILDREN, direction RIGHT, and one compound node c
+//   (portConstraints FIXED_SIDE) around the chain x0 -> x1 -> x2 -> x3. The variant names the side of c's ports; a northern port is routed
+//   by SouthToNorthRoutingStrategy, a southern one by NorthToSouthRoutingStrategy:
+//     sites/HierarchicalPortOrthogonalEdgeRouter/splitSegment/{north,south}   p1 -> x1, p1 -> x3, x0 -> p2, x2 -> p2: two segments with
+//                                                     critical dependencies both ways; the router splits one, so the strategy sees a split
+//                                                     partner (java:72) and a dummy segment (java:47).
+//     sites/HierarchicalPortOrthogonalEdgeRouter/straightEdge/{north,south}   p1 -> x1, x2, x3 with x2 0.003 wider than the others: in a
+//                                                     segment that is not straight as a whole, the ends of one edge differ by 5e-4, less
+//                                                     than the straight edge tolerance (java:62).
 //   Evidence rows (issue #60, EVIDENCE_ROWS, appended after every row above so that none of them changes or moves): graphs on which a
 //   recorded field observes a statement the earlier rows reach without observing it. Each was chosen with a one-token mutant of the port
 //   that survived every earlier row and that the row kills (plans/compound-mutant-rows/items.md). All run rows, direction RIGHT,

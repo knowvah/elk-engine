@@ -95,6 +95,8 @@ describe('countModelOrderNodeChanges and countModelOrderPortChanges', () => {
     order[0]![1]!.setProperty(InternalProperties.MODEL_ORDER, 1);
     order[1]![0]!.setProperty(InternalProperties.MODEL_ORDER, 3);
     order[1]![1]!.setProperty(InternalProperties.MODEL_ORDER, 2);
+    // the importer sets it on every top-level graph (`ElkGraphImporter.java:254-256`); the comparator unboxes it
+    holder.lGraph().setProperty(InternalProperties.MAX_MODEL_ORDER_NODES, 4);
     holder.lGraph().setProperty(LayeredOptions.CONSIDER_MODEL_ORDER_STRATEGY, OrderingStrategy.NODES_AND_EDGES);
     expect(
       countModelOrderNodeChanges(

@@ -1,6 +1,6 @@
 ---
 title: Java 基础
-sourceHash: c7954cf57f261df3e6e03a8fae3dba0bf0eec8b9b945c1f54f1f40e4903a0a6a
+sourceHash: 224b1106d8d7fe734180709467fd0789b7da8b0f9e52e8bb0daea8bafeabe1e1
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -25,7 +25,7 @@ shim 仅依据 Javadoc 中的规范实现。不读取也不复制任何 OpenJDK 
 
 ## JVM 向量
 
-向量由 `tools/vectors/JavaVectors.java` 记录（Guava 33.3.0-jre 则由 `GuavaVectors.java` 记录）。它们是冻结的：重新生成会得到逐字节相同的文件。
+向量由 `tools/vectors/JavaVectors.java` 记录，该程序由 `tools/vectors/java-vectors.sh` 运行（Guava 33.3.0-jre 则由 `GuavaVectors.java` 记录，该程序由 `tools/vectors/guava-vectors.sh` 运行）。它们是冻结的：重新生成会得到逐字节相同的文件。
 
 | 分组   | 行数或脚本数                                                                                               |
 | ------ | ---------------------------------------------------------------------------------------------------------- |

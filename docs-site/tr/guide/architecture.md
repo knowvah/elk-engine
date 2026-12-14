@@ -1,6 +1,6 @@
 ---
 title: Mimari
-sourceHash: bd9497d352debbb8c889e45fc334c90f3e318451e38381e96d0a09fdce150fe5
+sourceHash: b99383dd9a8a68eee12177e972d0c132703ed0c9b6ccd149f559582d45d4c85c
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -17,6 +17,7 @@ sourceHash: bd9497d352debbb8c889e45fc334c90f3e318451e38381e96d0a09fdce150fe5
 | [elk-text.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-text.md)                           | ELK Text (`.elkt`) taşıması, Xtext alt kümesi, çalıştırma kılavuzu ve ertelenenler                                                                                         |
 | [elk-json-text.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-json-text.md)                 | ELK Textual JSON (`.elkj`) taşıması, tembel bağlama, çalıştırma kılavuzu ve ertelenenler                                                                                   |
 | [grandom.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/grandom.md)                             | grandom (`.elkr`) rastgele grafik üreteci taşıması, kanıtlar ve çalıştırma kılavuzu                                                                                        |
+| [graphviz-dot.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/graphviz-dot.md)                   | Graphviz DOT dili (`alg.graphviz.dot`) taşıması: model, ayrıştırıcı, otomatik satır kaydırmalı yazıcı, `DotExporter`/`DotImporter`, kanıtlar ve çalıştırma kılavuzu        |
 | [core-engine.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/core-engine.md)                     | Yerleşim motoru ile fixed, box ve random sağlayıcıları (görev 5a)                                                                                                          |
 | [melk-codegen.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/melk-codegen.md)                   | `.melk` üreteci, bekleyen türler, tembel sabitler, yeniden üretim                                                                                                          |
 | [complexity.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/complexity.md)                       | Her işlevi ölçen karmaşıklık kapısı (`npm run complexity`)                                                                                                                 |
@@ -77,7 +78,7 @@ takımı, 2.997 ok vakasının tam eşleştiği ve 76 throw'un iki tarafta da e�
 taşınmış bırakan dokuz kollu bağlantı ile kanıtlandı;
 [alg-layered-loops.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-loops.md)).
 Bileşik grafikler de çalışır (görev 7h: `compound` paketi, `HierarchicalNodeResizingProcessor` ve son kol; 540 oracle
-satırı (`full` 355, tüm ağaç duraklı `models` 73, `scenarios` 88, `sites` 24), 24 layered golden'ı, dokuz issue
+satırı (`full` 355, tüm ağaç duraklı `models` 73, `scenarios` 88, `sites` 24), 24 layered golden'ı (#68'den beri 27), dokuz issue
 takımı ve üç graph.json metodu, 1.164 ok vakasının tam eşleştiği ve 5 throw'un iki tarafta da eşleştiği 1.169 vakalık
 bir tarama ile kanıtlandı;
 [alg-layered-compound.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-compound.md)).
@@ -85,7 +86,7 @@ Layered algoritması artık her hiyerarşi işleme kipini çalıştırır: 59 en
 ve aşamalı liste boştur. #58 numaralı issue'nun üç `elk.stress` vakası görev 8b'yi bekledi ve kararı uygulandığından beri çalışır (görev layered-stress-cases). Henüz başka hiçbir
 yerleşim algoritması çalışmaz (mrtree, radial, force, disco, rectpacking, spore, topdownpacking, vertiflex). Görev
 8a'dan beri mrtree, radial ve vertiflex de çalışır (tam yerleşimler ve duraklardan oluşan dört referans dosyasında
-1.181 oracle satırı, 2.656 satırlık bir birim vektör referansı, 40 `trees` golden'ı, 6/6 ve 2/2 ile `MrTreeGraphSizeTest`
+1.181 oracle satırı, 2.656 satırlık bir birim vektör referansı, 37 `trees` golden'ı, 6/6 ve 2/2 ile `MrTreeGraphSizeTest`
 ve `CenterOnRootTest` ve algoritma başına 906 vakalık, her vakanın ya eşleştiği ya da teşhis edildiği bir tarama ile
 kanıtlandı; sonucu ağaca dönüştürülmüş bir hash kutusunun sırasına bağlı olan iki radial satır eşleştirilmedi,
 sınıflandırıldı; [alg-trees.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-trees.md)).
@@ -137,6 +138,14 @@ yapılandırmayı tam JVM `Random` dizisiyle ElkGraph'lara dönüştürür. Tohu
 birebirdir ve dokuz `test/corpus/generated/*.json` dosyasını yeniden üretir; tohumsuz yollar (kenar etiketi metni,
 hiyerarşiler arası karıştırma, eksik tohum) yalnızca değişmezlerle denetlenir. Giriş noktası dahilidir; bkz.
 [grandom.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/grandom.md).
+
+Graphviz DOT (`alg.graphviz.dot`, `GraphvizDot`): DOT metni, aynı Xtext alt kümesi üzerinde elle yazılmış bir sözcük
+çözümleyici ve ayrıştırıcıyla DOT modeline ayrıştırılır ve model, satırlar 255 sütunda kaydırılarak yeniden
+serileştirilir (Xtext'in `src/xtext/formatting2` içindeki otomatik satır kaydırma yolu). `DotExporter` bir
+ElkGraph'ı DOT modeline dönüştürür ve yerleşimi hesaplanmış bir DOT modelini geri okur; `DotImporter` bunun tersini
+yapar. Burada hiçbir şey Graphviz'i çalıştırmaz: bu, henüz taşınmamış olan `alg.graphviz.layouter` bundle'ının işidir
+(#95). Giriş noktası dahilidir; bkz.
+[graphviz-dot.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/graphviz-dot.md).
 
 ## Teknoloji yığını
 

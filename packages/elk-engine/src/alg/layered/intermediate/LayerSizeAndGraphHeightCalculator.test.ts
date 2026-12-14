@@ -13,7 +13,7 @@ import {
   loadRoutingRows,
   type RoutingRow,
 } from '../../../../test/helpers/layered-routing-replay-rows.js';
-import { dumpWithPropertyValues } from '../../../../test/helpers/layered-site-replay-dump.js';
+import { dumpLGraph } from '../../../../test/helpers/layered-framework-replay.js';
 import { LayoutMetaDataService } from '../../../core/data/LayoutMetaDataService.js';
 import type { LGraph } from '../graph/LGraph.js';
 import { INJECTED_ROUTER_FACTORIES } from '../../../../test/helpers/layered-replay-factories.js';
@@ -67,7 +67,7 @@ describe('LayerSizeAndGraphHeightCalculator (oracle rows)', () => {
       const actual = routingDump(graph, importRow(row).importDump);
       expect(compareRouting(actual, row.expected)).toEqual([]);
       if (row.expected.dump !== undefined) {
-        expect(compareRoutingFullDump({ ...actual, dump: dumpWithPropertyValues(graph) }, row.expected)).toEqual([]);
+        expect(compareRoutingFullDump({ ...actual, dump: dumpLGraph(graph) }, row.expected)).toEqual([]);
       }
     });
   }

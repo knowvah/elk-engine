@@ -15,7 +15,7 @@ WASM: layoutalgoritmerna är omimplementerade i vanlig TypeScript och verifierad
 `@knowvah/elk-engine@1.0.0` finns på npm. Alla ELK-layoutalgoritmer som ingår är portade och kontrollerade mot ELK
 byggt från källkod; [paritetsrapporten](/parity) har resultaten, och skillnader som fortfarande är öppna spåras som
 issues. Det publika API:et, 72 exporter, är fruset vid 1.0.0 och versionerna följer semver. Börja med
-[Kom igång](/guide/getting-started) och se [färdplanen](/guide/roadmap) för vad som kommer härnäst.
+[Kom igång](/sv/guide/getting-started) och se [färdplanen](/guide/roadmap) för vad som kommer härnäst.
 :::
 
 ## Java är specifikationen
@@ -49,7 +49,7 @@ Det publika API:et är den exportyta som godkänts i
 [#90](https://github.com/knowvah/elk-engine/issues/90), 72 exporter: ElkGraph-objektmodellen och
 fabrikerna i `ElkGraphUtil`, layoutmotorn, varje algoritms metadataleverantör och alternativklass,
 värdetyperna för kärnalternativen, ELK JSON-adaptern och den asynkrona funktionen `layout`. ELK JSON är en
-I/O-adapter, inte kärnmodellen. [Kom igång](/guide/getting-started) visar ytan i bruk. Ytan är fryst vid 1.0.0
+I/O-adapter, inte kärnmodellen. [Kom igång](/sv/guide/getting-started) visar ytan i bruk. Ytan är fryst vid 1.0.0
 och versionerna följer semver: att ta bort en export är en major-version.
 
 ## Körtidsbegränsningar

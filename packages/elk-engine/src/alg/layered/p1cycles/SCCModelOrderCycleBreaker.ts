@@ -4,7 +4,9 @@ import { LayoutProcessorConfiguration } from '../../../core/alg/LayoutProcessorC
 import type { IElkProgressMonitor } from '../../../core/util/IElkProgressMonitor.js';
 import * as Int32 from '../../../java/lang/Int32.js';
 import * as JavaInteger from '../../../java/lang/JavaInteger.js';
+import { unboxInteger } from '../../../java/lang/Unbox.js';
 import { LayeredPhases } from '../LayeredPhases.js';
+import { LGRAPH_PROPERTY } from '../LayeredUnboxSources.js';
 import type { LEdge } from '../graph/LEdge.js';
 import type { LGraph } from '../graph/LGraph.js';
 import type { LNode } from '../graph/LNode.js';
@@ -73,9 +75,11 @@ export abstract class SCCModelOrderCycleBreaker implements ILayoutPhase<LayeredP
     // E.g. A node with the LAST constraint needs to have a model order m = modelOrder + offset
     // such that m > m(n) with m(n) being the model order of a normal node n (without constraints).
     // Such that the highest model order has to be used as an offset
+    // This read (`:97`) and the one in the loop (`:110`) unbox an `Integer` property without a default; only a direct
+    // call finds it unset.
     const offset = Math.max(
       layeredGraph.getLayerlessNodes().length,
-      layeredGraph.getProperty(InternalProperties.MAX_MODEL_ORDER_NODES),
+      unboxInteger(layeredGraph.getProperty(InternalProperties.MAX_MODEL_ORDER_NODES), LGRAPH_PROPERTY),
     );
 
     while (true) {
@@ -89,7 +93,13 @@ export abstract class SCCModelOrderCycleBreaker implements ILayoutPhase<LayeredP
       }
 
       // highest model order only incoming
-      this.findNodes(offset, Int32.mul(offset, layeredGraph.getProperty(InternalProperties.CB_NUM_MODEL_ORDER_GROUPS)));
+      this.findNodes(
+        offset,
+        Int32.mul(
+          offset,
+          unboxInteger(layeredGraph.getProperty(InternalProperties.CB_NUM_MODEL_ORDER_GROUPS), LGRAPH_PROPERTY),
+        ),
+      );
 
       this.reverseGatheredEdges(layeredGraph);
 

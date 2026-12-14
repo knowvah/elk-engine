@@ -35,7 +35,7 @@ import { replayFull, replayScenario, runToStop, stopDiffs } from './layered-comp
 import { exportLikeOracle } from './graph-json-oracle.js';
 import { addNode } from './lgraph-builders.js';
 
-/** A stand-in with the Java simple class name of the resizer (not ported when this test was written; it is now). */
+/** A stand-in with the Java simple class name of the resizer. */
 class HierarchicalNodeResizingProcessor {
   process(): void {
     // a stub: only the class name matters
@@ -427,17 +427,18 @@ describe('option application and the engine route', () => {
     expect(tree.graphs.map((g) => g.levelPath)).toEqual(['root', 'root/a']);
   });
 
-  it('reaches the staged preprocessor on a compound row and lets the error propagate', () => {
+  it('lets an error of the compound preprocessor propagate', () => {
     const row = rowWith({
       'org.eclipse.elk.hierarchyHandling': { t: 'enum', c: 'HierarchyHandling', n: 'INCLUDE_CHILDREN' },
     });
-    const staged = vi.spyOn(CompoundGraphPreprocessor.prototype, 'process').mockImplementation(() => {
+    // the text is this stub's own (asserted below, so it stays); no arm is staged
+    const spy = vi.spyOn(CompoundGraphPreprocessor.prototype, 'process').mockImplementation(() => {
       throw new Error('staged here');
     });
     try {
       expect(() => runRow(row)).toThrow('staged here');
     } finally {
-      staged.mockRestore();
+      spy.mockRestore();
     }
   });
 });

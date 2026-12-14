@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
-// Helper 5 of 7 of the recorder tools/vectors/LayeredCompoundVectors.java (issue #143):
+// Helper 5 of 8 of the recorder tools/vectors/LayeredCompoundVectors.java (issue #143):
 // group full families, the compound graph builders, group models and scenarios.
 // The helpers are one chain of superclasses in the order of the former single file. The header of the entry file
 // says why, what a helper names without a qualifier, and how the program is built and run.
@@ -295,6 +295,32 @@ abstract class LayeredCompoundVectorsFamilies extends LayeredCompoundVectorsMode
                 }
                 out.add(modelSpec(f, "median-sweep", own, fopts("CROSSING_MINIMIZATION_STRATEGY", E("CrossingMinimizationStrategy", "MEDIAN_LAYER_SWEEP"))));
             }
+        }
+    }
+
+    // Evidence models (issues #60 and #165): inline graphs recorded as models runs, one row per stop, because what they show is gone at the
+    // last stop (see the header of LayeredCompoundVectors.java, "Group models"). Read right after modelSpecs, so the rows follow every
+    // earlier models row and precede the scenarios. EVIDENCE_MODEL_0 is SITE_3 (LayeredCompoundVectorsSiteRows.java, deepOutMerged) plus
+    // the two edge.thickness options: change the two together.
+
+    static final String EVIDENCE_MODEL_0 = """
+{"id":"root","x":0,"y":0,"width":0,"height":0,"children":[{"id":"b1","x":0,"y":0,"width":30,"height":30},{"id":"b2","x":0,"y":0,"width":30,"height":30},{"id":"c","x":0,"y":0,"width":30,"height":30,"children":[{"id":"d","x":0,"y":0,"width":30,"height":30,"children":[{"id":"x","x":0,"y":0,"width":30,"height":30,"ports":[{"id":"xp","x":0,"y":0,"width":4,"height":4,"layoutOptions":{"port.side":"EAST"}}]}]}]}],"layoutOptions":{"elk.direction":"RIGHT","hierarchyHandling":"INCLUDE_CHILDREN"},"edges":[{"id":"e1","sources":["xp"],"targets":["b1"],"layoutOptions":{"elk.edge.thickness":"1"}},{"id":"e2","sources":["xp"],"targets":["b2"],"layoutOptions":{"elk.edge.thickness":"3"}}]}""";
+
+    static final String[][] EVIDENCE_MODEL_ROWS = {
+        {"thickness", EVIDENCE_MODEL_0}
+    };
+
+    static final String EVIDENCE_MODEL = "evidence";
+
+    static void evidenceModelSpecs(List<Spec> out) {
+        for (String[] r : EVIDENCE_MODEL_ROWS) {
+            try { // here, outside the runs: buildAll would take an import error of our own graph for an oracle throw and drop its rows
+                ElkGraphJson.forGraph(r[1]).toElk();
+            } catch (RuntimeException e) {
+                throw new LayeredCompoundVectors.Bug("evidence model " + r[0] + " does not load: " + e);
+            }
+            out.add(new Spec("models/" + EVIDENCE_MODEL + "/" + r[0], "models", null, () -> ElkGraphJson.forGraph(r[1]).toElk(), null,
+                    new TreeMap<>(), EVIDENCE_MODEL, null, r[0]));
         }
     }
 

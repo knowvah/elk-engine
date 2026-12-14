@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 // The TS twin of the recorder's runs in tools/vectors/MrTreeVectors.java (mission 8a, T17):
-//   runStops(input)   `runStops`/`stopsBody` (MrTreeVectors.java:1098-1162). The Java offers no step hook (`MrTree.doLayout` runs the
+//   runStops(input)   `MrTreeVectors.runStops` and `MrTreeVectors.stopsBody`. The Java offers no step hook (`MrTree.doLayout` runs the
 //                     assembled list in one go), so, as the recorder does, the few orchestration lines of `TreeLayoutProvider.layout`
 //                     (TreeLayoutProvider.java:49-88) are replicated here around the REAL `ElkGraphImporter`, `ComponentsProcessor`
 //                     and `MrTree` (its private `updateModules` and `algorithm`, read the way the recorder reads them by reflection),
@@ -84,7 +84,7 @@ function withDeepStacks<T>(body: () => T): T {
   }
 }
 
-/** `stopsBody` (MrTreeVectors.java:1124-1162), the sequence of `TreeLayoutProvider.layout` (TreeLayoutProvider.java:49-88). */
+/** `MrTreeVectors.stopsBody`, the sequence of `TreeLayoutProvider.layout` (TreeLayoutProvider.java:49-88). */
 function stopsBody(root: ElkNode, stops: Stop[], step: { current: string }): void {
   if (!root.getProperty(MrTreeOptions.OMIT_NODE_MICRO_LAYOUT)) {
     NodeMicroLayout.forGraph(root).execute();

@@ -3,10 +3,17 @@ import type { ILayoutProcessor } from '../../../core/alg/ILayoutProcessor.js';
 import type { IElkProgressMonitor } from '../../../core/util/IElkProgressMonitor.js';
 import { devAssert } from '../../../java/lang/DevAssert.js';
 import * as Int32 from '../../../java/lang/Int32.js';
+import * as JavaInteger from '../../../java/lang/JavaInteger.js';
+import { unboxInteger } from '../../../java/lang/Unbox.js';
+import { LNODE_PROPERTY } from '../LayeredUnboxSources.js';
 import type { LEdge } from '../graph/LEdge.js';
 import type { LGraph } from '../graph/LGraph.js';
 import type { LNode } from '../graph/LNode.js';
 import { LayeredOptions } from '../options/LayeredOptions.js';
+
+/** The partition ID as an `int` (`:107`, `:110`), so a key with a null value is the JVM's NullPointerException. */
+const partitionOf = (lNode: LNode): number =>
+  unboxInteger(lNode.getProperty(LayeredOptions.PARTITIONING_PARTITION), LNODE_PROPERTY);
 
 /**
  * Reverses edges that connect higher-index to lower-index partitions. If all nodes have a partition set, the result is
@@ -63,18 +70,17 @@ export class PartitionPreprocessor implements ILayoutProcessor<LGraph> {
       const targetPartition = targetNode.getProperty(LayeredOptions.PARTITIONING_PARTITION);
 
       // We need to reverse an edge if sourcePartition > targetPartition
-      return sourcePartition > targetPartition;
+      // Either is null for a `partitioning.partition: null` of a graph text: `hasProperty` is `containsKey`
+      return JavaInteger.compareTo(sourcePartition, targetPartition, '"sourcePartition"') > 0;
     }
     // You need to check further in the graph to see if the is a connected partitioned node.
     // The node  order matters here, but I guess it is correct.
     // Traverse the graph breath first and check if there are partitioned nodes.
     // While doing so save the path to the partitioned node and reverse all edges leading to it if the target
     // partition is lower than the source partition.
-    const sourcePartition = sourceNode.getProperty(LayeredOptions.PARTITIONING_PARTITION);
+    const sourcePartition = partitionOf(sourceNode);
     // Remove all partitioned nodes with a higher partition ID than the source partition.
-    const partitionedNodesWithLowerPartition = partitionedNodes.filter(
-      (lNode) => lNode.getProperty(LayeredOptions.PARTITIONING_PARTITION) < sourcePartition,
-    );
+    const partitionedNodesWithLowerPartition = partitionedNodes.filter((lNode) => partitionOf(lNode) < sourcePartition);
 
     return this.reachesLowerPartition(sourceNode, partitionedNodesWithLowerPartition);
   }

@@ -89,7 +89,7 @@
 ## Observation: `layout()` cannot return a result that holds NaN
 
 - **Context**: laying the repro out through the port (T3 cross-check).
-- **Finding**: `src/layout.ts:92` runs `JSON.parse` on the exporter's text; the exporter writes a bare `NaN`, as the
+- **Finding**: `src/layout.ts:94` runs `JSON.parse` on the exporter's text; the exporter writes a bare `NaN`, as the
   Java's does, so the promise rejects with a JSON `SyntaxError`. Filed as #195 (`follow-up`, `cause:platform`).
 - **Impact**: a script that checks a NaN-producing graph through the port must use the engine and the exporter
   directly, or a NaN-tolerant reader, not `layout()`.

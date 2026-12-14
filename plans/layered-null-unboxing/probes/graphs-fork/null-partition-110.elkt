@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: EPL-2.0
+partitioning.activate: true
+node a {
+    partitioning.partition: 1
+}
+node b
+node c {
+    partitioning.partition: null
+}
+edge a -> b
+edge c -> b

@@ -1,4 +1,6 @@
 * text=auto eol=lf
+# A blank context line of a diff is one space: no whitespace error in a committed patch.
+*.patch -whitespace
 *.jar binary
 # Byte-meaningful vector inputs (CRLF/CR line tests): never normalise.
 packages/elk-engine/tools/vectors/elkt-*-scenarios/*.elkt -text

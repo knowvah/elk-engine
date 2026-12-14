@@ -1,6 +1,6 @@
 ---
 title: Java-grunnur
-sourceHash: c7954cf57f261df3e6e03a8fae3dba0bf0eec8b9b945c1f54f1f40e4903a0a6a
+sourceHash: 224b1106d8d7fe734180709467fd0789b7da8b0f9e52e8bb0daea8bafeabe1e1
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -30,7 +30,8 @@ aldrei ósjálfstæði (dependency); `src/guava/` geymir litla staðbundna hjál
 
 ## JVM-vigrar
 
-Vigrarnir eru skráðir af `tools/vectors/JavaVectors.java` (og `GuavaVectors.java` fyrir Guava
+Vigrarnir eru skráðir af `tools/vectors/JavaVectors.java`, sem `tools/vectors/java-vectors.sh`
+keyrir (og af `GuavaVectors.java`, sem `tools/vectors/guava-vectors.sh` keyrir, fyrir Guava
 33.3.0-jre). Þeir eru frystir: endurmyndun þeirra gefur skrár sem eru bæti fyrir bæti eins.
 
 | Hópur    | Línur eða skriftur                                                                                         |

@@ -1,35 +1,36 @@
 ---
 title: Architecture
-sourceHash: bd9497d352debbb8c889e45fc334c90f3e318451e38381e96d0a09fdce150fe5
+sourceHash: b99383dd9a8a68eee12177e972d0c132703ed0c9b6ccd149f559582d45d4c85c
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
 
 # Vue d’ensemble de l’architecture d’elk-engine
 
-| Document                                                                                                               | Contenu                                                                                                                                                            |
-| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [inventory.md](/guide/inventory)                                                                                       | Chaque bundle ELK : objet, LOC, sources générées, périmètre                                                                                                        |
-| [port-map.md](/guide/port-map)                                                                                         | Correspondance des paquets Java avec les modules de `src/`                                                                                                         |
-| [component-map.md](#carte-des-composants)                                                                              | Dépendances des bundles dans le périmètre ; éléments centraux du runtime                                                                                           |
-| [../translation-rules.md](/guide/translation-rules)                                                                    | Règles de Java vers TypeScript                                                                                                                                     |
-| [../conformance.md](/conformance)                                                                                      | Barre de comparaison et procédure de l’oracle (arrive plus tard dans cette mission)                                                                                |
-| [elk-text.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-text.md)                           | Portage d’ELK Text (`.elkt`), sous-ensemble d’Xtext, runbook et reports                                                                                            |
-| [elk-json-text.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-json-text.md)                 | Portage d’ELK Textual JSON (`.elkj`), liaison paresseuse, runbook et reports                                                                                       |
-| [grandom.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/grandom.md)                             | Portage du générateur de graphes aléatoires grandom (`.elkr`), preuves et runbook                                                                                  |
-| [core-engine.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/core-engine.md)                     | Moteur de layout et fournisseurs fixed, box et random (mission 5a)                                                                                                 |
-| [melk-codegen.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/melk-codegen.md)                   | Le générateur `.melk`, types en attente, constantes paresseuses, régénération                                                                                      |
-| [complexity.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/complexity.md)                       | Le portail de complexité qui mesure chaque fonction (`npm run complexity`)                                                                                         |
-| [alg-layered.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered.md)                     | Cadre layered (mission 7a) : modèle LGraph, transformation, classes par phase, runbook                                                                             |
-| [alg-layered-placement.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-placement.md) | Placement des nœuds layered (mission 7d) : p4nodes, Brandes-Köpf, cinq processeurs, lignes de géométrie, runbook                                                   |
-| [alg-layered-routing.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-routing.md)     | Routage des arêtes layered (mission 7e) : p5edges orthogonal, polyligne, splines, six processeurs, lignes de routage, runbook                                      |
-| [alg-layered-pipeline.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-pipeline.md)   | Pipeline layered (mission 7f) : `ElkLayered`, `GraphConfigurator`, composantes, quatre processeurs, lignes de layout complet, sous-ensemble du runner, runbook     |
-| [alg-layered-labels.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-labels.md)       | Étiquettes layered (mission 7f2) : processeurs d’étiquettes et de commentaires, dézippage, sortie de débogage, visiteur, lignes d’étiquettes, balayage, runbook    |
-| [alg-layered-loops.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-loops.md)         | Boucles propres, wrapping et compactage layered (mission 7g) : paquet loops, points de rupture, compactage 1D, `ComponentsCompactor`, lignes, balayage, runbook    |
-| [alg-layered-compound.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-compound.md)   | Graphes composés layered (mission 7h) : paquet `compound`, pilote hiérarchique, arrêts d’arbre entier, goldens, balayage, jumeaux d’ordre de hachage, runbook      |
-| [parity-dashboard.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/parity-dashboard.md)           | Balayage TS contre l’oracle (ligne 9) : runner shardé, contrat de synthèse, annotations, rapport, runbook                                                          |
-| [text-sizing-seam.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/text-sizing-seam.md)           | Mesure enfichable du texte des étiquettes (ligne 10) : patch 0003, le jumeau TS, mode fixed, preuves, runbook                                                      |
-| [elk-upgrade.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-upgrade.md)                     | Déplacer l’épinglage d’ELK (ligne 13) : tri du diff net, série de patchs, reconstruction, réenregistrement, balayages, tri du diff des références, mode répétition |
+| Document                                                                                                               | Contenu                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [inventory.md](/guide/inventory)                                                                                       | Chaque bundle ELK : objet, LOC, sources générées, périmètre                                                                                                          |
+| [port-map.md](/guide/port-map)                                                                                         | Correspondance des paquets Java avec les modules de `src/`                                                                                                           |
+| [component-map.md](#carte-des-composants)                                                                              | Dépendances des bundles dans le périmètre ; éléments centraux du runtime                                                                                             |
+| [../translation-rules.md](/guide/translation-rules)                                                                    | Règles de Java vers TypeScript                                                                                                                                       |
+| [../conformance.md](/conformance)                                                                                      | Barre de comparaison et procédure de l’oracle (arrive plus tard dans cette mission)                                                                                  |
+| [elk-text.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-text.md)                           | Portage d’ELK Text (`.elkt`), sous-ensemble d’Xtext, runbook et reports                                                                                              |
+| [elk-json-text.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-json-text.md)                 | Portage d’ELK Textual JSON (`.elkj`), liaison paresseuse, runbook et reports                                                                                         |
+| [grandom.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/grandom.md)                             | Portage du générateur de graphes aléatoires grandom (`.elkr`), preuves et runbook                                                                                    |
+| [graphviz-dot.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/graphviz-dot.md)                   | Portage du langage Graphviz DOT (`alg.graphviz.dot`) : modèle, parseur, écrivain avec retour à la ligne automatique, `DotExporter`/`DotImporter`, preuves et runbook |
+| [core-engine.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/core-engine.md)                     | Moteur de layout et fournisseurs fixed, box et random (mission 5a)                                                                                                   |
+| [melk-codegen.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/melk-codegen.md)                   | Le générateur `.melk`, types en attente, constantes paresseuses, régénération                                                                                        |
+| [complexity.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/complexity.md)                       | Le portail de complexité qui mesure chaque fonction (`npm run complexity`)                                                                                           |
+| [alg-layered.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered.md)                     | Cadre layered (mission 7a) : modèle LGraph, transformation, classes par phase, runbook                                                                               |
+| [alg-layered-placement.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-placement.md) | Placement des nœuds layered (mission 7d) : p4nodes, Brandes-Köpf, cinq processeurs, lignes de géométrie, runbook                                                     |
+| [alg-layered-routing.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-routing.md)     | Routage des arêtes layered (mission 7e) : p5edges orthogonal, polyligne, splines, six processeurs, lignes de routage, runbook                                        |
+| [alg-layered-pipeline.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-pipeline.md)   | Pipeline layered (mission 7f) : `ElkLayered`, `GraphConfigurator`, composantes, quatre processeurs, lignes de layout complet, sous-ensemble du runner, runbook       |
+| [alg-layered-labels.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-labels.md)       | Étiquettes layered (mission 7f2) : processeurs d’étiquettes et de commentaires, dézippage, sortie de débogage, visiteur, lignes d’étiquettes, balayage, runbook      |
+| [alg-layered-loops.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-loops.md)         | Boucles propres, wrapping et compactage layered (mission 7g) : paquet loops, points de rupture, compactage 1D, `ComponentsCompactor`, lignes, balayage, runbook      |
+| [alg-layered-compound.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-compound.md)   | Graphes composés layered (mission 7h) : paquet `compound`, pilote hiérarchique, arrêts d’arbre entier, goldens, balayage, jumeaux d’ordre de hachage, runbook        |
+| [parity-dashboard.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/parity-dashboard.md)           | Balayage TS contre l’oracle (ligne 9) : runner shardé, contrat de synthèse, annotations, rapport, runbook                                                            |
+| [text-sizing-seam.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/text-sizing-seam.md)           | Mesure enfichable du texte des étiquettes (ligne 10) : patch 0003, le jumeau TS, mode fixed, preuves, runbook                                                        |
+| [elk-upgrade.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-upgrade.md)                     | Déplacer l’épinglage d’ELK (ligne 13) : tri du diff net, série de patchs, reconstruction, réenregistrement, balayages, tri du diff des références, mode répétition   |
 
 ## Ce qu’est elk-engine
 
@@ -85,14 +86,14 @@ branches portées ;
 [alg-layered-loops.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-loops.md)).
 Les graphes composés s’exécutent aussi (mission 7h : le paquet `compound`, `HierarchicalNodeResizingProcessor` et la
 dernière branche, prouvés par 540 lignes d’oracle (`full` 355, `models` 73 avec arrêts d’arbre entier, `scenarios` 88,
-`sites` 24), 24 goldens layered, les neuf suites d’issues et trois méthodes graph.json, un balayage de 1 169 cas dont
+`sites` 24), 24 goldens layered (27 depuis #68), les neuf suites d’issues et trois méthodes graph.json, un balayage de 1 169 cas dont
 les 1 164 cas ok concordent exactement et dont les 5 exceptions concordent des deux côtés ;
 [alg-layered-compound.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-compound.md)).
 L’algorithme layered exécute désormais tous les modes de gestion de la hiérarchie : 59 branches d’enum sont portées,
 aucune n’est en attente et la liste d’étapes est vide. Les trois cas `elk.stress` de l’issue #58 attendaient la mission 8b et s’exécutent depuis que sa décision a été appliquée (mission layered-stress-cases). Aucun autre algorithme de layout ne s’exécute encore (mrtree, radial, force, disco, rectpacking, spore,
 topdownpacking, vertiflex). Depuis la mission 8a, mrtree, radial et vertiflex s’exécutent aussi (prouvés par 1 181
 lignes d’oracle dans quatre références de layouts complets et d’arrêts, une référence de vecteurs unitaires de 2 656
-lignes, 40 goldens `trees`, `MrTreeGraphSizeTest` et `CenterOnRootTest` à 6/6 et 2/2, et un balayage de 906 cas par
+lignes, 37 goldens `trees`, `MrTreeGraphSizeTest` et `CenterOnRootTest` à 6/6 et 2/2, et un balayage de 906 cas par
 algorithme dans lequel chaque cas concorde ou est diagnostiqué ; deux lignes radial dont le résultat dépend de l’ordre
 d’un bac de hachage transformé en arbre sont classées, non concordantes ;
 [alg-trees.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-trees.md)). Depuis la mission 8b,
@@ -146,6 +147,14 @@ l’octet près à l’oracle et reproduit les neuf fichiers `test/corpus/genera
 des étiquettes d’arêtes, mélange entre hiérarchies, graine manquante) ne sont vérifiés que par des invariants. Le
 point d’entrée est interne ; voir
 [grandom.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/grandom.md).
+
+Graphviz DOT (`alg.graphviz.dot`, `GraphvizDot`) : le texte DOT est analysé en modèle DOT par un lexeur et un
+parseur écrits à la main sur le même sous-ensemble d’Xtext, et le modèle se sérialise de nouveau avec des lignes
+coupées à 255 colonnes (le chemin de retour à la ligne automatique d’Xtext, dans `src/xtext/formatting2`).
+`DotExporter` transforme un ElkGraph en modèle DOT et relit un modèle DOT dont le layout est calculé ; `DotImporter`
+fait l’inverse. Rien ici n’exécute Graphviz : c’est le rôle de `alg.graphviz.layouter`, pas encore porté (#95). Le
+point d’entrée est interne ; voir
+[graphviz-dot.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/graphviz-dot.md).
 
 ## Pile technique
 

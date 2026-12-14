@@ -1,6 +1,6 @@
 ---
 title: Java 基礎
-sourceHash: c7954cf57f261df3e6e03a8fae3dba0bf0eec8b9b945c1f54f1f40e4903a0a6a
+sourceHash: 224b1106d8d7fe734180709467fd0789b7da8b0f9e52e8bb0daea8bafeabe1e1
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -25,7 +25,7 @@ Shim 僅依據 Javadoc 中的規格實作。不讀取也不複製任何 OpenJDK 
 
 ## JVM 向量
 
-向量由 `tools/vectors/JavaVectors.java` 錄製（Guava 33.3.0-jre 則由 `GuavaVectors.java` 錄製）。它們是凍結的：重新產生會得到逐位元組相同的檔案。
+向量由 `tools/vectors/JavaVectors.java` 錄製，該程式由 `tools/vectors/java-vectors.sh` 執行（Guava 33.3.0-jre 則由 `GuavaVectors.java` 錄製，該程式由 `tools/vectors/guava-vectors.sh` 執行）。它們是凍結的：重新產生會得到逐位元組相同的檔案。
 
 | 群組   | 資料列或腳本                                                                                               |
 | ------ | ---------------------------------------------------------------------------------------------------------- |

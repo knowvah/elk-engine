@@ -1,0 +1,1680 @@
+[
+  {
+    "file": "packages/elk-engine/src/alg/common/BowyerWatsonTriangulation.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 88.88
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, BowyerWatsonTriangulation.java:38."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/NaiveMinST.ts",
+    "coverage": {
+      "lines": 95.74,
+      "statements": 95.83,
+      "branches": 88.23,
+      "functions": 88.88
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, NaiveMinST.java:39. The two null guards: every edge gets a weight at NaiveMinST.java:54 before the read at :88, and the node looked up at NaiveMinST.java:114 was found in the map."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/compaction/DebugUtil.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 80
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, DebugUtil.java:30."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/compaction/oned/CompareFuzzy.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 83.33
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, CompareFuzzy.java:26."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/compaction/oned/OneDimensionalCompactorConstraints.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 50,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "A constraint between two nodes of one group. Both calculators skip such pairs, but predefined constraints (OneDimensionalCompactor.java:446-452) are not checked.",
+    "issue": 227
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/compaction/oned/OneDimensionalCompactorDirections.ts",
+    "coverage": {
+      "lines": 92.3,
+      "statements": 92.3,
+      "branches": 77.77,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "changeDirection(UNDEFINED) from LEFT, RIGHT, UP and DOWN: four default arms that change nothing. The defaults at OneDimensionalCompactor.java:221 (the short-circuit at :192 excludes UNDEFINED) and :302 are unreachable.",
+    "issue": 227
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/nodespacing/NodeDimensionCalculation.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 80
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, NodeDimensionCalculation.java:31."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/nodespacing/NodeLabelAndSizeCalculator.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 88.88
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, NodeLabelAndSizeCalculator.java:53."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/nodespacing/internal/algorithm/CellSystemConfigurator.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 83.33
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, CellSystemConfigurator.java:35."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/nodespacing/internal/algorithm/InsidePortLabelCellCreator.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 85.71
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, InsidePortLabelCellCreator.java:36."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/nodespacing/internal/algorithm/LabelPlacer.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 80
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, LabelPlacer.java:32."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/nodespacing/internal/algorithm/NodeLabelCellCreator.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 85.71
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, NodeLabelCellCreator.java:40."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/nodespacing/internal/algorithm/NodeSizeCalculator.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 80
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, NodeSizeCalculator.java:34."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/nodespacing/internal/algorithm/PortContextCreator.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 66.66
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, PortContextCreator.java:33."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/nodespacing/internal/algorithm/PortLabelPlacementCalculator.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 75
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, PortLabelPlacementCalculator.java:44."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/nodespacing/internal/algorithm/PortLabelPlacementCalculatorConstrainedInside.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 85.71
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, PortLabelPlacementCalculator.java:44 (a split of that class)."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/nodespacing/internal/algorithm/PortLabelPlacementCalculatorConstrainedOutside.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 80
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, PortLabelPlacementCalculator.java:44 (a split of that class)."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/nodespacing/internal/algorithm/PortLabelPlacementCalculatorSimpleInside.ts",
+    "coverage": {
+      "lines": 96.87,
+      "statements": 95.38,
+      "branches": 96.55,
+      "functions": 81.81
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, PortLabelPlacementCalculator.java:44; the assert-false default of the port-side switch, PortLabelPlacementCalculator.java:207-208."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/nodespacing/internal/algorithm/PortLabelPlacementCalculatorSimpleOutside.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 87.5
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, PortLabelPlacementCalculator.java:44 (a split of that class)."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/polyomino/ProfileFill.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 83.33
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, ProfileFill.java:42."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/spore/InternalProperties.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 0
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, InternalProperties.java:39."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/common/utils/Utils.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 66.66
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, Utils.java:30."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/disco/transform/OffsetApplier.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 75,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The null arm of ElkGraphTransformer.java:737: JUNCTION_POINTS has a non-null default, and MapPropertyHolder.java:67-73 returns it for an unset property."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/graphviz/dot/dot/Attribute.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 80,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The non-null default arms of eIsSet, AttributeImpl.java:220 and :222: both default constants are null (AttributeImpl.java:52, :72)."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/graphviz/dot/dot/Port.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 80,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The non-null default arms of eIsSet, PortImpl.java:221 and :223: both default constants are null (PortImpl.java:53, :73)."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/graphviz/dot/parser/GraphvizDotAssignment.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 84.61,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "Conversion-failure arms: no token, a thrown value that is not an Error, and the class-name message. A test needs a value converter service that fails.",
+    "issue": 229
+  },
+  {
+    "file": "packages/elk-engine/src/alg/graphviz/dot/parser/GraphvizDotParser.ts",
+    "coverage": {
+      "lines": 97.26,
+      "statements": 97.71,
+      "branches": 88.4,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "Six recoverRule catches and eight null-result arms: syntax errors inside a model, graph, node, edge target or port rule.",
+    "issue": 229
+  },
+  {
+    "file": "packages/elk-engine/src/alg/graphviz/dot/transform/Attributes.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 0
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, Attributes.java:27."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/graphviz/dot/transform/DotImporterTransform.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 96.87,
+      "branches": 88.23,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "Two port-local rethrows in the margin parsing, for an exception that the Java catch clauses (DotImporter.java) let through.",
+    "issue": 229
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/DebugUtil.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 75
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, DebugUtil.java:31."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/DotDebugUtil.ts",
+    "coverage": {
+      "lines": 98.52,
+      "statements": 98.55,
+      "branches": 75,
+      "functions": 87.5
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, DotDebugUtil.java:41; a null designation, DotDebugUtil.java:179 and :184, which LNode.java:545 excludes; an empty option list, DotDebugUtil.java:212. Open: an origin that is no node (:191)."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/JsonDebugUtil.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 85.71
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, JsonDebugUtil.java:51."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/JsonDebugUtilGraph.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 86.36,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "A null designation, JsonDebugUtil.java:630 and JsonDebugUtil.java:636, which LNode.java:545 excludes. Open: an origin that is no node (:643)."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/compaction/oned/CGroup.ts",
+    "coverage": {
+      "lines": 95.23,
+      "statements": 95.23,
+      "branches": 66.66,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "The exception for a node of another group (CGroup.java), and removeCNode of a node that is not in the group.",
+    "issue": 227
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/compaction/oned/CNode.ts",
+    "coverage": {
+      "lines": 66.66,
+      "statements": 66.66,
+      "branches": 0,
+      "functions": 50
+    },
+    "reason": "debug-only",
+    "note": "getDebugSVG() and the toString() it prints, used only by the debug drawing of OneDimensionalCompactor.java:581."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/compaction/oned/CompareFuzzy.ts",
+    "coverage": {
+      "lines": 57.14,
+      "statements": 57.14,
+      "branches": 100,
+      "functions": 83.33
+    },
+    "reason": "needs-evidence",
+    "note": "eq(), ge() and le(), which nothing calls. The private constructor, CompareFuzzy.java:25, is unreachable.",
+    "issue": 227
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/compaction/oned/OneDimensionalCompactor.ts",
+    "coverage": {
+      "lines": 89.33,
+      "statements": 88.15,
+      "branches": 69.23,
+      "functions": 85.71
+    },
+    "reason": "needs-evidence",
+    "note": "The default locking strategy, setCompactionAlgorithm, compact() without a direction, the two finished-instance exceptions, and an unsupported direction. drawHitboxes is debug-only.",
+    "issue": 227
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/compaction/oned/OneDimensionalCompactorConstraints.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 50,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "A constraint inside one group, OneDimensionalCompactor.java:494: both calculators skip such pairs (ScanlineConstraintCalculator.java:245, :253; QuadraticConstraintCalculation.java:43)."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/compaction/oned/OneDimensionalCompactorDebug.ts",
+    "coverage": {
+      "lines": 4.76,
+      "statements": 4.76,
+      "branches": 100,
+      "functions": 0
+    },
+    "reason": "debug-only",
+    "note": "drawHitboxes and its view box: the debug SVG of OneDimensionalCompactor.java:552, which nothing calls."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/compaction/oned/OneDimensionalCompactorDirections.ts",
+    "coverage": {
+      "lines": 92.3,
+      "statements": 92.3,
+      "branches": 77.77,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "changeDirection(UNDEFINED) from LEFT, RIGHT, UP and DOWN: four default arms that change nothing. The defaults of the UNDEFINED case and of the outer switch are unreachable.",
+    "issue": 227
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/compaction/oned/OneDimensionalCompactorTransforms.ts",
+    "coverage": {
+      "lines": 96,
+      "statements": 96,
+      "branches": 83.33,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The parent-node arm of OneDimensionalCompactor.java:436: CNode.java:42 sets parentNode to null and nothing in ELK assigns it."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/compaction/oned/Quadruplet.ts",
+    "coverage": {
+      "lines": 50,
+      "statements": 50,
+      "branches": 42.85,
+      "functions": 75
+    },
+    "reason": "needs-evidence",
+    "note": "The four-argument constructor, set(value, direction) for every direction, and get() of UNDEFINED.",
+    "issue": 227
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/compaction/oned/algs/ScanlineConstraintCalculator.ts",
+    "coverage": {
+      "lines": 76,
+      "statements": 76,
+      "branches": 43.18,
+      "functions": 77.77
+    },
+    "reason": "needs-evidence",
+    "note": "sweep() with a filter that excludes a node and with a spacing above zero. calculateConstraints passes neither, so a test needs a subclass.",
+    "issue": 227
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/compaction/oned/algs/ScanlineConstraintCalculatorTreeSet.ts",
+    "coverage": {
+      "lines": 89.65,
+      "statements": 89.65,
+      "branches": 87.5,
+      "functions": 81.81
+    },
+    "reason": "needs-evidence",
+    "note": "floor() and ceiling() of the port-local TreeSet, which the scanline does not call.",
+    "issue": 227
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/compaction/recthull/Point.ts",
+    "coverage": {
+      "lines": 70,
+      "statements": 70,
+      "branches": 83.33,
+      "functions": 80
+    },
+    "reason": "needs-evidence",
+    "note": "hashCode(), and equals() with null and with an object of another class.",
+    "issue": 227
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/compaction/recthull/PointQuadrant.ts",
+    "coverage": {
+      "lines": 70,
+      "statements": 66.66,
+      "branches": 90.9,
+      "functions": 75
+    },
+    "reason": "needs-evidence",
+    "note": "The methods that the Java compiler gives an enum: valueOf (found and not found), name and compareTo.",
+    "issue": 226
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/compaction/recthull/Scanline.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 50,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "execute() with a list of event handlers instead of one.",
+    "issue": 227
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/components/AbstractGraphPlacer.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 50,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The null arms of AbstractGraphPlacer.java:85 and AbstractGraphPlacer.java:133: JUNCTION_POINTS has a non-null default, returned by MapPropertyHolder.java:67-73."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/components/ComponentsCompactor.ts",
+    "coverage": {
+      "lines": 99.37,
+      "statements": 99.37,
+      "branches": 89.47,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The arms for a side other than the four, ComponentsCompactor.java:291 and ComponentsCompactor.java:332: an external port dummy always has one (LGraphUtil.java:905-907). Reachable: an external edge with an oblique step (ComponentsCompactor.ts:170)."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/components/ComponentsCompactorInternalConnectedComponents.ts",
+    "coverage": {
+      "lines": 60,
+      "statements": 60,
+      "branches": 100,
+      "functions": 33.33
+    },
+    "reason": "needs-evidence",
+    "note": "The iterator and isContainsExternalExtensions(), which nothing calls.",
+    "issue": 227
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/components/ComponentsCompactorInternalExternalExtension.ts",
+    "coverage": {
+      "lines": 83.33,
+      "statements": 83.33,
+      "branches": 100,
+      "functions": 60
+    },
+    "reason": "needs-evidence",
+    "note": "getRepresentor() and getParent(), which nothing calls.",
+    "issue": 227
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/components/ComponentsCompactorInternalUnionExternalExtension.ts",
+    "coverage": {
+      "lines": 83.33,
+      "statements": 83.33,
+      "branches": 100,
+      "functions": 80
+    },
+    "reason": "needs-evidence",
+    "note": "getParent(), which throws an UnsupportedOperationException and which nothing calls.",
+    "issue": 227
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/components/ComponentsCompactorPortSides.ts",
+    "coverage": {
+      "lines": 88.88,
+      "statements": 88.88,
+      "branches": 87.5,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The UNDEFINED result of the private portSideToDirection, ComponentsCompactor.java:582: an external port dummy always has one of the four sides (LGraphUtil.java:905-907)."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/graph/LGraphAdapters.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 66.66
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, LGraphAdapters.java:51."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/graph/transform/ElkGraphLayoutTransferrerNonMutating.ts",
+    "coverage": {
+      "lines": 90.22,
+      "statements": 90.22,
+      "branches": 78.84,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "Spline routing, an edge without a target element, external ports, computed padding, included port labels and a fixed graph size in the non-mutating transfer. The null junction points are unreachable.",
+    "issue": 228
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/EndLabelPreprocessorPlacement.ts",
+    "coverage": {
+      "lines": 93.9,
+      "statements": 91.95,
+      "branches": 91.42,
+      "functions": 87.5
+    },
+    "reason": "unreachable",
+    "note": "The assert-false defaults, EndLabelPreprocessor.java:408 and :482 (the callers pass four constants, EndLabelPreprocessor.java:258-262), and a port without a side, EndLabelPreprocessor.java:278."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/HypernodesProcessor.ts",
+    "coverage": {
+      "lines": 94.31,
+      "statements": 94.38,
+      "branches": 86,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "A port without a side, HypernodesProcessor.java:57 (PortSideProcessor.java:103-106 sets one), and null junction points, HypernodesProcessor.java:177. Open: top and bottom ports, and two bend-point arms."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/LabelDummySwitcherSupport.ts",
+    "coverage": {
+      "lines": 75,
+      "statements": 75,
+      "branches": 50,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "next() on an empty list, LabelDummySwitcher.java:386-387 and :569-572: LongEdgeSplitter.java:159 and :165 give every label and long-edge dummy one edge in and one out."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/LayerConstraintPostprocessor.ts",
+    "coverage": {
+      "lines": 98.43,
+      "statements": 96.92,
+      "branches": 94.28,
+      "functions": 87.5
+    },
+    "reason": "unreachable",
+    "note": "The assert-false default, LayerConstraintPostprocessor.java:197, and a neighbour that is no label dummy, LayerConstraintPostprocessor.java:172: the checks at :128 and :134 have thrown."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/LongEdgeJoiner.ts",
+    "coverage": {
+      "lines": 95.45,
+      "statements": 95.45,
+      "branches": 80,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The null arms of LongEdgeJoiner.java:164 and LongEdgeJoiner.java:165: JUNCTION_POINTS has a non-null default, returned by MapPropertyHolder.java:67-73."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/NorthSouthPortPreprocessorDummies.ts",
+    "coverage": {
+      "lines": 87.31,
+      "statements": 87.5,
+      "branches": 80,
+      "functions": 92.85
+    },
+    "reason": "unreachable",
+    "note": "createOldApproachDummies and its call, NorthSouthPortPreprocessor.java:481: dead behind the constant USE_NEW_APPROACH = true, NorthSouthPortPreprocessor.java:148."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/PortSideProcessor.ts",
+    "coverage": {
+      "lines": 95,
+      "statements": 95,
+      "branches": 87.5,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The port-dummy arm of PortSideProcessor.java:101: CompoundGraphPreprocessor.java:133-137 sets PORT_DUMMY together with FIXED_SIDE and a side, so PortSideProcessor.java:81 skips such a port."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/SelfLoopPortRestorer.ts",
+    "coverage": {
+      "lines": 94.73,
+      "statements": 90,
+      "branches": 92.3,
+      "functions": 75
+    },
+    "reason": "unreachable",
+    "note": "The assert-false arm of the switch at SelfLoopPortRestorer.java:65: SelfLoopPreProcessor.java:103-105 hides no ports when their order is fixed."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/SortByInputModelProcessor.ts",
+    "coverage": {
+      "lines": 88.05,
+      "statements": 87.5,
+      "branches": 92.85,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "insertionSortPort, a public method that nothing calls.",
+    "issue": 228
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/compaction/EdgeAwareScanlineConstraintCalculation.ts",
+    "coverage": {
+      "lines": 97.93,
+      "statements": 98.07,
+      "branches": 89.18,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "A segment that ignores neither spacing (EdgeAwareScanlineConstraintCalculation.java:226) and an origin of a third kind (:251): LGraphToCGraphTransformer.java:158 and :395 set the only two. Open: the routing style exception (:65)."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/compaction/LGraphToCGraphTransformerSplines.ts",
+    "coverage": {
+      "lines": 95.45,
+      "statements": 95.58,
+      "branches": 87.5,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The empty spline, LGraphToCGraphTransformer.java:525, which the filter at :482 removes; the straight last segment and the missing needle, LGraphToCGraphTransformer.java:541, :545, :566 and :575."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/compaction/VerticalSegment.ts",
+    "coverage": {
+      "lines": 88.88,
+      "statements": 88.88,
+      "branches": 92.85,
+      "functions": 80
+    },
+    "reason": "debug-only",
+    "note": "toString(), used only in debug output (VerticalSegment.java:178). The null arm of VerticalSegment.java:102 is unreachable: JUNCTION_POINTS has a non-null default."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/loops/ordering/PortRestorerAddMode.ts",
+    "coverage": {
+      "lines": 35.71,
+      "statements": 33.33,
+      "branches": 0,
+      "functions": 37.5
+    },
+    "reason": "needs-evidence",
+    "note": "The methods that the Java compiler gives an enum: values, valueOf (found and not found), ordinal, name, toString and compareTo.",
+    "issue": 226
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/loops/ordering/PortRestorerPortList.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 88.88,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "A port of a dummy that belongs to another port or has no edge, PortRestorer.java:476 and :478: each dummy is made for one port with edges, NorthSouthPortPreprocessor.java:481, :564 and :587."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/loops/ordering/PortRestorerPortSideArea.ts",
+    "coverage": {
+      "lines": 46.66,
+      "statements": 43.75,
+      "branches": 0,
+      "functions": 37.5
+    },
+    "reason": "needs-evidence",
+    "note": "The methods that the Java compiler gives an enum: valueOf (found and not found), ordinal, name, toString and compareTo.",
+    "issue": 226
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/loops/ordering/PortSideAssigner.ts",
+    "coverage": {
+      "lines": 97.87,
+      "statements": 96.42,
+      "branches": 85.71,
+      "functions": 92.3
+    },
+    "reason": "unreachable",
+    "note": "The assert-false default, PortSideAssigner.java:55-56 (all constants have a case), and the false arm of PortSideAssigner.java:98, the negation of the test at :94."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/loops/ordering/PortSideAssignerTarget.ts",
+    "coverage": {
+      "lines": 80.48,
+      "statements": 78.57,
+      "branches": 0,
+      "functions": 81.48
+    },
+    "reason": "needs-evidence",
+    "note": "The methods that the Java compiler gives an enum: valueOf (found and not found), ordinal, name, toString and compareTo.",
+    "issue": 226
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/loops/routing/LabelPlacer.ts",
+    "coverage": {
+      "lines": 92.9,
+      "statements": 89.63,
+      "branches": 90.8,
+      "functions": 77.77
+    },
+    "reason": "unreachable",
+    "note": "The assert-false defaults and else arms, LabelPlacer.java:126, :174, :249, :286, :360 and :399, and the equal arm of LabelPlacer.java:191: loops share no port. Reachable by a direct call: a null alignment."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/loops/routing/OrthogonalSelfLoopRouterEdgeRoutingDirection.ts",
+    "coverage": {
+      "lines": 60,
+      "statements": 60,
+      "branches": 100,
+      "functions": 33.33
+    },
+    "reason": "needs-evidence",
+    "note": "The methods that the Java compiler gives an enum: name and toString.",
+    "issue": 226
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/loops/routing/SplineSelfLoopRouter.ts",
+    "coverage": {
+      "lines": 95.83,
+      "statements": 96.15,
+      "branches": 75,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The null guard for the unboxing at SplineSelfLoopRouter.java:46: SPACING_EDGE_LABEL has a non-null default."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/preserveorder/ModelOrderNodeComparatorPreviousLayer.ts",
+    "coverage": {
+      "lines": 87.14,
+      "statements": 85.91,
+      "branches": 94,
+      "functions": 87.5
+    },
+    "reason": "unreachable",
+    "note": "The assert-false tail of the comparison by the previous layer, ModelOrderNodeComparator.java:189-201, and its fall-through, ModelOrderNodeComparator.java:216: both nodes connect to that layer."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/preserveorder/ModelOrderNodeComparatorState.ts",
+    "coverage": {
+      "lines": 90,
+      "statements": 81.81,
+      "branches": 100,
+      "functions": 50
+    },
+    "reason": "needs-evidence",
+    "note": "A port-local default of the compare field, which the comparator's constructor overwrites.",
+    "issue": 228
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/wrapping/BreakingPointRemover.ts",
+    "coverage": {
+      "lines": 98.55,
+      "statements": 98.59,
+      "branches": 75,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The null arms of BreakingPointRemover.java:166 and BreakingPointRemover.java:188: JUNCTION_POINTS has a non-null default, returned by MapPropertyHolder.java:67-73."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/intermediate/wrapping/CuttingUtils.ts",
+    "coverage": {
+      "lines": 98.36,
+      "statements": 98.38,
+      "branches": 90,
+      "functions": 85.71
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, CuttingUtils.java:39. Reachable by a direct call: a layer index out of bounds."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/options/InternalProperties.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 0
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, InternalProperties.java:503."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/options/LayeredSpacings.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 66.66
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, LayeredSpacings.java:44."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/options/LayeredSpacingsLayeredSpacingsBuilder.ts",
+    "coverage": {
+      "lines": 87.5,
+      "statements": 87.5,
+      "branches": 100,
+      "functions": 81.81
+    },
+    "reason": "unreachable",
+    "note": "The messages of two static asserts on a constant, LayeredSpacings.java:85 and LayeredSpacings.java:87-88: the default base spacing is neither null nor zero."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/p1cycles/SCCModelOrderCycleBreaker.ts",
+    "coverage": {
+      "lines": 59.09,
+      "statements": 57.77,
+      "branches": 16.66,
+      "functions": 66.66
+    },
+    "reason": "needs-evidence",
+    "note": "findNodes and findMaximum of the base class, which both subclasses override. A test needs a subclass that keeps them.",
+    "issue": 228
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/p3order/MedianHeuristic.ts",
+    "coverage": {
+      "lines": 89.55,
+      "statements": 89.55,
+      "branches": 73.07,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "A free node in the fixed layer, MedianHeuristic.java:131 and :144, and a null weight in the comparator, which the tests at MedianHeuristic.java:189 and :192 exclude."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/p3order/counting/CrossMinUtil.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 50
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, CrossMinUtil.java:32."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/p4nodes/LinearSegmentsNodePlacer.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 83.33,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The zero arm of LinearSegmentsNodePlacer.java:540: the count was incremented at LinearSegmentsNodePlacer.java:535."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/p5edges/orthogonal/HyperEdgeCycleDetector.ts",
+    "coverage": {
+      "lines": 98.96,
+      "statements": 97.97,
+      "branches": 100,
+      "functions": 87.5
+    },
+    "reason": "unreachable",
+    "note": "Private constructor with an assert-false body, HyperEdgeCycleDetector.java:43-44."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/p5edges/orthogonal/direction/BaseRoutingDirectionStrategyForRoutingDirection.ts",
+    "coverage": {
+      "lines": 80,
+      "statements": 80,
+      "branches": 75,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The default arm of forRoutingDirection, BaseRoutingDirectionStrategy.java:65: every constant of the enum has a case."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/layered/p5edges/splines/SplineEdgeRouterSegments.ts",
+    "coverage": {
+      "lines": 97.41,
+      "statements": 97.43,
+      "branches": 96.77,
+      "functions": 88.88
+    },
+    "reason": "unreachable",
+    "note": "The assert-false arm for a third side, SplineEdgeRouter.java:582, and a remove() that finds nothing, SplineEdgeRouter.java:401 and :448: the edge was added in the same iteration."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/mrtree/intermediate/GraphBoundsProcessor.ts",
+    "coverage": {
+      "lines": 95.45,
+      "statements": 95.45,
+      "branches": 87.5,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The empty-stream arm of max() at GraphBoundsProcessor.java:39: for an empty graph the min() at GraphBoundsProcessor.java:35 has already thrown."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/mrtree/options/InternalProperties.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 0
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, InternalProperties.java:135."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/radial/InternalProperties.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 0
+    },
+    "reason": "needs-evidence",
+    "note": "A private constructor that InternalProperties.java does not have: the Java class keeps its implicit public one.",
+    "issue": 231
+  },
+  {
+    "file": "packages/elk-engine/src/alg/radial/RadialLayoutPhases.ts",
+    "coverage": {
+      "lines": 94.44,
+      "statements": 94.73,
+      "branches": 80,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The default arm of create(), RadialLayoutPhases.java:41: every constant of the enum has a case."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/radial/intermediate/IntermediateProcessorStrategy.ts",
+    "coverage": {
+      "lines": 95.83,
+      "statements": 96,
+      "branches": 87.5,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The default arm of create(), IntermediateProcessorStrategy.java:59: every constant of the enum has a case."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/radial/intermediate/overlaps/RadiusExtensionOverlapRemoval.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 87.5,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The empty-list arm of RadiusExtensionOverlapRemoval.java:73: the guard at RadiusExtensionOverlapRemoval.java:58 has excluded an empty list."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/radial/options/AnnulusWedgeCriteria.ts",
+    "coverage": {
+      "lines": 94.44,
+      "statements": 94.73,
+      "branches": 80,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The default arm of create(), AnnulusWedgeCriteria.java:47: every constant of the enum has a case."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/radial/options/OverlapRemovalStrategy.ts",
+    "coverage": {
+      "lines": 93.75,
+      "statements": 94.11,
+      "branches": 75,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The default arm of create(), OverlapRemovalStrategy.java:37: every constant of the enum has a case."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/radial/options/RadialTranslationStrategy.ts",
+    "coverage": {
+      "lines": 95.45,
+      "statements": 95.65,
+      "branches": 85.71,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The default arm of create(), RadialTranslationStrategy.java:52: every constant of the enum has a case."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/radial/options/SortingStrategy.ts",
+    "coverage": {
+      "lines": 95,
+      "statements": 95.23,
+      "branches": 83.33,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The default arm of create(), SortingStrategy.java:47: every constant of the enum has a case."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/rectpacking/intermediate/IntermediateProcessorStrategy.ts",
+    "coverage": {
+      "lines": 95.45,
+      "statements": 95.65,
+      "branches": 85.71,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The default arm of create(), IntermediateProcessorStrategy.java:61: every constant of the enum has a case."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/rectpacking/p1widthapproximation/Calculations.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 88.88
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, Calculations.java:30."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/rectpacking/p2packing/InitialPlacement.ts",
+    "coverage": {
+      "lines": 95.45,
+      "statements": 95.45,
+      "branches": 94.11,
+      "functions": 85.71
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, InitialPlacement.java:34. The index guard of get(0) (a row always holds a block, InitialPlacement.java:59) and the null parent of a child of the graph, InitialPlacement.java:72."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/rectpacking/p2packing/SimplePlacement.ts",
+    "coverage": {
+      "lines": 96.42,
+      "statements": 96.42,
+      "branches": 50,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The null arm of SimplePlacement.java:69: InitialPlacement.place (SimplePlacement.java:66) never returns null."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/rectpacking/p3whitespaceelimination/RectangleExpansion.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 50
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, RectangleExpansion.java:30."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/spore/options/SporeOverlapRemovalOptions.ts",
+    "coverage": {
+      "lines": 85.18,
+      "statements": 85.18,
+      "branches": 100,
+      "functions": 90.9
+    },
+    "reason": "needs-evidence",
+    "note": "destroy() and the getters of three generated options (PADDING, SPACING_NODE_NODE, RANDOM_SEED) that no test reads.",
+    "issue": 231
+  },
+  {
+    "file": "packages/elk-engine/src/alg/topdownpacking/NodeArrangementStrategy.ts",
+    "coverage": {
+      "lines": 93.75,
+      "statements": 94.11,
+      "branches": 75,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The default arm of create(), NodeArrangementStrategy.java:38: every constant of the enum has a case."
+  },
+  {
+    "file": "packages/elk-engine/src/alg/topdownpacking/WhitespaceEliminationStrategy.ts",
+    "coverage": {
+      "lines": 93.75,
+      "statements": 94.11,
+      "branches": 75,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The default arm of create(), WhitespaceEliminationStrategy.java:40: every constant of the enum has a case."
+  },
+  {
+    "file": "packages/elk-engine/src/core/comments/AbstractNormalizedMatcher.ts",
+    "coverage": {
+      "lines": 94.44,
+      "statements": 91.89,
+      "branches": 96.77,
+      "functions": 87.5
+    },
+    "reason": "unreachable",
+    "note": "The assert-false default of the normalization switch, AbstractNormalizedMatcher.java:126-127: both constants have a case."
+  },
+  {
+    "file": "packages/elk-engine/src/core/comments/DistanceMatcher.ts",
+    "coverage": {
+      "lines": 95.38,
+      "statements": 95.38,
+      "branches": 82.69,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "touchingDistance for bounds that overlap vertically and touch, or do not overlap at all.",
+    "issue": 231
+  },
+  {
+    "file": "packages/elk-engine/src/core/debug/grandom/GRandomText.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 75,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "The fallback position of a diagnostic whose feature has no recorded position (port-local).",
+    "issue": 230
+  },
+  {
+    "file": "packages/elk-engine/src/core/debug/grandom/generators/BlindTextGenerator.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 50
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, BlindTextGenerator.java:37."
+  },
+  {
+    "file": "packages/elk-engine/src/core/debug/grandom/generators/RandomGraphGenerator.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 87.5,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "An empty parent and fewer than two levels in cross-hierarchy generation, the iteration limit, and four port-local null fallbacks.",
+    "issue": 230
+  },
+  {
+    "file": "packages/elk-engine/src/core/debug/grandom/generators/RandomGraphGeneratorAnte.ts",
+    "coverage": {
+      "lines": 89.71,
+      "statements": 89.74,
+      "branches": 73.68,
+      "functions": 75
+    },
+    "reason": "needs-evidence",
+    "note": "The edge comparators and their sort, the walk over non-node vertices, and the arm of a child that gets no hierarchy.",
+    "issue": 230
+  },
+  {
+    "file": "packages/elk-engine/src/core/debug/grandom/generators/RandomGraphGeneratorConnect.ts",
+    "coverage": {
+      "lines": 98.31,
+      "statements": 98.36,
+      "branches": 88.6,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "Removing a node end that the edge already has (sources and targets), the port-local null fallbacks, and the target that is neither node nor port.",
+    "issue": 230
+  },
+  {
+    "file": "packages/elk-engine/src/core/debug/grandom/generators/RandomGraphGeneratorRewire.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 89.47,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The neither-node-nor-port arms of moveSource and moveTarget, RandomGraphGenerator.java:1365, :1380, :1392 and :1402: ElkConnectableShape has only these two kinds."
+  },
+  {
+    "file": "packages/elk-engine/src/core/debug/grandom/parser/GRandomParser.ts",
+    "coverage": {
+      "lines": 99.2,
+      "statements": 99.33,
+      "branches": 86.66,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "The lexer error without an invalid token, and the rethrow of a failure that is not a syntax failure (port-local).",
+    "issue": 230
+  },
+  {
+    "file": "packages/elk-engine/src/core/math/CubicSplineInterpolator.ts",
+    "coverage": {
+      "lines": 97.29,
+      "statements": 97.53,
+      "branches": 75,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "calculateClosedBezierSpline with an even number of points, and the two index guards of the coefficient tables.",
+    "issue": 231
+  },
+  {
+    "file": "packages/elk-engine/src/core/math/ElkMathBezier.ts",
+    "coverage": {
+      "lines": 96.61,
+      "statements": 96.98,
+      "branches": 75.67,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "approximateBezierSpline with two points left, the distance at the curve's end, the depth limit of findRoots, and the signs of the control-point distances.",
+    "issue": 231
+  },
+  {
+    "file": "packages/elk-engine/src/core/options/FixedLayouterOptions.ts",
+    "coverage": {
+      "lines": 95,
+      "statements": 95,
+      "branches": 100,
+      "functions": 88.88
+    },
+    "reason": "needs-evidence",
+    "note": "destroy() of the generated provider factory.",
+    "issue": 231
+  },
+  {
+    "file": "packages/elk-engine/src/core/util/ElkSpacings.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 50
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, ElkSpacings.java:42."
+  },
+  {
+    "file": "packages/elk-engine/src/core/util/ElkSpacingsElkCoreSpacingsBuilder.ts",
+    "coverage": {
+      "lines": 87.5,
+      "statements": 87.5,
+      "branches": 100,
+      "functions": 81.81
+    },
+    "reason": "unreachable",
+    "note": "The messages of two static asserts on a constant, ElkSpacings.java:78 and ElkSpacings.java:80-81: the default base spacing is neither null nor zero."
+  },
+  {
+    "file": "packages/elk-engine/src/core/util/IElkProgressMonitor.ts",
+    "coverage": {
+      "lines": 0,
+      "statements": 0,
+      "branches": 100,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "UNKNOWN_WORK: every import of the module is a type import, so the constant never runs.",
+    "issue": 231
+  },
+  {
+    "file": "packages/elk-engine/src/core/util/adapters/ElkGraphAdapters.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 75
+    },
+    "reason": "unreachable",
+    "note": "Private constructor, ElkGraphAdapters.java:55."
+  },
+  {
+    "file": "packages/elk-engine/src/core/util/adapters/ElkGraphAdaptersAbstractElkGraphElementAdapter.ts",
+    "coverage": {
+      "lines": 92.85,
+      "statements": 92.85,
+      "branches": 66.66,
+      "functions": 100
+    },
+    "reason": "unreachable",
+    "note": "The null arms of ElkGraphAdapters.java:166 and ElkGraphAdapters.java:179: PADDING and MARGINS have non-null defaults."
+  },
+  {
+    "file": "packages/elk-engine/src/graph/json/text/ElkGraphJsonText.ts",
+    "coverage": {
+      "lines": 92.5,
+      "statements": 90.69,
+      "branches": 85,
+      "functions": 80
+    },
+    "reason": "needs-evidence",
+    "note": "The placeholder positions, logValidationFailure, a warning's severity, a diagnostic without a message, and a parse without a root.",
+    "issue": 232
+  },
+  {
+    "file": "packages/elk-engine/src/graph/json/text/conversion/NumberValueConverter.ts",
+    "coverage": {
+      "lines": 92.3,
+      "statements": 92.3,
+      "branches": 87.5,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "The rethrow of an exception that is not a NumberFormatException (port-local).",
+    "issue": 232
+  },
+  {
+    "file": "packages/elk-engine/src/graph/text/ElkGraphText.ts",
+    "coverage": {
+      "lines": 97.72,
+      "statements": 95.74,
+      "branches": 83.33,
+      "functions": 89.47
+    },
+    "reason": "needs-evidence",
+    "note": "Two placeholder positions, and a parse without a root.",
+    "issue": 232
+  },
+  {
+    "file": "packages/elk-engine/src/graph/text/conversion/NumberValueConverter.ts",
+    "coverage": {
+      "lines": 92.3,
+      "statements": 92.3,
+      "branches": 87.5,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "The rethrow of an exception that is not a NumberFormatException (port-local).",
+    "issue": 232
+  },
+  {
+    "file": "packages/elk-engine/src/graph/text/linking/ElkGraphReferences.ts",
+    "coverage": {
+      "lines": 93.33,
+      "statements": 94.23,
+      "branches": 100,
+      "functions": 87.5
+    },
+    "reason": "needs-evidence",
+    "note": "The list accessors of outgoingEdges, incomingEdges and incomingSections.",
+    "issue": 232
+  },
+  {
+    "file": "packages/elk-engine/src/layout.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 87.5,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "Extra layout options together with a graph given as a JSON string (port-local API).",
+    "issue": 233
+  },
+  {
+    "file": "packages/elk-engine/src/xtext/conversion/impl/INTValueConverter.ts",
+    "coverage": {
+      "lines": 92.3,
+      "statements": 92.3,
+      "branches": 85.71,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "The rethrow of an exception that is not a NumberFormatException (port-local).",
+    "issue": 232
+  },
+  {
+    "file": "packages/elk-engine/src/xtext/conversion/impl/STRINGValueConverter.Implementation.ts",
+    "coverage": {
+      "lines": 91.07,
+      "statements": 91.22,
+      "branches": 86.95,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "A string that ends in a backslash: the invalid escape at the end, first and repeated.",
+    "issue": 232
+  },
+  {
+    "file": "packages/elk-engine/src/xtext/formatting2/preferences/IntegerKey.ts",
+    "coverage": {
+      "lines": 90.9,
+      "statements": 90.9,
+      "branches": 83.33,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "The rethrow of an exception that is not a NumberFormatException (port-local).",
+    "issue": 232
+  },
+  {
+    "file": "packages/elk-engine/src/xtext/formatting2/regionaccess/internal/AbstractHiddenRegion.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 83.33,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "getPreviousHiddenRegion of the first region.",
+    "issue": 232
+  },
+  {
+    "file": "packages/elk-engine/src/xtext/formatting2/regionaccess/internal/SemanticRegionMatcher.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 75,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "The list result when a region matches.",
+    "issue": 232
+  },
+  {
+    "file": "packages/elk-engine/src/xtext/formatting2/regionaccess/internal/StringSemanticRegion.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 66.66,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "The next and the previous region when the hidden region is null.",
+    "issue": 232
+  },
+  {
+    "file": "packages/elk-engine/src/xtext/formatting2/regionaccess/internal/TextRegionRewriter.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 85.71,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "A last replacement that ends past the text.",
+    "issue": 232
+  },
+  {
+    "file": "packages/elk-engine/src/xtext/linking/lazy/ILazyLinkingResource.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 80,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "An object without eResource().",
+    "issue": 232
+  },
+  {
+    "file": "packages/elk-engine/src/xtext/linking/lazy/LazyLinkingResourceBase.ts",
+    "coverage": {
+      "lines": 95,
+      "statements": 95,
+      "branches": 100,
+      "functions": 87.5
+    },
+    "reason": "needs-evidence",
+    "note": "getLazyProxyInformationList().",
+    "issue": 232
+  },
+  {
+    "file": "packages/elk-engine/src/xtext/linking/lazy/LazyLinkingResourceDiagnosticContext.ts",
+    "coverage": {
+      "lines": 80,
+      "statements": 80,
+      "branches": 100,
+      "functions": 75
+    },
+    "reason": "needs-evidence",
+    "note": "getContext().",
+    "issue": 232
+  },
+  {
+    "file": "packages/elk-engine/src/xtext/nodemodel/impl/InternalNodeModelUtils.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 80
+    },
+    "reason": "needs-evidence",
+    "note": "The constructor. The Java one is protected and throws an AssertionError, which the port does not yet do.",
+    "issue": 180
+  },
+  {
+    "file": "packages/elk-engine/tools/melk/generate.ts",
+    "coverage": {
+      "lines": 96.87,
+      "statements": 96.96,
+      "branches": 78.57,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "Running the module as a script, a run without arguments, and a thrown value that is not an Error. No Java counterpart.",
+    "issue": 233
+  },
+  {
+    "file": "packages/elk-engine/tools/melk/model-algorithms.ts",
+    "coverage": {
+      "lines": 96.66,
+      "statements": 96.87,
+      "branches": 86.36,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "An unresolved supported option, a source path without a bundle, and an algorithm whose label is blank. No Java counterpart.",
+    "issue": 233
+  },
+  {
+    "file": "packages/elk-engine/tools/melk/model-index.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 89.47,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "Two lookups from a .melk file without a package name. No Java counterpart.",
+    "issue": 233
+  },
+  {
+    "file": "packages/elk-engine/tools/melk/model-option.ts",
+    "coverage": {
+      "lines": 100,
+      "statements": 100,
+      "branches": 88.23,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "An option without targets, and an option whose label is blank. No Java counterpart.",
+    "issue": 233
+  },
+  {
+    "file": "packages/elk-engine/tools/melk/model-ported.ts",
+    "coverage": {
+      "lines": 93.47,
+      "statements": 91.66,
+      "branches": 88,
+      "functions": 93.75
+    },
+    "reason": "needs-evidence",
+    "note": "A field that is not a number, a value of a class without an encoding, and a KVectorChain. No Java counterpart.",
+    "issue": 233
+  },
+  {
+    "file": "packages/elk-engine/tools/melk/model.ts",
+    "coverage": {
+      "lines": 97.14,
+      "statements": 97.5,
+      "branches": 84.21,
+      "functions": 100
+    },
+    "reason": "needs-evidence",
+    "note": "An unresolved option, a file without options, and a category whose label is blank. No Java counterpart.",
+    "issue": 233
+  }
+]

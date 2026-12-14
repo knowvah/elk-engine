@@ -1,24 +1,25 @@
 // SPDX-License-Identifier: EPL-2.0
 // The TS twin of the stop dump of tools/vectors/MrTreeVectors.java (mission 8a, T6; the recorder header is the format contract). One module,
 // three jobs that later tasks (T9, T12, T14-T17) share:
-//   dumpTGraph(graph)            a TS TGraph in exactly the recorder's graph format ({ props, nodes, edges }): node `ref` = the ORIGIN's
+//   dumpTGraph(graph)            a TS TGraph in exactly the recorder's graph format ({ props, direction, nodes, edges }): node `ref` = the ORIGIN's
 //                                identifier, else the label; edge `ref` = the ORIGIN's identifier, else `d:<source ref>><target ref>`; the
 //                                properties that are SET among every InternalProperties field plus TREE_LEVEL, POSITION_CONSTRAINT and
 //                                PRIORITY, in the recorder's order; raw IEEE hex numbers;
 //   buildTGraph(dump, options)   a TS TGraph rebuilt from a recorded graph (the "before" state of a replayed step): nodes with ids, labels,
-//                                centre positions and sizes, edges with bend points, out lists in `children` order, in lists in graph edge
-//                                order, every dumped property, graph-level properties;
-//   compareStop / compareGraph   differences as { path, expected, actual }: ids, refs, labels, strings, booleans, child order, node and edge
+//                                centre positions and sizes, edges with bend points, out lists in `children` order, in lists in `in`
+//                                order, every dumped property, graph-level properties, DIRECTION;
+//   compareStop / compareGraph   differences as { path, expected, actual }: ids, refs, labels, strings, booleans, child, in-edge, node and edge
 //                                order exact; numbers (hex doubles) within 1e-6 absolute (AD-4).
-// WHAT THE RECORDER DOES NOT DUMP (so a rebuild cannot restore it; see `RebuildLimits` and the T6 report): the in/out edge LISTS themselves
-//   (the out list is recovered from `children` by matching the first unused graph edge of that source and target; the in list is the matched
-//   edges in graph edge order, checked against the recorded `parent`), TEdge/TNode labels (TLabel), TEdge.id, and every property outside the
-//   dumped set: the importer copies ALL ElkNode properties onto the TGraph, TNodes and TEdges (spacing, direction, weighting, compaction, ...),
-//   which processors read, but the dump carries only the internal ones. `BuildOptions.templates` supplies them: a task imports the row's
-//   `input` with the ported ElkGraphImporter and passes the imported graph's property holders; the dumped values then overwrite.
+// WHAT THE RECORDER DOES NOT DUMP (so a rebuild cannot restore it): the out edge LISTS (recovered from `children` by matching the first unused
+//   graph edge of that source and target, so parallel edges come in graph edge order and no check can tell another order), TEdge/TNode labels (TLabel), TEdge.id, and every property outside the dumped set other than the
+//   graph's DIRECTION (a field of its own, `direction`): the importer copies ALL ElkNode properties onto the TGraph, TNodes and TEdges
+//   (spacing, weighting, compaction, ...), which processors read, but the dump carries only the internal ones. `BuildOptions.templates`
+//   supplies them: a task imports the row's `input` with the ported ElkGraphImporter and passes the imported graph's property holders; the
+//   dumped values then overwrite.
 // ORIGIN values: the dump holds the origin's identifier; a rebuild stores a `ReplayOrigin` (an object with `getIdentifier()`) unless
 //   `BuildOptions.origin` resolves the real ElkNode/ElkEdge of the re-imported input.
 import { KVector } from '../../src/core/math/KVector.js';
+import { Direction } from '../../src/core/options/Direction.js';
 import type { IProperty } from '../../src/graph/properties/IProperty.js';
 import type { IPropertyHolder } from '../../src/graph/properties/IPropertyHolder.js';
 import { LinkedList } from '../../src/java/util/LinkedList.js';
@@ -212,6 +213,7 @@ export function dumpTNode(node: TNode): StopNode {
     h: encodeHex(node.getSize().y),
     parent: parent === null ? null : nodeRef(parent),
     children: [...node.getChildren()].map(nodeRef),
+    in: [...node.getIncomingEdges()].map(edgeRef),
     props: dumpProps(node),
   };
 }
@@ -237,7 +239,12 @@ export function dumpTGraph(graph: TGraph): StopGraph {
     seen.add(dumped.ref);
     return dumped;
   });
-  return { props: dumpProps(graph), nodes, edges: [...graph.getEdges()].map(dumpTEdge) };
+  return {
+    props: dumpProps(graph),
+    direction: graph.hasProperty(MrTreeOptions.DIRECTION) ? graph.getProperty(MrTreeOptions.DIRECTION).name() : null,
+    nodes,
+    edges: [...graph.getEdges()].map(dumpTEdge),
+  };
 }
 
 /** A stop of the recorder's shape for a TS replay's graphs. */
@@ -250,7 +257,7 @@ export const dumpStop = (step: string, comp: number, graphs: readonly TGraph[]):
 // ------------------------------------------------------------------------------------------------------------
 // rebuild
 
-/** A recorded graph that cannot be rebuilt faithfully (the message names what the dump lacks or contradicts). */
+/** A recorded graph that cannot be rebuilt faithfully (the message names what contradicts what). */
 export class ReplayRebuildError extends Error {}
 
 /** The property holders an importer-built graph supplies for the properties the dump does not carry (see the header). */
@@ -364,38 +371,66 @@ function buildEdges(dump: StopGraph, graph: TGraph, nodes: ReadonlyMap<string, T
 
 /**
  * The out list of every node is its `children` order: each child ref takes the first unused graph edge from that node to that child.
- * The in list is those edges in graph edge order. The recorded `parent` (source of the first incoming edge) is the only check the dump
- * allows on the in list.
+ * Returns the edges wired this way.
  */
-function wireEdgeLists(dump: StopGraph, graph: TGraph, nodes: ReadonlyMap<string, TNode>): void {
+function wireOutLists(dump: StopGraph, graph: TGraph, nodes: ReadonlyMap<string, TNode>): Set<TEdge> {
   const unique = [...new Set(graph.getEdges())];
   const wired = new Set<TEdge>();
   for (const data of dump.nodes) {
     const node = requireKey(nodes, data.ref, 'node ref');
-    const used = new Set<TEdge>();
     for (const childRef of data.children) {
       const child = requireKey(nodes, childRef, 'node ref');
-      const edge = unique.find((e) => e.getSource() === node && e.getTarget() === child && !used.has(e));
+      const edge = unique.find((e) => e.getSource() === node && e.getTarget() === child && !wired.has(e));
       if (edge === undefined) {
         throw new ReplayRebuildError(`node ${data.ref} lists child ${childRef} but no graph edge leads there`);
       }
-      used.add(edge);
       wired.add(edge);
       node.getOutgoingEdges().add(edge);
     }
   }
-  for (const edge of unique) {
-    if (wired.has(edge)) {
-      edge.getTarget()!.getIncomingEdges().add(edge);
+  return wired;
+}
+
+/** The in list of every node is its `in` order. The in lists together must hold each edge of the out lists exactly once. */
+function wireInLists(
+  dump: StopGraph,
+  nodes: ReadonlyMap<string, TNode>,
+  edges: ReadonlyMap<string, TEdge>,
+  wired: ReadonlySet<TEdge>,
+): void {
+  const open = new Set(wired);
+  for (const data of dump.nodes) {
+    const node = requireKey(nodes, data.ref, 'node ref');
+    for (const ref of data.in) {
+      const edge = requireKey(edges, ref, `node ${data.ref}: in-edge ref`);
+      if (edge.getTarget() !== node) {
+        const target = dump.edges.find((e) => e.ref === ref)!.target;
+        throw new ReplayRebuildError(`node ${data.ref}: in-edge ${ref} ends at ${target}, not at this node`);
+      }
+      if (!open.delete(edge)) {
+        const fault = wired.has(edge) ? 'is listed twice' : 'has no child entry of its own';
+        throw new ReplayRebuildError(`node ${data.ref}: in-edge ${ref} ${fault}`);
+      }
+      node.getIncomingEdges().add(edge);
     }
   }
+  const left = dump.edges.find((data) => open.has(edges.get(data.ref)!));
+  if (left !== undefined) {
+    throw new ReplayRebuildError(
+      `node ${left.target}: edge ${left.ref} leads here from a child entry but is not in its in-edge list`,
+    );
+  }
+}
+
+/** The recorded `parent` is the source of the first incoming edge: a check of the dump against itself. */
+function checkParents(dump: StopGraph, nodes: ReadonlyMap<string, TNode>): void {
   for (const data of dump.nodes) {
     // refs are by the dump's keys: the ORIGIN properties that `nodeRef` reads are not set yet
     const parent = requireKey(nodes, data.ref, 'node ref').getParent();
     const derived = parent === null ? null : ([...nodes].find(([, node]) => node === parent)?.[0] ?? null);
     if (derived !== data.parent) {
       throw new ReplayRebuildError(
-        `node ${data.ref}: the rebuilt first incoming edge comes from ${String(derived)}, the dump records parent ${String(data.parent)} (the in-edge list order is not dumped)`,
+        `node ${data.ref}: the rebuilt first incoming edge comes from ${String(derived)}, the dump records parent ${String(data.parent)}`,
       );
     }
   }
@@ -406,7 +441,8 @@ export function buildTGraph(dump: StopGraph, options: BuildOptions = {}): TGraph
   const graph = new TGraph();
   const nodes = buildNodes(dump, graph);
   const edges = buildEdges(dump, graph, nodes);
-  wireEdgeLists(dump, graph, nodes);
+  wireInLists(dump, nodes, edges, wireOutLists(dump, graph, nodes));
+  checkParents(dump, nodes);
   const context: Context = {
     nodes,
     edges,
@@ -414,6 +450,11 @@ export function buildTGraph(dump: StopGraph, options: BuildOptions = {}): TGraph
   };
   const templates = options.templates ?? {};
   applyProps(graph, dump.props, templates.graph, context, 'graph');
+  // Code review: a dump with direction null keeps the DIRECTION the template graph carries, so the rebuilt graph can differ from the
+  // recorded one. Revisit if a recorded graph has no DIRECTION set while its input row sets one.
+  if (dump.direction !== null) {
+    graph.setProperty(MrTreeOptions.DIRECTION, Direction.valueOf(dump.direction));
+  }
   for (const data of dump.nodes) {
     const node = requireKey(nodes, data.ref, 'node ref');
     applyProps(node, data.props, templates.node?.(data.ref), context, 'node');
@@ -513,6 +554,7 @@ function compareNode(out: Differences, path: string, e: StopNode, a: StopNode): 
   out.hex(`${path}.h`, e.h, a.h);
   out.exact(`${path}.parent`, e.parent, a.parent);
   out.exact(`${path}.children`, e.children, a.children);
+  out.exact(`${path}.in`, e.in, a.in);
   compareProps(out, `${path}.props`, e.props, a.props);
 }
 
@@ -541,6 +583,7 @@ function compareLists<T extends { readonly ref: string }>(
 
 function compareGraphInto(out: Differences, path: string, expected: StopGraph, actual: StopGraph): void {
   compareProps(out, `${path}.props`, expected.props, actual.props);
+  out.exact(`${path}.direction`, expected.direction, actual.direction);
   compareLists(out, `${path}.nodes`, expected.nodes, actual.nodes, compareNode);
   compareLists(out, `${path}.edges`, expected.edges, actual.edges, compareEdge);
 }

@@ -6,6 +6,7 @@
 // permutation of its ports, and every graph that was swept holds a best copy of its order.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { addLayer, addNode, addPort, connect } from '../../../../test/helpers/lgraph-builders.js';
+import { DOUBLE_VALUE, LNODE, nullPropertyMessage } from '../../../../test/helpers/null-unboxing.js';
 import { LayoutMetaDataService } from '../../../core/data/LayoutMetaDataService.js';
 import { HierarchyHandling } from '../../../core/options/HierarchyHandling.js';
 import { PortConstraints } from '../../../core/options/PortConstraints.js';
@@ -107,6 +108,17 @@ function nested(crossed: 'none' | 'east' | 'west' = 'none', bottomUpWithExternal
   };
 }
 
+/**
+ * Weights on the external dummies of both end layers, as `setFirstLayerOrder` leaves them (`MedianHeuristic.java:61-83`:
+ * 1 to n). The sweep into a child skips that call for a layer of external dummies (`LayerSweepCrossingMinimizer.java:490-495`),
+ * so without them the median heuristic unboxes a null weight and throws, as the oracle does (issue #189).
+ */
+function weighEndLayers({ westDummies, eastDummies }: Nested): void {
+  for (const dummies of [westDummies, eastDummies]) {
+    dummies.forEach((dummy, index) => dummy.setProperty(InternalProperties.WEIGHT, index + 1));
+  }
+}
+
 /** A root graph with a host node (two east ports, so that the child is not sent bottom-up for having few ports). */
 function hostPlain(): { root: LGraph; host: LNode } {
   const root = seededGraph();
@@ -121,7 +133,9 @@ function hostPlain(): { root: LGraph; host: LNode } {
 
 describe('the hierarchical sweep (hand-built nested graph; the layered-compound.json rows reach it, 7h)', () => {
   it('sweeps into a deterministic child, keeps every node and port, and holds a best copy for both graphs', () => {
-    const { root, child, host, hostPorts, childNodes } = nested();
+    const graphs = nested();
+    weighEndLayers(graphs);
+    const { root, child, host, hostPorts, childNodes } = graphs;
     const phase = new LayerSweepCrossingMinimizer(CrossMinType.MEDIAN);
     phase.process(root, new NullElkProgressMonitor());
 
@@ -138,6 +152,17 @@ describe('the hierarchical sweep (hand-built nested graph; the layered-compound.
     ).toHaveLength(6);
     expect(new Set(child.getLayers().flatMap((layer) => layer.getNodes()))).toEqual(new Set(childNodes));
     expect(new Set(host.getPorts())).toEqual(new Set(hostPorts));
+  });
+
+  it('throws the NullPointerException of the JVM when the start layer of the child has no weights (java:490-497)', () => {
+    // The oracle's message for `median.elkt`, which builds this state (`plans/layered-null-unboxing/sites.md`, B22)
+    // Code review: the throw relies on the first sweep direction, which the graph's seed draws
+    // (`LayerSweepCrossingMinimizer.java:234`). Revisit if the seed or Random changes.
+    const { root } = nested();
+    const phase = new LayerSweepCrossingMinimizer(CrossMinType.MEDIAN);
+    expect(() => phase.process(root, new NullElkProgressMonitor())).toThrow(
+      new TypeError(nullPropertyMessage(DOUBLE_VALUE, LNODE)),
+    );
   });
 
   it('sweeps a child with crossed east dummies: the root greedy port distributor and the child switch run (exercise)', () => {
@@ -200,7 +225,9 @@ describe('the hierarchical sweep (hand-built nested graph; the layered-compound.
   });
 
   it('counts the crossings of a graph hierarchically: its own plus those of every child swept into (java:392-411)', () => {
-    const { root } = nested();
+    const graphs = nested();
+    weighEndLayers(graphs);
+    const { root } = graphs;
     const phase = new LayerSweepCrossingMinimizer(CrossMinType.MEDIAN);
     phase.process(root, new NullElkProgressMonitor());
     const holders = phase.getGraphData()!;

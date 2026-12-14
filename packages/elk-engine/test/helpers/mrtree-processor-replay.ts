@@ -22,12 +22,15 @@ export interface ReplayedTransition {
 export interface StepReplay {
   /** transitions of the step in the ref */
   readonly total: number;
-  /** transitions whose before state cannot be rebuilt from the dump (T6 note 1) */
+  /** transitions whose recorded before state contradicts itself and is not rebuilt: 0 in every ref */
   readonly refused: number;
   readonly replayed: readonly ReplayedTransition[];
 }
 
-/** Runs `make()` (a fresh processor per transition) from the recorded before state of every transition of `step`; asserts the stop. */
+/**
+ * Runs `make()` (a fresh processor per transition) from the recorded before state of every transition of `step`; asserts that the state is
+ * rebuilt as recorded, the stop, and that no state was refused (the failure lists row, component and reason).
+ */
 export function replayStep(
   step: string,
   make: () => ILayoutProcessor<TGraph>,
@@ -35,24 +38,26 @@ export function replayStep(
 ): StepReplay {
   const transitions = transitionsOfStep(step, rows);
   const replayed: ReplayedTransition[] = [];
-  let refused = 0;
+  const refusals: string[] = [];
   for (const { rowId, transition } of transitions) {
     const built = buildBeforeGraphs(
       rows.find((r) => r.id === rowId)!,
       transition,
+      refusals,
     );
     if (built === null) {
-      refused++;
       continue;
     }
     const graph = built.graphs[0]!;
     const beforeText = JSON.stringify(dumpTGraph(graph));
-    make().process(graph, new NullElkProgressMonitor());
     const label = `${rowId} comp ${String(transition.comp)}`;
+    expect(beforeText, `${label}: the rebuilt before state`).toBe(JSON.stringify(transition.before![0]));
+    make().process(graph, new NullElkProgressMonitor());
     expect(formatDifferences(compareStop(transition.stop, dumpStop(step, transition.comp, [graph]))), label).toBe('');
     replayed.push({ rowId, comp: transition.comp, graph, beforeText });
   }
-  return { total: transitions.length, refused, replayed };
+  expect(refusals).toEqual([]);
+  return { total: transitions.length, refused: refusals.length, replayed };
 }
 
 /** A hand-built graph of `n` nodes (ids 0..n-1, label `n<i>`) and edges given as index pairs, wired into both edge lists. */

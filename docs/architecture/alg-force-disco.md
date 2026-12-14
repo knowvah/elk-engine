@@ -99,10 +99,10 @@ is `[]`. The fitness test's `MARKER` was widened by one token (`8b`; pre-approve
 `NON_LEAF_DEFAULT_TYPES` entry was needed (an import smoke over the 36 non-test modules: 35 load alone, the exception is
 section 6). `LayoutMetaDataService.getInstance()` is unchanged: a test, replay or tool registers a provider explicitly.
 `tools/corpus/ts-layout-compare.ts` registers `ForceMetaDataProvider`, `StressMetaDataProvider`, `DisCoMetaDataProvider` and
-`PolyominoOptions` (as `ElkOracle.java:218-221` does), and **layered**, one registration beyond the task's wording: without it
-the exporter picks different option suffixes and nested default-algorithm nodes throw (a probe on the 286-row sweep: force and
-stress 117 options-only mismatches and 5 `ts-only-throw` each, 0 and 0 with it). It also moves the 8a tree comparisons toward
-the oracle.
+`PolyominoOptions` (as `ElkOracle.registerMetaDataProviders` does), and **layered**, one registration beyond the task's
+wording: without it the exporter picks different option suffixes and nested default-algorithm nodes throw (a probe on the
+286-row sweep: force and stress 117 options-only mismatches and 5 `ts-only-throw` each, 0 and 0 with it). It also moves the 8a
+tree comparisons toward the oracle.
 
 **Planned write-set deviations.** Helper files beside the planned ones, so as not to edit landed helpers: `test/helpers/
 force-replay-{elk,stops,stress}.ts`, `force-replay-dump.test.ts`, `disco-replay-{elk,stops}.ts`, `DisCoLayoutProvider.test.ts`.

@@ -1,0 +1,6 @@
+// SPDX-License-Identifier: EPL-2.0
+hierarchyHandling: INCLUDE_CHILDREN
+node c {
+    layered.spacing.baseValue: null
+    node a
+}

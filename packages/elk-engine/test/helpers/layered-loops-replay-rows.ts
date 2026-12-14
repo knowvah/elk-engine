@@ -2,16 +2,15 @@
 // Rows of test/golden/refs/java/layered-loops.json (mission 7g, W3; recorded by tools/vectors/LayeredLoopsVectors.java): 7f2's
 // row shape (groups `full`, `models`, `scenarios`, `sites`), plus the `processor` step op (layered-loops-replay-ops.ts).
 // The loader takes the ref path as a parameter (default: the loops ref), so it also loads `layered-labels.json`. The file is
-// read lazily: the ref is committed since T1's recording; were it absent, the dependent suites would skip naming T1. `replayLoopsRow` replays one
+// read lazily; when it is absent the loader throws, naming the recorder script. `replayLoopsRow` replays one
 // row through the real pipeline and compares it with the landed comparators (7f2's `compareLabels` / `compareLabelsFullRow`).
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { describe, it } from 'vitest';
 import { InteractiveLayeredGraphVisitor } from '../../src/alg/layered/InteractiveLayeredGraphVisitor.js';
 import { ComponentsProcessor } from '../../src/alg/layered/components/ComponentsProcessor.js';
 import { repoRoot } from '../corpus/corpus.js';
 import { formatDiffs, type Diff } from '../golden/compare-json.js';
-import { registerLayered } from './layered-framework-replay.js';
+import { dumpLGraph, registerLayered } from './layered-framework-replay.js';
 import { compareLabels, labelsDump, type LabelsExpected } from './layered-labels-replay-dump.js';
 import { compareLabelsFullRow, runLabelsFullRow } from './layered-labels-replay-full.js';
 import {
@@ -42,7 +41,6 @@ import { installWrappingEncoding, withListOptions } from './layered-loops-replay
 import { strictNumbers } from './layered-site-replay-ops-transform.js';
 import { compareSelfLoops, selfLoopsOf, withoutSelfLoopHolder } from './layered-loops-replay-selfloops.js';
 import { compareRoutingFullDump } from './layered-routing-replay-compare.js';
-import { dumpWithPropertyValues } from './layered-site-replay-dump.js';
 import { ENUM_TYPES, type EnumClass } from './layered-site-replay-registry.js';
 import { CuttingStrategy } from '../../src/alg/layered/options/CuttingStrategy.js';
 import { ConstraintCalculationStrategy } from '../../src/alg/layered/options/ConstraintCalculationStrategy.js';
@@ -101,11 +99,12 @@ registerLoopsEnums();
 /** The path of the loops ref (committed since T1's recording). */
 export const loopsRefPath = (): string => path.join(repoRoot(), 'test', 'golden', 'refs', 'java', 'layered-loops.json');
 
-/** Why the dependent suites are skipped; names the task that produces the ref. */
-export const loopsSkipMessage = (file: string = loopsRefPath()): string =>
-  `${path.basename(file)} is absent: T1 (tools/vectors/LayeredLoopsVectors.java recording) has not landed`;
-
-export const loopsRefExists = (file: string = loopsRefPath()): boolean => existsSync(file);
+/**
+ * What the loader throws when a ref is absent. The loader also reads `layered-labels.json` (same row shape), so the
+ * script is taken from the file: `<ref>.json` is recorded by `<ref>-vectors.sh`.
+ */
+export const loopsAbsentMessage = (file: string = loopsRefPath()): string =>
+  `${path.basename(file)} is absent: record it with tools/vectors/${path.basename(file, '.json')}-vectors.sh`;
 
 const cache = new Map<string, readonly LoopsRow[]>();
 
@@ -113,11 +112,11 @@ const cache = new Map<string, readonly LoopsRow[]>();
  * The rows of a ref file of 7f2's row shape (default: the loops ref), in file order, optionally of one group. Validated by 7f's
  * loader and the `rowCounts` header check; cached per path.
  *
- * @throws Error naming T1 when the file is absent, and naming the row when one is malformed
+ * @throws Error naming the recorder script when the file is absent, and naming the row when one is malformed
  */
 export function loadLoopsRows(group?: LoopsRowGroup, file: string = loopsRefPath()): readonly LoopsRow[] {
-  if (!loopsRefExists(file)) {
-    throw new Error(loopsSkipMessage(file));
+  if (!existsSync(file)) {
+    throw new Error(loopsAbsentMessage(file));
   }
   let rows = cache.get(file);
   if (rows === undefined) {
@@ -136,22 +135,6 @@ export function loadLoopsRows(group?: LoopsRowGroup, file: string = loopsRefPath
  * recorder's manager twin (`withLoopsLabelManager`); a row of another ref (the landed `layered-labels.json`) keeps 7f2's.
  */
 const LOOPS_RECORDED = new WeakSet<LoopsRow>();
-
-/** `loadLoopsRows`, or `[]` when the file is absent (collection-time listing for a suite that is then skipped). */
-export function loadLoopsRowsIfPresent(group?: LoopsRowGroup, file: string = loopsRefPath()): readonly LoopsRow[] {
-  return loopsRefExists(file) ? loadLoopsRows(group, file) : [];
-}
-
-/** `describe` when the ref exists; otherwise a describe holding one skipped test whose title is `loopsSkipMessage`. */
-export function describeLoops(title: string, body: () => void, file: string = loopsRefPath()): void {
-  if (loopsRefExists(file)) {
-    describe(title, body);
-    return;
-  }
-  describe(title, () => {
-    it.skip(loopsSkipMessage(file), () => undefined);
-  });
-}
 
 // ------------------------------------------------------------------------------------------------------------
 // listing
@@ -178,7 +161,7 @@ export interface Mismatch {
 export interface ReplayOptions {
   /** Names of registered twin hooks (`registerTwinHook`) applied for this replay, in order. */
   readonly twins?: readonly string[];
-  /** Replaces the enum-driven factories (`factoriesWith(...)`): a class built in place of its enum arm (staged at the time). */
+  /** Replaces the enum-driven factories (`factoriesWith(...)`): a class built in place of what its enum arm builds. */
   readonly factories?: Factories;
 }
 
@@ -222,7 +205,7 @@ function replayStop(row: PipelineStopRow, factories: Factories, loopsRecorded: b
   const actual = withoutSelfLoopHolder(labelsDump(result, expected));
   const diffs = compareLabels(actual, expected);
   if (row.expected.dump !== undefined) {
-    const dump = withoutSelfLoopHolder(dumpWithPropertyValues(result.graph));
+    const dump = withoutSelfLoopHolder(dumpLGraph(result.graph));
     diffs.push(...compareRoutingFullDump({ ...actual, dump } as never, row.expected));
   }
   // W3: the holder is not in `changed` / `dump`; the recorder's summary stands in for it

@@ -15,7 +15,7 @@ yerleşim algoritmaları düz TypeScript ile yeniden uygulanmıştır ve Java uy
 `@knowvah/elk-engine@1.0.0` npm'de yayımlandı. Kapsamdaki tüm ELK yerleşim algoritmaları taşındı ve kaynaktan
 derlenmiş ELK'ya karşı denetlendi; sonuçlar [eşdeğerlik raporunda](/parity) yer alır, hâlâ açık olan farklar ise
 issue olarak izlenir. Herkese açık API, 72 dışa aktarım, 1.0.0'da dondurulmuştur ve sürümler semver'i izler.
-[Başlangıç](/guide/getting-started) ile başlayın; sıradakiler için [yol haritasına](/guide/roadmap) bakın.
+[Başlangıç](/tr/guide/getting-started) ile başlayın; sıradakiler için [yol haritasına](/guide/roadmap) bakın.
 :::
 
 ## Java belirtimdir
@@ -49,7 +49,7 @@ Herkese açık API, [#90](https://github.com/knowvah/elk-engine/issues/90) numar
 aktarım yüzeyidir, 72 dışa aktarım: ElkGraph nesne modeli ve `ElkGraphUtil` fabrikaları, yerleşim motoru, her
 algoritmanın meta veri sağlayıcısı ile seçenekler sınıfı, çekirdek seçeneklerin değer türleri, ELK JSON
 bağdaştırıcısı ve asenkron `layout` işlevi. ELK JSON bir G/Ç bağdaştırıcısıdır, çekirdek model değildir.
-[Başlangıç](/guide/getting-started) sayfası bu yüzeyi kullanım halinde gösterir. Yüzey 1.0.0'da dondurulmuştur ve
+[Başlangıç](/tr/guide/getting-started) sayfası bu yüzeyi kullanım halinde gösterir. Yüzey 1.0.0'da dondurulmuştur ve
 sürümler semver'i izler: bir dışa aktarımı kaldırmak ana sürümdür.
 
 ## Çalışma zamanı kısıtları

@@ -38,7 +38,7 @@ features:
 `@knowvah/elk-engine@1.0.0` je na npm. Všechny algoritmy rozvržení ELK v rozsahu projektu jsou portovány a ověřeny
 proti ELK sestavenému ze zdrojů; výsledky najdete ve [zprávě o shodě](/parity), rozdíly, které jsou stále otevřené,
 se sledují jako issues. Veřejné API, 72 exportů, je od verze 1.0.0 zmrazeno a verze se řídí semver. Začněte
-v [Začínáme](/guide/getting-started). Co přijde dál, najdete v [plánu vývoje](/guide/roadmap).
+v [Začínáme](/cs/guide/getting-started). Co přijde dál, najdete v [plánu vývoje](/guide/roadmap).
 :::
 
 ## Vyberte si svou cestu

@@ -73,11 +73,13 @@ const WHOLE_TYPE_NODES: ReadonlySet<string> = new Set([
 const KEEP_PARENS: ReadonlySet<string> = new Set(['FunctionExpression', 'ArrowFunctionExpression', 'ClassExpression']);
 const ANONYMOUS = '(anonymous)';
 
-function isNode(value: unknown): value is AstNode {
+/** Whether a value found in the AST is a node. */
+export function isNode(value: unknown): value is AstNode {
   return typeof value === 'object' && value !== null && typeof (value as AstNode).type === 'string';
 }
 
-function asNode(value: unknown): AstNode | null {
+/** The value when it is a node, otherwise null. */
+export function asNode(value: unknown): AstNode | null {
   return isNode(value) ? value : null;
 }
 

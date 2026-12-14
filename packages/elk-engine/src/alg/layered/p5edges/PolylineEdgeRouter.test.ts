@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { repoRoot } from '../../../../test/corpus/corpus.js';
 import { runSteps, type Factories } from '../../../../test/helpers/layered-phase-replay-ops.js';
 import { importRow } from '../../../../test/helpers/layered-phase-replay-rows.js';
-import { dumpWithPropertyValues } from '../../../../test/helpers/layered-site-replay-dump.js';
+import { dumpLGraph } from '../../../../test/helpers/layered-framework-replay.js';
 import { compareRouting, compareRoutingFullDump } from '../../../../test/helpers/layered-routing-replay-compare.js';
 import { routingDump } from '../../../../test/helpers/layered-routing-replay-dump.js';
 import { runRoutingPrefix, runRoutingSteps } from '../../../../test/helpers/layered-routing-replay-ops.js';
@@ -91,7 +91,7 @@ describe('PolylineEdgeRouter (oracle rows)', () => {
     const actual = routingDump(graph, importRow(row).importDump);
     expect(compareRouting(actual, row.expected)).toEqual([]);
     if (row.expected.dump !== undefined) {
-      expect(compareRoutingFullDump({ ...actual, dump: dumpWithPropertyValues(graph) }, row.expected)).toEqual([]);
+      expect(compareRoutingFullDump({ ...actual, dump: dumpLGraph(graph) }, row.expected)).toEqual([]);
     }
   });
 });

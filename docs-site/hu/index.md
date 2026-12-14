@@ -37,7 +37,7 @@ features:
 A `@knowvah/elk-engine@1.0.0` elérhető az npm-en. Az ELK összes hatókörbe tartozó elrendezési algoritmusa portolva
 van, és a forrásból fordított ELK-val szemben ellenőrzött; az eredményeket a [paritásjelentés](/parity) tartalmazza, a
 még nyitott eltéréseket pedig issue-k követik. A nyilvános API, 72 export, az 1.0.0-s verziótól fagyasztott, és a
-verziók a semvert követik. Kezdje az [Első lépések](/guide/getting-started) oldallal. Hogy mi következik, azt az
+verziók a semvert követik. Kezdje az [Első lépések](/hu/guide/getting-started) oldallal. Hogy mi következik, azt az
 [ütemtervben](/guide/roadmap) találja.
 :::
 

@@ -1,6 +1,6 @@
 ---
 title: Java alused
-sourceHash: c7954cf57f261df3e6e03a8fae3dba0bf0eec8b9b945c1f54f1f40e4903a0a6a
+sourceHash: 224b1106d8d7fe734180709467fd0789b7da8b0f9e52e8bb0daea8bafeabe1e1
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -30,8 +30,9 @@ kunagi sõltuvus; `src/guava/` sisaldab väikseid kohalikke abifunktsioone.
 
 ## JVM-i vektorid
 
-Vektorid salvestavad `tools/vectors/JavaVectors.java` (ja `GuavaVectors.java` Guava
-33.3.0-jre jaoks). Need on külmutatud: nende regenereerimine annab baitideni identsed failid.
+Vektorid salvestab `tools/vectors/JavaVectors.java`, mida käivitab `tools/vectors/java-vectors.sh`
+(ja Guava 33.3.0-jre jaoks `GuavaVectors.java`, mida käivitab `tools/vectors/guava-vectors.sh`).
+Need on külmutatud: nende regenereerimine annab baitideni identsed failid.
 
 | Rühm           | Read või skriptid                                                                                          |
 | -------------- | ---------------------------------------------------------------------------------------------------------- |

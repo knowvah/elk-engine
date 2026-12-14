@@ -31,7 +31,7 @@ features:
 <!-- SPDX-License-Identifier: EPL-2.0 -->
 
 ::: tip 1.0 版本
-`@knowvah/elk-engine@1.0.0` 已發布到 npm。範圍內的所有 ELK 版面配置演算法均已移植，並已對照從原始碼建置的 ELK 進行驗證；結果請見[一致性報告](/parity)（英文），仍未解決的差異以 issue 追蹤。公開 API 共 72 個匯出，自 1.0.0 起凍結，版本號遵循 semver。請從[快速入門](/guide/getting-started)開始；後續計畫請見[路線圖](/guide/roadmap)（英文）。
+`@knowvah/elk-engine@1.0.0` 已發布到 npm。範圍內的所有 ELK 版面配置演算法均已移植，並已對照從原始碼建置的 ELK 進行驗證；結果請見[一致性報告](/parity)（英文），仍未解決的差異以 issue 追蹤。公開 API 共 72 個匯出，自 1.0.0 起凍結，版本號遵循 semver。請從[快速入門](/zh-tw/guide/getting-started)開始；後續計畫請見[路線圖](/guide/roadmap)（英文）。
 :::
 
 ## 選擇您的路徑

@@ -16,7 +16,7 @@ vasten.
 `@knowvah/elk-engine@1.0.0` on npm:ssä. Kaikki ELKin tavoitteena olleet asettelualgoritmit on porttattu ja
 varmennettu lähdekoodista käännettyä ELKiä vasten; tulokset ovat [pariteettiraportissa](/parity), ja vielä avoimet
 erot on kirjattu issueiksi. Julkinen API, 72 vientiä, on lukittu versioon 1.0.0 ja versiot noudattavat semveria.
-Aloita [Aloitusoppaasta](/guide/getting-started); seuraavaksi tulevat asiat näet [tiekartasta](/guide/roadmap).
+Aloita [Aloitusoppaasta](/fi/guide/getting-started); seuraavaksi tulevat asiat näet [tiekartasta](/guide/roadmap).
 :::
 
 ## Java on määritelmä
@@ -50,7 +50,7 @@ Julkinen API on vientipinta, joka hyväksyttiin tiketissä
 [#90](https://github.com/knowvah/elk-engine/issues/90), 72 vientiä: ElkGraph-oliomalli ja
 `ElkGraphUtil`-tehtaat, asettelumoottori, kunkin algoritmin metatietojen tarjoaja ja asetusluokka, ydinasetusten
 arvotyypit, ELK JSON -adapteri ja asynkroninen `layout`-funktio. ELK JSON on I/O-adapteri, ei ydinmalli.
-[Aloitusopas](/guide/getting-started) näyttää pinnan käytössä. Pinta on lukittu versioon 1.0.0 ja versiot
+[Aloitusopas](/fi/guide/getting-started) näyttää pinnan käytössä. Pinta on lukittu versioon 1.0.0 ja versiot
 noudattavat semveria: viennin poistaminen on pääversio.
 
 ## Ajonaikaiset rajoitteet

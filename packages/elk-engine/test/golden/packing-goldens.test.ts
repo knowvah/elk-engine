@@ -2,8 +2,8 @@
 // Mission 8c (T13, PK2): the TS layout of each golden of test/golden/packing.json equals its ref
 // `test/golden/refs/elk-packing/<id>.json` at AD-4 (ids, counts and section topology exact, numbers within 1e-6). The pipeline
 // mirrors `tools/oracle/harness/CaseRunner.java` as `force-disco-goldens.test.ts` does. The oracle registers every algorithm and the
-// exporter names an option by its shortest unique suffix, so every provider the oracle registers (ElkOracle.java:218-221) is
-// registered explicitly. The test reads refs and inputs and never writes them.
+// exporter names an option by its shortest unique suffix, so every provider the oracle registers (ElkOracle.registerMetaDataProviders)
+// is registered explicitly. The test reads refs and inputs and never writes them.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';

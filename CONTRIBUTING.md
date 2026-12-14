@@ -26,7 +26,7 @@ Run these in order before you push and keep them green. They are the same comman
 ```bash
 npm run format:check   # prettier --check .
 npm run typecheck      # native TypeScript, must be clean
-npm run coverage       # npm test + the 90% line/branch/function/statement thresholds
+npm run coverage       # npm test + 90% line/branch/function/statement coverage, in total and per file
 npm run publish:check  # typecheck, build, npm pack --dry-run (publishes nothing)
 npm run pack:smoke     # pack, install the tarball in a clean project, import it
 npm run docs:build     # docs site: API reference, locale completeness, dead links, showcase and parity pages
@@ -40,6 +40,23 @@ from the oracle (ELK built from source), JVM vectors, or the Java source, and th
 before the implementation. A failing test means the implementation is wrong: never loosen a
 tolerance, delete a case, or regenerate a reference to get green. See "Tests Are Immutable" in
 [`CLAUDE.md`](CLAUDE.md).
+
+`npm run coverage` fails when a file is below 90% on any metric, even if the totals are fine. Files that were below when this
+check came in are listed in `tools/coverage-gate/baseline.json`, each with its values, a reason and, for missing tests, an
+issue. When the check names a file:
+
+- **Add tests.** Their expected values come from the sources above, never from what the port returns. Lowering a baseline
+  value is not the fix. The one exception is a Node or vitest upgrade that counts unchanged code differently: the change
+  that upgrades records the values again and says so.
+- **A file that is not listed never gets an entry.** New files must reach 90%.
+- **Remove the entry** of a file that the check reports as having reached 90%, or that you deleted. Raise the entry of a
+  file that it reports as above its entry.
+- **A renamed file keeps its entry:** change the path and keep the values.
+
+The check cannot see an edit of the baseline that breaks these rules, so a reviewer reads that diff: a lowered value
+needs the maintainer's agreement, and a file that is new there must be a rename.
+
+[`check.ts`](packages/elk-engine/tools/coverage-gate/check.ts) holds the full rules, including how to record a raised value.
 
 ## Branches and commits
 

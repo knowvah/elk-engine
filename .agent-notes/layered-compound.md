@@ -12,6 +12,7 @@
 - **Impact**: any recorder that dumps a graph at a stop after the layering needs `layerNodes` (or the equivalent), or its
   stop rows cannot check node coordinates.
 - **Confidence**: High
+- **Renamed** (2026-12-12, `replay-dump-fallbacks`, #184): `dumpWithPropertyValues` is now `dumpWithOutsideRefs`.
 
 ## Observation: the compound tree comparison needs value-form maps, and they need mutation checks
 

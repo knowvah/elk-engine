@@ -15,9 +15,10 @@
 
 - **Context**: same.
 - **Finding**: `mrtree-extra.json` is 8,117,818 bytes. `EXTRA_MAX_BYTES` defaults to 8 MiB (8,388,608) at
-  `MrTreeVectors.java:234`, overridable by `MRTREE_CAP_MB`.
+  `MrTreeVectors.java`, overridable by `MRTREE_CAP_MB`.
 - **Impact**: about 270 KB of headroom. Further mrtree rows need another file or a cap change.
 - **Confidence**: High
+- **Superseded in part** (2026-12-13, issue #161): two more dump fields brought the file to 8,294,390 bytes, so 94 KB are left.
 
 ## Observation: the mrtree dump extension collides with a frozen count
 
@@ -26,3 +27,5 @@
   makes those graphs restorable, so the count would have to change, and both mrtree refs would be re-recorded.
 - **Impact**: the extension is a `needs-ruling` part, not queue work.
 - **Confidence**: High
+- **Superseded** (2026-12-13, issue #161): the maintainer allowed the extension, the refs are re-recorded and no graph is
+  refused.

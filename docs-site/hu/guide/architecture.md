@@ -1,6 +1,6 @@
 ---
 title: Architektúra
-sourceHash: bd9497d352debbb8c889e45fc334c90f3e318451e38381e96d0a09fdce150fe5
+sourceHash: b99383dd9a8a68eee12177e972d0c132703ed0c9b6ccd149f559582d45d4c85c
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -17,6 +17,7 @@ sourceHash: bd9497d352debbb8c889e45fc334c90f3e318451e38381e96d0a09fdce150fe5
 | [elk-text.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-text.md)                           | Az ELK Text (`.elkt`) portolása, az Xtext részhalmaza, runbook és elhalasztott részek                                                                    |
 | [elk-json-text.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-json-text.md)                 | Az ELK Textual JSON (`.elkj`) portolása, lusta linkelés, runbook és elhalasztott részek                                                                  |
 | [grandom.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/grandom.md)                             | A grandom (`.elkr`) véletlengráf-generátor portolása, bizonyítékok és runbook                                                                            |
+| [graphviz-dot.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/graphviz-dot.md)                   | A Graphviz DOT nyelv (`alg.graphviz.dot`) portolása: modell, parser, automatikusan tördelő író, `DotExporter`/`DotImporter`, bizonyítékok és runbook     |
 | [core-engine.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/core-engine.md)                     | Az elrendezési motor és a fixed, box és random providerek (5a küldetés)                                                                                  |
 | [melk-codegen.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/melk-codegen.md)                   | A `.melk`-generátor, függő típusok, lusta konstansok, újragenerálás                                                                                      |
 | [complexity.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/complexity.md)                       | A komplexitási kapu, amely minden függvényt mér (`npm run complexity`)                                                                                   |
@@ -84,14 +85,14 @@ egyezik, valamint a kilencágú bekötéssel bizonyítva, amely 58 ágat hagy po
 [alg-layered-loops.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-loops.md)).
 Az összetett gráfok is futnak (7h küldetés: a `compound` csomag, a `HierarchicalNodeResizingProcessor` és az utolsó
 ág, 540 orákulumsorral (`full` 355, `models` 73 teljes fa megállásaival, `scenarios` 88, `sites` 24), 24 layered
-goldennel, a kilenc issue-csomaggal és három graph.json-metódussal, egy 1 169 esetes sweeppel bizonyítva, amelynek
+goldennel (#68 óta 27), a kilenc issue-csomaggal és három graph.json-metódussal, egy 1 169 esetes sweeppel bizonyítva, amelynek
 1 164 ok esete pontosan egyezik és 5 kivétele mindkét oldalon egyezik;
 [alg-layered-compound.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-compound.md)).
 A layered algoritmus most már minden hierarchiakezelési módot futtat: 59 enumág portolva van, egy sem függőben, és a
 fokozatos lista üres. A #58-as issue három `elk.stress` esete a 8b küldetésre várt, és a döntése végrehajtása óta fut (layered-stress-cases küldetés). Más elrendezési algoritmus még
 nem fut (mrtree, radial, force, disco, rectpacking, spore, topdownpacking, vertiflex). A 8a küldetés óta az mrtree, a
 radial és a vertiflex is fut (1 181 orákulumsorral négy, teljes elrendezéseket és megállásokat tartalmazó
-referenciában, egy 2 656 soros egységvektor-referenciával, 40 `trees` goldennel, a `MrTreeGraphSizeTest` és a
+referenciában, egy 2 656 soros egységvektor-referenciával, 37 `trees` goldennel, a `MrTreeGraphSizeTest` és a
 `CenterOnRootTest` 6/6 és 2/2 eredményével, valamint algoritmusonként egy 906 esetes sweeppel bizonyítva, amelyben
 minden eset vagy egyezik, vagy diagnosztizált; két radial sor, amelynek eredménye egy fává alakított hash-kosár
 sorrendjétől függ, osztályozott, nem egyeztetett;
@@ -145,6 +146,13 @@ elemzi ugyanazon az Xtext-részhalmazon (`src/xtext`), a `RandomGraphGenerator` 
 reprodukálja a kilenc `test/corpus/generated/*.json` fájlt; a mag nélküli utakat (élcímke szövege, hierarchiákon
 átívelő keverés, hiányzó mag) csak invariánsokkal ellenőrzik. A belépési pont belső; lásd
 [grandom.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/grandom.md).
+
+Graphviz DOT (`alg.graphviz.dot`, `GraphvizDot`): a DOT szöveget kézzel írt lexer és parser elemzi DOT modellé
+ugyanazon az Xtext-részhalmazon, a modell pedig 255 oszlopnál tördelt sorokkal szerializálódik vissza (az Xtext
+automatikus sortörési útja, a `src/xtext/formatting2` mappában). A `DotExporter` ElkGraphból DOT modellt állít elő,
+és visszaolvassa az elrendezett DOT modellt; a `DotImporter` ennek a fordítottja. Itt semmi sem futtatja a
+Graphvizt: az az `alg.graphviz.layouter` feladata, amely még nincs portolva (#95). A belépési pont belső; lásd
+[graphviz-dot.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/graphviz-dot.md).
 
 ## Technológiai stack
 

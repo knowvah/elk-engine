@@ -3,12 +3,17 @@
 // placers under `compaction.connectedComponents`, so every case replays one oracle row through `replayLoopsRow` while
 // test-scoped wrappers on prototype methods capture the compactor's internal state (restored afterwards); the assertion then
 // compares that state with the row's recorded layout (L4: every literal is read from the row, coordinates at 1e-6). Cases with
-// no row for the fact derive the expectation from the Java line they cite and say so.
+// no row for the fact derive the expectation from the Java line they cite and say so. The describe of issue #148 at the end lays out
+// whole graphs and compares them with oracle runs recorded in `plans/unzip-in-layer-edges/components-nan.md`.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadLoopsRows, replayLoopsRow, type LoopsRow } from '../../../../test/helpers/layered-loops-replay-rows.js';
+import { registerLayered } from '../../../../test/helpers/layered-framework-replay.js';
+import { RecursiveGraphLayoutEngine } from '../../../core/RecursiveGraphLayoutEngine.js';
 import { LayoutMetaDataService } from '../../../core/data/LayoutMetaDataService.js';
 import type { ElkRectangle } from '../../../core/math/ElkRectangle.js';
+import { BasicProgressMonitor } from '../../../core/util/BasicProgressMonitor.js';
 import type { ElkNode } from '../../../graph/ElkNode.js';
+import { ElkGraphJson } from '../../../graph/json/ElkGraphJson.js';
 import { ComponentsCompactor } from './ComponentsCompactor.js';
 import { ComponentsCompactorEdgeTransformer } from './ComponentsCompactorEdgeTransformer.js';
 import type { ComponentsCompactorInternalComponent } from './ComponentsCompactorInternalComponent.js';
@@ -540,5 +545,219 @@ describe('ComponentsCompactorEdgeTransformer.getPortPositionOnMargin', () => {
     const transformer = new ComponentsCompactorEdgeTransformer(new KVector(0, 0), new KVector(1, 1));
     const result = transformer.getPortPositionOnMargin(port);
     expect([result.x, result.y]).toEqual([anchor.x + shift[0], anchor.y + shift[1]]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// An ELK defect the port copies (issue #148, item 2; knowvah/elk#58): compaction of two components gives NaN. The rectangle of the
+// WEST edge is never narrower than 1 (`OneDimensionalComponentsCompaction.java:406-410`) and grows into its own component, so the
+// constraints of the two components become a cycle. A NORTH edge does the same (`:416-420`). It is not the cause of
+// eclipse-elk/elk#1249, although the open eclipse-elk/elk#1253 makes it finite. Every value below is the oracle's (`8bca22f4`, patches 0001-0004), written down before the port ran:
+// `plans/unzip-in-layer-edges/components-nan.md`. They change when a fix reaches the port, and then only under a ruling.
+
+const NAN = Number.NaN;
+const COMPONENT_SPACING = 'spacing.componentComponent';
+const DIRECTION = 'elk.direction';
+
+interface InputShape {
+  readonly id: string;
+  readonly width: number;
+  readonly height: number;
+  readonly ports?: readonly InputShape[];
+  readonly layoutOptions?: Readonly<Record<string, string>>;
+}
+
+interface InputEdge {
+  readonly id: string;
+  readonly sources: readonly string[];
+  readonly targets: readonly string[];
+}
+
+interface CompoundParts {
+  readonly ports: readonly InputShape[];
+  readonly children: readonly InputShape[];
+  readonly edges: readonly InputEdge[];
+}
+
+/** The coordinates of the content of `c`, the root's size and every edge point, by path. */
+function coordinatesOf(root: ElkNode): Record<string, number> {
+  const all: Record<string, number> = { 'root.width': root.getWidth(), 'root.height': root.getHeight() };
+  const [c] = [...root.getChildren()] as [ElkNode];
+  for (const shape of [
+    c,
+    ...c.getChildren(),
+    ...c.getPorts(),
+    ...[...c.getChildren()].flatMap((node) => [...node.getPorts()]),
+  ]) {
+    const id = shape.getIdentifier()!;
+    Object.assign(all, { [`${id}.x`]: shape.getX(), [`${id}.y`]: shape.getY() });
+  }
+  Object.assign(all, { 'c.width': c.getWidth(), 'c.height': c.getHeight() });
+  for (const edge of c.getContainedEdges()) {
+    const section = edge.getSections().get(0);
+    const points: Xy[] = [
+      [section.getStartX(), section.getStartY()],
+      ...[...section.getBendPoints()].map((bend): Xy => [bend.getX(), bend.getY()]),
+      [section.getEndX(), section.getEndY()],
+    ];
+    points.forEach(([x, y], index) => {
+      Object.assign(all, {
+        [`${edge.getIdentifier()!}.${String(index)}.x`]: x,
+        [`${edge.getIdentifier()!}.${String(index)}.y`]: y,
+      });
+    });
+  }
+  return all;
+}
+
+/** Lays out the compound node `c` of #148, item 2, with the given content; `overrides` replace options of `c`. */
+function layoutCompacted(parts: CompoundParts, overrides: Record<string, string> = {}): Record<string, number> {
+  registerLayered();
+  const layoutOptions = {
+    portConstraints: 'FIXED_SIDE',
+    edgeRouting: 'ORTHOGONAL',
+    'compaction.connectedComponents': 'true',
+    'elk.padding': '[top=12,left=12,bottom=0.00004,right=12]',
+    [COMPONENT_SPACING]: '0',
+    ...overrides,
+  };
+  const graph = ElkGraphJson.forGraph(
+    JSON.stringify({
+      id: 'root',
+      layoutOptions: { algorithm: 'layered', [DIRECTION]: overrides[DIRECTION] ?? 'RIGHT' },
+      children: [{ id: 'c', width: 200, height: 200, layoutOptions, ...parts }],
+    }),
+  ).toElk();
+  new RecursiveGraphLayoutEngine().layout(graph, new BasicProgressMonitor());
+  return coordinatesOf(graph);
+}
+
+function expectCoordinates(actual: Record<string, number>, expected: Record<string, number>): void {
+  expect(Object.keys(actual).sort()).toEqual(Object.keys(expected).sort());
+  for (const [path, value] of Object.entries(expected)) {
+    const label = `${path}: ${String(actual[path])}, oracle ${String(value)}`;
+    if (Number.isNaN(value)) {
+      expect(actual[path], label).toBeNaN();
+    } else {
+      expect(Math.abs(actual[path] - value), label).toBeLessThanOrEqual(AD4);
+    }
+  }
+}
+
+describe('ComponentsCompactor with an external edge shorter than 1 (issue #148)', () => {
+  const portAt = (id: string, side: string, width: number): InputShape => ({
+    id,
+    width,
+    height: 0,
+    layoutOptions: { 'port.side': side },
+  });
+  const southPort = portAt('pS', 'SOUTH', 4);
+
+  /** The graph of #148: `x` has a SOUTH edge, `y` a WEST edge. */
+  const southAndWest: CompoundParts = {
+    ports: [southPort, portAt('pW', 'WEST', 0)],
+    children: [
+      {
+        id: 'x',
+        width: 30,
+        height: 30,
+        ports: [portAt('s', 'SOUTH', 4)],
+        layoutOptions: { portConstraints: 'FIXED_SIDE' },
+      },
+      { id: 'y', width: 20, height: 60 },
+    ],
+    edges: [
+      { id: 'south', sources: ['pS'], targets: ['s'] },
+      { id: 'west', sources: ['pW'], targets: ['y'] },
+    ],
+  };
+  /** Both components have edges to the NORTH side only. */
+  const northOnly: CompoundParts = {
+    ports: ['pA', 'pB', 'pC'].map((id) => portAt(id, 'NORTH', 0)),
+    children: [
+      { id: 'x', width: 60, height: 100 },
+      { id: 'y', width: 10, height: 40 },
+    ],
+    edges: [
+      { id: 'a', sources: ['pA'], targets: ['y'] },
+      { id: 'b', sources: ['pB'], targets: ['x'] },
+      { id: 'd', sources: ['y'], targets: ['pC'] },
+    ],
+  };
+
+  it.each([
+    ['the padding of #148', {}],
+    ['a bottom padding of 12', { 'elk.padding': '[top=12,left=12,bottom=12,right=12]' }],
+  ])('gives the NaN of the oracle for a SOUTH and a WEST component without spacing (%s)', (_, overrides) => {
+    expectCoordinates(layoutCompacted(southAndWest, overrides), {
+      ...{ 'root.width': NAN, 'root.height': NAN, 'c.x': NAN, 'c.y': NAN, 'c.width': NAN, 'c.height': NAN },
+      ...{ 'x.x': NAN, 'x.y': NAN, 'y.x': NAN, 'y.y': NAN, 'pS.x': NAN, 'pS.y': NAN, 'pW.x': 0, 'pW.y': NAN },
+      ...{ 's.x': 13, 's.y': 30 },
+      ...{ 'south.0.x': NAN, 'south.0.y': NAN, 'south.1.x': NAN, 'south.1.y': NAN },
+      ...{ 'south.2.x': NAN, 'south.2.y': NAN, 'south.3.x': NAN, 'south.3.y': NAN },
+      ...{ 'west.0.x': 0, 'west.0.y': NAN, 'west.1.x': NAN, 'west.1.y': NAN },
+    });
+  });
+
+  it('draws the SOUTH edge through the other component with a spacing of 0.5', () => {
+    const actual = layoutCompacted(southAndWest, { [COMPONENT_SPACING]: '0.5' });
+    expectCoordinates(actual, {
+      ...{ 'root.width': 98.5, 'root.height': 96.00004, 'c.x': 12, 'c.y': 12, 'c.width': 74.5, 'c.height': 72.00004 },
+      ...{ 'x.x': 32.5, 'x.y': 31, 'y.x': 12.5, 'y.y': 12, 'pS.x': 10.5, 'pS.y': 72.00004, 'pW.x': 0, 'pW.y': 42 },
+      ...{ 's.x': 13, 's.y': 30 },
+      ...{ 'south.0.x': 12.5, 'south.0.y': 72.00004, 'south.1.x': 12.5, 'south.1.y': 71 },
+      ...{ 'south.2.x': 47.5, 'south.2.y': 71, 'south.3.x': 47.5, 'south.3.y': 61 },
+      ...{ 'west.0.x': 0, 'west.0.y': 42, 'west.1.x': 12.5, 'west.1.y': 42 },
+    });
+    // the horizontal part of the edge lies above the bottom of `y`, which is 60 high
+    expect(actual['south.1.y']).toBeLessThan(actual['y.y'] + 60);
+  });
+
+  it('is finite for the same graph with a spacing of 1, with the edge below the other component', () => {
+    const actual = layoutCompacted(southAndWest, { [COMPONENT_SPACING]: '1' });
+    expectCoordinates(actual, {
+      ...{ 'root.width': 98.5, 'root.height': 138.50004, 'c.x': 12, 'c.y': 12, 'c.width': 74.5 },
+      ...{ 'c.height': 114.50004, 'x.x': 32.5, 'x.y': 73, 'y.x': 13, 'y.y': 12, 'pS.x': 10.5, 'pS.y': 114.50004 },
+      ...{ 'pW.x': 0, 'pW.y': 42, 's.x': 13, 's.y': 30 },
+      ...{ 'south.0.x': 12.5, 'south.0.y': 114.50004, 'south.1.x': 12.5, 'south.1.y': 113 },
+      ...{ 'south.2.x': 47.5, 'south.2.y': 113, 'south.3.x': 47.5, 'south.3.y': 103 },
+      ...{ 'west.0.x': 0, 'west.0.y': 42, 'west.1.x': 13, 'west.1.y': 42 },
+    });
+    expect(actual['south.1.y']).toBeGreaterThan(actual['y.y'] + 60);
+  });
+
+  it('gives the NaN of the oracle for NORTH components with direction DOWN, only without spacing', () => {
+    const [left, middle] = [15.333333333333332, 25.333333333333332];
+    const [bend, width] = [18.666666666666664, 97.83333333333333];
+    expectCoordinates(layoutCompacted(northOnly, { [DIRECTION]: 'DOWN' }), {
+      ...{ 'root.width': 121.83333333333333, 'root.height': NAN, 'c.x': 12, 'c.y': NAN, 'c.width': width },
+      ...{ 'c.height': NAN, 'x.x': 25.833333333333332, 'x.y': NAN, 'y.x': 12, 'y.y': NAN },
+      ...{ 'pA.x': middle, 'pA.y': 0, 'pB.x': 55.83333333333333, 'pB.y': 0, 'pC.x': left, 'pC.y': 0 },
+      ...{ 'a.0.x': middle, 'a.0.y': 0, 'a.1.x': middle, 'a.1.y': NAN, 'a.2.x': bend, 'a.2.y': NAN },
+      ...{ 'a.3.x': bend, 'a.3.y': NAN, 'b.0.x': 55.83333333333333, 'b.0.y': 0, 'b.1.x': 55.83333333333333 },
+      ...{ 'b.1.y': NAN, 'd.0.x': left, 'd.0.y': NAN, 'd.1.x': left, 'd.1.y': 0 },
+    });
+    expectCoordinates(layoutCompacted(northOnly, { [DIRECTION]: 'DOWN', [COMPONENT_SPACING]: '1' }), {
+      ...{ 'root.width': 122.83333333333333, 'root.height': 137.00003814697266, 'c.x': 12, 'c.y': 12 },
+      ...{ 'c.width': 98.83333333333333, 'c.height': 113.00004, 'x.x': 26.833333333333332, 'x.y': 13 },
+      ...{ 'y.x': 12, 'y.y': 23.5, 'pA.x': middle, 'pA.y': 0, 'pB.x': 56.83333333333333, 'pB.y': 0 },
+      ...{ 'pC.x': left, 'pC.y': 0, 'a.0.x': middle, 'a.0.y': 0, 'a.1.x': middle, 'a.1.y': 13.5 },
+      ...{ 'a.2.x': bend, 'a.2.y': 13.5, 'a.3.x': bend, 'a.3.y': 23.5, 'b.0.x': 56.83333333333333, 'b.0.y': 0 },
+      ...{ 'b.1.x': 56.83333333333333, 'b.1.y': 13, 'd.0.x': left, 'd.0.y': 23.5, 'd.1.x': left, 'd.1.y': 0 },
+    });
+  });
+
+  it('is finite for the SOUTH component alone', () => {
+    const actual = layoutCompacted({
+      ports: [southPort],
+      children: [{ id: 'x', width: 30, height: 30 }],
+      edges: [{ id: 'south', sources: ['pS'], targets: ['x'] }],
+    });
+    expectCoordinates(actual, {
+      ...{ 'root.width': 98.5, 'root.height': 66.00004, 'c.x': 12, 'c.y': 12, 'c.width': 74.5, 'c.height': 42.00004 },
+      ...{ 'x.x': 32.5, 'x.y': 12, 'pS.x': 10.5, 'pS.y': 42.00004 },
+      ...{ 'south.0.x': 12.5, 'south.0.y': 42.00004, 'south.1.x': 12.5, 'south.1.y': 27 },
+      ...{ 'south.2.x': 32.5, 'south.2.y': 27 },
+    });
   });
 });

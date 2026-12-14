@@ -105,7 +105,7 @@ abstract class LayeredLabelsVectorsSteps extends LayeredLabelsVectorsInputs {
 
     /**
      * The expected of a terminal step (layout, layoutCancelled, interactive, logging): phaseDump(base) of the imported (untouched) LGraph and
-     * the exports (as CaseRunner.java:87-92) of the ELK node after new LayeredLayoutProvider().layout(<the imported ELK node>, monitor):
+     * the exports (as CaseRunner.export) of the ELK node after new LayeredLayoutProvider().layout(<the imported ELK node>, monitor):
      * "layout1" (interactive: after the first run), "layout" and "logged" (logging).
      */
     static Map<String, Object> terminalDump(String op, Base base, LGraph graph) {

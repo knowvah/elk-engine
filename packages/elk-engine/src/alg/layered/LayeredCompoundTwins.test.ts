@@ -18,7 +18,7 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import {
   isCompoundModelsRow,
-  loadCompoundRowsIfPresent,
+  loadCompoundRows,
   type CompoundRow,
 } from '../../../test/helpers/layered-compound-replay-rows.js';
 import { COMPOUND_POSTPROCESSOR } from '../../../test/helpers/layered-compound-replay-run.js';
@@ -131,6 +131,9 @@ const DIFFERING_ROWS: Readonly<Record<string, readonly string[]>> = {
     'models/edge_label_placement-hierarchy01/14--CompoundGraphPostprocessor/default',
     'models/edge_label_placement-hierarchy01/14-n0-CompoundGraphPostprocessor/DOWN',
     'models/ptolemy-clockdrifthierarchy/5-G1-CompoundGraphPostprocessor/default',
+    // #165 (compound-models-rows): the thickness run, whose port `xp` is the source of both original edges (ruling R1: a list of
+    // evidence grows with the evidence); the loop below asserts the same per-row conditions on it
+    'models/evidence/5-root-CompoundGraphPostprocessor/thickness',
     'scenarios/CompoundGraphPostprocessor/junctions-out/RIGHT',
     'scenarios/CompoundGraphPostprocessor/junctions-out/DOWN',
     'scenarios/CompoundGraphPostprocessor/junctions-in/RIGHT',
@@ -142,6 +145,12 @@ const DIFFERING_ROWS: Readonly<Record<string, readonly string[]>> = {
     'sites/OrthogonalEdgeRouter/extPortSelfLoop/north',
     'sites/OrthogonalEdgeRouter/extPortSelfLoop/south',
     'sites/JsonDebugUtil/loggedCompound',
+    // The four north/south rows of the arm search (issue #59, added under the ruling on #156): a north/south port that
+    // two or three original edges share; the loop below asserts the same per-row conditions on them
+    'sites/HierarchicalPortOrthogonalEdgeRouter/splitSegment/north',
+    'sites/HierarchicalPortOrthogonalEdgeRouter/splitSegment/south',
+    'sites/HierarchicalPortOrthogonalEdgeRouter/straightEdge/north',
+    'sites/HierarchicalPortOrthogonalEdgeRouter/straightEdge/south',
     // #60 (compound-mutant-rows): the evidence rows with a port that two cross-hierarchy original edges share (the maintainer's ruling
     // on #156, applied to #60); the loop below asserts the same per-row conditions on them
     'sites/CompoundGraphPreprocessor/mergeInDeep',
@@ -247,7 +256,7 @@ interface Baseline {
 }
 
 // The twins replay the rows that have a tree (every row but a `sites` throws row: it has no layout to compare, T14).
-const rows = loadCompoundRowsIfPresent().filter((row) => !isSiteThrowRow(row));
+const rows = loadCompoundRows().filter((row) => !isSiteThrowRow(row));
 const baseline = new Map<string, Baseline>();
 
 function baselinePass(): void {
@@ -268,7 +277,7 @@ const reaches = (site: Site, row: CompoundRow): boolean =>
 const reversedDiffs = new Map<string, string[]>();
 const reportLines: string[] = [];
 
-describe.skipIf(rows.length === 0)('H3 twins: the compound processors', () => {
+describe('H3 twins: the compound processors', () => {
   it(
     'replays every row in the Java order with the probes (the baseline of the twins)',
     () => {

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: EPL-2.0
 import { compare as doubleCompare } from '../../../java/lang/DoubleCompare.js';
 import * as Int32 from '../../../java/lang/Int32.js';
+import { unboxDouble } from '../../../java/lang/Unbox.js';
 import type { Random } from '../../../java/util/Random.js';
+import { LNODE_PROPERTY } from '../LayeredUnboxSources.js';
 import type { LNode } from '../graph/LNode.js';
 import { InternalProperties } from '../options/InternalProperties.js';
 import type { ICrossingMinimizationHeuristic } from './ICrossingMinimizationHeuristic.js';
@@ -99,7 +101,13 @@ export class MedianHeuristic implements ICrossingMinimizationHeuristic {
         // nodes will not keep switching places if they have the same weight
         connectedNodes.sort(this.weightComparator);
         // calculate weight from the median of connected nodes' weights
-        const newWeight = connectedNodes[Int32.div(connectedNodes.length, 2)]!.getProperty(InternalProperties.WEIGHT);
+        // The Java unboxes the weight here (`:158`). It is null when the reference layer never got weights: the
+        // hierarchical sweep skips `setFirstLayerOrder` for a start layer of external port dummies
+        // (`LayerSweepCrossingMinimizer.java:490-495`), so the oracle rejects such a nested graph.
+        const newWeight = unboxDouble(
+          connectedNodes[Int32.div(connectedNodes.length, 2)]!.getProperty(InternalProperties.WEIGHT),
+          LNODE_PROPERTY,
+        );
         node.setProperty(InternalProperties.WEIGHT, newWeight);
         // update minWeight and maxWeight
         minWeight = Math.min(minWeight, newWeight);

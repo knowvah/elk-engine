@@ -8,9 +8,8 @@
 // (elkgraph-model D10).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { registerLayered } from '../../../test/helpers/layered-framework-replay.js';
+import { ELK_NODE, errorOf, INT_VALUE, nullPropertyMessage, rootOf } from '../../../test/helpers/null-unboxing.js';
 import { withAssertions } from '../../../test/helpers/with-assertions.js';
-import type { ElkNode } from '../../graph/ElkNode.js';
-import { ElkGraphText } from '../../graph/text/ElkGraphText.js';
 import { InteractiveLayeredGraphVisitor } from './InteractiveLayeredGraphVisitor.js';
 import { LayeredOptions } from './options/LayeredOptions.js';
 
@@ -18,26 +17,7 @@ beforeAll(() => {
   registerLayered();
 });
 
-const JVM_MESSAGE =
-  'Cannot invoke "java.lang.Integer.intValue()" because the return value of ' +
-  '"org.eclipse.elk.graph.ElkNode.getProperty(org.eclipse.elk.graph.properties.IProperty)" is null';
-
-function rootOf(text: string): ElkNode {
-  const { root, errors } = ElkGraphText.load(text);
-  if (root === null || errors.length > 0) {
-    throw new Error(`cannot load the graph: ${errors[0]?.message ?? 'no root'}`);
-  }
-  return root;
-}
-
-function errorOf(step: () => unknown): unknown {
-  try {
-    step();
-  } catch (error) {
-    return error;
-  }
-  throw new Error('expected an error, but the step returned');
-}
+const JVM_MESSAGE = nullPropertyMessage(INT_VALUE, ELK_NODE);
 
 /** `[site, graph]`: the Java line that unboxes, and the graph the probe ran. */
 const NULL_CHOICES = [
@@ -66,6 +46,15 @@ const NULL_CHOICES = [
     'InteractiveLayeredGraphVisitor.java:642, the position choice of the only node with one',
     'node a { crossingMinimization.positionChoiceConstraint: null }',
   ],
+  [
+    'InteractiveLayeredGraphVisitor.java:698, the position choice of a node with a relative constraint',
+    'node a { crossingMinimization.positionChoiceConstraint: null crossingMinimization.inLayerPredOf: "b" }\nnode b',
+  ],
+  [
+    'InteractiveLayeredGraphVisitor.java:848-849, the comparator of the position choices',
+    'node a { crossingMinimization.positionChoiceConstraint: null }\n' +
+      'node b { crossingMinimization.positionChoiceConstraint: 1 }',
+  ],
 ] as const;
 
 describe('InteractiveLayeredGraphVisitor: a null choice constraint (issue #117)', () => {
@@ -85,6 +74,30 @@ describe('InteractiveLayeredGraphVisitor: a null choice constraint (issue #117)'
       expect(thrown).toBeInstanceOf(TypeError);
       expect((thrown as TypeError).message).toBe(JVM_MESSAGE);
     });
+  });
+
+  // `:642` unboxes the same null later with the same message, so these two cases pin the place of the first unboxing
+  // (`plans/layered-null-unboxing/probes/Visitor.java`)
+  it('throws at :698 before it hands the position on: the relative constraint stays and its target gets no position', () => {
+    const root = rootOf(
+      'node a { crossingMinimization.positionChoiceConstraint: null crossingMinimization.inLayerPredOf: "b" }\nnode b',
+    );
+    expect(errorOf(() => new InteractiveLayeredGraphVisitor().visit(root))).toBeInstanceOf(TypeError);
+    const [a, b] = root.getChildren();
+    expect(a!.getProperty(LayeredOptions.CROSSING_MINIMIZATION_IN_LAYER_PRED_OF)).toBe('b');
+    expect(b!.hasProperty(LayeredOptions.CROSSING_MINIMIZATION_POSITION_CHOICE_CONSTRAINT)).toBe(false);
+  });
+
+  it('throws at :848-849 inside sortNodesInLayer', () => {
+    const root = rootOf(
+      'node a { crossingMinimization.positionChoiceConstraint: null }\n' +
+        'node b { crossingMinimization.positionChoiceConstraint: 1 }',
+    );
+    const thrown = errorOf(() => new InteractiveLayeredGraphVisitor().visit(root));
+    expect(thrown).toBeInstanceOf(TypeError);
+    expect((thrown as TypeError).message).toBe(JVM_MESSAGE);
+    // a sort that throws changes no state, so only the name of the function in the V8 stack tells `:848-849` from `:642`
+    expect((thrown as TypeError).stack).toContain('sortNodesInLayer');
   });
 
   it('leaves non-null choices alone: the layer and position ids of the control graph', () => {

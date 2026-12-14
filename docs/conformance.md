@@ -267,16 +267,18 @@ the oracle's bit for bit).
 | E2: disco `getOrthogonalPoints`, the `import` stops of six rows of `disco.json` ([8b](#alg-force-disco-divergences))   | inside 1e-6   | `Math.sin` and `Math.cos` at `ElkGraphTransformer.java:636-639`. Of the 160 distinct inputs per function in the 88 stops rows, HotSpot is one ulp from `StrictMath` and V8 on 9 `cos` and 5 `sin` (listed in the test)                                                                                                                                          | 8.53e-14 px, an edge contour point of `bends/default`, `bends/thickMixed` and `bends/junctions`; 32 fields in the `import` stops of `multi6/spacing60` (1), `multi6/combo2` (1), `bends/default` (9), `bends/thickness3` (4), `bends/thickMixed` (8), `bends/junctions` (9); every later stop and all 92 `full` rows are bit-identical | `last-ulp-divergences.test.ts`, `E2`                                                | not needed: the 1e-6 comparison reports nothing |
 | E3: `Math.log` at `EadesModel.java:100` (force)                                                                        | no divergence | The port calls `JavaMath.log`, a bit-exact `StrictMath.log`; on the reference platform HotSpot's `Math.log` equals `StrictMath.log` on all 20,014 `log` rows of `force.json` (FD3). x86_64 is unverified and is not the reference platform                                                                                                                      | none to measure                                                                                                                                                                                                                                                                                                                        | the `log` rows of `force.json` (`ForceVectors.java`)                                | n/a                                             |
 | E4: `Random.nextGaussian`                                                                                              | no divergence | The Javadoc specifies `StrictMath.log` and `StrictMath.sqrt`; `src/java/lang/JavaMath.ts` `log` is that algorithm, bit for bit                                                                                                                                                                                                                                  | none to measure                                                                                                                                                                                                                                                                                                                        | the `Random` vectors (`random.json`)                                                | n/a                                             |
-| E5: the other 31 [non-strict Math call sites](#math-call-sites)                                                        | no divergence | none observed: no golden, vector or sweep case shows a last-ulp difference at these sites, and the full TS sweep of 2026-11-13 (18,930 cases) has no last-ulp effect but E1. Seven of the sites are reached by unit tests only. The other 5 of the 36 rows are E1 and E2                                                                                        | none to measure                                                                                                                                                                                                                                                                                                                        | `math-call-sites.fitness.test.ts` pins the set of sites                             | n/a                                             |
+| E5: the other [non-strict Math call sites](#math-call-sites)                                                           | no divergence | none observed: no golden, vector or sweep case shows a last-ulp difference at these sites, and the full TS sweep of 2026-11-13 (18,930 cases) has no last-ulp effect but E1. Seven of the sites are reached by unit tests only. The remaining rows of that table are E1 and E2                                                                                  | none to measure                                                                                                                                                                                                                                                                                                                        | `math-call-sites.fitness.test.ts` pins the set of sites                             | n/a                                             |
 
 ### Non-strict Math call sites (AD-4 known-divergences list) {#math-call-sites}
 
-Every transcendental `Math.*` call in non-test `src/` (36 calls in 14 files), pinned by
-`test/architecture/math-call-sites.json` and the fitness test `math-call-sites.fitness.test.ts` (TP7): a new call fails the test
-until it has a row here. Row order is file, then line. The Java calls plain `Math` at every site (the pinned ELK source has no
-`StrictMath` call), so HotSpot may use an intrinsic that differs from `StrictMath` in the last bit. Evidence names the tests that
-reached the site when every test file was run with the `Math` functions wrapped to record the calling `src` line; it lists tests that
-reach the call, not tests that would detect a last-ulp difference. The divergence column holds what is already recorded elsewhere in
+Every transcendental `Math.*` call in non-test `src/`, pinned by `test/architecture/math-call-sites.json` and the fitness test
+`math-call-sites.fitness.test.ts` (TP7): a new call fails the test until it has a row here. The test also holds the TS column to
+the source by file, line and function: an edit that moves a call fails until its cell names the new line. It fails as well when
+the Java column differs from the JSON list, or the rows are not ordered by file, then line; whether a Java line is right is not
+checked, only that both name the same one. The Java calls plain `Math` at every site (the pinned ELK source has no `StrictMath`
+call), so HotSpot may use an intrinsic that differs from `StrictMath` in the last bit. Evidence names the tests that reached the
+site when every test file was run with the `Math` functions wrapped to record the calling `src` line; it lists tests that reach
+the call, not tests that would detect a last-ulp difference. The divergence column holds what is already recorded elsewhere in
 this file.
 
 | TS site                                                              | Java site                                                                                                          | Function | Java calls | Evidence that reaches the site                                                                                                                      | Observed last-ulp divergence                                                          |
@@ -286,35 +288,35 @@ this file.
 | `src/alg/disco/transform/ElkGraphTransformerGeometry.ts:56`          | `org.eclipse.elk.alg.disco/src/org/eclipse/elk/alg/disco/transform/ElkGraphTransformer.java:637`                   | `cos`    | `Math`     | disco: `test/golden/force-disco-goldens.test.ts`, `DiscoVectors.test.ts`; the 8b sweep rows named in the entry                                      | last-ulp, 32 numeric fields: [8b `getOrthogonalPoints`](#alg-force-disco-divergences) |
 | `src/alg/disco/transform/ElkGraphTransformerGeometry.ts:57`          | `org.eclipse.elk.alg.disco/src/org/eclipse/elk/alg/disco/transform/ElkGraphTransformer.java:638`                   | `sin`    | `Math`     | disco: `test/golden/force-disco-goldens.test.ts`, `DiscoVectors.test.ts`; the 8b sweep rows named in the entry                                      | last-ulp, 32 numeric fields: [8b `getOrthogonalPoints`](#alg-force-disco-divergences) |
 | `src/alg/disco/transform/ElkGraphTransformerGeometry.ts:58`          | `org.eclipse.elk.alg.disco/src/org/eclipse/elk/alg/disco/transform/ElkGraphTransformer.java:639`                   | `cos`    | `Math`     | disco: `test/golden/force-disco-goldens.test.ts`, `DiscoVectors.test.ts`; the 8b sweep rows named in the entry                                      | last-ulp, 32 numeric fields: [8b `getOrthogonalPoints`](#alg-force-disco-divergences) |
-| `src/alg/layered/intermediate/wrapping/BreakingPointInserter.ts:322` | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/wrapping/BreakingPointInserter.java:329` | `pow`    | `Math`     | layered wrapping: `test/corpus/loops-sweep.test.ts`, `test/helpers/layered-loops-sweep.test.ts`, `LayeredLoopsVectors.test.ts`                      | none observed                                                                         |
-| `src/alg/layered/p5edges/splines/SplinesMath.ts:140`                 | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/p5edges/splines/SplinesMath.java:116`                 | `acos`   | `Math`     | layered splines: `SplinesMath.test.ts`, `LayeredRoutingVectors.test.ts` (JVM vectors `layered-routing-steps.json`)                                  | none observed                                                                         |
-| `src/alg/layered/p5edges/splines/SplinesMath.ts:219`                 | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/p5edges/splines/SplinesMath.java:207`                 | `cos`    | `Math`     | layered splines: `SplinesMath.test.ts`, `LayeredRoutingVectors.test.ts` (JVM vectors `layered-routing-steps.json`)                                  | none observed                                                                         |
-| `src/alg/mrtree/intermediate/FanProcessor.ts:87`                     | `org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/intermediate/FanProcessor.java:96`                      | `log10`  | `Math`     | mrtree: `test/golden/tree-goldens.test.ts`, `FanProcessor.test.ts`                                                                                  | none observed                                                                         |
+| `src/alg/layered/intermediate/wrapping/BreakingPointInserter.ts:334` | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/wrapping/BreakingPointInserter.java:329` | `pow`    | `Math`     | layered wrapping: `test/corpus/loops-sweep.test.ts`, `test/helpers/layered-loops-sweep.test.ts`, `LayeredLoopsVectors.test.ts`                      | none observed                                                                         |
+| `src/alg/layered/p5edges/splines/SplinesMath.ts:150`                 | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/p5edges/splines/SplinesMath.java:116`                 | `acos`   | `Math`     | layered splines: `SplinesMath.test.ts`, `LayeredRoutingVectors.test.ts` (JVM vectors `layered-routing-steps.json`)                                  | none observed                                                                         |
+| `src/alg/layered/p5edges/splines/SplinesMath.ts:229`                 | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/p5edges/splines/SplinesMath.java:207`                 | `cos`    | `Math`     | layered splines: `SplinesMath.test.ts`, `LayeredRoutingVectors.test.ts` (JVM vectors `layered-routing-steps.json`)                                  | none observed                                                                         |
+| `src/alg/mrtree/intermediate/FanProcessor.ts:95`                     | `org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/intermediate/FanProcessor.java:96`                      | `log10`  | `Math`     | mrtree: `test/golden/tree-goldens.test.ts`, `FanProcessor.test.ts`                                                                                  | none observed                                                                         |
 | `src/alg/radial/RadialUtil.ts:138`                                   | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/RadialUtil.java:156`                                    | `atan2`  | `Math`     | radial: `test/golden/tree-goldens.test.ts`                                                                                                          | none observed                                                                         |
 | `src/alg/radial/RadialUtil.ts:151`                                   | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/RadialUtil.java:169`                                    | `atan2`  | `Math`     | radial: `test/golden/tree-goldens.test.ts`                                                                                                          | none observed                                                                         |
 | `src/alg/radial/intermediate/EdgeAngleCalculator.ts:28`              | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/intermediate/EdgeAngleCalculator.java:48`               | `atan2`  | `Math`     | radial: `test/golden/tree-goldens.test.ts`, `RadialVectors.test.ts`                                                                                 | none observed                                                                         |
 | `src/alg/radial/intermediate/rotation/AngleRotation.ts:76`           | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/intermediate/rotation/AngleRotation.java:53`            | `atan2`  | `Math`     | radial: `test/golden/tree-goldens.test.ts`, `AngleRotation.test.ts`                                                                                 | none observed                                                                         |
-| `src/alg/radial/p1position/EadesRadial.ts:79`                        | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/p1position/EadesRadial.java:101`                        | `cos`    | `Math`     | radial: `test/golden/tree-goldens.test.ts`, `RadialVectors.test.ts`                                                                                 | none observed                                                                         |
-| `src/alg/radial/p1position/EadesRadial.ts:80`                        | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/p1position/EadesRadial.java:102`                        | `sin`    | `Math`     | radial: `test/golden/tree-goldens.test.ts`, `RadialVectors.test.ts`                                                                                 | last-ulp, one sweep case: [8a `EadesRadial` `sin`](#alg-trees-divergences)            |
-| `src/alg/radial/p1position/EadesRadial.ts:110`                       | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/p1position/EadesRadial.java:108`                        | `acos`   | `Math`     | radial: `test/golden/tree-goldens.test.ts`, `RadialVectors.test.ts`                                                                                 | none observed                                                                         |
+| `src/alg/radial/p1position/EadesRadial.ts:143`                       | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/p1position/EadesRadial.java:101`                        | `cos`    | `Math`     | radial: `test/golden/tree-goldens.test.ts`, `RadialVectors.test.ts`                                                                                 | none observed                                                                         |
+| `src/alg/radial/p1position/EadesRadial.ts:144`                       | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/p1position/EadesRadial.java:102`                        | `sin`    | `Math`     | radial: `test/golden/tree-goldens.test.ts`, `RadialVectors.test.ts`                                                                                 | last-ulp, one sweep case: [8a `EadesRadial` `sin`](#alg-trees-divergences)            |
+| `src/alg/radial/p1position/EadesRadial.ts:169`                       | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/p1position/EadesRadial.java:108`                        | `acos`   | `Math`     | radial: `test/golden/tree-goldens.test.ts`, `RadialVectors.test.ts`                                                                                 | none observed                                                                         |
 | `src/alg/radial/sorting/PolarCoordinateSorter.ts:57`                 | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/sorting/PolarCoordinateSorter.java:74`                  | `atan2`  | `Math`     | radial: `test/golden/tree-goldens.test.ts`                                                                                                          | none observed                                                                         |
 | `src/core/math/ElkMathBezier.ts:26`                                  | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/ElkMath.java:467`                                              | `pow`    | `Math`     | module-level constant, evaluated on import: every golden and sweep test that loads `ElkMath`                                                        | none observed                                                                         |
-| `src/core/math/KVector.ts:68`                                        | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:95`                                               | `cos`    | `Math`     | layered splines and self loops: `test/corpus/loops-sweep.test.ts`, `test/corpus/compound-sweep.test.ts`, `test/helpers/layered-loops-sweep.test.ts` | none observed                                                                         |
-| `src/core/math/KVector.ts:68`                                        | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:96`                                               | `sin`    | `Math`     | layered splines and self loops: `test/corpus/loops-sweep.test.ts`, `test/corpus/compound-sweep.test.ts`, `test/helpers/layered-loops-sweep.test.ts` | none observed                                                                         |
-| `src/core/math/KVector.ts:294`                                       | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:381`                                              | `asin`   | `Math`     | layered splines: `SplinesMath.test.ts`, `LayeredRoutingVectors.test.ts` (JVM vectors `layered-routing-steps.json`)                                  | none observed                                                                         |
-| `src/core/math/KVector.ts:297`                                       | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:383`                                              | `asin`   | `Math`     | layered splines: `SplinesMath.test.ts`, `LayeredRoutingVectors.test.ts` (JVM vectors `layered-routing-steps.json`)                                  | none observed                                                                         |
-| `src/core/math/KVector.ts:300`                                       | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:385`                                              | `asin`   | `Math`     | layered splines: `SplinesMath.test.ts`, `LayeredRoutingVectors.test.ts` (JVM vectors `layered-routing-steps.json`)                                  | none observed                                                                         |
-| `src/core/math/KVector.ts:352`                                       | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:443`                                              | `cos`    | `Math`     | radial rotation: `test/golden/tree-goldens.test.ts`, `AngleRotation.test.ts`, `GeneralRotator.test.ts`                                              | none observed                                                                         |
-| `src/core/math/KVector.ts:352`                                       | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:443`                                              | `sin`    | `Math`     | radial rotation: `test/golden/tree-goldens.test.ts`, `AngleRotation.test.ts`, `GeneralRotator.test.ts`                                              | none observed                                                                         |
-| `src/core/math/KVector.ts:353`                                       | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:444`                                              | `cos`    | `Math`     | radial rotation: `test/golden/tree-goldens.test.ts`, `AngleRotation.test.ts`, `GeneralRotator.test.ts`                                              | none observed                                                                         |
-| `src/core/math/KVector.ts:353`                                       | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:444`                                              | `sin`    | `Math`     | radial rotation: `test/golden/tree-goldens.test.ts`, `AngleRotation.test.ts`, `GeneralRotator.test.ts`                                              | none observed                                                                         |
-| `src/core/math/KVector.ts:364`                                       | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:455`                                              | `acos`   | `Math`     | radial rotation: `test/golden/tree-goldens.test.ts`, `AngleRotation.test.ts`, `GeneralRotator.test.ts`                                              | none observed                                                                         |
-| `src/core/options/TopdownSizeApproximatorUtil.ts:59`                 | `org.eclipse.elk.core/src/org/eclipse/elk/core/options/TopdownSizeApproximatorUtil.java:58`                        | `pow`    | `Math`     | unit tests only (`TopdownSizeApproximatorUtil.test.ts`, `TopdownSizeApproximator.test.ts`); no golden, ref replay or sweep test reaches it          | none observed                                                                         |
-| `src/core/options/TopdownSizeApproximatorUtil.ts:66`                 | `org.eclipse.elk.core/src/org/eclipse/elk/core/options/TopdownSizeApproximatorUtil.java:65`                        | `log`    | `Math`     | unit tests only (`TopdownSizeApproximatorUtil.test.ts`, `TopdownSizeApproximator.test.ts`); no golden, ref replay or sweep test reaches it          | none observed                                                                         |
-| `src/core/options/TopdownSizeApproximatorUtil.ts:66`                 | `org.eclipse.elk.core/src/org/eclipse/elk/core/options/TopdownSizeApproximatorUtil.java:65`                        | `log`    | `Math`     | unit tests only (`TopdownSizeApproximatorUtil.test.ts`, `TopdownSizeApproximator.test.ts`); no golden, ref replay or sweep test reaches it          | none observed                                                                         |
-| `src/core/options/TopdownSizeApproximatorUtil.ts:67`                 | `org.eclipse.elk.core/src/org/eclipse/elk/core/options/TopdownSizeApproximatorUtil.java:66`                        | `exp`    | `Math`     | unit tests only (`TopdownSizeApproximatorUtil.test.ts`, `TopdownSizeApproximator.test.ts`); no golden, ref replay or sweep test reaches it          | none observed                                                                         |
-| `src/core/options/TopdownSizeApproximatorUtil.ts:73`                 | `org.eclipse.elk.core/src/org/eclipse/elk/core/options/TopdownSizeApproximatorUtil.java:72`                        | `pow`    | `Math`     | unit tests only (`TopdownSizeApproximatorUtil.test.ts`, `TopdownSizeApproximator.test.ts`); no golden, ref replay or sweep test reaches it          | none observed                                                                         |
-| `src/core/options/TopdownSizeApproximatorUtil.ts:79`                 | `org.eclipse.elk.core/src/org/eclipse/elk/core/options/TopdownSizeApproximatorUtil.java:78`                        | `pow`    | `Math`     | unit tests only (`TopdownSizeApproximatorUtil.test.ts`, `TopdownSizeApproximator.test.ts`); no golden, ref replay or sweep test reaches it          | none observed                                                                         |
+| `src/core/math/KVector.ts:69`                                        | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:95`                                               | `cos`    | `Math`     | layered splines and self loops: `test/corpus/loops-sweep.test.ts`, `test/corpus/compound-sweep.test.ts`, `test/helpers/layered-loops-sweep.test.ts` | none observed                                                                         |
+| `src/core/math/KVector.ts:69`                                        | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:96`                                               | `sin`    | `Math`     | layered splines and self loops: `test/corpus/loops-sweep.test.ts`, `test/corpus/compound-sweep.test.ts`, `test/helpers/layered-loops-sweep.test.ts` | none observed                                                                         |
+| `src/core/math/KVector.ts:295`                                       | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:381`                                              | `asin`   | `Math`     | layered splines: `SplinesMath.test.ts`, `LayeredRoutingVectors.test.ts` (JVM vectors `layered-routing-steps.json`)                                  | none observed                                                                         |
+| `src/core/math/KVector.ts:298`                                       | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:383`                                              | `asin`   | `Math`     | layered splines: `SplinesMath.test.ts`, `LayeredRoutingVectors.test.ts` (JVM vectors `layered-routing-steps.json`)                                  | none observed                                                                         |
+| `src/core/math/KVector.ts:301`                                       | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:385`                                              | `asin`   | `Math`     | layered splines: `SplinesMath.test.ts`, `LayeredRoutingVectors.test.ts` (JVM vectors `layered-routing-steps.json`)                                  | none observed                                                                         |
+| `src/core/math/KVector.ts:353`                                       | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:443`                                              | `cos`    | `Math`     | radial rotation: `test/golden/tree-goldens.test.ts`, `AngleRotation.test.ts`, `GeneralRotator.test.ts`                                              | none observed                                                                         |
+| `src/core/math/KVector.ts:353`                                       | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:443`                                              | `sin`    | `Math`     | radial rotation: `test/golden/tree-goldens.test.ts`, `AngleRotation.test.ts`, `GeneralRotator.test.ts`                                              | none observed                                                                         |
+| `src/core/math/KVector.ts:354`                                       | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:444`                                              | `cos`    | `Math`     | radial rotation: `test/golden/tree-goldens.test.ts`, `AngleRotation.test.ts`, `GeneralRotator.test.ts`                                              | none observed                                                                         |
+| `src/core/math/KVector.ts:354`                                       | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:444`                                              | `sin`    | `Math`     | radial rotation: `test/golden/tree-goldens.test.ts`, `AngleRotation.test.ts`, `GeneralRotator.test.ts`                                              | none observed                                                                         |
+| `src/core/math/KVector.ts:365`                                       | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:455`                                              | `acos`   | `Math`     | radial rotation: `test/golden/tree-goldens.test.ts`, `AngleRotation.test.ts`, `GeneralRotator.test.ts`                                              | none observed                                                                         |
+| `src/core/options/TopdownSizeApproximatorUtil.ts:60`                 | `org.eclipse.elk.core/src/org/eclipse/elk/core/options/TopdownSizeApproximatorUtil.java:58`                        | `pow`    | `Math`     | unit tests only (`TopdownSizeApproximatorUtil.test.ts`, `TopdownSizeApproximator.test.ts`); no golden, ref replay or sweep test reaches it          | none observed                                                                         |
+| `src/core/options/TopdownSizeApproximatorUtil.ts:67`                 | `org.eclipse.elk.core/src/org/eclipse/elk/core/options/TopdownSizeApproximatorUtil.java:65`                        | `log`    | `Math`     | unit tests only (`TopdownSizeApproximatorUtil.test.ts`, `TopdownSizeApproximator.test.ts`); no golden, ref replay or sweep test reaches it          | none observed                                                                         |
+| `src/core/options/TopdownSizeApproximatorUtil.ts:67`                 | `org.eclipse.elk.core/src/org/eclipse/elk/core/options/TopdownSizeApproximatorUtil.java:65`                        | `log`    | `Math`     | unit tests only (`TopdownSizeApproximatorUtil.test.ts`, `TopdownSizeApproximator.test.ts`); no golden, ref replay or sweep test reaches it          | none observed                                                                         |
+| `src/core/options/TopdownSizeApproximatorUtil.ts:68`                 | `org.eclipse.elk.core/src/org/eclipse/elk/core/options/TopdownSizeApproximatorUtil.java:66`                        | `exp`    | `Math`     | unit tests only (`TopdownSizeApproximatorUtil.test.ts`, `TopdownSizeApproximator.test.ts`); no golden, ref replay or sweep test reaches it          | none observed                                                                         |
+| `src/core/options/TopdownSizeApproximatorUtil.ts:74`                 | `org.eclipse.elk.core/src/org/eclipse/elk/core/options/TopdownSizeApproximatorUtil.java:72`                        | `pow`    | `Math`     | unit tests only (`TopdownSizeApproximatorUtil.test.ts`, `TopdownSizeApproximator.test.ts`); no golden, ref replay or sweep test reaches it          | none observed                                                                         |
+| `src/core/options/TopdownSizeApproximatorUtil.ts:80`                 | `org.eclipse.elk.core/src/org/eclipse/elk/core/options/TopdownSizeApproximatorUtil.java:78`                        | `pow`    | `Math`     | unit tests only (`TopdownSizeApproximatorUtil.test.ts`, `TopdownSizeApproximator.test.ts`); no golden, ref replay or sweep test reaches it          | none observed                                                                         |
 | `src/core/util/BoxLayoutProvider.ts:316`                             | `org.eclipse.elk.core/src/org/eclipse/elk/core/util/BoxLayoutProvider.java:286`                                    | `pow`    | `Math`     | box layouts (`computeMaxRowWidth`): `test/golden/layout-goldens.test.ts`, `test/golden/packing-goldens.test.ts`, `RectPackingVectors.test.ts`       | none observed                                                                         |
 | `src/core/util/BoxLayoutProviderGrouping.ts:220`                     | `org.eclipse.elk.core/src/org/eclipse/elk/core/util/BoxLayoutProvider.java:469`                                    | `pow`    | `Math`     | unit test only (`BoxLayoutProviderGrouping.test.ts`); no golden, ref replay or sweep test reaches it                                                | none observed                                                                         |
 
@@ -323,7 +325,7 @@ There is no `StrictMath.ts`. `src/java/lang/JavaMath.ts` `log` is the bit-exact 
 equal to `StrictMath` on all 160 `sin` and 160 `cos` inputs while HotSpot's `Math` differs from both, so a fdlibm port of
 `sin`, `cos` or `atan2` would not match the oracle any better (TP7). The audit against the 0.01 px bar (issue #74) is the table
 [Last-ulp `Math.*` entries](#last-ulp-entries): the two sites with an observed difference measure 4.55e-13 px and 8.53e-14 px,
-and the other 31 rows have no observed difference to measure.
+and the other rows have no observed difference to measure.
 
 **Verdicts.** Each case gets one verdict from two separate JVM runs of the oracle (D4, D5, OR-2):
 
@@ -510,13 +512,13 @@ means run `build.sh` first; `bundle <name> not in p2 cache` means set
 
 Every change:
 
-| Gate               | Command                                                   | Bar                                                                                                                                                                 |
-| ------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Types              | `npm run typecheck`                                       | exit 0                                                                                                                                                              |
-| Tests and coverage | `npm run coverage`                                        | all tests pass; 90% statements, branches, functions, and lines over `src/**`                                                                                        |
-| Architecture       | `test/architecture/*.fitness.test.ts` (run by `npm test`) | module boundaries, module globals, no Node builtins in `src/`, SPDX headers                                                                                         |
-| Oracle refs        | `test/golden/oracle-refs.test.ts`                         | committed refs consistent with manifest and `ELK_COMMIT`                                                                                                            |
-| CodeQL             | `npm run codeql`                                          | exit 0: every finding of GitHub Code Quality's suites (Java recorders and TypeScript) is in `tools/codeql/accepted.json` with a reason, and no entry there is stale |
+| Gate               | Command                                                   | Bar                                                                                                                                                                                                                                                              |
+| ------------------ | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Types              | `npm run typecheck`                                       | exit 0                                                                                                                                                                                                                                                           |
+| Tests and coverage | `npm run coverage`                                        | all tests pass; 90% statements, branches, functions, and lines over `src/**` and `tools/melk/`, in total and for each file; a file listed in `tools/coverage-gate/baseline.json` keeps at least its recorded values, which may only rise, until its entry leaves |
+| Architecture       | `test/architecture/*.fitness.test.ts` (run by `npm test`) | module boundaries, module globals, no Node builtins in `src/`, SPDX headers                                                                                                                                                                                      |
+| Oracle refs        | `test/golden/oracle-refs.test.ts`                         | committed refs consistent with manifest and `ELK_COMMIT`                                                                                                                                                                                                         |
+| CodeQL             | `npm run codeql`                                          | exit 0: every finding of GitHub Code Quality's suites (Java recorders and TypeScript) is in `tools/codeql/accepted.json` with a reason, and no entry there is stale                                                                                              |
 
 Changes to `tools/oracle/`, the manifest, or the patch series also need:
 
@@ -854,7 +856,7 @@ node ...` on the models `examples/edges/insideSelfLoops`, `tickets/core/562_insi
   Mechanism: `ElkUtil.resizeNode` (`ElkUtil.java:257-306`) computes `heightRatio = newSize.y / oldSize.y`; the
   retargeted hierarchical models have a parent of size 0 x 0, the ratio is `Infinity` or `NaN`, and a west or east port
   without fixed port constraints gets `y = y * ratio`, so `0 * Infinity = NaN`. The port reproduces it
-  (`ElkUtilSizing.ts:98-119,193`).
+  (`ElkUtilSizing.ts:98-119,193`); the defect is ELK's (ruling R2, knowvah/elk#44).
 - **Last-ulp `Math.*` differences.** None found in these cases (every coordinate is within 1e-6).
 
 **Upstream quirks of `core` kept (mission 5).** Each is read from the Java and reproduced; all are "kept: upstream
@@ -1265,14 +1267,14 @@ Decisions: `plans/layered-crossing-min/decisions.md` (C1–C13).
 
 **Evidence.**
 
-- `test/golden/refs/java/layered-order.json` (3,890,355 bytes; JDK 21.0.1; oracle `8bca22f4`; recorder
-  `tools/vectors/layered-order-vectors.sh`, JVM flag `-XX:hashCode=2`): 820 rows, byte-stable; `models` 669 (the nine
+- `test/golden/refs/java/layered-order.json` (3,918,912 bytes; JDK 21.0.1; oracle `8bca22f4`; recorder
+  `tools/vectors/layered-order-vectors.sh`, JVM flag `-XX:hashCode=2`): 826 rows, byte-stable; `models` 669 (the nine
   vendored ptolemy models at every hierarchy level plus the flat `ptango_cookies_Cookies`, and 24 `.elkt` models
   vendored from elk-models — `north_south_ports`, `preserve_order`, ticket 528 — run through the real Java pipeline to a
   P3 strategy, a greedy-switch processor or one of the eight processors, the processor `prefix` recorded), `scenarios`
-  89 (the Java tests' hand-built graphs as step rows), `sites` 62 (step rows for the T9 branch scenarios).
-  `LayeredOrderVectors.test.ts` replays all 820 at the AD-4 bar, with the port order of every node (`ports`) compared
-  exactly; step rows under ten nodes also match the full 7a dump.
+  91 (the Java tests' hand-built graphs as step rows, and two rows of the arm search, issue #59), `sites` 66 (step rows for
+  the T9 branch scenarios, and four rows of the arm search). `LayeredOrderVectors.test.ts` replays all 826 at the AD-4 bar,
+  with the port order of every node (`ports`) compared exactly; step rows under ten nodes also match the full 7a dump.
 - Ten JUnit invariant tests (`BasicCrossingMinimizationTest`, `ForsterConstraintResolverTest`,
   `ModelOrderBarycenterHeuristicTest`, `PortListSorterTest`, `LongEdgeSplitterTest`, `InvertedPortProcessorTest`,
   `PortSideProcessorTest`, `NorthSouthPortPreprocessorTest`, `SortByInputModelProcessorTest`,
@@ -1303,7 +1305,9 @@ Decisions: `plans/layered-crossing-min/decisions.md` (C1–C13).
   classes against the oracle build: 280 runs, 0 failures, per suite equal to the TS counts
   (`plans/layered-crossing-min-tests/coverage.md`). No port defect surfaced; the nested-graph cases are the first
   Java-derived check of the hierarchical sweep and the hierarchical greedy switch, and reach three of 7c's "U nested"
-  arms (`LayerSweepCrossingMinimizer.ts:163 if[1]`, `SwitchDecider.ts:94,97 cond-expr[0]`).
+  arms: the implicit `else` of the `if` in `LayerSweepCrossingMinimizer.setPortOrderOnParentGraph` (no external ports, or no
+  best sweep), and in `SwitchDecider.initParentCrossingsCounters` the two conditionals for the left and the right layer where
+  that layer exists.
 
 **AD-10 sites.** `HyperedgeCrossingsCounter.java:216-217`, `ModelOrderNodeComparator.java:61,65,119-134,531-532`,
 `ModelOrderPortComparator.java:69,73,112-127,442-443`, `ForsterConstraintResolver.java:72` (`LinkedHashMultimap`),
@@ -1531,7 +1535,7 @@ Decisions: `plans/layered-pipeline/decisions.md` (F1–F16, FX1–FX8).
   through `RecursiveGraphLayoutEngine` with every level's plan: the 4 goldens, 79 vendored models, routing × direction,
   components, options and 20 issue rows), `models` 905 (stops at the six new arms through `ElkLayered`'s test API),
   `scenarios` 165, `sites` 42. `LayeredPipelineVectors.test.ts` replays all of them at the AD-4 bar (at 7f it pinned 58
-  to the throw of a later mission's stage, FX7; `PINNED_PIPELINE_ROWS` is empty today). The four `refs/elk/ptolemy-*`
+  to the throw of a later mission's stage, FX7; no row is pinned since 7g). The four `refs/elk/ptolemy-*`
   goldens equal the flagged recorder byte for byte
   and the TS layout at AD-4.
 - Port alignment and port border offsets through layered layouts (2026-11-21, issue #49): 72 `scenarios` rows,
@@ -1545,8 +1549,9 @@ Decisions: `plans/layered-pipeline/decisions.md` (F1–F16, FX1–FX8).
   default, not the JUSTIFIED default `LayeredOptions` declares, which has had no effect since `3982275e` (2017): an
   upstream defect sent to the fork queue, ruling R2, knowvah/elk#33, a case of the open upstream class
   eclipse-elk/elk#104 and a regression of eclipse-elk/elk#232); the rows record it.
-- SC4: the 2,351 `models` rows of the 7b–7e refs replay through the real driver with plan equality, 2 pinned (FX6);
-  `normalise` and the real configurator are state-equal on all of them.
+- SC4: the `models` rows of the 7b–7e refs (2,351 at 7f, of which 2 were pinned, FX6; 2,318 now, none pinned) replay
+  through the real driver with plan equality; at 7f `normalise` and the real configurator were state-equal on the 2,349
+  that replayed.
 - 28 Java suites ported with their own assertions (allocation in `plans/layered-pipeline/suite-allocation.md`: 7f 28,
   7f2 11, 7g 10, 7h 9), on a runner subset that applies the JVM's label metrics (`layered-label-metrics.json`, 1,380
   texts, FX8). The oracle runs of this brief's 24 baseline suites and the four S1 suites equal
@@ -1674,7 +1679,7 @@ section states the state after 7g.
   `tools/vectors/layered-loops-vectors.sh`, `-XX:hashCode=2`): byte-stable; `rowCounts` `full` 731 (self-loops 227,
   wrapping 156, compaction 184, compaction-splines 80, components-compaction 79, converted 1, issues 4), `models` 307,
   `scenarios` 525, `sites` 79 (1,642 rows). `LayeredLoopsVectors.test.ts` replays every row of the four groups through
-  the real provider and enum at the AD-4 bar with 0 mismatches and no row skipped or pinned (1,652 tests, about 8 s
+  the real provider and enum at the AD-4 bar with 0 mismatches and no row skipped or pinned (1,650 tests, about 8 s
   alone); `LayeredLoopsSites.test.ts` replays the 79 `sites` rows again under their scenario titles (80 tests). Accepted 7h refusals in
   the ref: 0. The 51 rows where the oracle throws inside ELK are not recorded.
 - Evidence rows of mission layered-loops-evidence (issue #55), 15 `sites` rows appended to the 64 of 7g (112,037 bytes,
@@ -1684,13 +1689,25 @@ section states the state after 7g.
   `ComponentsCompactor/externalEdgeOffset/{west,northFlush,northAbove}` and
   `ComponentsToCGraphTransformer/southPlaceholderExtent/{south,southWest}`. Each of the ten mutation survivors that 7g
   named in #55 is killed by one of them (`plans/layered-loops-evidence/mutants.md`).
-- An oracle throw the port reproduces, without a row (the loops recorder drops a row whose oracle run throws):
-  `edgeRouting=SPLINES` with `layerUnzipping.strategy=ALTERNATING` on an inverted port inside a cycle throws
-  `NullPointerException` at `SplineEdgeRouter.java:956` (`getSplinePath`); the port throws a `TypeError` in
-  `SplineEdgeRouter.getSplinePath`, pinned by `SplineEdgeRouter.sites.test.ts` against two oracle probes (issue #148,
-  `needs-ruling`; `plans/layered-loops-evidence/unreached.md`).
+- Oracle throws and wrong routes of `layerUnzipping.strategy=ALTERNATING` that the port reproduces, without a row (the loops
+  recorder drops a row whose oracle run throws). All come from ELK defects, diagnosed under issue #148
+  (`plans/unzip-in-layer-edges/diagnosis.md`); no cycle in the graph is needed.
+  - The unzipper splits a layer that holds an edge of an inverted port (knowvah/elk#55). `SPLINES` throws
+    `NullPointerException` at `SplineEdgeRouter.java:956` (`getSplinePath`); the port throws a `TypeError` in
+    `SplineEdgeRouter.getSplinePath`, pinned by `SplineEdgeRouter.sites.test.ts`. Node placement can throw at `BKCompactor.java:142`
+    before any router runs (the port: a `TypeError` of the unboxing shim, called from `BKCompactor.applyFinalCoordinates`); pinned with
+    one graph for the default router and with one `MULTI_EDGE` wrapped graph for all three. Otherwise the edge may run through its own
+    node.
+  - It separates a north/south port dummy from its node (knowvah/elk#56): the same throw with `SPLINES`, an edge through the
+    node with the other routers.
+  - It leaves a sub-layer of dummies only (knowvah/elk#57): a `POLYLINE` edge can run through a node.
+  - `AlternatingLayerUnzipperSites.test.ts` pins these with the oracle's values, one or two graphs per item.
+- `NaN` from components compaction when `spacing.componentComponent` is below 1 and an external edge leaves on the WEST side, or
+  with direction `DOWN` on the NORTH side (issue #148, knowvah/elk#58; `plans/unzip-in-layer-edges/components-nan.md`); with 0.5 an
+  edge can run through a node instead. The port gives the same, pinned by `ComponentsCompactorAnchored.test.ts` with a control at a
+  spacing of 1.
 - The row pinned by 7f, `models/ptolemy-sinewaveoptimization/N1/DIRECTION_PREPROCESSOR/DOWN`, is unpinned: the fresh row
-  equals the landed `layered-pipeline.json` row and replays with `PINNED_PIPELINE_ROWS` empty (W4).
+  equals the landed `layered-pipeline.json` row, which replays its recorded expectation (W4).
   `full/labels/ticket-213_componentsCompaction`, refused by `layered-labels.json`, is the row
   `full/converted/labels/ticket-213_componentsCompaction`.
 - Java suites: the 10 of `plans/layered-loops-wrapping-compaction/java-baseline.md` (16, 2, 5, 3, 2, 1, 1, 1, 1 and 1
@@ -1728,7 +1745,9 @@ section states the state after 7g.
 **Known divergences.** None numeric beyond the maintainer's rulings: issue #53 (the NaN-canonical sweep hash amends W5's
 raw IEEE hex for NaN only; the landed sweeps were untouched in 7g and moved to the same form under issue #72, section 2)
 and issue #54 (the port keeps insertion order for the spline segment's representative edge, as the flagged oracle does).
-The ELK oddities the port copies are drafted in the journal's T22 row (issue #56).
+The ELK oddities the port copies are drafted in the journal's T22 row (issue #56). Its items 5 and 6, the `NaN` layouts and the
+exceptions, are diagnosed since issue #147: see
+[alg-layered-loops.md](architecture/alg-layered-loops.md#part-h-gaps), § 8.
 
 **Upstream typos (CLAUDE.md carve-out).** None: the journal records no prose typo in the 7g sources.
 
@@ -1752,19 +1771,19 @@ a dated note; this section states the state after 7h: the enum tally is **59 por
 
 **Evidence.**
 
-- `test/golden/refs/java/layered-compound.json` (12,575,221 bytes; JDK 21.0.1; oracle `8bca22f4`; recorder
-  `tools/vectors/layered-compound-vectors.sh`, `-XX:hashCode=2`): byte-stable; 557 rows. Row counts per group and family:
+- `test/golden/refs/java/layered-compound.json` (12,772,159 bytes; JDK 21.0.1; oracle `8bca22f4`; recorder
+  `tools/vectors/layered-compound-vectors.sh`, `-XX:hashCode=2`): byte-stable; 567 rows. Row counts per group and family:
 
-  | Group       | Rows | Families                                                                                                                                                                                                                                                                                          |
-  | ----------- | ---: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | `full`      |  355 | issues 17, include-children 253, ptolemy-include 48, hierarchy-aware 16, resizer 21                                                                                                                                                                                                               |
-  | `models`    |   73 | `edge_label_placement-hierarchy01` 30, `ticket-455_longHierarchicalEdges` 27, `ptolemy-clockdrifthierarchy` 6, `ticket-160` 5, `ticket-552` 5; by processor: resizer 41, preprocessor 10, postprocessor 10, `LAYER_SWEEP` 9, `MEDIAN_LAYER_SWEEP` 1, one-sided and two-sided greedy switch 1 each |
-  | `scenarios` |   88 | `CompoundGraphPreprocessor` 48, `CompoundGraphPostprocessor` 28, `ElkLayered` 12                                                                                                                                                                                                                  |
-  | `sites`     |   41 | 19 run rows (one logged: `sites/JsonDebugUtil/loggedCompound`, 89 DOT and JSON pairs) and 5 throw rows; the 17 evidence rows of issue #60 (16 run rows, one worked: `sites/ElkLayered/recursiveWork`)                                                                                             |
+  | Group       | Rows | Families                                                                                                                                                                                                                                                                                                                                       |
+  | ----------- | ---: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `full`      |  355 | issues 17, include-children 253, ptolemy-include 48, hierarchy-aware 16, resizer 21                                                                                                                                                                                                                                                            |
+  | `models`    |   79 | `edge_label_placement-hierarchy01` 30, `ticket-455_longHierarchicalEdges` 27, `ptolemy-clockdrifthierarchy` 6, `ticket-160` 5, `ticket-552` 5, the inline graph `evidence` 6 (issue #165); by processor: resizer 44, preprocessor 11, postprocessor 11, `LAYER_SWEEP` 10, `MEDIAN_LAYER_SWEEP` 1, one-sided and two-sided greedy switch 1 each |
+  | `scenarios` |   88 | `CompoundGraphPreprocessor` 48, `CompoundGraphPostprocessor` 28, `ElkLayered` 12                                                                                                                                                                                                                                                               |
+  | `sites`     |   45 | 19 run rows (one logged: `sites/JsonDebugUtil/loggedCompound`, 89 DOT and JSON pairs) and 5 throw rows; the 4 run rows of the arm search (issue #59); the 17 evidence rows of issue #60 (16 run rows, one worked: `sites/ElkLayered/recursiveWork`)                                                                                            |
 
   `LayeredCompoundVectors.test.ts` replays every row of the four groups through the real driver and enum at the AD-4 bar
-  with 0 mismatches (559 tests; 5.3 s alone at batch 7, when it had 542; budget 30 s); `LayeredCompoundSites.test.ts` replays
-  the 41 `sites` rows again under their scenario titles (44 tests). A `models` row is a stop of the hierarchical run with the whole `LGraph`
+  with 0 mismatches (569 tests; 5.3 s alone at batch 7, when it had 542; budget 30 s); `LayeredCompoundSites.test.ts` replays
+  the 45 `sites` rows again under their scenario titles (50 tests). A `models` row is a stop of the hierarchical run with the whole `LGraph`
   tree dumped from the root (the preprocessor, each hierarchy-aware processor on the root, the resizer on every graph, the
   postprocessor). The dump carries `layerNodes` (the node objects of layer-only nodes), added by T1 before any TS existed;
   with it removed the second recording equals the first on all 516 rows. The five throw rows pin `ElkLayered.java:344`,
@@ -1821,13 +1840,14 @@ a dated note; this section states the state after 7h: the enum tally is **59 por
   `tickets/layered/425_selfLoopInCompoundNode.elkt`), 0 timeouts, 0 refusals. TS at stride 1: 1,164 hash-equal, 5 throws
   equal (a `TypeError` at the import step against the oracle's `NullPointerException`), 0 mismatches, 47.8 s. Out of scope
   for `elk.stress`: 1 model in part a, 3 in part b. The hash is 7g's (raw IEEE hex, NaN canonical, issue #53).
-- Twins (H3): every iterated identity-keyed container of the 7h classes replays its rows with the iteration reversed, over
-  the 516 rows of `full`, `models` and `scenarios`: preprocessor `dummyNodeMap.entrySet()` 369 rows reached, 0 differ;
-  preprocessor `crossHierarchyMap.keySet()` 297, 0; preprocessor values before the sort 67, 0; postprocessor values 197, 0;
-  postprocessor `dummyEdges` 321, 0; postprocessor `crossHierarchyMap.keySet()` 238, of which 7 differ (13 ids with the six
-  `sites` run rows). The one observable order: re-attaching the original edges in key order lists a shared port's edges in
-  key order in the intermediate tree; the exported layout of both runs is string-identical. Largest containers: `dummyNodeMap`
-  23 (47 rows above 10), `dummyEdges` 29 (62 rows), `crossHierarchyMap` keys 16 (4 rows), sorted value lists 6; the observable
+- Twins (H3): every iterated identity-keyed container of the 7h classes replays its rows with the iteration reversed.
+  Counts over the 516 rows of `full`, `models` and `scenarios` at the end of 7h: preprocessor `dummyNodeMap.entrySet()`
+  369 rows reached, 0 differ; preprocessor `crossHierarchyMap.keySet()` 297, 0; preprocessor values before the sort 67,
+  0; postprocessor values 197, 0; postprocessor `dummyEdges` 321, 0; postprocessor `crossHierarchyMap.keySet()` 238, of
+  which 7 differ (13 ids with the six `sites` run rows; 27 today, with the rows of issues #59, #60 and #165). The one
+  observable order: re-attaching the original edges in key order lists a shared port's edges in key order in the
+  intermediate tree; the exported layout of both runs is string-identical. Largest containers: `dummyNodeMap` 23 (47
+  rows above 10), `dummyEdges` 29 (62 rows), `crossHierarchyMap` keys 16 (4 rows), sorted value lists 6; the observable
   site has at most 6 keys. The order a treeified bucket would use is not established.
 - Coverage map `plans/layered-compound/unreached.md`: in-scope untaken items S 43, J 31, U 187, open 26 (E 721 not listed);
   7h classes from the whole compound evidence 99.6 % statements, 98.0 % branches, 100 % functions, 99.6 % lines (the five
@@ -1868,15 +1888,15 @@ it. Each arm has one outcome in `plans/layered-compound/unreached.md` § "Search
 reached through layout 8, reached by a site scenario only 9, proven dead 8, unreached and not proven dead 0. The arms stay
 ported verbatim; no production file changed.
 
-- **Reached (17 arms), rows withheld.** Every reached arm has a candidate input under `tools/arm-search/`, built by a
-  deterministic generator, that takes the arm on an instrumented copy of the oracle and in the port. The candidates were
-  recorded once as ten oracle rows (six in `layered-order.json`, four in `layered-compound.json`), and each row replayed at
-  the AD-4 bar. The rows are not in the refs: three existing tests pin exact lists of row ids that the new rows join, and
-  extending those lists waits for a ruling (issue #156, `needs-ruling`; the recorder entries are kept in
-  `plans/layered-arm-search/withheld/record-rows.patch`). Until then these 17 arms have no oracle row.
+- **Reached (17 arms), each by an oracle row.** Every reached arm has a candidate input under `tools/arm-search/`, built by
+  a deterministic generator, that takes the arm on an instrumented copy of the oracle and in the port. The candidates are
+  recorded as ten oracle rows (six in `layered-order.json`, four in `layered-compound.json`), and each row replays at the AD-4 bar. They
+  landed on 2026-12-13, after the maintainer ruled on issue #156 that the three tests which pin lists of row ids may grow by
+  the ten. `tools/vectors/compound-site-arms.mjs` replays each row alone and finds every arm named for it taken
+  (`test/helpers/layered-order-search-arms.json`, `test/helpers/layered-compound-site-arms.json`).
   - North/south routing, through layout: `NorthToSouthRoutingStrategy.ts` and `SouthToNorthRoutingStrategy.ts` `:38 if[0]`
-    and `:78 if[0]` (candidates `sites/HierarchicalPortOrthogonalEdgeRouter/splitSegment/{north,south}`: two ports whose
-    segments conflict both ways, so one is split) and `:58 if[1]` (`…/straightEdge/{north,south}`: a port 5e-4 from one of
+    and `:78 if[0]` (`sites/HierarchicalPortOrthogonalEdgeRouter/splitSegment/{north,south}`: two ports whose segments conflict both ways, so
+    one is split) and `:58 if[1]` (`…/straightEdge/{north,south}`: a port 5e-4 from one of
     its layer dummies).
   - Model-order comparators: `ModelOrderPortComparator.ts:148 if[1]` through layout
     (`scenarios/ModelOrderPortComparator/noModelOrderPorts`: a node with `considerModelOrder.noModelOrder`). By a site
@@ -1884,8 +1904,8 @@ ported verbatim; no production file changed.
     `:120 if[1]`, `:172 if[0]` and `binary-expr[1]`, `:175 if[1]`, `:178 if[0]` and `binary-expr[0,1]`
     (`sites/ModelOrderNodeComparator/{sourceThenTargetFeedback,targetFeedbackPair}`),
     `ModelOrderPortComparatorIncoming.ts:157 if[1]` (`sites/ModelOrderPortComparator/westLongEdgeSources`) and
-    `ModelOrderPortComparatorOutgoing.ts:107 if[1]` (`…/edgesWithoutModelOrder`).
-  - Forster: `ForsterConstraintResolver.ts:323 if[0]` through layout
+    `ModelOrderPortComparatorOutgoing.ts:109 if[1]` (`…/edgesWithoutModelOrder`).
+  - Forster: `ForsterConstraintResolver.ts:340 if[0]` through layout
     (`scenarios/ForsterConstraintResolver/equalFloatBarycenter`: a filled-in barycenter and a merged group's mean are the
     same double).
 - **Proven dead (8 arms), each from the Java text, none resting on JVM sort order, hash order or float rounding:**
@@ -1895,7 +1915,7 @@ ported verbatim; no production file changed.
     `InvertedPortProcessor.java:183,253`).
   - `AbstractBarycenterPortDistributor.ts:272 if[1]` (`AbstractBarycenterPortDistributor.java:270`): `inLayerPorts` only
     ever holds `EAST` or `WEST` ports (`:89`, `:155`, `:189-216`), for any graph state.
-  - `ModelOrderBarycenterHeuristic.ts` `:77`, `:179`, `:184`, `:189`, `:194 if[0]` (`ModelOrderBarycenterHeuristic.java:76`,
+  - `ModelOrderBarycenterHeuristic.ts` `:79`, `:181`, `:186`, `:191`, `:196 if[0]` (`ModelOrderBarycenterHeuristic.java:76`,
     `:152-167`): the comparator runs only inside the class's insertion sort, which starts with empty maps, and no recorded
     relation ever holds between a pivot and the prefix element it is compared with.
   - `ForsterConstraintResolverConstraintGroup.ts:115 if[0]` (class `ForsterConstraintResolver`, `:427`): a merged pair
@@ -1921,16 +1941,56 @@ Outcomes per group: `plans/layered-compound/unreached.md` § "Mutant rows (issue
   under a monitor that records the task name and the total work of every `begin`, and the replay compares the list exactly.
 - **Equivalent mutants** (no input tells them apart): the port-type operands of the `parentEndPort` test, and the
   plain-self-loop arm of the two vote helpers, which falls through to the same vote.
-- **Withheld.** The `models` rows the issue names for the thickness and the resizer (24 rows over three runs) replay, but a
-  test pins the `models` group to ten preprocessor stops (issue #165, `needs-ruling`); the recorder edit is kept in
-  `plans/compound-mutant-rows/withheld/models-rows.patch`. Nine of the new rows joined the pinned list of the twins test
-  under the ruling on #156.
+- **The `models` form.** The six `models/evidence/<stop>/thickness` rows (issue #165) show the merged thickness on the dummy
+  edges at the stops before the postprocessor removes them. Nine of the `sites` rows joined the pinned list of the twins test
+  under the ruling on #156, and the last thickness stop joined it with issue #165.
+- **Withheld.** The 18 `models` rows over the two resizer runs replay at the AD-4 bar, but two checks on the recorded trees
+  assume that the engine root is the compound graph (issue #237, `needs-ruling`); the tested patch is
+  `plans/compound-models-rows/withheld/resizer-models-rows.patch`.
 
 **Upstream typos (CLAUDE.md carve-out).** None: the journal records no prose typo in the 7h sources.
 
 **What still throws.** Nothing in the layered algorithm. The enum tally is 59 ported, 0 pending; the staged list is empty.
 The three cases that waited for `elk.stress` (row 8b) run since the ruling on issue #58 was carried out (mission
 layered-stress-cases).
+
+### Null unboxing {#alg-layered-null-unboxing}
+
+Mission layered-null-unboxing (issue #205, 2026-12-12). Java throws a `NullPointerException` where it unboxes a null box, and
+the port now throws a `TypeError` with HotSpot's message at the same place (rule: `docs/translation-rules.md` § 6.7). Before,
+JavaScript took the null as 0 or `false`, and the port laid out graphs that ELK rejects. Every place and message comes from a
+JVM run: `plans/layered-null-unboxing/sites.md` and its probes.
+
+States a caller can reach by a layout:
+
+- **Median heuristic with `INCLUDE_CHILDREN`.** `crossingMinimization.strategy: MEDIAN_LAYER_SWEEP` on a nested graph whose
+  start layer holds external port dummies reads a weight nobody set (`MedianHeuristic.java:158`). An ELK JSON graph can reach
+  it too.
+- **An option whose value is null.** Graph text can write `key: null`: `layered.spacing.baseValue`
+  (`ElkGraphImporter.java:131`, `:351`), `port.index` (`LGraphUtil.java:928`, `:933`) and `partitioning.partition`
+  (`PartitionPreprocessor.java:99`, `:107`, `:110`, `PartitionMidprocessor.java:79-81`). ELK JSON cannot write it: the importer
+  skips a null value.
+- **A class shift of `BKCompactor` that stays null** (`BKCompactor.java:142`). Layer unzipping on a layer with an edge inside it closes
+  a cycle between the classes (knowvah/elk#55, issue #148; see [part h](#alg-layered-loops)). Found after that mission, which knew only
+  hand-built graphs for it.
+
+A direct call on a hand-built `LGraph` also throws where it lacks a property the importer or the configurator sets, where a
+caller's `WRAPPING_CUTTING_CUTS` or `WRAPPING_VALIDIFY_FORBIDDEN_INDICES` (`GraphStats.java:311`) holds a null.
+
+Two messages differ from the JVM, the exception and its place do not:
+
+- **The sort of partition IDs** (`PartitionMidprocessor.java:79-81`). The JVM has two texts. With the null ID first in hash order
+  it is `Cannot read field "value" because "anotherInteger" is null`, the port's text. When an earlier ID shares the null's hash
+  bucket (0, 16, -1) the JVM says `Cannot invoke "java.lang.Comparable.compareTo(Object)" because "c1" is null`. The hash
+  order picks between them, so the port does not follow it.
+- **Four inline shims** throw `'Cannot unbox …'` instead of HotSpot's text: `SortByInputModelProcessor.ts`,
+  `ModelOrderNodeComparatorAssociations.ts`, `SplineSegment.ts` and `FinalSplineBendpointsCalculatorBezier.ts`. Tests pin
+  these messages, and the ruling on #205 keeps them. The spacing guards of the self loop routers (`OrthogonalSelfLoopRouter.ts`,
+  `SplineSelfLoopRouter.ts`) have such a text too; a layout run cannot reach it, since the options have non-null defaults.
+
+The other bundles have three such places left, listed in issue #220. ELK's own defects behind these states are filed on the
+fork: knowvah/elk#41 (the median heuristic), knowvah/elk#42 (null-valued options) and knowvah/elk#43 (a top-down node with
+only one of the two child area options).
 
 ## Tree algorithms: mrtree, radial, vertiflex (mission 8a) {#alg-trees}
 
@@ -1949,7 +2009,7 @@ staged provider classes, not `PENDING_TYPES`, because of the tripwire `test/melk
   | ---------------------- | ---: | ---: | ----: | -----: | ------------------------------------- |
   | `mrtree.json`          |  188 |  122 |    54 |     12 | `tools/vectors/MrTreeVectors.java`    |
   | `mrtree-extra.json`    |  213 |  140 |    68 |      5 | the same launcher, second output      |
-  | `mrtree-extra2.json`   |    3 |    0 |     3 |      0 | the same launcher, third output       |
+  | `mrtree-extra2.json`   |    6 |    0 |     6 |      0 | the same launcher, third output       |
   | `radial.json`          |  309 |  148 |   150 |     11 | `tools/vectors/RadialVectors.java`    |
   | `radial-extra.json`    |    7 |    5 |     2 |      0 | the same launcher, second output      |
   | `vertiflex.json`       |  471 |  247 |   216 |      8 | `tools/vectors/VertiFlexVectors.java` |
@@ -1960,11 +2020,13 @@ staged provider classes, not `PENDING_TYPES`, because of the tripwire `test/melk
   `radial-extra.json`, `vertiflex-extra.json` and `mrtree-extra2.json` were added later by issue #66 (oracle `8bca22f4`): rows
   for two radial arms no earlier row took, stops rows for four mrtree gap arms only full rows took, and rows that kill eight
   mutants the earlier rows let survive. They are separate files because committed tests pin the row counts of the first refs.
+  Issue #163 added three stops rows to `mrtree-extra2.json`: the first-side counter of the mrtree `EdgeRouter` (one row per axis)
+  and the LEFT end point of an edge without any bend point.
   `RadialExtraVectors.test.ts`, `VertiFlexExtraVectors.test.ts` and `MrTreeVectors.test.ts` replay every row: 0 mismatches.
   The recorded throws of `mrtree.json` are 9 `IllegalArgumentException` at `ElkUtil.java:938`, 2
   `StringIndexOutOfBoundsException` at `FanProcessor.java:128` and 1 `NullPointerException` at `NodePlacer.java:219`.
 
-- Replays: `MrTreeVectors.test.ts` (both mrtree refs, 401 rows), `RadialVectors.test.ts` (309), `VertiFlexVectors.test.ts` (471)
+- Replays: `MrTreeVectors.test.ts` (the three mrtree refs, 407 rows), `RadialVectors.test.ts` (309), `VertiFlexVectors.test.ts` (471)
   run every row through the real provider: 0 mismatches except the two classified radial rows below. Isolated transitions
   for each mrtree processor (88 each) and for every radial and vertiflex step match at 1e-6.
 - Goldens (TR2): `tools/oracle/regen-goldens.sh --set trees` writes `test/golden/refs/elk-trees/`: 37 refs (the `trees` set
@@ -2029,6 +2091,10 @@ mrtree:
   `i += 2*2*2*2*2`; `:648` a non-short-circuit `&`; `:368-371` the final `else` also takes `DOWN` and `UNDEFINED`; gap bend
   placeholders stay (0, 0) when both neighbours are null; unused `root` and `nodeBendpointPadding` locals (the `getRoot` call stays,
   it can throw); `cyrusBeck` (`:603`) is private and has no caller.
+- `EdgeRouter.java:197-198, 224-225`: the interpolated coordinate `a * (1 - t) + b * t` of a multi-level edge can round below both
+  `a` and `b` (`-15` and `-15` at `t = 1/3` give `-15.000000000000002`). When source, target and the first node of a level between
+  them all sit at the graph's minimum, the edge can then pass before that node and count as a side edge (`:268`, `:278`). That also
+  needs a `t` that rounds down for this coordinate, and a start point that the skip test (`:215`, `:242`) does not drop.
 - `MultiLevelEdgeNodeNodeGap` reads `LEVELMIN` and `LEVELMAX` from `neighborTwo` in the first-node arm.
 - `EdgeRouter.java:313-315, 328-330`: `DoubleStream.average` (a compensated sum; vector-proven, alg-trees.md § 6).
 - `edgeRoutingMode=NONE` with an edge throws `IllegalArgumentException` at `ElkUtil.java:938` (9 recorded rows).
@@ -2114,7 +2180,7 @@ generated their option classes and providers, and proved them against the oracle
 hashed-container table and runbook in [alg-force-disco.md](architecture/alg-force-disco.md)). Decisions:
 `plans/alg-force-disco/decisions.md` (FD1-FD10). `test/architecture/staged-classes.json` is `[]` and `PENDING_TYPES` is `[]`.
 The providers are registered explicitly (`registerLayoutMetaDataProviders`), not by `getInstance()` (FD5); `PolyominoOptions` is
-registered beside `DisCoMetaDataProvider`, as `ElkOracle.java:218-221` does.
+registered beside `DisCoMetaDataProvider`, as `ElkOracle.registerMetaDataProviders` does.
 
 **Evidence.**
 
@@ -2374,8 +2440,9 @@ spore:
   `full/overlap/scanlineHitboxes/default` with its stops. The throw is still reachable through `NaN` rectangles, which the
   scanline `TreeSet` compares as equal (`:131-141`, `Double.compare`): 27 corpus cases, all hierarchical ptolemy models under
   sporeOverlap, where a compound node without a size gets `NaN` port positions from `ElkUtil.resizeNode` (`ElkUtil.java:266-267`)
-  and so a `NaN` margin. Both sides throw the same exception (upstream behaviour, kept). With oracle patch `0004` it is 26
-  cases ([carried upstream patches](#carried-upstream-patches)).
+  and so a `NaN` margin. Both sides throw the same exception (upstream behaviour, kept: ruling R2, knowvah/elk#44; pinned in
+  `OverlapRemovalLayoutProvider.sites.test.ts`). With oracle patch `0004` it is 26 cases
+  ([carried upstream patches](#carried-upstream-patches)).
 - `ElkUtil.debugFolderPath('spore')` is `null` in the port and the Java concatenates the string `"null..."`; the five sites write
   `String(...)` (`DelaunayTriangulationPhase.java:46`, `MinSTPhase.java:62`, `MaxSTPhase.java:48`, `GrowTreePhase.java:52`,
   `ShrinkTreeCompactionPhase.java:46`); nothing is written to disk. `DEBUG_SVG` is a programmatic option and is kept.
@@ -2572,7 +2639,8 @@ null` at `ModelOrderCycleBreaker.java:70`. Under `hierarchyHandling: INCLUDE_CHI
    now `both-throw`; layered is 7,144 `ok` and 19 `both-throw` of 7,163.
    - Sibling sites, not fixed here (two more modules; issue #83, `follow-up`): `GreedyModelOrderCycleBreaker.java:37` and
      `SCCModelOrderCycleBreaker.java:97` throw the same NPE in the oracle on a crafted nested graph, and the port lays out. No
-     corpus case reaches them.
+     corpus case reaches them. (Fixed 2026-12-12 by mission layered-null-unboxing: both throw now, see
+     [Null unboxing](#alg-layered-null-unboxing).)
    - The upstream defect itself, that nested graphs get no `MAX_MODEL_ORDER_NODES`, is issue #84 (`needs-ruling`, with a draft
      upstream issue). The port keeps the Java behaviour; the maintainer decides whether to file it.
    - Since the `8bca22f4` pin (#104) the importer refuses such a nested graph first

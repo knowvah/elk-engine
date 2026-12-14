@@ -5,7 +5,7 @@
 // The `worked` arm (issue #60): the monitor that records the work of every `begin`, the comparison of two work lists, and the replay of
 // the recorded row with one entry changed by hand.
 import { describe, expect, it } from 'vitest';
-import { compoundRefExists, loadCompoundRowsIfPresent, type CompoundSiteRow } from './layered-compound-replay-rows.js';
+import { loadCompoundRows, type CompoundSiteRow } from './layered-compound-replay-rows.js';
 import { UnsupportedGraphException } from '../../src/core/UnsupportedGraphException.js';
 import {
   NPE_CLASS,
@@ -118,9 +118,9 @@ describe('throwDiffs', () => {
   });
 });
 
-describe.skipIf(!compoundRefExists())('replayThrow', () => {
+describe('replayThrow', () => {
   it('reports a run that completes where the oracle threw', () => {
-    const [run] = loadCompoundRowsIfPresent('sites').filter((row) => 'layout' in row.expected);
+    const [run] = loadCompoundRows('sites').filter((row) => 'layout' in row.expected);
     const asThrow = { ...run!, expected: { throws: ANCHOR } } as unknown as Parameters<typeof replayThrow>[0];
     expect(replayThrow(asThrow)).toEqual([
       `throw: the run completed, the oracle threw ${NPE_CLASS} at SplineSegment.java:247`,
@@ -189,10 +189,10 @@ describe('workDiffs', () => {
   });
 });
 
-describe.skipIf(!compoundRefExists())('replaySiteRow: the worked row', () => {
+describe('replaySiteRow: the worked row', () => {
   const WORKED_ROW = 'sites/ElkLayered/recursiveWork';
   const RECURSIVE_TASK = 'Recursive hierarchical layout';
-  const rows = loadCompoundRowsIfPresent('sites');
+  const rows = loadCompoundRows('sites');
   const worked = rows.find((row) => row.id === WORKED_ROW) as CompoundSiteRow;
   const workOf = (row: CompoundSiteRow): WorkEntry[] => row.expected.work as WorkEntry[];
 

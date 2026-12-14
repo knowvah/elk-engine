@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 // Proof of EdgeRouter (mission 8a, T15): `process` from the recorded Untreeifyer stop to the recorded EdgeRouter stop for every
-// transition of the ref whose before state can be rebuilt (bend points included), plus Java-traced hand cases
+// transition of the ref (bend points included), plus Java-traced hand cases
 // (EdgeRouter.java:77-95, 164-171, 391).
 import { describe, expect, it } from 'vitest';
 import { graphOf, replayStep, runOn } from '../../../../test/helpers/mrtree-processor-replay.js';
@@ -18,11 +18,11 @@ import { EdgeRouter } from './EdgeRouter.js';
 import { avoidOverlapSpecialEdges } from './EdgeRouterSpecialEdges.js';
 
 describe('EdgeRouter.process against the recorded stops (acceptance)', () => {
-  it('equals the EdgeRouter stop of every rebuildable transition', { timeout: 60_000 }, () => {
+  it('equals the EdgeRouter stop of every transition', { timeout: 60_000 }, () => {
     const replay = replayStep('EdgeRouter', () => new EdgeRouter());
     expect(replay.total).toBe(88);
-    expect(replay.refused).toBe(9);
-    expect(replay.replayed.length).toBe(79);
+    expect(replay.refused).toBe(0);
+    expect(replay.replayed.length).toBe(88);
 
     const combos = new Set(
       replay.replayed.map(
@@ -39,7 +39,7 @@ describe('EdgeRouter.process against the recorded stops (acceptance)', () => {
       'NONE/DOWN',
       'NONE/RIGHT',
     ]);
-    // buildBeforeGraphs restores NodePlacer.java:103-105 (UNDEFINED becomes DOWN), so no replayed graph reads UNDEFINED
+    // the recorded states carry what NodePlacer.java:103-105 wrote (UNDEFINED becomes DOWN), so no replayed graph reads UNDEFINED
 
     const level = (n: TNode): number => n.getProperty(MrTreeOptions.TREE_LEVEL);
     const multiLevel = replay.replayed.filter(

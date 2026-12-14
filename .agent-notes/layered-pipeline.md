@@ -143,6 +143,7 @@
   staged arm throws at plan build. 60 rows are pinned (`test/helpers/layered-pipeline-pinned-rows.ts`).
 - **Impact**: 7f2 and 7g delete their entries, and the recorded expectations then apply with no re-recording.
 - **Confidence**: High
+- **Superseded (2026-12-12, #206)**: No row is pinned since 7g, and the file is deleted.
 
 ## Observation: `normalise` and the real configurator are state-equal on the landed rows
 
@@ -227,3 +228,4 @@
   `--reporter=json` writes to `.vitest/json/output.json` under this config unless `--outputFile` is given.
 - **Impact**: Choose the mutation by what the row's fields can see; close a surviving one with a structural twin on internal state.
 - **Confidence**: High
+- **Renamed** (2026-12-12, `replay-dump-fallbacks`, #184): the suites use `dumpLGraph` now; the finding holds for it.

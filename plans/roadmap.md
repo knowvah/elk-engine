@@ -5431,3 +5431,393 @@ older), as at planning; nothing was ported.
 **Filed.** #215 (`follow-up`, `cause:tooling`): environment variables that change a recorder's output, and the
 contents of `$ELK_MODELS_DIR`, are not in the key. #216 (`needs-ruling`, `cause:tooling`): the dirty oracle
 worktree that blocks `build.sh --record-only`.
+
+## Revision 2026-12-12 (replay-dump-fallbacks)
+
+Appended; no earlier line is edited. Source: issue #184 (umbrella of #144 and #158). The journal is
+`plans/replay-dump-fallbacks/decision-journal.md`. Test tooling only.
+
+**Mechanism.** `dumpLGraph` and the site replay's `Ctx.encode` each named a value they could not encode by its
+TypeScript constructor, where the recorder writes the Java class or the fields. Both now share one fallback
+(`encodeOpaque`, `unencodable`, `JAVA_CLASS_TWINS` in `test/helpers/layered-framework-replay.ts`), because the `changed`
+baseline compares the output of the two by JSON text.
+
+**#158.** A `Map` is dumped as `java.util.HashMap`, so `compareOrderFullDump` accepts it and still rejects another
+class. The twin table exists once; the copy in `layered-compound-replay-dump.ts` is gone.
+
+**#144.** `Random`, `Spacings` and `LayoutOptionProxy` have the recorder's form; the labels vectors' `ShrinkWidthManager`
+already had it. The open question is answered: the recorders' `IGNORED_IDS` filters `changed` only, and all 1,236
+recorded full dumps hold `random` and `spacings`, so a dump without them would depart from the recorder. Met by the
+second "done when": `layered-site-replay-dump.ts` stays for LGraph elements outside the dumped tree, as its header says,
+because the frozen `layered-compound-replay-mutation.test.ts` picks its sites by their `x/` refs. It has one importer
+instead of 60, and rewrites 731 values, all `LEdge` or `LNode`.
+
+**Tests.** 19 added, no assertion changed: 1,262 files and 52,179 tests before, 1,262 and 52,198 after.
+
+**Filed.** #219 (`follow-up`, `cause:evidence-gap`): `compareFullDump` could compare `random` and `spacings`. A probe
+that did so passed on 3,430 values of each.
+
+## Revision 2026-12-12 (line-anchor-checks)
+
+Appended; no earlier line is edited. Source: issue #186 (umbrella of #157 and #174). The journal is
+`plans/line-anchor-checks/decision-journal.md`. Test tooling and docs only.
+
+**Mechanism.** A table named a source line as evidence, an edit above the line moved its target, and the test beside the
+table checked less than the table claims: that the line exists, or only the `(file, function)` pair. So the entry went
+stale and no gate failed.
+
+**#157.** `test/helpers/source-arms.ts` reads a source file's AST (`oxc-parser`) and says which branch arms start on which
+line, keyed as the v8 coverage JSON keys them. `LayeredCompoundSites.test.ts` now fails when a line of
+`layered-compound-site-arms.json` starts no arm of the named form. The six entries are corrected (one line down each), and
+`compound-site-arms.mjs` exits 0 with 78 of 78 arms taken. `tools/arm-search/arms.json` has the same format and gets the
+same check (`arm-search-arms.fitness.test.ts`); its arm 24 was stale too and is `ForsterConstraintResolver.ts:340`.
+
+**#174, item 1.** `math-call-sites.fitness.test.ts` holds the TS column of `docs/conformance.md` § "Non-strict Math call
+sites" to the calls in `src/` by file, line and function, and its Java column to `math-call-sites.json`. 21 cells named a
+line without the call and two named the wrong call (the issue counted 12); all 23 are corrected.
+
+**#174, item 2.** The `sloppy_overlaps_2` note says 4.55e-13, and `docs/parity-report.md` is regenerated from a fresh TS
+sweep (`findings=1`): that line and the time cells are the only changes.
+
+**What the checks cannot see.** v8 keys three kinds of place on another line than the AST does (the header of `source-arms.ts` lists
+them; no entry is one), so an entry for one cannot satisfy both the suite and the coverage tool. An arm of the same kind that slides onto the named line still passes, and so does a pair
+of Math calls of one function that swap places. The static check does not say that an arm is taken: the coverage tools,
+run by hand, do. The failure messages therefore ask for a git lookup before a number is changed.
+
+**Places that cite `<file>.ts:<line>` without a check**, each read for this mission:
+
+| Place | Reason |
+| ----- | ------ |
+| `tools/codeql/accepted.json` | entries match by rule, file and fingerprint; its one line (`Int64.ts:71`, correct) is prose |
+| `line` fields in `test/golden/refs/java/` (lexer, parse, validate and `graphviz-dot-*` refs) | positions in the parsed input text |
+| `no-node-builtins`, `repo-root`, `complexity-check` and `codeql/check` tests | made-up fixtures |
+| `test/helpers/layered-compound-replay-sites.test.ts` | made-up stack frames; `parseFrame` drops the line |
+| `math-call-sites.json`, `last-ulp-divergences.test.ts` | Java lines at the pin |
+| comments and Markdown prose | no test reads them; #207 owns that convention |
+
+**Tests.** 31 added, no earlier assertion changed: 1,262 files and 52,198 tests before, 1,264 and 52,229 after.
+
+**Filed.** Nothing new. #207 has a comment: its #157 and #174 parts are done here, #201 and the written convention remain, and
+`docs/conformance.md` cites `SwitchDecider.ts:94,97`, which are `:95` and `:98` now.
+
+## Revision 2026-12-12 (layered-null-unboxing)
+
+Appended; no earlier line is edited. Source: issue #205 (umbrella of #189 and #190). The journal is
+`plans/layered-null-unboxing/decision-journal.md`.
+
+**Mechanism.** Java throws a `NullPointerException` where it unboxes a null `Integer`, `Double` or `Boolean`. JavaScript takes the null
+as 0 or `false`, so the port laid out graphs that ELK rejects. Each site now reads through `src/java/lang/Unbox.ts` and throws at the
+Java's place with HotSpot's message, as observed on the JVM.
+
+**#189.** The median weight and the two maximum-model-order reads throw. The 16 tests that passed only on the old behaviour got the
+property or the weights their fixtures lacked; no expected value changed (ruling 1).
+
+**#190.** § 1, the direct-call rows and the cut lists: fixed, eight unboxings of a cut instead of the one listed. § 2, options whose key
+holds null: fixed in the importer, the external port index and the partition processors; the individual spacings are proven non-null. § 3,
+the four inline shims: kept (ruling 2). § 4, the other bundles: audited, and the class shift of `BKCompactor` is ported. § 5, the rule: in
+`docs/translation-rules.md` § 6.7.
+
+**Also fixed.** `PartitionMidprocessor` sorts partition IDs and throws on a null one. The JVM has two messages, chosen by hash order; the
+port has one (`docs/conformance.md` § Null unboxing). `GraphStats` unboxes the forbidden cut indexes (`GraphStats.java:311`).
+
+**Filed.** #220 (`follow-up`, `cause:translation-gap`): eleven reads outside `alg.layered` at three places, and the boxed collection values
+nobody has searched. On the fork under ruling R2: knowvah/elk#41 (the median heuristic with `INCLUDE_CHILDREN`), knowvah/elk#42
+(null-valued options) and knowvah/elk#43 (a top-down node with only one child area option).
+
+**Tests.** 98 added: 1,264 files and 52,229 tests before, 1,266 and 52,327 after. Refs, vectors and corpus verdicts are unchanged.
+
+## Revision 2026-12-12 (staging-detectors)
+
+Appended; no earlier line is edited. Source: issue #206 (umbrella of #197 and #198). The journal is
+`plans/staging-detectors/decision-journal.md`.
+
+**Mechanism.** Layered was ported in stages, and its tests detected enum arms that still threw. The arms were wired; the detectors
+stayed. They could no longer fire, but three filters by arm name still left 82 rows out of the tests of their own class. Test code
+and docs only: no library file, recorder, ref or port expected value changed.
+
+**#197, paths that cannot fire.** All removed. A lost `layered-loops.json`, `layered-compound.json` or `radial.json` now fails with
+the name of its recorder script; before, a lost layered ref skipped its suites.
+
+**#197, filters.** The 35 compactor rows and the 8 wrapping rows replay in the files that own them. `SelfLoopRouter.test.ts` had
+replayed exactly these rows as a stopgap (78 tests, proven equal by row id), so that copy is gone. No row failed.
+
+**#197, injection.** Dropped in the seven files that lost a detector or a filter. The other class tests and the reversal twins keep theirs.
+
+**#198.** Every title and message of its table says what the test does now, the radial one too.
+
+**Beyond the lists.** A third filter: `GraphTransformer.test.ts` left out 39 of its 606 `models` rows, and its count compared an
+expression with itself, so nothing showed it. Also the empty pin maps of 7f (`layered-pipeline-pinned-rows.ts`, deleted), the
+`isPorted` filter of the site replay and the always empty `skip` set of its `compareLabels`, a filter of
+`ComponentsCompactor.test.ts` that left out nothing, and a skip in `layered-pipeline-replay-names.test.ts`.
+
+**Tests.** `src/alg/layered` and `test/helpers`: 24,633 passed and 13 skipped before, 24,666 and 12 after. Every removed title and
+assertion is accounted for in the journal (ruling R1 for the counts).
+
+**Filed.** #221 (`follow-up`, `cause:tooling`): the same form outside the layered tests (two disco suites skip on a lost ref, five
+unused `…RefExists` exports, three "staged provider" titles) and two stale comments. The review
+found twelve more test files with such a comment, and one library comment; `.agent-notes/staging-detectors.md` lists them.
+
+## Revision 2026-12-12 (java-line-citations)
+
+Appended; no earlier line is edited. Source: issue #207 (umbrella of #157, #174 and #201). The journal is
+`plans/java-line-citations/decision-journal.md`. Comments, docs and one new test; no code, recorder behaviour, ref or assertion changed.
+
+**Mechanism.** Comments and docs cited the repository's own recorder and oracle-harness Java by line. Missions edit those files, so a
+cited line moved and no gate saw it: 32 citations, four stale at the start of this mission and seven more before the recorder split.
+
+**The convention.** Name the method, constant or section of a Java file under `tools/`; a data table may name a line in `src/` only if a
+test checks the construct there (`docs/translation-rules.md` § Conventions).
+
+**#201.** All 32 citations name their construct, the 28 right ones too. `test/architecture/tool-java-citations.fitness.test.ts` fails on a
+new one. It checks the form only: a method renamed later leaves a wrong name behind.
+
+**#157 and #174.** Done by mission line-anchor-checks (#186); rechecked here at the tip.
+
+**Also corrected.** The stale arm lines in the crossing-minimisation entry of `docs/conformance.md`.
+
+**Filed.** #222 (`follow-up`, `cause:stale-doc`): 65 prose citations of TypeScript lines, 14 of them drifted, and 9 rows of bare `:<n>`
+continuations, 2 of them stale, with the question whether to rewrite all or only those.
+
+## Revision 2026-12-13 (docs-locale-refresh)
+
+Appended; no earlier line is edited. Source: issue #218 (umbrella of #169, #200 and #210). The journal is
+`plans/docs-locale-refresh/decision-journal.md`. Prose only: no code, test, recorder or ref changed.
+
+**Mechanism.** A statement on a translated page exists 24 times, and no gate fails when the copies drift. So one-line English fixes were
+put off, and one English change landed without its translations. The three English edits went first, then each locale page was changed
+once, then the 46 `sourceHash` values.
+
+**#169.** The status paragraph of `docs/architecture/overview.md` states the current counts: 37 `trees` goldens, and 24 layered goldens
+"(27 since #68)". The 23 architecture pages say the same.
+
+**#200.** `docs-site/guide/java-foundations.md`, its 23 translations and `docs/translation-rules-collections.md` name the scripts that run
+`JavaVectors.java` and `GuavaVectors.java`.
+
+**#210.** The 23 architecture pages carry the `graphviz-dot.md` table row and paragraph of `681df9d6`.
+
+**How the translations were checked.** The site's lint, a comparison of code spans and issue numbers with the English (equal in 45 pages;
+`et` keeps three extra spans from its first translation), and a read-back of every changed line. `npm run docs:i18n-status` lists nothing.
+
+**Not changed.** Nothing stops the copies from drifting again: a failing staleness check is a separate decision (out of scope in #218).
+
+**Filed.** #223 (`follow-up`, `cause:stale-doc`): the built English architecture page loses its "Key flows" section.
+
+## Revision 2026-12-13 (getting-started-locales)
+
+Appended; no earlier line is edited. Source: issue #92. The journal is `plans/getting-started-locales/decision-journal.md`. Docs site
+only: no engine code, recorder or ref changed.
+
+**What it waited for.** The page and the API reference came with roadmap 12 (#43) and stayed out of translation until the export surface
+was accepted (#90, 2026-11-23), since each edit of an English page makes 23 translations stale.
+
+**Landed.** 23 pages `docs-site/<l>/guide/getting-started.md`. The page left both `TRANSLATABLE_EXCLUDES` lists. `NavLabels` has the keys
+`gettingStarted` and `apiReference`, so a locale's nav links its own page and marks only `/reference/` as English. The 69 links to the page
+in the locale pages carry the prefix. The docs build and a new test check that every locale module has every label; no compiler sees these modules.
+
+**Two assertions changed**, both because #92 asks for what they excluded. `docs-site/test/site-config.test.ts`: the excludes contain
+`guide/getting-started.md`, now `guide/roadmap.md`. `docs-site/test/locale-complete.test.ts`: nine unprefixed sidebar links, now eight,
+without `/guide/getting-started`.
+
+**How the translations were checked.** The site's lint, a one-off comparison of fences, snippet lines, headings, bullets, link targets and
+code spans with the English (equal on all 23), and a read-back for meaning by the session that wrote them. No native speaker has read them.
+
+**Left alone.** `i18nRouting: false` (ruling 3 on #90 asked to revert it): eight of the nine remaining excludes are
+English-only (`showcase/` is generated per locale), so each of those pages would have one dead link per locale.
+
+**Filed.** #225 (`follow-up`, `cause:tooling`): `docs:linkcheck` sometimes scans 199 of 561 links and exits 0, because its roots share one
+URL cache. The fix changes a pinned assertion.
+
+## Revision 2026-12-13 (resize-zero-size-nan)
+
+Appended; no earlier line is edited. Source: issue #108. The journal is `plans/resize-zero-size-nan/decision-journal.md`. Tests and prose
+only: no non-test `src/` file, recorder or ref changed.
+
+**Mechanism.** `ElkUtil.resizeNode` (`core`, `ElkUtil.java:266-267`) scales a free port's position by `newSize / oldSize`. For a node that
+starts at size 0 that is `0 * Infinity = NaN`. In sporeOverlap the `NaN` reaches the node's centre after the first iteration, and the
+scanline's `TreeSet` takes two such nodes for one: "Invalid hitboxes for scanline overlap calculation."
+
+**The ruling applied.** R2: an ELK defect goes to the fork queue. Filed as knowvah/elk#44, with the throw as a consequence of the same
+defect. Two lines of `.elkt` and no options show the `NaN` (`port p1`, `node c1`).
+
+**Weight.** Traced over the corpus: all 26 sporeOverlap throws start at this multiplication, and so does the `NaN` in 782 cases that lay
+out (sporeCompaction 271, `fixed` 261, sporeOverlap 245, `box` 5).
+
+**Landed.** The port keeps the Java behaviour, and now tests hold it: the port positions per side in `ElkUtilSizing.test.ts`, the throw
+and a sized control in `OverlapRemovalLayoutProvider.sites.test.ts`. When the fix reaches the port, these expected values change under a
+ruling. `docs/conformance.md` and `docs/architecture/alg-packing.md` name the fork issue, and the latter says 26 cases.
+
+**Open.** The same formula in `LGraphUtil.resizeNode` makes `NaN` ports inside layered too; no output with them was found. It is in the
+fork issue under "Not checked".
+
+## Revision 2026-12-13 (per-file-coverage-gate)
+
+Appended; no earlier line is edited. Source: issue #146. The journal is `plans/per-file-coverage-gate/decision-journal.md`. Tooling, tests
+and prose only: no `src/` file, existing test, recorder or ref changed.
+
+**Landed.** `npm run coverage` gates every file, not only the totals. After a green vitest run, `tools/coverage-gate/check.ts` compares the
+four percentages of each file with 90, or with the file's entry in `tools/coverage-gate/baseline.json`. The text report no longer
+prints files without statements as 0%.
+
+**The baseline is a ratchet.** It lists the files that were below 90% on some metric, with their values from a clean clone (what CI can
+reach). Values may only rise, an entry leaves when its file reaches 90%, and a file that is not listed never gets one. There is no
+update mode. A listed file that reached 90%, one that rose above its entry, and an entry whose file is gone are printed and do not fail
+the gate. A summary without files and a malformed baseline do.
+
+**Why each file is low.** `plans/per-file-coverage-gate/classification.md` has one row per file. At landing 85 are `unreachable` (the pinned
+Java excludes the items, with the line), 3 are `debug-only` and 63 are `needs-evidence`.
+
+**Filed.** `follow-up`, `cause:evidence-gap`: #226 (generated enum methods), #227 (oned compaction, hull, components), #228 (model
+order, cycle breaking, transfer), #229 (graphviz dot), #230 (grandom), #231 (core, spore, radial), #232 (graph text and xtext), #233
+(`layout()` and the melk generator). The N/S routing strategies wait on the rows of #156, and `InternalNodeModelUtils` on #180.
+`cause:tooling`: #234 (two entry guards that skip `main` through a symlink and exit 0).
+
+**Left alone.** `docs/architecture/overview.md`: it is a page of the site, and an edit makes 23 translations stale. `tools/melk/` has files
+below 90%; #233 covers them.
+
+**Open.** Seven `unreachable` entries also name items that a test may reach. They are on no issue; `classification.md` lists them.
+
+## Revision 2026-12-13 (oracle-nan-exceptions)
+
+Appended; no earlier line is edited. Source: issue #147 (items 5 and 6 of #56). The journal is
+`plans/oracle-nan-exceptions/decision-journal.md`. Prose and issues only: no `src/` file, test, recorder or ref changed.
+
+**Result.** Every `NaN` layout and every throw of the loops sweep, and the recorder rows #147 names, now have a mechanism, traced on
+the oracle. There are twelve for the whole-model cases: nine planned groups, and three found on the way. The `NaN` ports of the `level`
+cases are the known knowvah/elk#44. The port does the same as the oracle on every repro.
+
+**Count corrected.** The oracle has 49 `NaN` rows in the whole-model cases and 45 in the `level` cases, not the 23 of #56. That list held only the rows whose hash differed by the sign of a
+`NaN`.
+
+**The ruling applied.** R2: filed as knowvah/elk#45 to #54, each with a minimal `.elkt`, and each repro also fails on upstream `master`
+(`7da82fb1`). #46 and #48 give the cause of eclipse-elk/elk#542 and eclipse-elk/elk#874, which had none. Two mechanisms were known:
+knowvah/elk#29, and eclipse-elk/elk#1079.
+
+**At the next pin move that contains `dd144ab9`:** the two `BreakingPointRemover` throws go away, and eight more `SINGLE_EDGE` models throw
+at `LongEdgeJoiner` (knowvah/elk#48). Both are expected. In the recorder, the `chain12` rows with `ARD` and `MSD` cuts lay out instead of
+throwing. What to do then: port the four classes of `dd144ab9` (`ARDCutIndexHeuristic`, `MSDCutIndexHeuristic`, `GraphStats`,
+`BreakingPointInserter`), rerun the loops sweep and `layered-loops-vectors.sh`, and journal the changed ref. Until the classes are
+ported, `loops-sweep.test.ts` reports these cases. The eight models are named in
+`plans/oracle-nan-exceptions/mechanisms/M6-single-edge-last-cut.md`.
+
+**Dropped as by design:** six recorder rows with `MANUAL`, `ARD` or `MSD` cuts and `wrapping.validify.strategy: NO`.
+
+**Filed here.** #235 (`follow-up`, `cause:evidence-gap`): no committed test holds most of these throws and `NaN` layouts.
+
+## Revision 2026-12-13 (unzip-in-layer-edges)
+
+Appended; no earlier line is edited. Source: issue #148. The journal is `plans/unzip-in-layer-edges/decision-journal.md`. Prose, issues and
+tests only: no `src/` code, recorder or ref changed.
+
+**Result for item 1.** It is an ELK bug, and not one of the spline router. Layer unzipping splits a layer by the position of its nodes
+and separates what belongs together. Three defects, each traced on the oracle and filed under R2: in-layer edges of inverted ports
+(knowvah/elk#55, the report), north/south port dummies (knowvah/elk#56), and sub-layers of dummies only under `POLYLINE` (knowvah/elk#57).
+The first one also throws with the default router. On elk-models 558 of 1,436 models that lay out with `SPLINES` throw once unzipping is on.
+
+**Result for item 2.** It is not eclipse-elk/elk#1249, as the comment on #148 said. The `NaN` has an origin of its own, a rectangle that grows
+into its component, and is knowvah/elk#58. The open eclipse-elk/elk#1253 makes it finite only by giving the compaction up.
+
+**Landed.** Tests with the oracle's values: 6 cases in `ComponentsCompactorAnchored.test.ts`, 11 in `AlternatingLayerUnzipperSites.test.ts`.
+They change when a fix reaches the port, under a ruling. `docs/conformance.md` no longer says that the throw needs a cycle.
+
+**When the fixes are carried or reach the pin:** port the class, then update the pins. "NONE" and other controls stay as they are.
+
+| Report | Class to port | Pins that change |
+| --- | --- | --- |
+| knowvah/elk#55 | `AlternatingLayerUnzipper` | `AlternatingLayerUnzipperSites.test.ts`: "… from a WEST port through its node", "… around its node when one other node lies above it", "throws with splines or not …", "throws with orthogonal routing too …", "throws at the same place for a wrapped graph". `SplineEdgeRouter.sites.test.ts`: the describe "SplineEdgeRouter on an inverted port …" |
+| knowvah/elk#56 | `AlternatingLayerUnzipper` | `AlternatingLayerUnzipperSites.test.ts`: "… to a NORTH port through its node", "throws for the NORTH port with splines …" |
+| knowvah/elk#57 | `PolylineEdgeRouter` or `AlternatingLayerUnzipper` | `AlternatingLayerUnzipperSites.test.ts`: "draws a polyline edge through a node …" |
+| knowvah/elk#58 | `OneDimensionalComponentsCompaction` | `ComponentsCompactorAnchored.test.ts`: both "gives the NaN of the oracle …" and "draws the SOUTH edge through the other component …" |
+
+## Revision 2026-12-13 (arm-search-rows)
+
+Appended; no earlier line is edited. Source: issue #156, the maintainer's ruling "Extend by the 10 ids above". The journal is
+`plans/arm-search-rows/decision-journal.md`. Recorder input, refs, tests and prose only: no `src/` code changed.
+
+**Landed.** The ten rows that mission layered-arm-search (#59) withheld. They are the oracle evidence for the 17 arms it reached.
+
+| Ref | Rows | Bytes | New rows |
+| --- | --- | --- | --- |
+| `layered-order.json` | 820 -> 826 | 3,890,355 -> 3,918,912 | six, the last of the file |
+| `layered-compound.json` | 557 -> 561 | 12,575,221 -> 12,671,618 | four `sites` rows, before the throw rows |
+
+Every earlier row is byte-identical and in its order. Both refs equal the files that planning predicted from the November recordings.
+
+**Lists that grew:** `ROW_NAMES` (`SortByInputModelProcessor.test.ts`) 42 -> 47, `LAYER_SWEEP_ROWS` (`LayerSweepCrossingMinimizer.test.ts`)
+76 -> 77, `DIFFERING_ROWS` (`LayeredCompoundTwins.test.ts`) 22 -> 26. No other inventory changed.
+
+**Arm check.** `compound-site-arms.mjs` takes the flags `--table`, `--test` and `--title`, so it also checks the order rows
+(`test/helpers/layered-order-search-arms.json`, the fourth table whose source lines a test holds to the code).
+
+**Coverage baseline.** 151 -> 147 entries. `NorthToSouthRoutingStrategy.ts`, `SouthToNorthRoutingStrategy.ts`,
+`ModelOrderNodeComparatorHelperDummies.ts` and `ModelOrderPortComparatorIncoming.ts` are at 90% or more in all four metrics.
+
+**Left alone.** `docs/architecture/overview.md` says "820 oracle order rows" for mission 7c, and an edit makes 23 translations stale.
+Nothing was filed.
+
+## Revision 2026-12-13 (mrtree-dump-in-edges)
+
+Appended; no earlier line is edited. Source: issue #161, the maintainer's ruling "yes, it may be extended". The journal is
+`plans/mrtree-dump-in-edges/decision-journal.md`. Recorder, refs, tests and prose only: no `src/` code changed.
+
+**Landed.** Every node of an mrtree stop dump carries `in` (the refs of its incoming edges, in list order) and every graph
+`direction` (the name of the `DIRECTION` that is set, else `null`). The three refs were re-recorded by script.
+
+| Ref | Bytes |
+| --- | --- |
+| `mrtree.json` | 5,678,609 -> 5,814,327 |
+| `mrtree-extra.json` | 8,117,818 -> 8,294,390 (cap 8 MiB, unchanged; 94,218 left) |
+| `mrtree-extra2.json` | 142,767 -> 146,499 |
+
+With the two keys removed, each new file equals the old one byte for byte.
+
+**Isolated replays.** No recorded graph is refused any more: 27 of `mrtree.json`, 33 of `mrtree-extra.json` and 6 of
+`mrtree-extra2.json` were. The port equals the oracle on each state that is new to a replay, and on both new facts at every stop.
+
+**Counts that moved** (ruling R1 and the ruling on #161): graphs of `mrtree.json` rebuilt 1,491 -> 1,518, refused 27 -> 0; `EdgeRouter`
+replayed 79 -> 88; pack replayed 44 -> 53, with several components 11 -> 12.
+
+Nothing was filed. Issue #163 (two `EdgeRouter` arms without recorded evidence) still wants rows of its own; `mrtree-extra.json` has no room for many.
+
+## Revision 2026-12-13 (edge-router-arms)
+
+Appended; no earlier line is edited. Source: issue #163. The journal is `plans/edge-router-arms/decision-journal.md`. Recorder, one ref,
+one test count and prose only: no `src/` code changed.
+
+**Landed.** Three stops rows at the end of `mrtree-extra2.json` (3 -> 6 rows, 146,499 -> 302,203 bytes, cap 1 MiB). Its first three rows,
+`mrtree.json` and `mrtree-extra.json` are byte-identical.
+
+| Row | Arm of `EdgeRouter.java` |
+| --- | --- |
+| `stops/side163/minX5/direction=DOWN+edgeRoutingMode=AVOID_OVERLAP` | `sideOneEdges++`, the vertical copy (`:266-269`) |
+| `stops/side163/minY5/direction=LEFT+edgeRoutingMode=AVOID_OVERLAP` | `sideOneEdges++`, the horizontal copy (`:276-279`) |
+| `stops/end163/leftEnd5/direction=LEFT+compaction=true+edgeRoutingMode=AVOID_OVERLAP` | the LEFT end point with an empty bend list (`:485`, false arm) |
+
+The port equals the oracle on every stop.
+
+**Corrected claim.** The recorder header held the first arm to be dead. It is reachable from ELK input: the interpolated coordinate of a
+multi-level edge can round below the graph's minimum. `docs/conformance.md` lists it as a kept quirk.
+
+**Count that moved** (ruling R1): graphs of `mrtree-extra2.json` rebuilt, 54 -> 108.
+
+Nothing was filed.
+
+## Revision 2026-12-14 (compound-models-rows)
+
+Appended; no earlier line is edited. Source: issue #165. The journal is `plans/compound-models-rows/decision-journal.md`. Recorder, one ref,
+two inventories and prose only: no `src/` code changed.
+
+**Landed.** Six `models` rows of `layered-compound.json`, `models/evidence/<stop>/thickness` (561 -> 567 rows, 12,671,618 -> 12,772,159 bytes,
+cap 16 MiB). Every earlier row is byte-identical and in its order. At stops 0 to 4 the merged dummy edges carry the larger thickness of
+their original edges (`CompoundGraphPreprocessor.java:792-794`), which the last stop and the export do not show. The port equals the oracle.
+
+**Inventories that moved:**
+
+| Test | Old -> new | Basis |
+| --- | --- | --- |
+| `CompoundGraphPreprocessorSections.test.ts`, preprocessor stops | 10 -> 11 | the ruling on #165 |
+| `LayeredCompoundTwins.test.ts`, `DIFFERING_ROWS` for `CompoundGraphPostprocessor.java:89` | 26 -> 27 ids | ruling R1 |
+
+**Corrected claim.** #165 and mission `compound-mutant-rows` say that one test fails with the 24 withheld rows. Four do.
+
+**Filed.** Issue #237 (`needs-ruling`): the other 18 rows, over two resizer runs, fail two checks on the recorded trees that are no counts.
+The tested patch is `plans/compound-models-rows/withheld/resizer-models-rows.patch`.

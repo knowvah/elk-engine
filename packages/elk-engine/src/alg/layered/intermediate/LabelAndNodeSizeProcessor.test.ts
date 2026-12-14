@@ -4,10 +4,9 @@
 // the Java (L4).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { repoRoot } from '../../../../test/corpus/corpus.js';
-import { decodeHex } from '../../../../test/helpers/layered-framework-replay.js';
+import { decodeHex, dumpLGraph } from '../../../../test/helpers/layered-framework-replay.js';
 import { runSteps } from '../../../../test/helpers/layered-phase-replay-ops.js';
 import { importRow } from '../../../../test/helpers/layered-phase-replay-rows.js';
-import { dumpWithPropertyValues } from '../../../../test/helpers/layered-site-replay-dump.js';
 import {
   comparePlacement,
   comparePlacementFullDump,
@@ -121,7 +120,7 @@ describe('LabelAndNodeSizeProcessor (oracle rows)', () => {
     const actual = placementDump(graph, importRow(row).importDump);
     expect(comparePlacement(actual, row.expected)).toEqual([]);
     if (row.expected.dump !== undefined) {
-      expect(comparePlacementFullDump({ ...actual, dump: dumpWithPropertyValues(graph) }, row.expected)).toEqual([]);
+      expect(comparePlacementFullDump({ ...actual, dump: dumpLGraph(graph) }, row.expected)).toEqual([]);
     }
   });
 });

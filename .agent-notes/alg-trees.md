@@ -32,6 +32,8 @@
 - **Impact**: an isolated replay after such a step must restore the write (`buildBeforeGraphs` does); a whole-pipeline replay is the
   check for states the dump cannot rebuild.
 - **Confidence**: High
+- **Superseded in part** (2026-12-13, issue #161): the mrtree dump now carries each node's in-edge order and the graph's
+  `DIRECTION`. Every recorded graph is rebuilt, and `buildBeforeGraphs` restores no write by hand.
 
 ## Observation: a landed tripwire asserts `PENDING_TYPES` is `[]`
 
@@ -66,6 +68,7 @@
   The only visible effect is the string `layoutOptions.childAreaHeight`; geometry agrees within 1e-13.
 - **Impact**: last-ulp `Math.*` differences go to the known-divergences list; they can show in exported strings.
 - **Confidence**: High
+- **Superseded in part** (2026-12-12, issue #186): the geometry agrees within 4.55e-13, not 1e-13.
 
 ## Observation: JS coerces a null box to 0 where Java throws
 

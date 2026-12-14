@@ -1,6 +1,6 @@
 ---
 title: Arhitektuur
-sourceHash: bd9497d352debbb8c889e45fc334c90f3e318451e38381e96d0a09fdce150fe5
+sourceHash: b99383dd9a8a68eee12177e972d0c132703ed0c9b6ccd149f559582d45d4c85c
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -17,6 +17,7 @@ sourceHash: bd9497d352debbb8c889e45fc334c90f3e318451e38381e96d0a09fdce150fe5
 | [elk-text.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-text.md)                           | ELK Texti (`.elkt`) portimine, Xtexti alamhulk, runbook ja edasilükatud osad                                                                                     |
 | [elk-json-text.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/elk-json-text.md)                 | ELK Textual JSONi (`.elkj`) portimine, laisk linkimine, runbook ja edasilükatud osad                                                                             |
 | [grandom.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/grandom.md)                             | grandomi (`.elkr`) juhuslike graafide generaatori portimine, tõendid ja runbook                                                                                  |
+| [graphviz-dot.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/graphviz-dot.md)                   | Graphviz DOT-keele (`alg.graphviz.dot`) portimine: mudel, parser, automaatse reamurdmisega kirjutaja, `DotExporter`/`DotImporter`, tõendid ja runbook            |
 | [core-engine.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/core-engine.md)                     | Paigutusmootor ning fixed-, box- ja random-pakkujad (missioon 5a)                                                                                                |
 | [melk-codegen.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/melk-codegen.md)                   | `.melk`-generaator, ootel tüübid, laisad konstandid, regenereerimine                                                                                             |
 | [complexity.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/complexity.md)                       | Keerukuse värav, mis mõõdab iga funktsiooni (`npm run complexity`)                                                                                               |
@@ -81,14 +82,14 @@ kokku ja 76 viset langevad kokku mõlemal poolel, ning üheksa haruga ühenduseg
 [alg-layered-loops.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-loops.md)).
 Liitgraafid töötavad samuti (missioon 7h: pakett `compound`, `HierarchicalNodeResizingProcessor` ja viimane haru,
 tõestatud 540 oraakli reaga (`full` 355, `models` 73 kogu puu peatustega, `scenarios` 88, `sites` 24), 24 kihilise
-goldeniga, üheksa probleemikomplekti ja kolme graph.json-meetodiga, 1169 juhtumiga sweepiga, mille 1164 ok-juhtumit
+goldeniga (27 alates #68-st), üheksa probleemikomplekti ja kolme graph.json-meetodiga, 1169 juhtumiga sweepiga, mille 1164 ok-juhtumit
 langevad täpselt kokku ja 5 viset langevad kokku mõlemal poolel;
 [alg-layered-compound.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/alg-layered-compound.md)).
 Kihiline algoritm töötab nüüd igas hierarhiakäsitluse režiimis: 59 enumi haru on portitud, ühtegi pole ootel ja
 etapilist nimekirja pole enam. Probleemi #58 kolm `elk.stress`-juhtumit ootasid missiooni 8b ja töötavad sellest ajast, kui selle otsus ellu viidi (missioon layered-stress-cases). Ühtegi teist
 paigutusalgoritmi veel ei käitata (mrtree, radial, force, disco, rectpacking, spore, topdownpacking, vertiflex).
 Missioonist 8a alates töötavad ka mrtree, radial ja vertiflex (tõestatud 1181 oraakli reaga neljas viites tervetest
-paigutustest ja peatustest, 2656-realise ühikvektorite viitega, 40 `trees`-goldeniga, `MrTreeGraphSizeTest`i ja
+paigutustest ja peatustest, 2656-realise ühikvektorite viitega, 37 `trees`-goldeniga, `MrTreeGraphSizeTest`i ja
 `CenterOnRootTest`iga tulemustel 6/6 ja 2/2 ning 906 juhtumiga sweepiga algoritmi kohta, milles iga juhtum kas langeb
 kokku või on diagnoositud; kaks radial-rida, mille tulemus sõltub puustatud räsikorvi järjestusest, on
 klassifitseeritud, mitte kokku viidud;
@@ -141,6 +142,13 @@ ElkGraphideks täpse JVM-i `Random`-jadaga. Seemnega väljund on oraakli suhtes 
 faili `test/corpus/generated/*.json`; seemneta teed (servasildi tekst, hierarhiat ületav segamine, puuduv seeme)
 kontrollitakse ainult invariantidega. Sisenemispunkt on sisemine; vt
 [grandom.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/grandom.md).
+
+Graphviz DOT (`alg.graphviz.dot`, `GraphvizDot`): DOT-tekst parsitakse DOT-mudeliks käsitsi kirjutatud lekseri ja
+parseriga samal Xtexti alamhulgal ning mudel serialiseeritakse tagasi ridadega, mis murtakse 255 veeru juures
+(Xtexti automaatse reamurdmise tee kaustas `src/xtext/formatting2`). `DotExporter` muudab ElkGraphi DOT-mudeliks ja
+loeb arvutatud paigutusega DOT-mudeli tagasi; `DotImporter` teeb vastupidist. Miski siin ei käivita Graphvizi: seda
+teeb `alg.graphviz.layouter`, mis pole veel portitud (#95). Sisenemispunkt on sisemine; vt
+[graphviz-dot.md](https://github.com/knowvah/elk-engine/blob/main/docs/architecture/graphviz-dot.md).
 
 ## Tehnoloogiapakk
 

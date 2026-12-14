@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { SelfLoopPreProcessor } from '../../src/alg/layered/intermediate/SelfLoopPreProcessor.js';
 import { factoriesWith, runLoopsPrefix } from './layered-loops-replay-ops.js';
-import { describeLoops, isStopRow, loadLoopsRowsIfPresent, type LoopsRow } from './layered-loops-replay-rows.js';
+import { isStopRow, loadLoopsRows, type LoopsRow } from './layered-loops-replay-rows.js';
 import type { PipelineStopRow } from './layered-pipeline-replay-rows.js';
 import {
   SELF_LOOP_HOLDER_ID,
@@ -16,13 +16,13 @@ const factories = factoriesWith({ [STOP]: () => new SelfLoopPreProcessor() });
 const HOLDER = { class: 'org.eclipse.elk.alg.layered.intermediate.loops.SelfLoopHolder' };
 
 const stopRows = (): PipelineStopRow[] =>
-  loadLoopsRowsIfPresent().filter(
+  loadLoopsRows().filter(
     (row): row is PipelineStopRow => isStopRow(row) && row.group === 'models' && row.id.split('/').at(-2) === STOP,
   );
 
 const withSummary = (row: LoopsRow): boolean => (row.expected as { selfLoops?: unknown }).selfLoops !== undefined;
 
-describeLoops('layered-loops-replay-selfloops against layered-loops.json', () => {
+describe('layered-loops-replay-selfloops against layered-loops.json', () => {
   const row = stopRows().find(withSummary)!;
   const expected = (row.expected as { selfLoops?: Record<string, unknown> }).selfLoops!;
 
@@ -46,7 +46,7 @@ describeLoops('layered-loops-replay-selfloops against layered-loops.json', () =>
   });
 
   it('a graph without a holder has no summary', () => {
-    const plain = loadLoopsRowsIfPresent().find(
+    const plain = loadLoopsRows().find(
       (r): r is PipelineStopRow =>
         isStopRow(r) &&
         r.group === 'models' &&

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import * as Lists from '../../../../guava/Lists.js';
+import { unboxDouble } from '../../../../java/lang/Unbox.js';
 import type { LGraph } from '../../graph/LGraph.js';
 import type { LNode } from '../../graph/LNode.js';
 import type { Layer } from '../../graph/Layer.js';
@@ -155,7 +156,9 @@ export class BKCompactor implements ICompactor {
         // further compact the drawing (the block's non-root nodes will be processed later by
         // this loop and will thus use the updated y position calculated here)
         if (v === bal.root[v.id]) {
-          const sinkShift = bal.shift[bal.sink[v.id]!.id]!;
+          // Unboxed (`:142`): a cycle in the class graph leaves the shift null. Blocks that cross give one; `BKAligner`
+          // was found to build none (a search, not a proof), so no layout run is known to get here with a null.
+          const sinkShift = unboxDouble(bal.shift[bal.sink[v.id]!.id], '"bal.shift[bal.sink[v.id].id]"');
 
           if (
             (bal.vdir === VDirection.UP && sinkShift > Number.NEGATIVE_INFINITY) ||

@@ -8,10 +8,9 @@
 //              tree at that moment;
 //   scenarios  `{ layout, plans, stops, tree }`: a full row plus the number of stops and the tree at the last one.
 // The landed loaders reject these shapes (a stop row without `geometry`), so this module validates the file itself, once per path.
-// The ref is read lazily: when it is absent the dependent suites skip with a message naming T1 (the landed skip-message form).
+// The ref is read lazily; when it is absent the loader throws, naming the recorder script.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, it } from 'vitest';
 import { repoRoot } from '../corpus/corpus.js';
 import { registerLoopsEnums } from './layered-loops-replay-rows.js';
 import type { FullRow, PlanMap } from './layered-pipeline-replay-rows.js';
@@ -104,11 +103,9 @@ registerCompoundEnums();
 export const compoundRefPath = (): string =>
   path.join(repoRoot(), 'test', 'golden', 'refs', 'java', 'layered-compound.json');
 
-/** Why the dependent suites are skipped; names the task that produces the ref. */
-export const compoundSkipMessage = (file: string = compoundRefPath()): string =>
-  `${path.basename(file)} is absent: T1 (tools/vectors/LayeredCompoundVectors.java recording) has not landed`;
-
-export const compoundRefExists = (file: string = compoundRefPath()): boolean => existsSync(file);
+/** What the loader throws when the ref is absent; names the script that records it. */
+export const compoundAbsentMessage = (file: string = compoundRefPath()): string =>
+  `${path.basename(file)} is absent: record it with tools/vectors/layered-compound-vectors.sh`;
 
 type Obj = Record<string, unknown>;
 
@@ -216,11 +213,11 @@ const cache = new Map<string, readonly CompoundRow[]>();
 /**
  * The rows of the compound ref in file order, optionally of one group; validated, cached per path.
  *
- * @throws Error naming T1 when the file is absent, and naming the row when one is malformed
+ * @throws Error naming the recorder script when the file is absent, and naming the row when one is malformed
  */
 export function loadCompoundRows(group?: CompoundRowGroup, file: string = compoundRefPath()): readonly CompoundRow[] {
-  if (!compoundRefExists(file)) {
-    throw new Error(compoundSkipMessage(file));
+  if (!existsSync(file)) {
+    throw new Error(compoundAbsentMessage(file));
   }
   let rows = cache.get(file);
   if (rows === undefined) {
@@ -228,25 +225,6 @@ export function loadCompoundRows(group?: CompoundRowGroup, file: string = compou
     cache.set(file, rows);
   }
   return group === undefined ? rows : rows.filter((row) => row.group === group);
-}
-
-/** `loadCompoundRows`, or `[]` when the file is absent (collection-time listing for a suite that is then skipped). */
-export function loadCompoundRowsIfPresent(
-  group?: CompoundRowGroup,
-  file: string = compoundRefPath(),
-): readonly CompoundRow[] {
-  return compoundRefExists(file) ? loadCompoundRows(group, file) : [];
-}
-
-/** `describe` when the ref exists; otherwise a describe holding one skipped test whose title is `compoundSkipMessage`. */
-export function describeCompound(title: string, body: () => void, file: string = compoundRefPath()): void {
-  if (compoundRefExists(file)) {
-    describe(title, body);
-    return;
-  }
-  describe(title, () => {
-    it.skip(compoundSkipMessage(file), () => undefined);
-  });
 }
 
 /** The family of a row: the second segment of its id (`full/<family>/…`, `models/<model>/…`). */

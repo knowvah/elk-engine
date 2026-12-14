@@ -1,6 +1,6 @@
 ---
 title: Fondations Java
-sourceHash: c7954cf57f261df3e6e03a8fae3dba0bf0eec8b9b945c1f54f1f40e4903a0a6a
+sourceHash: 224b1106d8d7fe734180709467fd0789b7da8b0f9e52e8bb0daea8bafeabe1e1
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -31,8 +31,10 @@ Guava n’est jamais une dépendance ; `src/guava/` contient de petits utilitair
 
 ## Vecteurs JVM
 
-Les vecteurs sont enregistrés par `tools/vectors/JavaVectors.java` (et `GuavaVectors.java` pour Guava
-33.3.0-jre). Ils sont figés : les régénérer produit des fichiers identiques octet pour octet.
+Les vecteurs sont enregistrés par `tools/vectors/JavaVectors.java`, exécuté par
+`tools/vectors/java-vectors.sh` (et par `GuavaVectors.java`, exécuté par
+`tools/vectors/guava-vectors.sh`, pour Guava 33.3.0-jre). Ils sont figés : les régénérer produit
+des fichiers identiques octet pour octet.
 
 | Groupe      | Lignes ou scripts                                                                                          |
 | ----------- | ---------------------------------------------------------------------------------------------------------- |

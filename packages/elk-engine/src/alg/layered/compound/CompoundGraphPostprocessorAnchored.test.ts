@@ -4,7 +4,6 @@
 // `CompoundGraphPostprocessorSections.ts` decides is compared (doubles within AD-4, 1e-6): the bend points of the rebuilt original
 // edges (segment order, joining, offsets), `TARGET_OFFSET`, the junction points and the labels copied back. Every literal is the row's.
 import { describe, it, expect } from 'vitest';
-import { loadCompoundRowsIfPresent } from '../../../../test/helpers/layered-compound-replay-rows.js';
 import {
   actualFinalTree,
   actualStopTree,
@@ -21,7 +20,6 @@ import type { TreeDump, TreeGraphDump } from '../../../../test/helpers/layered-c
 const ROW_TIMEOUT_MS = 120_000;
 const TARGET_OFFSET = 'targetOffset';
 const JUNCTION_POINTS = 'org.eclipse.elk.junctionPoints';
-const hasRef = loadCompoundRowsIfPresent().length > 0;
 
 function sameProjection<T>(
   id: string,
@@ -57,7 +55,7 @@ const edgeLabels = (graph: TreeGraphDump): [string, { pos: number[]; size: numbe
     edge.labels.map((label) => ({ pos: vectorOf(label.pos), size: vectorOf(label.size) })),
   ]);
 
-describe.skipIf(!hasRef)('CompoundGraphPostprocessor anchored cases', () => {
+describe('CompoundGraphPostprocessor anchored cases', () => {
   for (const direction of ['RIGHT', 'DOWN']) {
     it(
       `joins the segments with the source point when unnecessary bend points are wanted, ${direction} (Java :148-149, Sc6)`,

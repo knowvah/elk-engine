@@ -115,28 +115,35 @@ step), `throws` (class, message, first ELK frame).
 | ------------------------------------ | ------------------------------------- | ---: | ---: | ----: | -----: |
 | `mrtree.json`                        | `tools/vectors/MrTreeVectors.java`    |  188 |  122 |    54 |     12 |
 | `mrtree-extra.json`                  | the same launcher, second output      |  213 |  140 |    68 |      5 |
-| `mrtree-extra2.json`                 | the same launcher, third output       |    3 |    0 |     3 |      0 |
+| `mrtree-extra2.json`                 | the same launcher, third output       |    6 |    0 |     6 |      0 |
 | `radial.json`                        | `tools/vectors/RadialVectors.java`    |  309 |  148 |   150 |     11 |
 | `radial-extra.json`                  | the same launcher, second output      |    7 |    5 |     2 |      0 |
 | `vertiflex.json`                     | `tools/vectors/VertiFlexVectors.java` |  471 |  247 |   216 |      8 |
 | `vertiflex-extra.json`               | the same launcher, second output      |    4 |    3 |     1 |      0 |
 
 `mrtree-units.json` (recorder `tools/vectors/MrTreeUnitVectors.java`, `mrtree-unit-vectors.sh`) holds 2,656 rows of code the
-pipeline rows cannot reach or isolate: `edgeRouter` 422 (hand-built `TGraph`s through the oracle's `EdgeRouter`,
-`Random(8161)`), `cyrusBeck` 46 (by reflection on the private method), `orderBalance` 18 (`Random(12)`), `average` 2,170
-(`Random(8163)`). `mrtree-extra.json` and the vertiflex ref's extra scenarios were added in the same mission, additively: the
-committed rows are JSON-identical and in place (`fix(T3)`, T1 `fix`), and `mrtree.json` is byte-identical because committed tests
-pin its counts. `mrtree-extra.json` holds the scenarios the first ref did not reach: compaction x five directions x two routing
-modes, MIDDLE_TO_MIDDLE x four directions, multi-level gaps, cycle-inducing edges, node-order constraints with priorities 2-4,
-fans of 11, 12 and 100, BFS two-parent shapes (4 complete and 4 throwing), `deepLevel` (a same-level edge at level 130), debug
-logs, `omitNodeMicroLayout`. `radial-extra.json`, `vertiflex-extra.json` and `mrtree-extra2.json` (issue #66) are separate
-files because committed tests pin the row counts of `radial.json`, `vertiflex.json` and `mrtree.json`, and `mrtree-extra.json`
-is at its 8 MiB cap. Each recorder writes its new file after the earlier ones from a plan of its own, so the earlier files stay
-byte-identical. Their rows take the `tau` arm of `EadesRadial` and the `sorter != null` arms of `RadialCompaction`, give stops
-rows to four multi-level gap arms of the mrtree `EdgeRouter`, and kill eight mutants the earlier rows let survive (a node at
-exactly angle 0 in the polar sorter, exactly touching boxes in the radial compaction, an outline tie in `RelativeXPlacer`, the
-`BendEdgeRouter` epsilon, a compaction into level 0). `RadialExtraVectors.test.ts` and `VertiFlexExtraVectors.test.ts` replay
-the first two; `MrTreeVectors.test.ts` replays all three mrtree files.
+pipeline rows cannot reach or isolate: `edgeRouter` 422 (hand-built `TGraph`s through the oracle's `EdgeRouter`, `Random(8161)`),
+`cyrusBeck` 46 (by reflection on the private method), `orderBalance` 18 (`Random(12)`), `average` 2,170 (`Random(8163)`).
+`mrtree-extra.json` and the vertiflex ref's extra scenarios were added in the same mission, additively: the committed rows are
+JSON-identical and in place (`fix(T3)`, T1 `fix`), and `mrtree.json` stayed byte-identical (until issue #161, below) because
+committed tests pin its counts. `mrtree-extra.json` holds the scenarios the first ref did not reach: compaction x five directions
+x two routing modes, MIDDLE_TO_MIDDLE x four directions, multi-level gaps, cycle-inducing edges, node-order constraints with
+priorities 2-4, fans of 11, 12 and 100, BFS two-parent shapes (4 complete and 4 throwing), `deepLevel` (a same-level edge at
+level 130), debug logs, `omitNodeMicroLayout`. `radial-extra.json`, `vertiflex-extra.json` and `mrtree-extra2.json` (issue #66)
+are separate files because committed tests pin the row counts of `radial.json`, `vertiflex.json` and `mrtree.json`, and
+`mrtree-extra.json` is near its 8 MiB cap. Each recorder writes its new file after the earlier ones from a plan of its own, so a
+new file leaves the earlier ones as they are. The rows of the separate files take the `tau` arm of `EadesRadial` and the `sorter
+!= null` arms of `RadialCompaction`, give stops rows to four multi-level gap arms of the mrtree `EdgeRouter`, and kill eight
+mutants the earlier rows let survive (a node at exactly angle 0 in the polar sorter, exactly touching boxes in the radial
+compaction, an outline tie in `RelativeXPlacer`, the `BendEdgeRouter` epsilon, a compaction into level 0).
+`RadialExtraVectors.test.ts` and `VertiFlexExtraVectors.test.ts` replay the first two; `MrTreeVectors.test.ts` replays all three
+mrtree files.
+
+Issue #161 later re-recorded the three mrtree refs with two more fields in every stop, the in-edge order of each node (`in`) and
+the `DIRECTION` of each graph (`direction`); every other byte is the same, and `mrtree-extra.json` has 94 KB left under its cap.
+
+Issue #163 later added three stops rows to `mrtree-extra2.json`: the first-side counter of multi-level edges (`sideOneEdges++`, one
+row per axis) and the LEFT end point of an edge without any bend point. Its first three rows did not change.
 
 **Replays (TR1 exit).** `src/alg/mrtree/MrTreeVectors.test.ts`, `src/alg/radial/RadialVectors.test.ts` and
 `src/alg/vertiflex/VertiFlexVectors.test.ts` replay every row through the real provider (a `full` row through
@@ -144,10 +151,11 @@ the first two; `MrTreeVectors.test.ts` replays all three mrtree files.
 `throws` row by class, message unless a JVM NPE text, and the first ELK frame), at the AD-4 bar: **0 mismatches, except the two
 radial rows classified in § 8**. Isolated per-phase transitions (each processor from its recorded "before" state to its "after"
 stop, 88 per mrtree processor) back the whole-pipeline replays; helpers are in `test/helpers/{mrtree,radial,vertiflex}-replay-*.ts`.
-mrtree states with a multi-parent node cannot be rebuilt from the dump (only a node's first parent is dumped); `buildTGraph`
-refuses them, and the whole-pipeline replay covers those rows. The dump does not carry `DIRECTION` after `NodePlacer` writes it
-(`NodePlacer.java:103-105`), so `buildBeforeGraphs` restores that one write. Replay times alone: mrtree 1.4 s, radial 5.9 s,
-vertiflex 4.3 s (budget 30 s); every whole-ref loop carries an explicit 60 s timeout.
+An mrtree dump holds the in-edge refs of each node in list order, which `Untreeifyer` changes for a node with several parents, and
+the `DIRECTION` of each graph, which `NodePlacer` writes (`NodePlacer.java:103-105`). So `buildTGraph` rebuilds every recorded
+state and refuses only a dump that contradicts itself, and the whole-pipeline replay compares both facts at every stop. Replay
+times alone, measured in mission 8a (before #161): mrtree 1.4 s, radial 5.9 s, vertiflex 4.3 s (budget 30 s); every whole-ref loop
+has a 60 s timeout, its own or the suite's `testTimeout`.
 
 **Goldens (TR2).** `tools/oracle/regen-goldens.sh --set trees` writes `test/golden/refs/elk-trees/`: 37 refs (manifest
 `test/golden/trees.json`, inputs under `test/golden/trees-inputs/`, `jvmFlags` in `_meta.json`): 34 from T4 (mrtree 13, radial
@@ -253,8 +261,9 @@ edges (`VertiFlexLayoutProvider.java:99-103` sets it on `graph.getChildren()` on
 returned 0. `src/java/lang/Unbox.ts` (`unboxInteger`, `unboxDouble`, `unboxBoolean`) makes a null box a `TypeError`
 (elkgraph-model D10; JLS 5.1.8, the class mapping `NullPointerException` to `TypeError`). `NodeComparator.ts` and
 `RelativeXPlacerSorting.ts` (`addTwoByModelOrder`, `RelativeXPlacer.java:455-456`, where `null > null` was silently false)
-use it; `BendEdgeRouter` unboxes `EDGE_BEND_HEIGHT` explicitly (`:70`). An audit of every unboxing of a possibly-null box in the
-three bundles found no other silent site.
+use it; `BendEdgeRouter` unboxes `EDGE_BEND_HEIGHT` explicitly (`:70`). The audit of the three bundles missed one state, an
+option whose key holds null: `verticalConstraint: null` is still taken as 0 (issue #220). The rule is in
+[translation-rules.md](../translation-rules.md) § 6.7.
 
 ## 6. Shims {#alg-trees-shims}
 
@@ -327,7 +336,7 @@ shapes keep shallow: issue #166 (`follow-up`).
 | Item                                                                                                       | State                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | radial `stops/i30/rand-chain-big` and `full/i30/rand-chain-big` (issue #64, `needs-ruling`)                | the level-2 and level-3 next-level sets hold 12 identity-hashed nodes each and share one bin of the oracle's `HashSet` under `-XX:hashCode=2`; the bin's tree order sets the cyclic neighbour pairs `overlapLayer` tests and so the number of extension steps. 449 of 3,000 seeded permutations reproduce the oracle stop at 1e-6. Left as recorded and classified in `TREEIFIED_DIVERGENCES` (`RadialVectors.test.ts`), which asserts the stops row equals the oracle up to the step before `RadiusExtensionOverlapRemoval` and differs at it |
-| radial `…/splines/sloppy_overlaps_2` in the sweep                                                          | last-ulp: `Math.sin(1.6073462520335293)` is ...4177 in V8 and `StrictMath`, ...4178 in HotSpot's `Math.sin` (`EadesRadial.java:102`); visible only as the string `layoutOptions.childAreaHeight`; geometry agrees within 1e-13                                                                                                                                                                                                                                                                                                                 |
+| radial `…/splines/sloppy_overlaps_2` in the sweep                                                          | last-ulp: `Math.sin(1.6073462520335293)` is ...4177 in V8 and `StrictMath`, ...4178 in HotSpot's `Math.sin` (`EadesRadial.java:102`); visible only as the string `layoutOptions.childAreaHeight`; geometry agrees within 4.55e-13                                                                                                                                                                                                                                                                                                              |
 | 8 residual sweep cases and the three layered-labelled goldens (issue #68, `needs-ruling`)                  | see § 3                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | upstream defects the ports copy (issue #65, `needs-ruling`)                                                | BFS two-parent trees, `edgeRoutingMode=NONE` with an edge, the boxed and `String` comparisons, `EadesRadial.java:108`, cyclic graphs that pass the tree checks; drafts only, nothing filed upstream                                                                                                                                                                                                                                                                                                                                            |
 | recorder rows for unobserved mutants and unrecorded arms (issue #66, `follow-up`)                          | `RADIUS` below 0, `RADIAL_COMPACTION` with `sorter=ID`, mutants R1, R5, V5, M9, M12                                                                                                                                                                                                                                                                                                                                                                                                                                                            |

@@ -6,7 +6,9 @@ import * as Iterables from '../../../guava/Iterables.js';
 import { devAssert } from '../../../java/lang/DevAssert.js';
 import * as Int32 from '../../../java/lang/Int32.js';
 import * as JavaInteger from '../../../java/lang/JavaInteger.js';
+import { unboxInteger } from '../../../java/lang/Unbox.js';
 import { LayeredPhases } from '../LayeredPhases.js';
+import { LGRAPH_PROPERTY } from '../LayeredUnboxSources.js';
 import type { LEdge } from '../graph/LEdge.js';
 import type { LGraph } from '../graph/LGraph.js';
 import type { LNode } from '../graph/LNode.js';
@@ -222,7 +224,11 @@ export class DFSNodeOrderCycleBreaker implements ILayoutPhase<LayeredPhases, LGr
         // maxModelOrderGroupSize * <model order group id> + model order creates a total ordering on all nodes.
         // This orders all nodes without a group model order at the top.
         // I leave this for know and find out whether this is desired. Maybe all need a group model order to begin with.
-        const maxModelOrderGroupSize = this.graph.getProperty(InternalProperties.MAX_MODEL_ORDER_NODES);
+        // The Java unboxes it here (`:174`); only a direct call finds it unset.
+        const maxModelOrderGroupSize = unboxInteger(
+          this.graph.getProperty(InternalProperties.MAX_MODEL_ORDER_NODES),
+          LGRAPH_PROPERTY,
+        );
         targetModelOrder = Int32.add(
           Int32.mul(
             maxModelOrderGroupSize,

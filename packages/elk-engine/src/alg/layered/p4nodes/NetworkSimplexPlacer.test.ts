@@ -36,7 +36,7 @@ import {
 import { placementDump } from '../../../../test/helpers/layered-placement-replay-dump.js';
 import { runPlacementPrefix } from '../../../../test/helpers/layered-placement-replay-ops.js';
 import { loadPlacementRows, type PlacementRow } from '../../../../test/helpers/layered-placement-replay-rows.js';
-import { dumpWithPropertyValues } from '../../../../test/helpers/layered-site-replay-dump.js';
+import { dumpLGraph } from '../../../../test/helpers/layered-framework-replay.js';
 import { addLayer, addNode, addPort, connect } from '../../../../test/helpers/lgraph-builders.js';
 import { NetworkSimplexPlacer } from './NetworkSimplexPlacer.js';
 import { JUNCTION, VISITED } from './NetworkSimplexPlacerConstants.js';
@@ -344,7 +344,7 @@ describe('NetworkSimplexPlacer (oracle rows)', () => {
     const actual = placementDump(graph, importRow(row).importDump);
     expect(comparePlacement(actual, row.expected)).toEqual([]);
     if (row.expected.dump !== undefined) {
-      expect(comparePlacementFullDump({ ...actual, dump: dumpWithPropertyValues(graph) }, row.expected)).toEqual([]);
+      expect(comparePlacementFullDump({ ...actual, dump: dumpLGraph(graph) }, row.expected)).toEqual([]);
     }
   });
 

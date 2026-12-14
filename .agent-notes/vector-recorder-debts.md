@@ -72,6 +72,9 @@ values `dumpLGraph` still leaves as `{ class }`).
 - **Impact**: the patch module stays (#144). A count of importers taken from one `grep` pattern at planning is a lower
   bound.
 - **Confidence**: High
+- **Superseded** (2026-12-12, `replay-dump-fallbacks`, #184): `dumpLGraph` now writes the recorder's form for `Random`,
+  `Spacings` and `LayoutOptionProxy`; `ShrinkWidthManager` had it already. An `LPort` outside the dumped graph keeps its
+  simple class name. The module patches only such outside elements, for one importer.
 
 ## Observation: a `LayoutOptionData` stub with an array default must freeze it
 

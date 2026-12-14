@@ -1,6 +1,6 @@
 ---
 title: Java-Grundlagen
-sourceHash: c7954cf57f261df3e6e03a8fae3dba0bf0eec8b9b945c1f54f1f40e4903a0a6a
+sourceHash: 224b1106d8d7fe734180709467fd0789b7da8b0f9e52e8bb0daea8bafeabe1e1
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -31,8 +31,10 @@ echten JVM erzeugt wurden.
 
 ## JVM-Vektoren
 
-Die Vektoren werden von `tools/vectors/JavaVectors.java` aufgezeichnet (und von `GuavaVectors.java` für
-Guava 33.3.0-jre). Sie sind eingefroren: Ihre erneute Erzeugung liefert byteidentische Dateien.
+Die Vektoren werden von `tools/vectors/JavaVectors.java` aufgezeichnet, ausgeführt durch
+`tools/vectors/java-vectors.sh` (und für Guava 33.3.0-jre von `GuavaVectors.java`, ausgeführt
+durch `tools/vectors/guava-vectors.sh`). Sie sind eingefroren: Ihre erneute Erzeugung liefert
+byteidentische Dateien.
 
 | Gruppe      | Zeilen oder Skripte                                                                                        |
 | ----------- | ---------------------------------------------------------------------------------------------------------- |
