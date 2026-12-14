@@ -1771,18 +1771,18 @@ a dated note; this section states the state after 7h: the enum tally is **59 por
 
 **Evidence.**
 
-- `test/golden/refs/java/layered-compound.json` (12,671,618 bytes; JDK 21.0.1; oracle `8bca22f4`; recorder
-  `tools/vectors/layered-compound-vectors.sh`, `-XX:hashCode=2`): byte-stable; 561 rows. Row counts per group and family:
+- `test/golden/refs/java/layered-compound.json` (12,772,159 bytes; JDK 21.0.1; oracle `8bca22f4`; recorder
+  `tools/vectors/layered-compound-vectors.sh`, `-XX:hashCode=2`): byte-stable; 567 rows. Row counts per group and family:
 
-  | Group       | Rows | Families                                                                                                                                                                                                                                                                                          |
-  | ----------- | ---: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | `full`      |  355 | issues 17, include-children 253, ptolemy-include 48, hierarchy-aware 16, resizer 21                                                                                                                                                                                                               |
-  | `models`    |   73 | `edge_label_placement-hierarchy01` 30, `ticket-455_longHierarchicalEdges` 27, `ptolemy-clockdrifthierarchy` 6, `ticket-160` 5, `ticket-552` 5; by processor: resizer 41, preprocessor 10, postprocessor 10, `LAYER_SWEEP` 9, `MEDIAN_LAYER_SWEEP` 1, one-sided and two-sided greedy switch 1 each |
-  | `scenarios` |   88 | `CompoundGraphPreprocessor` 48, `CompoundGraphPostprocessor` 28, `ElkLayered` 12                                                                                                                                                                                                                  |
-  | `sites`     |   45 | 19 run rows (one logged: `sites/JsonDebugUtil/loggedCompound`, 89 DOT and JSON pairs) and 5 throw rows; the 4 run rows of the arm search (issue #59); the 17 evidence rows of issue #60 (16 run rows, one worked: `sites/ElkLayered/recursiveWork`)                                               |
+  | Group       | Rows | Families                                                                                                                                                                                                                                                                                                                                       |
+  | ----------- | ---: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `full`      |  355 | issues 17, include-children 253, ptolemy-include 48, hierarchy-aware 16, resizer 21                                                                                                                                                                                                                                                            |
+  | `models`    |   79 | `edge_label_placement-hierarchy01` 30, `ticket-455_longHierarchicalEdges` 27, `ptolemy-clockdrifthierarchy` 6, `ticket-160` 5, `ticket-552` 5, the inline graph `evidence` 6 (issue #165); by processor: resizer 44, preprocessor 11, postprocessor 11, `LAYER_SWEEP` 10, `MEDIAN_LAYER_SWEEP` 1, one-sided and two-sided greedy switch 1 each |
+  | `scenarios` |   88 | `CompoundGraphPreprocessor` 48, `CompoundGraphPostprocessor` 28, `ElkLayered` 12                                                                                                                                                                                                                                                               |
+  | `sites`     |   45 | 19 run rows (one logged: `sites/JsonDebugUtil/loggedCompound`, 89 DOT and JSON pairs) and 5 throw rows; the 4 run rows of the arm search (issue #59); the 17 evidence rows of issue #60 (16 run rows, one worked: `sites/ElkLayered/recursiveWork`)                                                                                            |
 
   `LayeredCompoundVectors.test.ts` replays every row of the four groups through the real driver and enum at the AD-4 bar
-  with 0 mismatches (563 tests; 5.3 s alone at batch 7, when it had 542; budget 30 s); `LayeredCompoundSites.test.ts` replays
+  with 0 mismatches (569 tests; 5.3 s alone at batch 7, when it had 542; budget 30 s); `LayeredCompoundSites.test.ts` replays
   the 45 `sites` rows again under their scenario titles (50 tests). A `models` row is a stop of the hierarchical run with the whole `LGraph`
   tree dumped from the root (the preprocessor, each hierarchy-aware processor on the root, the resizer on every graph, the
   postprocessor). The dump carries `layerNodes` (the node objects of layer-only nodes), added by T1 before any TS existed;
@@ -1840,13 +1840,14 @@ a dated note; this section states the state after 7h: the enum tally is **59 por
   `tickets/layered/425_selfLoopInCompoundNode.elkt`), 0 timeouts, 0 refusals. TS at stride 1: 1,164 hash-equal, 5 throws
   equal (a `TypeError` at the import step against the oracle's `NullPointerException`), 0 mismatches, 47.8 s. Out of scope
   for `elk.stress`: 1 model in part a, 3 in part b. The hash is 7g's (raw IEEE hex, NaN canonical, issue #53).
-- Twins (H3): every iterated identity-keyed container of the 7h classes replays its rows with the iteration reversed, over
-  the 516 rows of `full`, `models` and `scenarios`: preprocessor `dummyNodeMap.entrySet()` 369 rows reached, 0 differ;
-  preprocessor `crossHierarchyMap.keySet()` 297, 0; preprocessor values before the sort 67, 0; postprocessor values 197, 0;
-  postprocessor `dummyEdges` 321, 0; postprocessor `crossHierarchyMap.keySet()` 238, of which 7 differ (13 ids with the six
-  `sites` run rows). The one observable order: re-attaching the original edges in key order lists a shared port's edges in
-  key order in the intermediate tree; the exported layout of both runs is string-identical. Largest containers: `dummyNodeMap`
-  23 (47 rows above 10), `dummyEdges` 29 (62 rows), `crossHierarchyMap` keys 16 (4 rows), sorted value lists 6; the observable
+- Twins (H3): every iterated identity-keyed container of the 7h classes replays its rows with the iteration reversed.
+  Counts over the 516 rows of `full`, `models` and `scenarios` at the end of 7h: preprocessor `dummyNodeMap.entrySet()`
+  369 rows reached, 0 differ; preprocessor `crossHierarchyMap.keySet()` 297, 0; preprocessor values before the sort 67,
+  0; postprocessor values 197, 0; postprocessor `dummyEdges` 321, 0; postprocessor `crossHierarchyMap.keySet()` 238, of
+  which 7 differ (13 ids with the six `sites` run rows; 27 today, with the rows of issues #59, #60 and #165). The one
+  observable order: re-attaching the original edges in key order lists a shared port's edges in key order in the
+  intermediate tree; the exported layout of both runs is string-identical. Largest containers: `dummyNodeMap` 23 (47
+  rows above 10), `dummyEdges` 29 (62 rows), `crossHierarchyMap` keys 16 (4 rows), sorted value lists 6; the observable
   site has at most 6 keys. The order a treeified bucket would use is not established.
 - Coverage map `plans/layered-compound/unreached.md`: in-scope untaken items S 43, J 31, U 187, open 26 (E 721 not listed);
   7h classes from the whole compound evidence 99.6 % statements, 98.0 % branches, 100 % functions, 99.6 % lines (the five
@@ -1940,10 +1941,12 @@ Outcomes per group: `plans/layered-compound/unreached.md` § "Mutant rows (issue
   under a monitor that records the task name and the total work of every `begin`, and the replay compares the list exactly.
 - **Equivalent mutants** (no input tells them apart): the port-type operands of the `parentEndPort` test, and the
   plain-self-loop arm of the two vote helpers, which falls through to the same vote.
-- **Withheld.** The `models` rows the issue names for the thickness and the resizer (24 rows over three runs) replay, but a
-  test pins the `models` group to ten preprocessor stops (issue #165, `needs-ruling`); the recorder edit is kept in
-  `plans/compound-mutant-rows/withheld/models-rows.patch`. Nine of the new rows joined the pinned list of the twins test
-  under the ruling on #156.
+- **The `models` form.** The six `models/evidence/<stop>/thickness` rows (issue #165) show the merged thickness on the dummy
+  edges at the stops before the postprocessor removes them. Nine of the `sites` rows joined the pinned list of the twins test
+  under the ruling on #156, and the last thickness stop joined it with issue #165.
+- **Withheld.** The 18 `models` rows over the two resizer runs replay at the AD-4 bar, but two checks on the recorded trees
+  assume that the engine root is the compound graph (issue #237, `needs-ruling`); the tested patch is
+  `plans/compound-models-rows/withheld/resizer-models-rows.patch`.
 
 **Upstream typos (CLAUDE.md carve-out).** None: the journal records no prose typo in the 7h sources.
 

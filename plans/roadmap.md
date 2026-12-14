@@ -5800,3 +5800,24 @@ multi-level edge can round below the graph's minimum. `docs/conformance.md` list
 **Count that moved** (ruling R1): graphs of `mrtree-extra2.json` rebuilt, 54 -> 108.
 
 Nothing was filed.
+
+## Revision 2026-12-14 (compound-models-rows)
+
+Appended; no earlier line is edited. Source: issue #165. The journal is `plans/compound-models-rows/decision-journal.md`. Recorder, one ref,
+two inventories and prose only: no `src/` code changed.
+
+**Landed.** Six `models` rows of `layered-compound.json`, `models/evidence/<stop>/thickness` (561 -> 567 rows, 12,671,618 -> 12,772,159 bytes,
+cap 16 MiB). Every earlier row is byte-identical and in its order. At stops 0 to 4 the merged dummy edges carry the larger thickness of
+their original edges (`CompoundGraphPreprocessor.java:792-794`), which the last stop and the export do not show. The port equals the oracle.
+
+**Inventories that moved:**
+
+| Test | Old -> new | Basis |
+| --- | --- | --- |
+| `CompoundGraphPreprocessorSections.test.ts`, preprocessor stops | 10 -> 11 | the ruling on #165 |
+| `LayeredCompoundTwins.test.ts`, `DIFFERING_ROWS` for `CompoundGraphPostprocessor.java:89` | 26 -> 27 ids | ruling R1 |
+
+**Corrected claim.** #165 and mission `compound-mutant-rows` say that one test fails with the 24 withheld rows. Four do.
+
+**Filed.** Issue #237 (`needs-ruling`): the other 18 rows, over two resizer runs, fail two checks on the recorded trees that are no counts.
+The tested patch is `plans/compound-models-rows/withheld/resizer-models-rows.patch`.

@@ -655,3 +655,22 @@ The ten rows that § "Search outcomes (issue #59, layered-arm-search)" calls wit
 | `sites/HierarchicalPortOrthogonalEdgeRouter/straightEdge/south` | `layered-compound.json` | 3 | `DIFFERING_ROWS` |
 
 Every earlier row of both refs is byte-identical and in its order (`layered-order.json` 820 -> 826 rows, `layered-compound.json` 557 -> 561). `tools/vectors/compound-site-arms.mjs` replayed each of the ten rows alone under v8 coverage: every named arm is taken, 17 in all. `tools/arm-search/coverage.sh` over the landed evidence counts the same 17 and leaves the eight dead ones at 0. Lines in the arm tables are today's: arm 17 is at `:109` and arm 24 at `:340`.
+
+## Merged thickness at its stops (issue #165, compound-models-rows, 2026-12-14)
+
+The maintainer ruled on #165 that the pinned count of preprocessor stops may change. Six of the 24 rows that § "Mutant rows" calls withheld are in `layered-compound.json` now (561 -> 567 rows, 12,671,618 -> 12,772,159 bytes); every earlier row is byte-identical and in its order.
+
+| Row `models/evidence/<stop>/thickness` | `edge.thickness` of the merged dummy edges `g1/e0`, `g2/e0` |
+| --- | --- |
+| `0-root-CompoundGraphPreprocessor` | 3.0 |
+| `1-root-LayerSweepCrossingMinimizer` | 3.0 |
+| `2-root/c/d-HierarchicalNodeResizingProcessor` | 3.0 |
+| `3-root/c-HierarchicalNodeResizingProcessor` | 3.0 |
+| `4-root-HierarchicalNodeResizingProcessor` | 3.0 |
+| `5-root-CompoundGraphPostprocessor` | none: the postprocessor has removed the dummy edges |
+
+The graph is the one issue #60 names: two edges of thickness 1 and 3 share the port `xp`, two levels deep. Mutant D15a (`CompoundGraphPreprocessorDummies.ts:171`, `Math.max` -> `Math.min`) fails the first five rows; until now only `sites/CompoundGraphPreprocessor/mergedThickness` caught it. A merge that keeps the last edge's value passes all of them, because the larger value comes second; the anchored case "keeps the larger thickness when it belongs to the first edge of the port" exchanges the two values and fails on it.
+
+**Inventories that grew.** `CompoundGraphPreprocessorSections.test.ts`: 10 -> 11 preprocessor stops, all still at index 0 (ruling on #165). `LayeredCompoundTwins.test.ts`, `DIFFERING_ROWS['post crossHierarchyMap.keySet() (:89)']`: 26 -> 27 ids, with the last row of the table (ruling R1), because both original edges leave `xp`.
+
+**Still withheld: the 18 resizer rows (issue #237).** #165 says that one test fails with the 24 rows; four do. Two of them are checks in `test/helpers/layered-compound-replay-ref.test.ts` which assume that the engine root is the compound graph: the tree of a `models` row holds every imported level (fails for all 18), and `crossHierarchyMap` is never null (fails for the six stops of the flat root). They are no counts, so neither ruling covers them. The port equals the oracle on all 18 rows. The patch that lands them is `plans/compound-models-rows/withheld/resizer-models-rows.patch`; it replaces `plans/compound-mutant-rows/withheld/models-rows.patch`, which no longer applies.

@@ -1,0 +1,147 @@
+Withheld rows of issue #165: the 18 models rows of the two resizer runs. Apply only when #237 is answered with yes.
+
+This patch changes the two tree checks, the stop inventory, the recorder input and the header text of the recorder. Landing the
+rows also needs:
+1. From the repository root: git apply plans/compound-models-rows/withheld/resizer-models-rows.patch
+2. Record cold (ELK_VECTORS_CACHE=off) with packages/elk-engine/tools/vectors/layered-compound-vectors.sh <scratch dir> and copy the
+   file over packages/elk-engine/test/golden/refs/java/layered-compound.json. On the oracle 8bca22f4 with patches 0001-0004 it has
+   585 rows (models 97), 12,908,821 bytes and SHA-256 a59ebd7f42e7ae952f70aaac71731504d4733b8a193d7137a6fa954d7b290ce2.
+3. Bring the counts and the "Withheld" passages of docs/architecture/alg-layered-compound.md and docs/conformance.md up to date.
+
+diff --git a/packages/elk-engine/src/alg/layered/compound/CompoundGraphPreprocessorSections.test.ts b/packages/elk-engine/src/alg/layered/compound/CompoundGraphPreprocessorSections.test.ts
+index 973c647..a53a920 100644
+--- a/packages/elk-engine/src/alg/layered/compound/CompoundGraphPreprocessorSections.test.ts
++++ b/packages/elk-engine/src/alg/layered/compound/CompoundGraphPreprocessorSections.test.ts
+@@ -53,6 +53,9 @@ const PREPROCESSOR_STOP_IDS = [
+   'models/ticket-160_externalPortDummyNullPointer/0--CompoundGraphPreprocessor/default',
+   'models/ptolemy-clockdrifthierarchy/0-G1-CompoundGraphPreprocessor/default',
+   'models/evidence/0-root-CompoundGraphPreprocessor/thickness',
++  'models/evidence/0-root/c-CompoundGraphPreprocessor/resizerTopLevelChild',
++  'models/evidence/0-root/cw-CompoundGraphPreprocessor/resizerTopLevelAxes',
++  'models/evidence/4-root/ch-CompoundGraphPreprocessor/resizerTopLevelAxes',
+ ];
+ const stageRows = rows.filter((row) => isCompoundScenarioRow(row) || isCompoundFullRow(row)) as RunnableRow[];
+ 
+@@ -122,9 +125,13 @@ function entryViolations(call: EntryCall): string[] {
+ }
+ 
+ describe('CompoundGraphPreprocessor sections: the recorded preprocessor stops', () => {
+-  it('the ref holds the 11 preprocessor stops of the models group, all at index 0', () => {
+-    expect(preprocessorStops.map((row) => row.expected.stop.index)).toEqual(preprocessorStops.map(() => 0));
+-    expect(preprocessorStops).toHaveLength(11);
++  it('the ref holds the 14 preprocessor stops of the models group, at index 0 when the engine root is the compound graph', () => {
++    const onRoot = preprocessorStops.filter((row) => !row.expected.stop.levelPath.includes('/'));
++    expect(onRoot.map((row) => row.expected.stop.index)).toEqual(onRoot.map(() => 0));
++    expect(preprocessorStops.filter((row) => !onRoot.includes(row)).map((row) => row.expected.stop.index)).toEqual([
++      0, 0, 4,
++    ]);
++    expect(preprocessorStops).toHaveLength(14);
+     expect(preprocessorStops.map((row) => row.id)).toEqual(PREPROCESSOR_STOP_IDS);
+   });
+ 
+diff --git a/packages/elk-engine/test/helpers/layered-compound-replay-ref.test.ts b/packages/elk-engine/test/helpers/layered-compound-replay-ref.test.ts
+index e20216f..2daf50f 100644
+--- a/packages/elk-engine/test/helpers/layered-compound-replay-ref.test.ts
++++ b/packages/elk-engine/test/helpers/layered-compound-replay-ref.test.ts
+@@ -13,6 +13,9 @@
+ // The ref is 9 MB: it is parsed once per file (the loader caches). When the ref is absent the loader throws.
+ import { readFileSync } from 'node:fs';
+ import { describe, expect, it } from 'vitest';
++import { LayeredOptions } from '../../src/alg/layered/options/LayeredOptions.js';
++import { HierarchyHandling } from '../../src/core/options/HierarchyHandling.js';
++import type { ElkNode } from '../../src/graph/ElkNode.js';
+ import { levelsOf, levelPathOf } from './layered-pipeline-replay-ops.js';
+ import {
+   COMPOUND_ROW_GROUPS,
+@@ -112,6 +115,19 @@ const siteTreeRows = rows.filter(
+ const treeRows: (CompoundModelsRow | CompoundScenarioRow)[] = [...models, ...scenarios, ...siteTreeRows];
+ const graphsOf = (row: CompoundRow): Graph[] => treeOf(row).graphs as unknown as Graph[];
+ 
++/** Whether the level is laid out together with its nested levels: such a run has the compound processors and their map. */
++const isCompoundLevel = (level: ElkNode): boolean =>
++  level.getProperty(LayeredOptions.HIERARCHY_HANDLING) === HierarchyHandling.INCLUDE_CHILDREN;
++
++/** The levels the tree of a row must hold: its top level, and every level below it when that is a compound level. */
++function treeLevelsOf(row: CompoundRow, levels: readonly ElkNode[]): string[] {
++  const top = graphsOf(row)[0]!.levelPath;
++  const level = levels.find((l) => levelPathOf(l) === top);
++  return level !== undefined && isCompoundLevel(level)
++    ? levels.map(levelPathOf).filter((path) => path === top || path.startsWith(`${top}/`))
++    : [top];
++}
++
+ function elementsOf(graph: Graph): { kind: string; element: Obj & { properties: Obj } }[] {
+   const out: { kind: string; element: Obj & { properties: Obj } }[] = [{ kind: 'graph', element: graph }];
+   const labels = (owner: { labels: Label[] }): void =>
+@@ -150,9 +166,8 @@ describe('layered-compound ref: loader and rows', () => {
+   it('applies every row options on the root and finds the level paths of the recorded plans / trees', () => {
+     const failures: string[] = [];
+     for (const row of rows) {
+-      const levels = levelsOf(prepareRow(row as RunnableRow))
+-        .map(levelPathOf)
+-        .sort();
++      const nodes = levelsOf(prepareRow(row as RunnableRow));
++      const levels = (isCompoundModelsRow(row) ? treeLevelsOf(row, nodes) : nodes.map(levelPathOf)).sort();
+       if (isSiteThrowRow(row)) {
+         // a throws row (T14) records no plans or tree: the imported input must still hold levels (the root at least)
+         if (levels.length === 0) {
+@@ -365,8 +380,12 @@ describe('layered-compound ref: structure of the recorded trees', () => {
+   it('records the origin of each graph as an ELK reference and a map that is set after the first stop', () => {
+     const failures: string[] = [];
+     for (const row of treeRows) {
+-      if (treeOf(row).crossHierarchyMap === null) {
+-        failures.push(`${row.id}: no map`);
++      const top = levelsOf(prepareRow(row as RunnableRow)).find(
++        (level) => levelPathOf(level) === graphsOf(row)[0]!.levelPath,
++      );
++      const compound = top !== undefined && isCompoundLevel(top);
++      if ((treeOf(row).crossHierarchyMap !== null) !== compound) {
++        failures.push(`${row.id}: ${compound ? 'no map' : 'a map on a flat level'}`);
+       }
+       for (const graph of graphsOf(row)) {
+         const origin = graph.properties.origin as { elk?: unknown } | undefined;
+diff --git a/packages/elk-engine/tools/vectors/LayeredCompoundVectors.java b/packages/elk-engine/tools/vectors/LayeredCompoundVectors.java
+index f5ebccb..9fcdb66 100644
+--- a/packages/elk-engine/tools/vectors/LayeredCompoundVectors.java
++++ b/packages/elk-engine/tools/vectors/LayeredCompoundVectors.java
+@@ -170,6 +170,19 @@
+ //     thickness             deepOutMerged (sites) with elk.edge.thickness 1 on e1 and 3 on e2. The merged dummy edges carry the larger
+ //                           thickness (CompoundGraphPreprocessor.java:792-794) at every stop before the postprocessor, which removes them:
+ //                           the last stop and the export do not show it.
++//     resizerTopLevelChild  a root WITHOUT INCLUDE_CHILDREN holding one compound node c (hierarchyHandling INCLUDE_CHILDREN,
++//                           nodeSize.constraints [MINIMUM_SIZE, PORTS], nodeSize.minimum (300, 250), portConstraints FIXED_SIDE, an EAST
++//                           port ce and a SOUTH port cs, children x, y, edges x -> y, y -> ce, y -> cs). c's graph is the top-level graph
++//                           of its own compound run and has no parent LNode, so HierarchicalNodeResizingProcessor skips graphLayoutToNode
++//                           and the external port dummies keep the position resizeGraphNoReallyIMeanIt gave them (java:207-220): the
++//                           stops of the resizer and of the postprocessor on c show it; in a nested graph getExternalPortPosition
++//                           overwrites the same coordinate in the same call.
++//     resizerTopLevelAxes   the same with two compound nodes: cw (minimum (300, 1), one EAST port: only the width grows) and ch (minimum
++//                           (1, 250), one SOUTH port: only the height grows), for the two operands of the guard at java:205.
++//   The two resizer runs are the only models runs whose engine root is not the compound graph. Their stops are those of items 1-4 for
++//   each compound node, in the order the engine lays the nodes out (levelPath names the node), followed by the hierarchy aware
++//   processors of the FLAT layout of the root (item 2 on a graph that is the root of an ordinary run: "P3_NODE_ORDERING/LAYER_SWEEP" and
++//   the greedy switch, once per connected component). stopProcessor and StopRecorder are unchanged: they record these as they always did.
+ //
+ // Group scenarios, id scenarios/<Class>/<name>/<direction>: inline compound graphs of 3 to 12 nodes run as above (INCLUDE_CHILDREN set in the
+ //   graph at the root; children inherit it), in all four directions RIGHT, LEFT, DOWN, UP for parent-to-child, child-to-parent, both,
+diff --git a/packages/elk-engine/tools/vectors/LayeredCompoundVectors/LayeredCompoundVectorsFamilies.java b/packages/elk-engine/tools/vectors/LayeredCompoundVectors/LayeredCompoundVectorsFamilies.java
+index 71f02d6..4c5bda9 100644
+--- a/packages/elk-engine/tools/vectors/LayeredCompoundVectors/LayeredCompoundVectorsFamilies.java
++++ b/packages/elk-engine/tools/vectors/LayeredCompoundVectors/LayeredCompoundVectorsFamilies.java
+@@ -305,9 +305,15 @@ abstract class LayeredCompoundVectorsFamilies extends LayeredCompoundVectorsMode
+ 
+     static final String EVIDENCE_MODEL_0 = """
+ {"id":"root","x":0,"y":0,"width":0,"height":0,"children":[{"id":"b1","x":0,"y":0,"width":30,"height":30},{"id":"b2","x":0,"y":0,"width":30,"height":30},{"id":"c","x":0,"y":0,"width":30,"height":30,"children":[{"id":"d","x":0,"y":0,"width":30,"height":30,"children":[{"id":"x","x":0,"y":0,"width":30,"height":30,"ports":[{"id":"xp","x":0,"y":0,"width":4,"height":4,"layoutOptions":{"port.side":"EAST"}}]}]}]}],"layoutOptions":{"elk.direction":"RIGHT","hierarchyHandling":"INCLUDE_CHILDREN"},"edges":[{"id":"e1","sources":["xp"],"targets":["b1"],"layoutOptions":{"elk.edge.thickness":"1"}},{"id":"e2","sources":["xp"],"targets":["b2"],"layoutOptions":{"elk.edge.thickness":"3"}}]}""";
++    static final String EVIDENCE_MODEL_1 = """
++{"id":"root","x":0,"y":0,"width":0,"height":0,"children":[{"id":"c","x":0,"y":0,"width":30,"height":30,"children":[{"id":"x","x":0,"y":0,"width":30,"height":30},{"id":"y","x":0,"y":0,"width":30,"height":30}],"layoutOptions":{"hierarchyHandling":"INCLUDE_CHILDREN","nodeSize.constraints":"[MINIMUM_SIZE, PORTS]","nodeSize.minimum":"(300, 250)","portConstraints":"FIXED_SIDE"},"ports":[{"id":"ce","x":0,"y":0,"width":4,"height":4,"layoutOptions":{"port.side":"EAST"}},{"id":"cs","x":0,"y":0,"width":4,"height":4,"layoutOptions":{"port.side":"SOUTH"}}],"edges":[{"id":"e1","sources":["x"],"targets":["y"]},{"id":"e2","sources":["y"],"targets":["ce"]},{"id":"e3","sources":["y"],"targets":["cs"]}]}],"layoutOptions":{"elk.direction":"RIGHT"},"edges":[]}""";
++    static final String EVIDENCE_MODEL_2 = """
++{"id":"root","x":0,"y":0,"width":0,"height":0,"children":[{"id":"cw","x":0,"y":0,"width":30,"height":30,"children":[{"id":"cwx","x":0,"y":0,"width":30,"height":30},{"id":"cwy","x":0,"y":0,"width":30,"height":30}],"layoutOptions":{"hierarchyHandling":"INCLUDE_CHILDREN","nodeSize.constraints":"[MINIMUM_SIZE, PORTS]","nodeSize.minimum":"(300, 1)","portConstraints":"FIXED_SIDE"},"ports":[{"id":"cwe","x":0,"y":0,"width":4,"height":4,"layoutOptions":{"port.side":"EAST"}}],"edges":[{"id":"cwe1","sources":["cwx"],"targets":["cwy"]},{"id":"cwe2","sources":["cwy"],"targets":["cwe"]}]},{"id":"ch","x":0,"y":0,"width":30,"height":30,"children":[{"id":"chx","x":0,"y":0,"width":30,"height":30},{"id":"chy","x":0,"y":0,"width":30,"height":30}],"layoutOptions":{"hierarchyHandling":"INCLUDE_CHILDREN","nodeSize.constraints":"[MINIMUM_SIZE, PORTS]","nodeSize.minimum":"(1, 250)","portConstraints":"FIXED_SIDE"},"ports":[{"id":"chs","x":0,"y":0,"width":4,"height":4,"layoutOptions":{"port.side":"SOUTH"}}],"edges":[{"id":"che1","sources":["chx"],"targets":["chy"]},{"id":"che2","sources":["chy"],"targets":["chs"]}]}],"layoutOptions":{"elk.direction":"RIGHT"},"edges":[]}""";
+ 
+     static final String[][] EVIDENCE_MODEL_ROWS = {
+-        {"thickness", EVIDENCE_MODEL_0}
++        {"thickness", EVIDENCE_MODEL_0},
++        {"resizerTopLevelChild", EVIDENCE_MODEL_1},
++        {"resizerTopLevelAxes", EVIDENCE_MODEL_2}
+     };
+ 
+     static final String EVIDENCE_MODEL = "evidence";

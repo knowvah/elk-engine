@@ -106,7 +106,8 @@
 //   every level), "greedy-hierarchical-one-sided" and "greedy-hierarchical-two-sided" (crossingMinimization.greedySwitchHierarchical.type on
 //   the root: one more stop each) and "median-sweep" (crossingMinimization.strategy MEDIAN_LAYER_SWEEP baked into every level);
 //   edge_label_placement-hierarchy01 "default" and "DOWN"; ticket-552_hierarchySelfLoopPorts, ticket-160_externalPortDummyNullPointer and
-//   ptolemy-clockdrifthierarchy "default" (the ptolemy model gets INCLUDE_CHILDREN at the root through options).
+//   ptolemy-clockdrifthierarchy "default" (the ptolemy model gets INCLUDE_CHILDREN at the root through options); and the inline graphs of
+//   the model id "evidence" (see "Evidence models" at the end of this group).
 //   WHEN a stop fires: ElkLayered notifies its TestController around every (graph, processor) pair through notifyProcessorReady /
 //   notifyProcessorFinished (the Root variants when the graph has no parent node). doCompoundLayout notifies the two compound processors
 //   directly: ready, process, finished on the ROOT graph, the preprocessor before hierarchicalLayout and the postprocessor after it.
@@ -164,6 +165,11 @@
 //       "seg/<k>/<i>" (i = position in the sorted values); graph = the path of CrossHierarchyEdge.getGraph(); type = PortType name
 //       (INPUT, OUTPUT, UNDEFINED). Null when the property is not set (never after the first stop).
 //   The row's input and options are those of a full row; the stops of one run share them.
+//   Evidence models (issues #60 and #165, EVIDENCE_MODEL_ROWS, model id "evidence", the variant names the graph; right after every models
+//   row above, so none of them changes or moves). Inline graphs (input = { elk }, options = {}), every stop of the run recorded as above:
+//     thickness             deepOutMerged (sites) with elk.edge.thickness 1 on e1 and 3 on e2. The merged dummy edges carry the larger
+//                           thickness (CompoundGraphPreprocessor.java:792-794) at every stop before the postprocessor, which removes them:
+//                           the last stop and the export do not show it.
 //
 // Group scenarios, id scenarios/<Class>/<name>/<direction>: inline compound graphs of 3 to 12 nodes run as above (INCLUDE_CHILDREN set in the
 //   graph at the root; children inherit it), in all four directions RIGHT, LEFT, DOWN, UP for parent-to-child, child-to-parent, both,

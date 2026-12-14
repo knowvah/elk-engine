@@ -40,6 +40,20 @@ const rows = loadCompoundRows();
 const preprocessorStops = rows
   .filter(isCompoundModelsRow)
   .filter((row) => row.expected.stop.processor === COMPOUND_PREPROCESSOR);
+/** The ids of those rows in ref order, so that a missing or an added stop is named (ruling R1: the list follows the evidence). */
+const PREPROCESSOR_STOP_IDS = [
+  'models/ticket-455_longHierarchicalEdges/0--CompoundGraphPreprocessor/default',
+  'models/ticket-455_longHierarchicalEdges/0-n0-CompoundGraphPreprocessor/DOWN',
+  'models/ticket-455_longHierarchicalEdges/0--CompoundGraphPreprocessor/greedy-hierarchical-one-sided',
+  'models/ticket-455_longHierarchicalEdges/0--CompoundGraphPreprocessor/greedy-hierarchical-two-sided',
+  'models/ticket-455_longHierarchicalEdges/0-n0-CompoundGraphPreprocessor/median-sweep',
+  'models/edge_label_placement-hierarchy01/0--CompoundGraphPreprocessor/default',
+  'models/edge_label_placement-hierarchy01/0-n0-CompoundGraphPreprocessor/DOWN',
+  'models/ticket-552_hierarchySelfLoopPorts/0--CompoundGraphPreprocessor/default',
+  'models/ticket-160_externalPortDummyNullPointer/0--CompoundGraphPreprocessor/default',
+  'models/ptolemy-clockdrifthierarchy/0-G1-CompoundGraphPreprocessor/default',
+  'models/evidence/0-root-CompoundGraphPreprocessor/thickness',
+];
 const stageRows = rows.filter((row) => isCompoundScenarioRow(row) || isCompoundFullRow(row)) as RunnableRow[];
 
 /** One call of the section entry in place of the facade: the processor, the root graph, the state right after it. */
@@ -108,9 +122,10 @@ function entryViolations(call: EntryCall): string[] {
 }
 
 describe('CompoundGraphPreprocessor sections: the recorded preprocessor stops', () => {
-  it('the ref holds the 10 preprocessor stops of the models group, all at index 0', () => {
+  it('the ref holds the 11 preprocessor stops of the models group, all at index 0', () => {
     expect(preprocessorStops.map((row) => row.expected.stop.index)).toEqual(preprocessorStops.map(() => 0));
-    expect(preprocessorStops).toHaveLength(10);
+    expect(preprocessorStops).toHaveLength(11);
+    expect(preprocessorStops.map((row) => row.id)).toEqual(PREPROCESSOR_STOP_IDS);
   });
 
   it.each(preprocessorStops.map((row) => [row.id, row] as const))(

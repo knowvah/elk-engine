@@ -131,6 +131,9 @@ const DIFFERING_ROWS: Readonly<Record<string, readonly string[]>> = {
     'models/edge_label_placement-hierarchy01/14--CompoundGraphPostprocessor/default',
     'models/edge_label_placement-hierarchy01/14-n0-CompoundGraphPostprocessor/DOWN',
     'models/ptolemy-clockdrifthierarchy/5-G1-CompoundGraphPostprocessor/default',
+    // #165 (compound-models-rows): the thickness run, whose port `xp` is the source of both original edges (ruling R1: a list of
+    // evidence grows with the evidence); the loop below asserts the same per-row conditions on it
+    'models/evidence/5-root-CompoundGraphPostprocessor/thickness',
     'scenarios/CompoundGraphPostprocessor/junctions-out/RIGHT',
     'scenarios/CompoundGraphPostprocessor/junctions-out/DOWN',
     'scenarios/CompoundGraphPostprocessor/junctions-in/RIGHT',

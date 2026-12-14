@@ -297,6 +297,7 @@ abstract class LayeredCompoundVectorsSites extends LayeredCompoundVectorsSiteRow
         List<Spec> specs = new ArrayList<>();
         fullSpecs(specs, files);
         modelSpecs(specs, files);
+        evidenceModelSpecs(specs);
         scenarioSpecs(specs);
         siteSpecs(specs, files);
         Set<String> ids = new HashSet<>();
