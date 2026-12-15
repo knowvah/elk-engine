@@ -848,15 +848,15 @@ and the wall times, writes the per-case findings (first differences) to `--out`,
   `UnsupportedConfigurationException: Unable to load default layout algorithm org.eclipse.elk.layered for unconfigured
 node ...` on the models `examples/edges/insideSelfLoops`, `tickets/core/562_insideSelfLoopAlgorithmResolving`,
   `tickets/layered/273_insideSelfLoopsWithLabels` and `tickets/layered/548_NPEWithInsideSelfLoops`. A childless node
-  with inside self loops enters the algorithm resolver (`RecursiveGraphLayoutEngine.java:148-151`, ported at
-  `RecursiveGraphLayoutEngine.ts:140-144`); the retarget overlay sets the algorithm only on nodes with children, so that
+  with inside self loops enters the algorithm resolver (`RecursiveGraphLayoutEngine.java:148-151`, ported as the
+  `hasChildren || hasInsideSelfLoops` test of `RecursiveGraphLayoutEngine.layoutRecursively`); the retarget overlay sets the algorithm only on nodes with children, so that
   node resolves to the default `layered`, which the oracle has and the port does not yet. Closes with layered (7h).
 - **Bare `NaN` in `fixed` outputs.** 261 `fixed` oracle outputs (and 5 `box`/`random`) contain bare `NaN`, not valid JSON
   (Gson is lenient); the tool reads them with a `NaN`/`Infinity` tolerant parser and the port produces the same values.
   Mechanism: `ElkUtil.resizeNode` (`ElkUtil.java:257-306`) computes `heightRatio = newSize.y / oldSize.y`; the
   retargeted hierarchical models have a parent of size 0 x 0, the ratio is `Infinity` or `NaN`, and a west or east port
   without fixed port constraints gets `y = y * ratio`, so `0 * Infinity = NaN`. The port reproduces it
-  (`ElkUtilSizing.ts:98-119,193`); the defect is ELK's (ruling R2, knowvah/elk#44).
+  (`movePort` and the `ratio` of `resizeNodeTo` in `ElkUtilSizing.ts`); the defect is ELK's (ruling R2, knowvah/elk#44).
 - **Last-ulp `Math.*` differences.** None found in these cases (every coordinate is within 1e-6).
 
 **Upstream quirks of `core` kept (mission 5).** Each is read from the Java and reproduced; all are "kept: upstream
@@ -1508,7 +1508,8 @@ floating point and was replaced by a twin (L4). No numeric divergence between th
   site row equals its pipeline twin.
 - **Unreached arms with a named mechanism:** `plans/layered-edge-routing/unreached.md` § T13 corrections (the far arms of
   `segmentAllowsSloppyRouting`, provably unreachable by the horizontal placement). The three Medium splitter arms it
-  lists (`HyperEdgeSegmentSplitter.ts:220`, `:400`, `:406`) are reached since 2026-11-21 (issue #49) by the layout rows
+  lists (`HyperEdgeSegmentSplitter`: the `firstPossibleAreaIndex >= 0` false arm of
+  `computePositionToSplitAndUpdateFreeAreas`, the two area tests of `useArea` false) are reached since 2026-11-21 (issue #49) by the layout rows
   `sites/HyperEdgeSegmentSplitter/noFreeArea/{unbounded, finite, consumed}`,
   `…/areaStartRounding/{single, consumed}` and `…/areaEndRounding/{single, consumed}`: a segment with no free area in
   reach is split at its centre, and a new area is dropped when rounding puts `centre ∓ threshold` one ulp outside the
@@ -1894,31 +1895,42 @@ ported verbatim; no production file changed.
   landed on 2026-12-13, after the maintainer ruled on issue #156 that the three tests which pin lists of row ids may grow by
   the ten. `tools/vectors/compound-site-arms.mjs` replays each row alone and finds every arm named for it taken
   (`test/helpers/layered-order-search-arms.json`, `test/helpers/layered-compound-site-arms.json`).
-  - North/south routing, through layout: `NorthToSouthRoutingStrategy.ts` and `SouthToNorthRoutingStrategy.ts` `:38 if[0]`
-    and `:78 if[0]` (`sites/HierarchicalPortOrthogonalEdgeRouter/splitSegment/{north,south}`: two ports whose segments conflict both ways, so
-    one is split) and `:58 if[1]` (`…/straightEdge/{north,south}`: a port 5e-4 from one of
+  - North/south routing, through layout: `NorthToSouthRoutingStrategy.ts` and `SouthToNorthRoutingStrategy.ts`: the
+    `segment.isDummy()` return of `calculateBendPoints` and the `splitPartner !== null` arm of `routeEdge` (`sites/HierarchicalPortOrthogonalEdgeRouter/splitSegment/{north,south}`: two ports whose segments conflict both ways, so
+    one is split) and the false arm of the `ORTHOGONAL_ROUTING_TOLERANCE` test of `calculateBendPoints`
+    (`…/straightEdge/{north,south}`: a port 5e-4 from one of
     its layer dummies).
-  - Model-order comparators: `ModelOrderPortComparator.ts:148 if[1]` through layout
+  - Model-order comparators: the `MODEL_ORDER` false arm of `ModelOrderPortComparator.compareWithoutCommonEdges` through
+    layout
     (`scenarios/ModelOrderPortComparator/noModelOrderPorts`: a node with `considerModelOrder.noModelOrder`). By a site
-    scenario only, each with the reason no real layout produces its state: `ModelOrderNodeComparatorHelperDummies.ts`
-    `:120 if[1]`, `:172 if[0]` and `binary-expr[1]`, `:175 if[1]`, `:178 if[0]` and `binary-expr[0,1]`
+    scenario only, each with the reason no real layout produces its state: `ModelOrderNodeComparatorHelperDummies.ts`:
+    the `sameNode !== null` false arm of `handleTwoLongEdges`, and in `orderBeforePorts` the
+    `f1.sourceFeedbackNode && f2.targetFeedbackNode` arm (taken, and its right operand evaluated), the
+    `f1.targetFeedbackNode && f2.sourceFeedbackNode` false arm and the `f1.targetFeedbackNode && f2.targetFeedbackNode` arm
+    (taken, and the condition and its right operand evaluated)
     (`sites/ModelOrderNodeComparator/{sourceThenTargetFeedback,targetFeedbackPair}`),
-    `ModelOrderPortComparatorIncoming.ts:157 if[1]` (`sites/ModelOrderPortComparator/westLongEdgeSources`) and
-    `ModelOrderPortComparatorOutgoing.ts:109 if[1]` (`…/edgesWithoutModelOrder`).
-  - Forster: `ForsterConstraintResolver.ts:340 if[0]` through layout
+    the two-`EAST` false arm of `compareLongEdgeSources` in `ModelOrderPortComparatorIncoming.ts` (`sites/ModelOrderPortComparator/westLongEdgeSources`) and
+    the `MODEL_ORDER` false arm of `firstOutgoingEdgeOrder` in `ModelOrderPortComparatorOutgoing.ts`
+    (`…/edgesWithoutModelOrder`).
+  - Forster: the `groups.indexOf(predecessor) > groups.indexOf(group)` arm of
+    `ForsterConstraintResolver.findViolatedPredecessor` through layout
     (`scenarios/ForsterConstraintResolver/equalFloatBarycenter`: a filled-in barycenter and a merged group's mean are the
     same double).
 - **Proven dead (8 arms), each from the Java text, none resting on JVM sort order, hash order or float rounding:**
-  - `ModelOrderNodeComparatorHelperDummies.ts:178 if[1]` (class `ModelOrderNodeComparator`, `:456` false): a long-edge
+  - the `f1.targetFeedbackNode && f2.targetFeedbackNode` false arm of `orderBeforePorts` in
+    `ModelOrderNodeComparatorHelperDummies.ts` (`ModelOrderNodeComparator.java:456` false): a long-edge
     dummy that is neither a source nor a target feedback dummy cannot share a reference node with another dummy, because
     every dummy before the sort has exactly one incoming and one outgoing edge (`LongEdgeSplitter.java:116`,
     `InvertedPortProcessor.java:183,253`).
-  - `AbstractBarycenterPortDistributor.ts:272 if[1]` (`AbstractBarycenterPortDistributor.java:270`): `inLayerPorts` only
+  - the `portSide === PortSide.WEST` false arm of `AbstractBarycenterPortDistributor.setInLayerPortBarycenter`
+    (`AbstractBarycenterPortDistributor.java:270`): `inLayerPorts` only
     ever holds `EAST` or `WEST` ports (`:89`, `:155`, `:189-216`), for any graph state.
-  - `ModelOrderBarycenterHeuristic.ts` `:79`, `:181`, `:186`, `:191`, `:196 if[0]` (`ModelOrderBarycenterHeuristic.java:76`,
+  - `ModelOrderBarycenterHeuristic`: the `transitiveComparison !== 0` arm of `compareNodes` and the four
+    `biggerThan`/`smallerThan` arms of `compareBasedOnTansitiveDependencies`, each taken (`ModelOrderBarycenterHeuristic.java:76`,
     `:152-167`): the comparator runs only inside the class's insertion sort, which starts with empty maps, and no recorded
     relation ever holds between a pivot and the prefix element it is compared with.
-  - `ForsterConstraintResolverConstraintGroup.ts:115 if[0]` (class `ForsterConstraintResolver`, `:427`): a merged pair
+  - the `candidate === nodeGroup1` arm of `ForsterConstraintResolverConstraintGroup.mergeOutgoingConstraints`
+    (`ForsterConstraintResolver.java:427`): a merged pair
     `(P, G)` has `P` processed before `G`, and `G → P` would need the reverse; a group is processed once per round and only
     after every predecessor (the incoming-count invariant of `:197-213`, `:332-340`, `:422-435`).
 - **Unreached, not proven dead:** none.
@@ -1998,7 +2010,8 @@ Mission 8a ported the bundles `alg.mrtree`, `alg.radial` and `alg.vertiflex`, ge
 and proved them against the oracle (design, splits, shims and runbook in [alg-trees.md](architecture/alg-trees.md)).
 Decisions: `plans/alg-trees/decisions.md` (TR1-TR10). `test/architecture/staged-classes.json` is `[]` and `PENDING_TYPES`
 is `[]`. The providers are registered explicitly (`registerLayoutMetaDataProviders`), not by `getInstance()` (TR5, deviated:
-staged provider classes, not `PENDING_TYPES`, because of the tripwire `test/melk/model-algorithms.test.ts:121-123`).
+staged provider classes, not `PENDING_TYPES`, because of the tripwire `pending types (C1) › lists no pending type (…)` of
+`test/melk/model-algorithms.test.ts`).
 
 **Evidence.**
 
@@ -2531,7 +2544,8 @@ topdownpacking:
   an instrumented copy of the port (no multi-rect `nextBlock`, no arm hit), 1,200 of them equal to the oracle at 1e-6
   (`plans/rectpacking-open-arm/evidence.md`). The port keeps the `if` verbatim.
 - **Dead arm (issue #107).** `Compaction.java:325` (`placeBelow`) and `:416` (`placeBeside`), the false arm of
-  `if (rows.size() > nextRowIndex)` (the port's shared `CompactionPlacement.ts:55`), are proven dead at the `8bca22f4` pin for
+  `if (rows.size() > nextRowIndex)` (the port's shared `rows.length > nextRowIndex` test of `removeFromNextRow` in
+  `CompactionPlacement.ts`), are proven dead at the `8bca22f4` pin for
   both values of `rowHeightReevaluation`: `U` row 20 of `plans/alg-packing/unreached.md`. Both guards run only when
   `wasFromNextRow` holds. Since eclipse-elk/elk#1239 that means `getNextBlock` took the next row's first block, which needs
   `nextRowIndex < rows.size()`, and nothing shortens the list before the guard. Support: 1,000,000 seeded inputs, 500,000 per
@@ -2563,7 +2577,7 @@ maintainer's ruling on issue #71 item 1: assert the oracle value matches `DCGrap
 
 **Upstream typos (CLAUDE.md carve-out).** One progress-monitor task name, a message string nothing branches on and no ref records:
 `ToAspectratioNodeExpander.java:51` reads "To Aspect Ratio Whitesapce Eliminator"; the port reads "To Aspect Ratio Whitespace
-Eliminator" (`ToAspectratioNodeExpander.ts:26`), with a comment at the site naming the upstream text;
+Eliminator" (`ToAspectratioNodeExpander.process`), with a comment at the site naming the upstream text;
 `ToAspectratioNodeExpander.test.ts` asserts the corrected string. No other prose typo in
 the three bundles is recorded in the journal.
 

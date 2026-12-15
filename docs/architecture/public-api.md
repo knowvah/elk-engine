@@ -165,7 +165,7 @@ Adding an export later is compatible; removing one is not. Where the proposal wa
 ## Import order
 
 `CoreOptions` and `TopdownSizeApproximator` import each other, and `CoreOptions` must be evaluated first
-(`tools/corpus/ts-layout-pipeline.ts:6-7`). The first statement of `src/index.ts` is therefore
+(the `CoreOptions first` import at the head of `tools/corpus/ts-layout-pipeline.ts`). The first statement of `src/index.ts` is therefore
 `import './core/options/CoreOptions.js';`. The order survives bundling: `npm run pack:smoke` installs the built tarball
 in a clean project and lays out a graph there with `layout`.
 

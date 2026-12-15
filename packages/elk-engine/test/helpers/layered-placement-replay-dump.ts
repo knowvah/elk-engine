@@ -3,7 +3,8 @@
 // member (layerless, layers in order, hidden, then baseline nodes not met). `ports` and `labels` are always computed;
 // the comparison decides whether the expected side asks for them. Paths are the 7a positional paths remembered at
 // import (`new/p<k>` for ports first met later; a label first met later is named by the context's own scheme).
-// Margins are (top, right, bottom, left), the field order of ElkMargin (src/core/math/ElkMargin.ts:18).
+// Margins are (top, right, bottom, left), the field order of the four-side ElkMargin constructor
+// (src/core/math/ElkMargin.ts).
 import type { LGraph } from '../../src/alg/layered/graph/LGraph.js';
 import type { LLabel } from '../../src/alg/layered/graph/LLabel.js';
 import type { LNode } from '../../src/alg/layered/graph/LNode.js';

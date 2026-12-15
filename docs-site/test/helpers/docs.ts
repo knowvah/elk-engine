@@ -77,7 +77,10 @@ interface OpenFence {
   lines: string[];
 }
 
-/** Opening fence line: 3+ backticks or tildes plus an info string (none may contain a backtick). */
+/**
+ * Opening fence line: 3+ backticks or tildes plus an info string (none may contain a backtick). Any indentation is
+ * accepted, where CommonMark stops at 3 spaces: a fence indented 4 or more is code to markdown-it but a fence here.
+ */
 function openFence(line: string): OpenFence | null {
   const m = /^\s*(`{3,}|~{3,})\s*(.*?)\s*$/.exec(line);
   if (m?.[1] === undefined) return null;
@@ -97,24 +100,44 @@ function closesFence(line: string, open: OpenFence): boolean {
  * are blanked.
  */
 export function scanFences(body: string): { fences: Fence[]; prose: string } {
-  const fences: Fence[] = [];
-  const prose: string[] = [];
-  let open: OpenFence | null = null;
-  for (const line of body.split('\n')) {
-    if (open && closesFence(line, open)) {
-      fences.push({ info: open.info, body: open.lines.join('\n') });
-      open = null;
-      prose.push('');
-    } else if (open) {
-      open.lines.push(line);
-      prose.push('');
-    } else {
-      open = openFence(line);
-      prose.push(open ? '' : line);
-    }
-  }
-  if (open) fences.push({ info: open.info, body: open.lines.join('\n') });
+  const lines = body.split('\n');
+  const states = fenceStates(lines);
+  const fences = states.flatMap((state, index) =>
+    state.kind === 'close' || (state.kind !== 'prose' && index === states.length - 1)
+      ? [{ info: state.fence.info, body: state.fence.lines.join('\n') }]
+      : [],
+  );
+  const prose = lines.map((line, index) => (states[index]?.kind === 'prose' ? line : ''));
   return { fences, prose: prose.join('\n') };
+}
+
+/** One line's place in the fence scan; `body` lines are also pushed onto `fence.lines`. */
+type FenceState = { kind: 'prose' } | { kind: 'open' | 'body' | 'close'; fence: OpenFence };
+
+/** The fence state machine shared by `scanFences` and `fencedLines`: one state per line. */
+function fenceStates(lines: readonly string[]): FenceState[] {
+  let open: OpenFence | null = null;
+  return lines.map((line): FenceState => {
+    if (open && closesFence(line, open)) {
+      const fence = open;
+      open = null;
+      return { kind: 'close', fence };
+    }
+    if (open) {
+      open.lines.push(line);
+      return { kind: 'body', fence: open };
+    }
+    open = openFence(line);
+    return open ? { kind: 'open', fence: open } : { kind: 'prose' };
+  });
+}
+
+/**
+ * Per line of `text` (split on `\n`), whether it is a fence delimiter or inside a fenced block, by the rule of
+ * `scanFences` (the same state machine). An unclosed fence runs to the end of the text.
+ */
+export function fencedLines(text: string): boolean[] {
+  return fenceStates(text.split('\n')).map((state) => state.kind !== 'prose');
 }
 
 /** Removes inline code spans (any backtick run length). */

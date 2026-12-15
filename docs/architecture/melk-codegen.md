@@ -172,7 +172,8 @@ first. `CoreOptions.apply` instantiates the algorithm `*LayouterOptions` classes
   for the mission 6 and 7 bundles too.
 - every `*_DEP_*` constant, in all generated option files, as a cached **private** static getter with the Java name
   (M16, T14). The eager form evaluated `TopdownSizeApproximator.FIXED_INTEGER_RATIO_BOXES` while the enum module,
-  entered first, had not finished evaluating (`ReferenceError` at `CoreOptions.ts:1504`).
+  entered first, had not finished evaluating (`ReferenceError` in the initializer of
+  `CoreOptions.TOPDOWN_SIZE_CATEGORIES_DEP_TOPDOWN_SIZE_APPROXIMATOR_0`).
 
 Pinned by `test/melk/core-registry.test.ts` (load-order and identity: both option modules load as entry modules;
 entering through the enum first works) and the constant-form assertions in `test/melk/emit.test.ts`. A new

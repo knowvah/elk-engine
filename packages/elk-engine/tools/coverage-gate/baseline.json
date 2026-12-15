@@ -551,7 +551,7 @@
       "functions": 100
     },
     "reason": "unreachable",
-    "note": "The arms for a side other than the four, ComponentsCompactor.java:291 and ComponentsCompactor.java:332: an external port dummy always has one (LGraphUtil.java:905-907). Reachable: an external edge with an oblique step (ComponentsCompactor.ts:170)."
+    "note": "The arms for a side other than the four, ComponentsCompactor.java:291 and ComponentsCompactor.java:332: an external port dummy always has one (LGraphUtil.java:905-907). Reachable: an external edge with an oblique step (the fuzzyEquals(last.y, v.y) arm of ComponentsCompactor.includeExternalEdgesInSize)."
   },
   {
     "file": "packages/elk-engine/src/alg/layered/components/ComponentsCompactorInternalConnectedComponents.ts",

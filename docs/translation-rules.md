@@ -77,7 +77,17 @@ cite 'alg.layered/src/.../p4nodes/NetworkSimplexPlacer.java:333'   # double offs
     `test/helpers/layered-order-search-arms.json` (`src/alg/layered/LayeredOrderVectors.test.ts`), `tools/arm-search/arms.json`
     (`test/architecture/arm-search-arms.fitness.test.ts`) and the call-site table of
     [conformance.md](conformance.md#math-call-sites) (`test/architecture/math-call-sites.fitness.test.ts`).
-  - New comments and prose that cite any other file of this repository prefer the name too. No test checks this.
+  - Comments and prose that cite a `.ts` or `.mjs` file of this repository name the method, constant, test title or
+    section (`ElkLayered.doCompoundLayout`), never `<file>.ts:<n>`. `test/architecture/repo-ts-citations.fitness.test.ts`
+    rejects the line form (`X.ts:12`, `X.ts:12-14`, `X.mjs#L12`) under `docs/`, `src/`, `test/` and `tools/`, outside
+    the Math call-site table above and the stack-frame fixtures of `test/helpers/layered-compound-replay-sites.test.ts`.
+    It skips `test/golden/refs/`, dot directories, `node_modules`, `dist` and `coverage`, and does not scan
+    `docs-site/`, `plans/`, `.agent-notes/` or the top-level Markdown.
+  - A `docs-site` page that includes a repository file by line range (`<!--@include: path{a,b}-->`) keeps each end of
+    the range outside fenced blocks. `docs-site/test/include-ranges.test.ts` checks that, and that every include names an
+    existing file; a range that shifts within prose still passes. When it fails, move the named end onto a prose line.
+  - New comments and prose that cite any other file of this repository (Markdown, JSON, shell), or a line in another
+    form (a bare `:<n>` after a name, `line 12`), prefer the name too. No test checks this.
 - Counts use the `G` helper and `SRC` list in
   [collections 2.0](translation-rules-collections.md#20-how-the-inventory-was-built).
 - Proof: JVM vectors in `test/golden/refs/java/`: `tools/vectors/JavaVectors.java` (JDK 21, run by
@@ -719,7 +729,7 @@ they cover what `graph.json` did not use. Design and runbook: [elk-text.md](arch
 | `override protected m(...)`                                         | overriding a protected hook                                 | `protected override m(...)`                                                                                                                                                   | `ElkGraphLinker.xtend:34`                                                                                                 |
 | expression whose result the compiler drops                          | the `xtend-gen` Java is the behaviour                       | keep the compiled behaviour, comment the dropped call                                                                                                                         | `ElkGraphSemanticSequencer.xtend:67-74` (`isQuotingNecessary` always `false`)                                             |
 | Java overloads in Xtext (`getExportedObjects`, `format`, `keyword`) | resolved by argument type                                   | renamed by role: `getExportedObjectsByName`, `formatRequest`, `keyword`/`keywords` (text) vs `keywordElement(s)` (grammar id), `setPair`, `interiorOfPair`/`interiorOfObject` | `src/xtext/resource/ISelectable.ts`, `src/xtext/formatting2/`                                                             |
-| `convertFromJavaString`, quoting escapes                            | Java string escapes                                         | `convertFromJavaStringFrom` in `src/xtext/util/JavaStringConverter.ts`; a trailing backslash throws `StringIndexOutOfBoundsException` (Java's `charAt`)                       | `src/xtext/util/JavaStringConverter.ts:96`                                                                                |
+| `convertFromJavaString`, quoting escapes                            | Java string escapes                                         | `convertFromJavaStringFrom` in `src/xtext/util/JavaStringConverter.ts`; a trailing backslash throws `StringIndexOutOfBoundsException` (Java's `charAt`)                       | `JavaStringConverter.convertFromJavaStringFrom` (`src/xtext/util/JavaStringConverter.ts`)                                 |
 | Java `a ^ b < c`                                                    | `^` binds looser than `<`: `a ^ (b < c)`                    | write the parenthesised form                                                                                                                                                  | `AbstractDeclarativeValueConverterService.java:132-165` (Xtext)                                                           |
 | `a.b` text of a cross-reference                                     | `NodeModelUtils.getTokenText`: one blank per hidden gap     | reference text joins tokens with one `' '`; converters get the plain concatenation                                                                                            | `src/graph/text/parser/ElkGraphParserEdges.ts`                                                                            |
 

@@ -22,7 +22,7 @@ export function stringProperty(node: ElkNode, property: IProperty<string>): stri
 
 /**
  * Java dereferences a `null` here (a `NullPointerException`): a missing node is a `TypeError`, as in
- * `SortByInputModelProcessor.ts:128-131`.
+ * the missing model order of `SortByInputModelProcessor.longEdgeTargetNodePreprocessing`.
  *
  * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/InteractiveLayeredGraphVisitor.java
  */

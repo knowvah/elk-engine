@@ -333,7 +333,8 @@ loops should call it, is issue #167 (`needs-ruling`).
 ## 6. The `AbstractForceModel` import cycle {#alg-force-disco-cycle}
 
 The import smoke over `src/alg/force` loads every module alone except the abstract base `model/AbstractForceModel.ts`: loading
-it first fails with `Cannot access 'AbstractForceModel' before initialization` at `EadesModel.ts:15`.
+it first fails with `Cannot access 'AbstractForceModel' before initialization` at the class declaration
+`class EadesModel extends AbstractForceModel` of `model/EadesModel.ts`.
 
 **Mechanism.** An ESM cycle through a class `extends`: `AbstractForceModel` imports `ForceOptions`, which imports
 `ForceLayoutProvider` (the generated factory), which imports `EadesModel`, whose `extends` reads the base binding before it is

@@ -159,11 +159,11 @@ between the port and the oracle surfaced in 950 rows and 6,280 sweep cases.
 of `HyperEdgeSegmentSplitter` unreached at Medium confidence. Seven plan-A site rows now reach them through a whole
 routing step, so none needed a direct call or an unreachability proof:
 
-| Arm (TS / Java) | What it decides                                                            | Rows `sites/HyperEdgeSegmentSplitter/…`                            |
-| --------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `:220` / `:228` | no free area in reach of the segment: split at the segment's own centre    | `noFreeArea/unbounded`, `noFreeArea/finite`, `noFreeArea/consumed` |
-| `:400` / `:398` | `fl(centre − threshold)` is below the used area's start: no first new area | `areaStartRounding/single`, `areaStartRounding/consumed`           |
-| `:406` / `:404` | `fl(centre + threshold)` is above the used area's end: no second new area  | `areaEndRounding/single`, `areaEndRounding/consumed`               |
+| Arm (TS method and test / Java line)                                                           | What it decides                                                            | Rows `sites/HyperEdgeSegmentSplitter/…`                            |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `computePositionToSplitAndUpdateFreeAreas`, `firstPossibleAreaIndex >= 0` false / `:228`       | no free area in reach of the segment: split at the segment's own centre    | `noFreeArea/unbounded`, `noFreeArea/finite`, `noFreeArea/consumed` |
+| `useArea`, `oldArea.startPosition <= oldAreaCentre - criticalConflictThreshold` false / `:398` | `fl(centre − threshold)` is below the used area's start: no first new area | `areaStartRounding/single`, `areaStartRounding/consumed`           |
+| `useArea`, `newStart2 <= oldArea.endPosition` false / `:404`                                   | `fl(centre + threshold)` is above the used area's end: no second new area  | `areaEndRounding/single`, `areaEndRounding/consumed`               |
 
 The first arm needs two segments with exactly equal incoming and equal outgoing coordinates (two FIXED_POS ports at one
 y), or a span whose areas earlier splits used up; the earlier argument that a critical-cycle segment always has a free

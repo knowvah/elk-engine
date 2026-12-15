@@ -5,7 +5,8 @@
 // Run: npx tsx tools/arm-search/barycenter/generate.ts [<out file>]   (default: candidates.json beside this file;
 // the output is formatted with the repository's prettier configuration)
 //
-// Arm 24 (ForsterConstraintResolver.ts:340 if[0], ForsterConstraintResolver.java:261): a violated in-layer constraint
+// Arm 24 (ForsterConstraintResolver.findViolatedPredecessor, the `groups.indexOf` test taken;
+// ForsterConstraintResolver.java:261): a violated in-layer constraint
 // whose predecessor group has the same float barycenter as its successor group and a higher index in `groups`.
 // - considerModelOrder.strategy NODES_AND_EDGES sets FIRST_TRY_WITH_INITIAL_ORDER (LayerSweepCrossingMinimizer.java
 //   :213-216): the first run sweeps forward from the initial (model) order and calls the heuristic with

@@ -5,17 +5,19 @@
 The eleven arms of the model-order comparators that mission 7h left unreached (`tools/arm-search/arms.json`, group
 `model-order`). Ten are reached by the five order rows of `candidates.json`; arm 12 is dead.
 
-| Candidate                                                 | Arms                      | Outcome               |
-| --------------------------------------------------------- | ------------------------- | --------------------- |
-| `scenarios/ModelOrderPortComparator/noModelOrderPorts`    | 15                        | 1 (through layout)    |
-| `sites/ModelOrderNodeComparator/sourceThenTargetFeedback` | 8, 9                      | 2 (constructed state) |
-| `sites/ModelOrderNodeComparator/targetFeedbackPair`       | 7, 10, 11, 13, 14         | 2 (constructed state) |
-| `sites/ModelOrderPortComparator/westLongEdgeSources`      | 16                        | 2 (constructed state) |
-| `sites/ModelOrderPortComparator/edgesWithoutModelOrder`   | 17                        | 2 (constructed state) |
-| none                                                      | 12 (`:178 if[1]`, `:456`) | 3 (proof below)       |
+| Candidate                                                 | Arms                               | Outcome               |
+| --------------------------------------------------------- | ---------------------------------- | --------------------- |
+| `scenarios/ModelOrderPortComparator/noModelOrderPorts`    | 15                                 | 1 (through layout)    |
+| `sites/ModelOrderNodeComparator/sourceThenTargetFeedback` | 8, 9                               | 2 (constructed state) |
+| `sites/ModelOrderNodeComparator/targetFeedbackPair`       | 7, 10, 11, 13, 14                  | 2 (constructed state) |
+| `sites/ModelOrderPortComparator/westLongEdgeSources`      | 16                                 | 2 (constructed state) |
+| `sites/ModelOrderPortComparator/edgesWithoutModelOrder`   | 17                                 | 2 (constructed state) |
+| none                                                      | 12 (the (t, t) test false, `:456`) | 3 (proof below)       |
 
-`ModelOrderNodeComparatorHelperDummies.ts:172`, `:175` and `:178` are the Java tests `:450` (source, target), `:453`
-(target, source) and `:456` (target, target); `:170` is `:440` (source, source), which is not one of the arms. The
+In `orderBeforePorts` of `ModelOrderNodeComparatorHelperDummies.ts`, the (s, t), (t, s) and (t, t) tests
+(`f1.sourceFeedbackNode && f2.targetFeedbackNode`, and so on) are the Java tests `:450` (source, target), `:453`
+(target, source) and `:456` (target, target); its first test, (s, s), is `:440` (source, source), which is not one of
+the arms. The
 planning table of `arms.md` names `:440` for arms 8-9; the arms themselves (file, line, v8 arm) are those of
 `arms.json`. In the v8 report `binary-expr[0]` counts the evaluations of the condition and `binary-expr[1]` those of its
 right operand.
@@ -69,7 +71,7 @@ Each `ARM` line appears twice: the recorder runs every row twice. The recorded r
 
 ## Arm 12 is dead
 
-`:178 if[1]` is the Java `:456` test failing: `orderBeforePorts` (`NC:434-459`) is reached with two dummies that share
+The false arm of the (t, t) test of `orderBeforePorts` is the Java `:456` test failing: `orderBeforePorts` (`NC:434-459`) is reached with two dummies that share
 the reference node (`NC:429`) and whose flags are none of (s, s), (s, t), (t, s), (t, t). Then one of them, `n`, is
 neither a source nor a target dummy, so its reference node is `n` itself (`NC:405-416`; the flags are set at `:407-416`).
 

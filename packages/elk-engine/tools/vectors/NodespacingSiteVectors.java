@@ -62,34 +62,34 @@
 //
 // Sites, scenarios and expected shapes (a pair [a,b] is two hex strings):
 //   labelLocation (input null, steps []): NodeLabelLocation.fromNodeLabelPlacement(set).
-//       labelLocation/out-l-t-set   {OUTSIDE, V_TOP, H_LEFT, H_PRIORITY}   mirrors NodeLabelLocation.test.ts:53 table row
-//       labelLocation/unmatched     {OUTSIDE, H_LEFT, H_CENTER}            mirrors NodeLabelLocation.test.ts:146-150
+//       labelLocation/out-l-t-set   {OUTSIDE, V_TOP, H_LEFT, H_PRIORITY}   mirrors the OUT_L_T row of TABLE in NodeLabelLocation.test.ts
+//       labelLocation/unmatched     {OUTSIDE, H_LEFT, H_CENTER}            mirrors 'returns UNDEFINED for unmatched placement sets'
 //       expected { location: "<enum name>" }
 //   applyStuff: harness base; steps; then context.nodeSize = (70, 60) and the i-th of context.portContexts.values()
 //       gets portPosition (10 + i, 20 + i); NodeLabelAndSizeUtilities.applyStuff(context)
-//       (NodeLabelAndSizeUtilities.test.ts:306-325). Graph: ports NORTH (1,1) then WEST (2,2), 2x2.
+//       (NodeLabelAndSizeUtilities.test.ts, 'applyStuff writes the node size and every port position'). Graph: ports NORTH (1,1) then WEST (2,2), 2x2.
 //       expected { nodeSize: [w, h] of the ElkNode, ports: [{ id, x, y }] } of the ElkPorts in portContexts iteration
 //       order (the ElkPort of a context is node.getPorts().get(port.getVolatileId())). id is the exported identifier.
 //   fixedRatioMargins: harness placement; steps; HorizontalPortPlacementSizeCalculator.
-//       calculateHorizontalPortPlacementSize(context) (HorizontalPortPlacementSizeCalculator.test.ts:159-181; FIXED_RATIO,
+//       calculateHorizontalPortPlacementSize(context) (HorizontalPortPlacementSizeCalculator.test.ts, the two label tests of its FIXED_RATIO block; FIXED_RATIO,
 //       OUTSIDE labels of 10x6 on NORTH ports, PORT_LABELS size constraint, spacing 2). fixedRatioMargins/two-ports is
 //       the restored 2-port original (ratios 0.25, 0.75), fixedRatioMargins/three-ports the 3-port case (0.25, 0.5, 0.75).
 //       expected { margins: [[left, right]...] of the NORTH port contexts in iteration order, size: NORTH cell
 //       minimumContentAreaSize.x }
 //   sidelessPortMargins: new NodeMarginCalculator via NodeDimensionCalculation.getNodeMarginCalculator(graph).process()
-//       (NodeMarginCalculator.test.ts:116-129). expected { margins: [t, r, b, l] } = node.getProperty(MARGINS)
+//       (NodeMarginCalculator.test.ts, 'treats a port without side like an EAST port'). expected { margins: [t, r, b, l] } = node.getProperty(MARGINS)
 //   insideLabels: harness cellSystem; steps; layOut; then the single port context's label cell gets
 //       setHorizontalAlignment(RIGHT), setVerticalAlignment(BOTTOM) and getCellRectangle().setRect(100, 200, 50, 20);
-//       LabelPlacer.placeLabels(context) (LabelPlacer.test.ts:40-115). Node labels by creation order in node.getLabels():
+//       LabelPlacer.placeLabels(context) (nodespacing LabelPlacer.test.ts, 'placeLabels on a fixed-size 40x30 node'). Node labels by creation order in node.getLabels():
 //       0 north, 1 south, 2 west, 3 east, 4 insideTopLeft, 5 insideBottomRight. expected { labels: { insideTopLeft:
 //       [x, y], insideBottomRight: [x, y], west: [x, y], east: [x, y] }, containers: { WEST: [x, y, w, h],
 //       EAST: [x, y, w, h] } } (container = context.outsideNodeLabelContainers.get(side).getCellRectangle())
-//   allConstraints: harness cellSystem; steps; layOut (NodeSizeCalculator.test.ts:143-170, everything(FREE); the
+//   allConstraints: harness cellSystem; steps; layOut (NodeSizeCalculator.test.ts, 'combines all contributions for free port placement', everything(FREE); the
 //       portCells are the steps). expected { size: [w, h] of context.nodeSize, north: [y, height] of
 //       insidePortLabelCells.NORTH, middle: [y, height, width] of nodeContainerMiddleRow, south: [y, height] of
 //       insidePortLabelCells.SOUTH }
 //   collapsedContainers: harness cellSystem; steps; layOut; context.nodeSize = (50, 30); LabelPlacer.placeLabels(context)
-//       (LabelPlacer.test.ts:146-200, oversized(true, false)). Node labels: 0 north, 1 west. expected { containers:
+//       (LabelPlacer.test.ts, 'collapses the containers of overhanging labels that report no size', oversized(true, false)). Node labels: 0 north, 1 west. expected { containers:
 //       { NORTH: [x, y, w, h], WEST: [x, y, w, h] }, labels: { north: [x, y], west: [x, y] } }
 //   t4.horizontalSize / t4.verticalSize: harness placement; steps; calculateHorizontalPortPlacementSize (side NORTH) or
 //       calculateVerticalPortPlacementSize (side EAST). expected { side, size: cell minimumContentAreaSize x (NORTH) | y
