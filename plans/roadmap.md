@@ -5821,3 +5821,16 @@ their original edges (`CompoundGraphPreprocessor.java:792-794`), which the last 
 
 **Filed.** Issue #237 (`needs-ruling`): the other 18 rows, over two resizer runs, fail two checks on the recorded trees that are no counts.
 The tested patch is `plans/compound-models-rows/withheld/resizer-models-rows.patch`.
+
+## Revision 2026-12-14 (equals-collection-rule)
+
+Appended; no earlier line is edited. Source: umbrella #185 (subsumes #120, #121), ruling of 2026-12-14. The journal is
+`plans/equals-collection-rule/decision-journal.md`. Documentation only: no `src/`, test or ref changed.
+
+**Landed.** The draft rule of #121's audit is adopted as `docs/translation-rules.md` § 6.10 (`equals` at collection
+calls and comparisons), with one summary-table row and a pointer from § 6.1. Corrected against the draft: precedents by
+symbol, not `src/` line; element-side precedents explained by symmetric `equals`; the measured JDK 21.0.1 fact that lists
+have no identity shortcut and hashed lookups do (MEDIUM); the `instanceof <interface>` row names #191's ruling (brand,
+not landed). With #120 and #121 already landed, #185 is done on the branch.
+
+**Filed.** Issue #242 (`follow-up`, `cause:evidence-gap`): a committed JVM vector for the identity fact.
