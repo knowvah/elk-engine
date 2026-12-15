@@ -5834,3 +5834,44 @@ have no identity shortcut and hashed lookups do (MEDIUM); the `instanceof <inter
 not landed). With #120 and #121 already landed, #185 is done on the branch.
 
 **Filed.** Issue #242 (`follow-up`, `cause:evidence-gap`): a committed JVM vector for the identity fact.
+
+## Revision 2026-12-15 (tree-option-recursions)
+
+Appended; no earlier line is edited. Queue mission for issue #166, on `chore/issue-queue` (plan and journal in
+`plans/tree-option-recursions/`). #67 converted the 18 tree recursions the default options reach and listed the rest in
+#166; the maintainer queued #166 on 2026-12-12 under #67's ruling ("yes, so long as results are the same"). No landed
+ref, vector, golden or expected value changed, and no oracle patch or pin changed. Oracle: `8bca22f4` + patches
+0001-0004 (built 2026-11-25T00:05:58Z).
+
+**1. The oracle's depth per option.** 17 configurations (an algorithm, one option, a path or a caterpillar, plus
+mrtree's default options on a "lean" tree), each in two warm-up ladders, refined in steps of 500 where a JVM started at
+2,000 threw from 4,000 up (vertiflex `BEND`, the mrtree weighting paths, mrtree `DESCENDANTS` on the caterpillar).
+`D_oracle` is 10,000 everywhere except radial `POLAR_COORDINATE` on a path (9,000) and the lean tree (6,000, a time bar:
+the unconverted port extrapolates to over an hour at 8,000). `POLAR_COORDINATE` on a plain caterpillar throws
+`NullPointerException` at every depth in the oracle and the port, before any recursion; a caterpillar with
+`org.eclipse.elk.position` on every node carries that sorter's evidence instead. The unconverted port overflowed below
+`D_oracle` in every configuration.
+
+**2. 10 recursions are explicit-stack loops (AC6)**, converted in the order the probes named them, each with a
+`*.explicit-stack.test.ts` (a verbatim recursive twin on 60 or more seeded trees, a 15,000-deep case red before the
+change, and a depth-check case).
+
+| Bundle | Sites |
+| ------ | ----- |
+| vertiflex | `RelativeXPlacer.recursiveBentlinePlacement`, `BendEdgeRouter.routeEdges` (`layoutStrategy=BEND`) |
+| radial | `RadialUtil.getNumberOfLeaves` (`LEAF_NUMBER`), `PolarCoordinateSorter.setIDForNodes` (`POLAR_COORDINATE`), `RadialCompaction.contract`, `AnnulusWedgeCompaction.contractWedge` |
+| mrtree | `NodeOrderer.orderLevelFanDescendants`, `orderLevelConstraint` (`weighting`), `TreeUtil.getLeftMost` (the lean tree) |
+| core | `BasicProgressMonitor.internalWorked`: `NodeOrderer` nests `subTask` per level, so the monitor chain is as deep as the tree |
+
+`RadialUtil.findRootOfNode` was not needed. `OrderBalance.orderLevel` and `TreeUtil.depth`, `rootDistance`, `getSubtree`
+have no caller at the pin and stay verbatim.
+
+**3. Evidence.** At `D_oracle` on Node's default stack, with JIT and no flags, every configuration completes, equals the
+oracle at 1e-6 and is byte-identical to the unconverted port run on a raised stack (`--stack-size=7000`). The mrtree
+runs took 30 to 57 minutes each, radial 4 to 35 minutes and vertiflex seconds. The 2,718 tree cases of the corpus sweep
+classify as before. Gates 1-7 green (journal).
+
+**Filed.** knowvah/elk#59 (radial compaction never ends when a node lands on the root's center; with
+eclipse-elk/elk#254's oscillating graph as a second mechanism) and knowvah/elk#60 (the `POLAR_COORDINATE`
+`NullPointerException`), both under R2, so no elk-engine issue. No configuration is partial, so no `follow-up` was
+filed.

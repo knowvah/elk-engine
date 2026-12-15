@@ -6,6 +6,14 @@ import { isElkPort } from '../../graph/ElkPort.js';
 import { ElkGraphUtil } from '../../graph/util/ElkGraphUtil.js';
 import { fuzzyCompare, fuzzyEquals } from '../../guava/DoubleMath.js';
 import * as Iterables from '../../guava/Iterables.js';
+import { checkStackDepth } from '../../java/lang/StackDepth.js';
+
+/** One suspended activation of the Java `getNumberOfLeaves`: its successors, the loop position and the running count. */
+interface LeafFrame {
+  readonly successors: readonly ElkNode[];
+  next: number;
+  leafs: number;
+}
 
 /**
  * A class for smaller, independent calculation units.
@@ -102,20 +110,41 @@ export class RadialUtil {
   /**
    * Computes the number of leaves that a node has.
    *
+   * The recursive call of `RadialUtil.java:135` (`leafs += getNumberOfLeaves(child)`) runs on a frame stack. AC6 (#166):
+   * explicit stack, same visit, side-effect and accumulation order: each frame adds its children's counts to its `leafs`
+   * in successor order, each after the child's own count is final; a frame without successors returns 1. The stack is
+   * depth-checked (`checkStackDepth`: Java's `StackOverflowError` on a recursion without end).
+   *
    * @param node
    * @return number of leaves.
    */
   static getNumberOfLeaves(node: ElkNode): number {
-    let leafs = 0;
-    const successors = RadialUtil.getSuccessors(node);
-    if (successors.length === 0) {
-      return 1;
-    } else {
-      for (const child of successors) {
-        leafs += RadialUtil.getNumberOfLeaves(child);
+    const stack: LeafFrame[] = [RadialUtil.enterLeafFrame(node)];
+    let result = 0;
+    while (stack.length > 0) {
+      const frame = stack[stack.length - 1]!;
+      if (frame.next < frame.successors.length) {
+        stack.push(RadialUtil.enterLeafFrame(frame.successors[frame.next++]!));
+        checkStackDepth(stack.length);
+      } else {
+        stack.pop();
+        result = frame.successors.length === 0 ? 1 : frame.leafs;
+        if (stack.length > 0) {
+          stack[stack.length - 1]!.leafs += result;
+        }
       }
     }
-    return leafs;
+    return result;
+  }
+
+  /**
+   * The prologue of one Java activation of `getNumberOfLeaves` (`RadialUtil.java:129-130`). `getSuccessors` returns a fresh
+   * list per call, so holding it in the frame is equivalent to the Java's for-each over it.
+   *
+   * @see org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/RadialUtil.java
+   */
+  private static enterLeafFrame(node: ElkNode): LeafFrame {
+    return { successors: RadialUtil.getSuccessors(node), next: 0, leafs: 0 };
   }
 
   /**
