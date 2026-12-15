@@ -93,7 +93,10 @@ jobs:
       #
       # npmjs stays primary: semantic-release publishes first, with provenance,
       # and this runs after it, so a failure here cannot affect that. GitHub
-      # Packages supports neither OIDC nor provenance; GITHUB_TOKEN authenticates.
+      # Packages supports neither OIDC nor provenance; GITHUB_TOKEN authenticates,
+      # through the user config that "Authenticate to GitHub Packages" wrote above.
+      # Do not call `npm config` here: in a workspace directory npm refuses it
+      # (ENOWORKSPACES), and the step fails after npmjs already has the release.
       #
       # `@semantic-release/npm` writes the new version into the working copy's
       # packages/elk-engine/package.json (it is not committed back), so an unchanged
@@ -102,8 +105,6 @@ jobs:
       # semantic-release's own publish ran.
       - name: Mirror to GitHub Packages
         working-directory: packages/elk-engine
-        env:
-          GH_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           version="$(node -p "require('./package.json').version")"
@@ -112,7 +113,6 @@ jobs:
             exit 0
           fi
           registry=https://npm.pkg.github.com
-          npm config set //npm.pkg.github.com/:_authToken "$GH_PACKAGES_TOKEN"
           if npm view --registry "$registry" "@knowvah/elk-engine@$version" version >/dev/null 2>&1; then
             echo "@knowvah/elk-engine@$version already on GitHub Packages, skipping"
             exit 0
