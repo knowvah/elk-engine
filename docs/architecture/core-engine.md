@@ -86,6 +86,10 @@ Facts a harness must know (T16, journal):
 - The topdown size pre-computation fetches pool instances it never releases (`RecursiveGraphLayoutEngine.java:245`,
   `:253`); both kept.
 - `BasicProgressMonitor.isCanceled()` is always `false`; cancellation tests need a subclass (T2, T16).
+- `BasicProgressMonitor.internalWorked` passes work up the parent chain in a loop, not by the Java's tail call (AC6,
+  issue #166): mrtree's `NodeOrderer` builds a `subTask` chain as deep as the tree, and the recursive form overflowed
+  V8's stack at 7,000 monitors. Same `doWorked` order and `Float32` steps; each step is depth-checked
+  (`checkStackDepth`).
 - `instanceof ITopdownLayoutProvider` becomes a structural `getPredictedGraphSize` check (T16).
 - Null `Double` unboxing (`CHILD_AREA_WIDTH/HEIGHT`) throws `TypeError` where Java throws `NullPointerException` (T16).
 

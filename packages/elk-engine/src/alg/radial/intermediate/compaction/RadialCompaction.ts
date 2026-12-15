@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 import type { ElkNode } from '../../../../graph/ElkNode.js';
 import { CoreOptions } from '../../../../core/options/CoreOptions.js';
+import { checkStackDepth } from '../../../../java/lang/StackDepth.js';
 import { InternalProperties } from '../../InternalProperties.js';
 import { RadialOptions } from '../../options/RadialOptions.js';
 import { RadialUtil } from '../../RadialUtil.js';
@@ -40,28 +41,51 @@ export class RadialCompaction extends AbstractRadiusExtensionCompaction implemen
    * Contract each radius beginning at the inner radius. Each radius is contracted until an overlap occurs. The last
    * contraction will be undone, to remove the overlap.
    *
+   * The recursive call of `RadialCompaction.java:81` (`contract(nextLevelNodes)`) is the activation's last statement, so
+   * the only state a suspended activation holds is the next level's list: the loop replaces `nodes` by it, after
+   * `lastRadius` is set from the level just contracted, as the Java does. AC6 (#166): explicit stack, same visit,
+   * side-effect and accumulation order. The levels entered are depth-checked (`checkStackDepth`: Java's
+   * `StackOverflowError` on a recursion without end). The check bounds the levels, not their size: on a cyclic successor
+   * structure that branches, the level list grows each step and exhausts time or memory first, as in the Java.
+   *
    * @param nodes A list of nodes of one radius.
    */
   contract(nodes: ElkNode[]): void {
-    if (nodes.length > 0) {
-      let isOverlapping = this.overlapping(nodes);
-      let wasContracted = false;
-      while (!isOverlapping) {
-        this.contractLayer(nodes, true);
-        wasContracted = true;
-        isOverlapping = this.overlapping(nodes);
-      }
-      // undo last step
-      if (wasContracted) {
-        this.contractLayer(nodes, false);
-      }
-      const nextLevelNodes = RadialUtil.getNextLevelNodes(nodes);
-      if (this.sorter !== null) {
-        this.sorter.sort(nextLevelNodes);
-      }
-      this.lastRadius = this.calculateRadius(nodes[0] as ElkNode);
-      this.contract(nextLevelNodes);
+    let levelNodes = nodes;
+    let depth = 0;
+    while (levelNodes.length > 0) {
+      checkStackDepth(++depth);
+      levelNodes = this.contractLevel(levelNodes);
     }
+  }
+
+  /**
+   * The body of one Java activation of `contract` (`RadialCompaction.java:65-80`) for a non-empty level; returns the
+   * argument of its recursive call.
+   *
+   * @see org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/intermediate/compaction/RadialCompaction.java
+   */
+  private contractLevel(nodes: ElkNode[]): ElkNode[] {
+    let isOverlapping = this.overlapping(nodes);
+    let wasContracted = false;
+    // Code review: this contraction loop never ends on a node that steps across the root's center, as in
+    // the Java, and checkStackDepth does not cover it. Revisit if radial layout is exposed to untrusted
+    // graphs, or when the #167 limit ruling is made (then add the hazard to docs/conformance.md).
+    while (!isOverlapping) {
+      this.contractLayer(nodes, true);
+      wasContracted = true;
+      isOverlapping = this.overlapping(nodes);
+    }
+    // undo last step
+    if (wasContracted) {
+      this.contractLayer(nodes, false);
+    }
+    const nextLevelNodes = RadialUtil.getNextLevelNodes(nodes);
+    if (this.sorter !== null) {
+      this.sorter.sort(nextLevelNodes);
+    }
+    this.lastRadius = this.calculateRadius(nodes[0] as ElkNode);
+    return nextLevelNodes;
   }
 
   /**

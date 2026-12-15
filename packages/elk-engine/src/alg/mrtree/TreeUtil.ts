@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: EPL-2.0
+// Code review: TreeUtil.ts is at 496 of the 500-line limit and getLeftMost is at 29 of 30 NLOC.
+// Revisit if a change adds more than 4 lines to this file (split or add a complexity-ignore entry then).
 import { KVector } from '../../core/math/KVector.js';
 import { Direction } from '../../core/options/Direction.js';
 import * as Iterables from '../../guava/Iterables.js';
 import { compare as compareDoubles } from '../../java/lang/DoubleCompare.js';
 import * as Int64 from '../../java/lang/Int64.js';
+import { checkStackDepth } from '../../java/lang/StackDepth.js';
 import { NoSuchElementException } from '../../java/util/NoSuchElementException.js';
 import type { TEdge } from './graph/TEdge.js';
 import type { TGraph } from './graph/TGraph.js';
@@ -441,44 +444,55 @@ export class TreeUtil {
    *
    * If given level is negative it returns the leftmost node at the deepest level.
    *
+   * Both recursive calls (TreeUtil.java:423, :443) are tail calls, so each is the next iteration of a loop over
+   * `(currentlevel, d)`. AC6 (#166): explicit stack, same visit, side-effect and accumulation order. Each iteration
+   * stands for one Java activation, which still holds a frame in Java: they are counted for the depth check.
+   *
    * @param currentlevel a list of nodes at level one
    * @param depth the depth to search for
    * @return the leftmost descendant at depth levels down
    */
   static getLeftMost(currentlevel: Iterable<TNode>, depth: number = -1): TNode | null {
-    if (0 < Iterables.size(currentlevel)) {
-      let d = depth;
+    let level = currentlevel;
+    let levelDepth = depth;
+    // each `continue` is a tail call: one more Java activation, raising its StackOverflowError from this class
+    for (let activations = 1; ; checkStackDepth(++activations)) {
+      if (0 < Iterables.size(level)) {
+        let d = levelDepth;
 
-      // the leftmost descendant at depth levels down
-      if (1 < d) {
-        d--;
-        // build empty iterator
-        let nextLevel: Iterable<TNode> = [];
+        // the leftmost descendant at depth levels down
+        if (1 < d) {
+          d--;
+          // build empty iterator
+          let nextLevel: Iterable<TNode> = [];
 
-        for (const cN of currentlevel) {
-          // append the children of the current node to the next level
-          nextLevel = Iterables.concat(nextLevel, cN.getChildren());
+          for (const cN of level) {
+            // append the children of the current node to the next level
+            nextLevel = Iterables.concat(nextLevel, cN.getChildren());
+          }
+          [level, levelDepth] = [nextLevel, d];
+          continue;
         }
-        return TreeUtil.getLeftMost(nextLevel, d);
+
+        // the leftmost node at the deepest level
+        if (d < 0) {
+          // build empty iterator
+          let nextLevel: Iterable<TNode> = [];
+
+          for (const cN of level) {
+            // append the children of the current node to the next level
+            nextLevel = Iterables.concat(nextLevel, cN.getChildren());
+          }
+
+          //
+          if (0 < Iterables.size(nextLevel)) {
+            [level, levelDepth] = [nextLevel, d];
+            continue;
+          }
+        }
       }
-
-      // the leftmost node at the deepest level
-      if (d < 0) {
-        // build empty iterator
-        let nextLevel: Iterable<TNode> = [];
-
-        for (const cN of currentlevel) {
-          // append the children of the current node to the next level
-          nextLevel = Iterables.concat(nextLevel, cN.getChildren());
-        }
-
-        //
-        if (0 < Iterables.size(nextLevel)) {
-          return TreeUtil.getLeftMost(nextLevel, d);
-        }
-      }
+      // return the leftmost node at the current level
+      return Iterables.getFirst(level, null);
     }
-    // return the leftmost node at the current level
-    return Iterables.getFirst(currentlevel, null);
   }
 }

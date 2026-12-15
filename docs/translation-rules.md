@@ -39,6 +39,7 @@ from the Javadoc/JLS only (AD-9). See also [overview](architecture/overview.md),
 | Guava views                | `reverse/filter/get` are live                    | local helpers            | 4    |
 | `DoubleMath.fuzzy*`        | Javadoc formula                                  | local `fuzzyEquals`      | 4    |
 | EMF containment            | add moves; inverse refs update; no notifications | plain classes (AD-11)    | 5    |
+| list `contains`/`indexOf`  | argument's `equals`; no identity shortcut        | `some`/`findIndex`       | 6.10 |
 | `equals/hashCode` keys     | value equality (Pair, KVector)                   | key function             | 6.1  |
 | enum with fields           | static init order                                | class + static instances | 6.3  |
 | overloading                | one TS signature set                             | merged/suffixed names    | 6.5  |
@@ -398,6 +399,8 @@ with `PATTERN='\b(Lists|Maps|Sets|Iterables|Iterators|Strings|DoubleMath|Joiner|
   (`alg.layered/src/.../components/ComponentGroup.java:96`), where `Set.equals` is element equality.
   Keys that mutate after insertion (`KVector`) behave like Java only if `hashCode` is recomputed
   on lookup: `JavaHashMap` does, a string key does not.
+- Calls that compare with `equals` (`contains`, `indexOf`, `remove(Object)`, `Objects.equals`,
+  boxed `Double`): § 6.10.
 
 ### 6.2 Interfaces with default methods
 
@@ -569,6 +572,44 @@ with `PATTERN='\b(Lists|Maps|Sets|Iterables|Iterators|Strings|DoubleMath|Joiner|
   is stable (`alg.layered/src/.../p5edges/orthogonal/HyperEdgeSegmentSplitter.java:71`). Guava
   `Iterables.filter` views are lazy and see later mutation (section 4): port as an `Iterable`
   that re-evaluates in `[Symbol.iterator]`, not a materialized array.
+
+### 6.10 `equals` at collection calls and comparisons
+
+Adopted by the ruling on #185 (2026-12-14) from the audit of #121 (`plans/value-equals-audit/audit/README.md`).
+Section 6.1 covers the key classes; this section covers the calls. A Java call that compares with `equals` keeps
+comparing with `equals`. `===`, `includes`, `indexOf` and a plain `Set`/`Map` are right only when the Java comparison
+is identity too.
+
+| Java                                                                                                                                                                                | TypeScript                                                                                                                                                                                                                                                                                                                                                         | Precedent                                                                                                                                                                                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list.contains(x)`, `indexOf(x)`, `lastIndexOf(x)`, `remove(Object)` on a list whose element class overrides `equals`                                                               | `some((e) => x.equals(e))`, `findIndex`, a `removeEqual` helper: the **argument's** `equals` (`x.equals(e)`), with no identity shortcut (see below). The element's `equals` gives the same result when `equals` is symmetric (`Pair`, `KVector`, `EnumSet`), which is why the element-side precedents are correct. Never `includes`/`indexOf`/`splice(indexOf(…))` | argument side: `LayoutMetaDataService.assignAlgorithmsToCategories`, `removeEqual` in `LinearSegmentsNodePlacerCreation`; element side: mrtree `CompactionProcessor.placeWithinLevels` (`Pair`), `removeEqual` in `HypernodesProcessor` (`KVector`), `NodeLabelLocation.fromNodeLabelPlacement` (`EnumSet`) |
+| A hashed key or element whose class overrides `equals`/`hashCode` (`HashMap`, `HashSet`, `LinkedHash*`, a `Multimap` key or value set, a `BiMap` key **or value**), iterated or not | `JavaHashMap`/`JavaHashSet` with a `HashStrategy` (`hashable()`, `PROPERTY`, `DOUBLE`). A plain `Map`/`Set` only with a comment at the declaration that says why no two equal, distinct keys can be inserted                                                                                                                                                       | `MapPropertyHolder`'s `PROPERTY`, `portIdMap` in `DotImporter.transform`, `MinSTPhase.nodeMap` (`KVECTOR_STRATEGY`), `GraphValidator`'s `#algorithmSpecificValidators`; proof comments: rows C24, C25 of `plans/value-equals-audit/audit/2-containers.md`                                                   |
+| `a.equals(b)` on such a class                                                                                                                                                       | `a.equals(b)`. A direct call has no identity shortcut; `Objects.equals(a, b)` has one (`JavaObjects.equals`). Keep whichever the Java wrote: they differ for a non-reflexive `equals` (a `KVector` with a `NaN`)                                                                                                                                                   | counter-examples: rows O1.1, O2.1 of `plans/value-equals-audit/audit/3-overrides.md` (`unreachable-differs`: the port's `Pair.equals` and `Maybe.equals` take `JavaObjects.equals`'s shortcut where the Java calls `equals` directly)                                                                       |
+| `==` on objects; `equals` of a class with no override, of `String`, `Integer`, `Long`, `Boolean`, an enum, `Class`                                                                  | `===`                                                                                                                                                                                                                                                                                                                                                              | —                                                                                                                                                                                                                                                                                                           |
+| Boxed `Double`/`Float`: `Double.equals`, `List<Double>.contains`/`indexOf`, a `Double` key, `Stream<Double>.distinct()`                                                             | `Object.is`, `DoubleCompare.compare(a, b) === 0`, or the `DOUBLE` strategy: `NaN` equals `NaN`, and `-0.0` does not equal `0.0`. `===` gets both wrong; `includes`, `Set` and `Map` (SameValueZero) get `-0.0` wrong. A primitive `double ==` stays `===`                                                                                                          | `OrthogonalRoutingGeneratorConflicts.minimumDifference`                                                                                                                                                                                                                                                     |
+| `Set.equals`, `List.equals` (element-wise), and a collection used as a key                                                                                                          | the shim's `equals` (`EnumSet.equals`); for a key, § 6.1's `Set<PortSide>` case. No `List.equals` shim exists yet: `KVectorChain` has none (row O8.8 of `plans/value-equals-audit/audit/3-overrides.md`, `unreachable-differs`, no caller)                                                                                                                         | `NodeLabelLocation.fromNodeLabelPlacement`, `ComponentGroup`'s `components` (`SIDE_SET_STRATEGY`)                                                                                                                                                                                                           |
+| `obj instanceof <interface>` inside an `equals` body                                                                                                                                | a run-time brand (ruling on #191, option 4, 2026-12). Until #191 lands, `isIProperty` (`Property.ts`) is a `getId` duck type, the type-guard form of § 6.6: a known gap in `Property.equals` and `LayoutOptionData.equals`                                                                                                                                         | —                                                                                                                                                                                                                                                                                                           |
+
+<!-- Code review: § 6.10 row 1 gives `x.equals(e)` without a null case; Java `list.contains(null)` is legal but a null
+`x` throws a TypeError. Revisit if a ported `contains`/`indexOf`/`remove(Object)` site can be called with a nullable
+argument. -->
+
+Bulk calls. `removeAll(c)` and `retainAll(c)` test `c.contains(e)` for each element `e` of the receiver (the
+`Collection.removeAll` Javadoc), so the type of `c` decides, not the receiver's: a list `c` follows the first row, a
+hashed `c` the second (one hashed lookup per element, never a linear scan of `c`).
+
+Identity shortcut. The Javadoc defines `List.contains`, `indexOf`, `lastIndexOf` and `remove(Object)` with
+`Objects.equals(o, e)`, which is true for `o == e`. JDK 21.0.1 (the reference platform, macOS arm64) measured otherwise:
+for one instance `n` of a class whose `equals` is not reflexive (it compares a `NaN` field), `ArrayList` and
+`LinkedList` gave `contains` false, `indexOf` and `lastIndexOf` -1 and `remove(Object)` false, so they have no identity
+test (the probe compares `n` with itself, so the `o.equals(e)` direction is the Javadoc's, not measured), while
+`HashSet.contains` and `HashMap.get` found `n` (identity first), and `Objects.equals(n, n)` was true where `n.equals(n)`
+was false (a black-box `jshell` probe; no OpenJDK source read, AD-9). The port matches both: `JavaHashMap`'s lookup
+tests `e.key === k` before the strategy's `equals`, and the list precedents above call `equals` only. Confidence: MEDIUM
+(one probe, no committed vector: follow-up #242).
+
+Audit a new site by type, not by name: the element or key type decides, and a type variable is resolved at each
+instantiation (`plans/value-equals-audit/audit/README.md` § Method).
 
 ## 7. Strings and text
 

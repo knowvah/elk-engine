@@ -4,6 +4,7 @@ import { copyGraph } from '../../graph/util/ElkGraphCopy.js';
 import { devAssert } from '../../java/lang/DevAssert.js';
 import { IllegalStateException } from '../../java/lang/IllegalStateException.js';
 import * as Float32 from '../../java/lang/Float32.js';
+import { checkStackDepth } from '../../java/lang/StackDepth.js';
 import type { IElkProgressMonitor } from './IElkProgressMonitor.js';
 import { LoggedGraph, LoggedGraphType } from './LoggedGraph.js';
 
@@ -167,15 +168,37 @@ export class BasicProgressMonitor implements IElkProgressMonitor {
     }
   }
 
-  /** Sets the current work counters of this monitor and all parent monitors. */
+  /**
+   * Sets the current work counters of this monitor and all parent monitors.
+   *
+   * The recursive call of BasicProgressMonitor.java:258 is the last statement of the activation (a tail call), so it
+   * is the next iteration of a loop up the parent chain. AC6 (#166): explicit stack, same visit, side-effect and
+   * accumulation order. Each iteration stands for one Java activation, which still holds a frame in Java: they are
+   * counted for the depth check (D7).
+   *
+   * @param work amount of work that has been completed
+   */
   private internalWorked(work: number): void {
-    if (this.totalWork > 0 && this.completedWork < this.totalWork) {
-      this.completedWork = Float32.add(this.completedWork, work);
-      this.doWorked(this.completedWork, this.totalWork, this.parentMonitor === null);
-      const parent = this.parentMonitor;
-      if (parent !== null && parent.currentChildWork > 0 && this.maxLevels !== 0) {
-        parent.internalWorked(Float32.mul(Float32.div(work, this.totalWork), parent.currentChildWork));
+    let monitor: BasicProgressMonitor = this;
+    let currentWork = work;
+    let iterations = 0;
+    for (;;) {
+      // Java's StackOverflowError of a recursion too deep, raised from this class
+      // Code review: the monitor-chain ceiling is now MAX_STACK_DEPTH (100,000 iterations, StackDepth.ts),
+      // no longer the platform's ~7,000 frames, and core-engine.md names the check but not the limit.
+      // Revisit if issue #167 changes the limit.
+      checkStackDepth(++iterations);
+      if (!(monitor.totalWork > 0 && monitor.completedWork < monitor.totalWork)) {
+        return;
       }
+      monitor.completedWork = Float32.add(monitor.completedWork, currentWork);
+      monitor.doWorked(monitor.completedWork, monitor.totalWork, monitor.parentMonitor === null);
+      const parent = monitor.parentMonitor;
+      if (!(parent !== null && parent.currentChildWork > 0 && monitor.maxLevels !== 0)) {
+        return;
+      }
+      currentWork = Float32.mul(Float32.div(currentWork, monitor.totalWork), parent.currentChildWork);
+      monitor = parent;
     }
   }
 

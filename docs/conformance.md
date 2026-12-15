@@ -292,14 +292,14 @@ this file.
 | `src/alg/layered/p5edges/splines/SplinesMath.ts:150`                 | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/p5edges/splines/SplinesMath.java:116`                 | `acos`   | `Math`     | layered splines: `SplinesMath.test.ts`, `LayeredRoutingVectors.test.ts` (JVM vectors `layered-routing-steps.json`)                                  | none observed                                                                         |
 | `src/alg/layered/p5edges/splines/SplinesMath.ts:229`                 | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/p5edges/splines/SplinesMath.java:207`                 | `cos`    | `Math`     | layered splines: `SplinesMath.test.ts`, `LayeredRoutingVectors.test.ts` (JVM vectors `layered-routing-steps.json`)                                  | none observed                                                                         |
 | `src/alg/mrtree/intermediate/FanProcessor.ts:95`                     | `org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/intermediate/FanProcessor.java:96`                      | `log10`  | `Math`     | mrtree: `test/golden/tree-goldens.test.ts`, `FanProcessor.test.ts`                                                                                  | none observed                                                                         |
-| `src/alg/radial/RadialUtil.ts:138`                                   | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/RadialUtil.java:156`                                    | `atan2`  | `Math`     | radial: `test/golden/tree-goldens.test.ts`                                                                                                          | none observed                                                                         |
-| `src/alg/radial/RadialUtil.ts:151`                                   | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/RadialUtil.java:169`                                    | `atan2`  | `Math`     | radial: `test/golden/tree-goldens.test.ts`                                                                                                          | none observed                                                                         |
+| `src/alg/radial/RadialUtil.ts:167`                                   | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/RadialUtil.java:156`                                    | `atan2`  | `Math`     | radial: `test/golden/tree-goldens.test.ts`                                                                                                          | none observed                                                                         |
+| `src/alg/radial/RadialUtil.ts:180`                                   | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/RadialUtil.java:169`                                    | `atan2`  | `Math`     | radial: `test/golden/tree-goldens.test.ts`                                                                                                          | none observed                                                                         |
 | `src/alg/radial/intermediate/EdgeAngleCalculator.ts:28`              | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/intermediate/EdgeAngleCalculator.java:48`               | `atan2`  | `Math`     | radial: `test/golden/tree-goldens.test.ts`, `RadialVectors.test.ts`                                                                                 | none observed                                                                         |
 | `src/alg/radial/intermediate/rotation/AngleRotation.ts:76`           | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/intermediate/rotation/AngleRotation.java:53`            | `atan2`  | `Math`     | radial: `test/golden/tree-goldens.test.ts`, `AngleRotation.test.ts`                                                                                 | none observed                                                                         |
 | `src/alg/radial/p1position/EadesRadial.ts:143`                       | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/p1position/EadesRadial.java:101`                        | `cos`    | `Math`     | radial: `test/golden/tree-goldens.test.ts`, `RadialVectors.test.ts`                                                                                 | none observed                                                                         |
 | `src/alg/radial/p1position/EadesRadial.ts:144`                       | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/p1position/EadesRadial.java:102`                        | `sin`    | `Math`     | radial: `test/golden/tree-goldens.test.ts`, `RadialVectors.test.ts`                                                                                 | last-ulp, one sweep case: [8a `EadesRadial` `sin`](#alg-trees-divergences)            |
 | `src/alg/radial/p1position/EadesRadial.ts:169`                       | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/p1position/EadesRadial.java:108`                        | `acos`   | `Math`     | radial: `test/golden/tree-goldens.test.ts`, `RadialVectors.test.ts`                                                                                 | none observed                                                                         |
-| `src/alg/radial/sorting/PolarCoordinateSorter.ts:57`                 | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/sorting/PolarCoordinateSorter.java:74`                  | `atan2`  | `Math`     | radial: `test/golden/tree-goldens.test.ts`                                                                                                          | none observed                                                                         |
+| `src/alg/radial/sorting/PolarCoordinateSorter.ts:100`                | `org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/sorting/PolarCoordinateSorter.java:74`                  | `atan2`  | `Math`     | radial: `test/golden/tree-goldens.test.ts`                                                                                                          | none observed                                                                         |
 | `src/core/math/ElkMathBezier.ts:26`                                  | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/ElkMath.java:467`                                              | `pow`    | `Math`     | module-level constant, evaluated on import: every golden and sweep test that loads `ElkMath`                                                        | none observed                                                                         |
 | `src/core/math/KVector.ts:69`                                        | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:95`                                               | `cos`    | `Math`     | layered splines and self loops: `test/corpus/loops-sweep.test.ts`, `test/corpus/compound-sweep.test.ts`, `test/helpers/layered-loops-sweep.test.ts` | none observed                                                                         |
 | `src/core/math/KVector.ts:69`                                        | `org.eclipse.elk.core/src/org/eclipse/elk/core/math/KVector.java:96`                                               | `sin`    | `Math`     | layered splines and self loops: `test/corpus/loops-sweep.test.ts`, `test/corpus/compound-sweep.test.ts`, `test/helpers/layered-loops-sweep.test.ts` | none observed                                                                         |
@@ -2054,10 +2054,16 @@ staged provider classes, not `PENDING_TYPES`, because of the tripwire `test/melk
   order is unobservable); radial's iterated identity sets are the I30 sites (`RadialUtil.java:77, 224`), whose order is
   observable on one treeified row (see below). Two JVMs without `-XX:hashCode=2` differ from the mrtree ref on 0 of 188 rows
   and from the radial ref on 54 rows.
-- Recursion (TR7, issue #67): 18 recursions the default options reach are explicit-stack loops (AC6), each proven against a
-  verbatim recursive twin (`*.explicit-stack.test.ts`); the option-gated ones stay verbatim (issue #166). A path and a
-  caterpillar per algorithm complete at 10,000 deep in oracle and port, with layouts equal at 1e-6 and byte-identical to the
-  recursive port on a raised stack. See [alg-trees.md § 7](architecture/alg-trees.md#alg-trees-recursion).
+- Recursion (TR7, issues #67 and #166): 18 recursions the default options reach (issue #67) and 10 that options or a
+  lean tree reach (issue #166: vertiflex `BEND`, radial `LEAF_NUMBER`, `POLAR_COORDINATE` and both compactors, mrtree
+  `weighting` and `TreeUtil.getLeftMost`, plus core `BasicProgressMonitor.internalWorked`) are explicit-stack loops
+  (AC6), each proven against a verbatim recursive twin (`*.explicit-stack.test.ts`). The four recursions nothing at the
+  pin calls stay verbatim, and so does `RadialUtil.findRootOfNode`, which the polar sorter calls once on its first list
+  (no configuration needed it). A path and a caterpillar per algorithm and option complete at the oracle's depth
+  (10,000, except 9,000 for radial `POLAR_COORDINATE` on a path and 6,000, time-capped, for the lean tree) in oracle and
+  port, with layouts equal at 1e-6 and byte-identical to the recursive port on a raised stack. Completing is not speed:
+  the unconverted port's mrtree runs at 10,000 take about 42 to 60 minutes against the oracle's 4 to 9 (issue #168). See
+  [alg-trees.md § 7](architecture/alg-trees.md#alg-trees-recursion).
 
 ### Upstream quirks kept (mission 8a) {#alg-trees-quirks}
 
@@ -2118,6 +2124,10 @@ radial:
 - `PolarCoordinateSorter.java:84`: the `arc <= DEGREE_135` false arm is reachable only for a NaN arc.
 - Radial position-based options need `org.eclipse.elk.position` on every node (`NullPointerException` at `RadialUtil.java:154`
   otherwise); `compactor=RADIAL_COMPACTION` with `sorter=POLAR_COORDINATE` throws it too.
+- `RadialUtil.java:128-139` `getNumberOfLeaves` counts by walking every path, with no memo, and radial runs no tree
+  check, so a graph whose nodes share children (a chain of diamonds) costs time exponential in its depth before
+  `LEAF_NUMBER` wedges are placed; the depth check does not bound it, because the stack stays shallow. The port keeps
+  the walk; untrusted input must be a tree.
 
 vertiflex:
 
@@ -2155,7 +2165,8 @@ vertiflex:
   `interactiveRectpacking_{hierarchy,oneBigNode}` (each algorithm), `missing layoutOptions.desiredPosition` and
   `desiredEdgeLength` (rectpacking and force). Ruled a harness limit (issue #68 item A); all seven are `ok` since row 9
   registered every provider (issue #40).
-- Stack depth: the six probe shapes complete at the oracle's measured depth of 10,000 (issue #67). An explicit-stack loop
+- Stack depth: the six probe shapes complete at the oracle's measured depth of 10,000 (issue #67), and so do the
+  option-gated configurations of issue #166 at theirs. An explicit-stack loop
   throws the `RangeError` of stack exhaustion beyond 100,000 activations (`src/java/lang/StackDepth.ts`), where the Java
   recursion throws `StackOverflowError` at the JVM's own limit (15,000 was the deepest tree the oracle completed); the
   173 cyclic sweep cases and the `NodePlacer.java:341` rows throw on both sides as before. The limit is issue #167

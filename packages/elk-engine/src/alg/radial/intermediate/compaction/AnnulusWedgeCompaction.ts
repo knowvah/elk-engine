@@ -3,6 +3,7 @@ import type { ElkNode } from '../../../../graph/ElkNode.js';
 import { CoreOptions } from '../../../../core/options/CoreOptions.js';
 import { LinkedHashMultimap } from '../../../../guava/LinkedHashMultimap.js';
 import type { Multimap } from '../../../../guava/Multimap.js';
+import { checkStackDepth } from '../../../../java/lang/StackDepth.js';
 import { identity } from '../../../../java/util/HashStrategy.js';
 import { InternalProperties } from '../../InternalProperties.js';
 import { RadialOptions } from '../../options/RadialOptions.js';
@@ -73,6 +74,17 @@ export class AnnulusWedgeCompaction extends AbstractRadiusExtensionCompaction im
   /**
    * Contract each wedge by shortening the incoming edge as long as no overlaps occurs.
    *
+   * The recursive call of `AnnulusWedgeCompaction.java:118` (`contractWedge(wedgeParent, currentRadiusNodes,
+   * radialPredecessor, radialSuccessor, nextLevelNodes)`) is the activation's last statement, so the only state a suspended
+   * activation holds is its arguments: the loop shifts them, the current level becoming the next `predecessors` and the next
+   * level the next `currentRadiusNodes`; `wedgeParent` and the radial neighbours stay. AC6 (#166): explicit stack, same
+   * visit, side-effect and accumulation order. The levels entered are depth-checked (`checkStackDepth`: Java's
+   * `StackOverflowError` on a recursion without end). The check bounds the levels, not their size: on a cyclic successor
+   * structure that branches, the level list grows each step and exhausts time or memory first, as in the Java.
+   *
+   * `wedgeParent` is no longer read: the Java only forwards it to its recursive call, which the loop replaces. It stays for
+   * signature parity with `AnnulusWedgeCompaction.java:97`.
+   *
    * @param wedgeParent The node which determines the wedge.
    * @param predecessors The tree predecessor.
    * @param radialPredecessor The radial predecessor wedge node.
@@ -86,9 +98,38 @@ export class AnnulusWedgeCompaction extends AbstractRadiusExtensionCompaction im
     radialSuccessor: ElkNode,
     currentRadiusNodes: ElkNode[],
   ): void {
+    let levelPredecessors = predecessors;
+    let levelNodes = currentRadiusNodes;
+    let depth = 0;
+    for (;;) {
+      checkStackDepth(++depth);
+      const nextLevelNodes = this.contractWedgeLevel(levelPredecessors, radialPredecessor, radialSuccessor, levelNodes);
+      if (nextLevelNodes.length === 0) {
+        return;
+      }
+      levelPredecessors = levelNodes;
+      levelNodes = nextLevelNodes;
+    }
+  }
+
+  /**
+   * The body of one Java activation of `contractWedge` (`AnnulusWedgeCompaction.java:99-117`): contracts the level, then
+   * returns the next level, sorted if it is not empty, which is the argument of the recursive call (none if it is empty).
+   *
+   * @see org.eclipse.elk.alg.radial/src/org/eclipse/elk/alg/radial/intermediate/compaction/AnnulusWedgeCompaction.java
+   */
+  private contractWedgeLevel(
+    predecessors: ElkNode[],
+    radialPredecessor: ElkNode,
+    radialSuccessor: ElkNode,
+    currentRadiusNodes: ElkNode[],
+  ): ElkNode[] {
     let isOverlapping = this.overlapping(predecessors, radialPredecessor, radialSuccessor, currentRadiusNodes);
     let wasContracted = false;
 
+    // Code review: this contraction loop never ends on a node that steps across the root's center, as in
+    // the Java, and checkStackDepth does not cover it. Revisit if radial layout is exposed to untrusted
+    // graphs, or when the #167 limit ruling is made (then add the hazard to docs/conformance.md).
     while (!isOverlapping) {
       this.contractLayer(currentRadiusNodes, true);
       wasContracted = true;
@@ -105,8 +146,8 @@ export class AnnulusWedgeCompaction extends AbstractRadiusExtensionCompaction im
       if (this.sorter !== null) {
         this.sorter.sort(nextLevelNodes);
       }
-      this.contractWedge(wedgeParent, currentRadiusNodes, radialPredecessor, radialSuccessor, nextLevelNodes);
     }
+    return nextLevelNodes;
   }
 
   /**

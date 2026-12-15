@@ -5,6 +5,7 @@ import type { IElkProgressMonitor } from '../../../core/util/IElkProgressMonitor
 import type { IProperty } from '../../../graph/properties/IProperty.js';
 import { PropertyHolderComparator } from '../../../graph/properties/PropertyHolderComparator.js';
 import * as Int32 from '../../../java/lang/Int32.js';
+import { checkStackDepth } from '../../../java/lang/StackDepth.js';
 import { LinkedList } from '../../../java/util/LinkedList.js';
 import type { TEdge } from '../graph/TEdge.js';
 import type { TGraph } from '../graph/TGraph.js';
@@ -28,6 +29,35 @@ function sortList<E>(list: LinkedList<E>, comparator: (a: E, b: E) => number): v
 
 /** `Integer.compare(a, b)` of two `int` values. */
 const compareInts = (a: number, b: number): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * One suspended `orderLevelFanDescendants` activation (NodeOrderer.java:107): its monitor, the position of its loop over
+ * `inners`, its `leaves`, `pos`, `size` and `sortProperty`, and the inner node whose child activation is running, with
+ * that activation's `children` list (`null` while none runs). `tPNode` is set together with `children` each time a
+ * child activation starts and is read only while `children` is non-null, so it is non-null wherever it is read.
+ */
+interface FanDescendantsFrame {
+  readonly progressMonitor: IElkProgressMonitor;
+  readonly inners: Iterator<TNode>;
+  readonly leaves: LinkedList<TNode>;
+  pos: number;
+  readonly size: number;
+  readonly sortProperty: IProperty<number>;
+  tPNode: TNode | null;
+  children: LinkedList<TNode> | null;
+}
+
+/**
+ * One suspended `orderLevelConstraint` activation (NodeOrderer.java:198): its monitor, its `inners`, the index of the next
+ * inner node and the running child activation's `children` list (`null` while none runs; its parent is
+ * `inners[index - 1]`).
+ */
+interface ConstraintFrame {
+  readonly progressMonitor: IElkProgressMonitor;
+  readonly inners: TNode[];
+  index: number;
+  children: LinkedList<TNode> | null;
+}
 
 /**
  * This phase orders the nodes of each level by separating the nodes into leaves and inner nodes. It then fills
@@ -92,8 +122,59 @@ export class NodeOrderer implements ILayoutPhase<TreeLayoutPhases, TGraph> {
   /**
    * Order each level by separating the nodes into leaves and inner nodes. And then fill gaps with corresponding leaves.
    * This ordering will be applied when using orderWighting FAN / DESCENDANTS
+   *
+   * The recursive call of NodeOrderer.java:154 runs once per inner node of a level, so a level as deep as the tree
+   * holds as many Java activations. AC6 (#166): explicit stack, same visit, side-effect and accumulation order. One
+   * {@link FanDescendantsFrame} is one suspended activation: at each inner node, in order, `POSITION`, then
+   * `getChildrenCopy()`, then `subTask(1 / size)` (the call's arguments), then the child's entry; when the child's frame
+   * pops (after its `done()`), the parent's reverse-position sort, edge reset and gap filling, which updates `pos`.
    */
   private orderLevelFanDescendants(currentLevel: LinkedList<TNode>, progressMonitor: IElkProgressMonitor): void {
+    const stack: FanDescendantsFrame[] = [this.enterLevelFanDescendants(currentLevel, progressMonitor)];
+    checkStackDepth(stack.length);
+    while (stack.length > 0) {
+      const frame = stack[stack.length - 1]!;
+      if (frame.children !== null) {
+        // the child activation returned: the post-call steps of the Java loop body
+        const byPosition = PropertyHolderComparator.with(InternalProperties.POSITION);
+        // order the children by their reverse position
+        sortList(frame.children, (a, b) => byPosition(b, a));
+        // reset the list of children with the new order
+        NodeOrderer.resetOutgoingEdges(frame.tPNode!, frame.children);
+        // fill gaps with leafs
+        frame.pos = NodeOrderer.fillGapsWithLeaves(frame.tPNode!, frame.leaves, frame.sortProperty, frame.pos);
+        frame.children = null;
+      }
+      const next = frame.inners.next();
+      if (next.done === true) {
+        frame.progressMonitor.done();
+        stack.pop();
+        continue;
+      }
+      const tPNode = next.value;
+      tPNode.setProperty(InternalProperties.POSITION, frame.pos++);
+
+      // set the position of the children and set them in order
+      const children = tPNode.getChildrenCopy();
+      const subMonitor = frame.progressMonitor.subTask(Int32.div(1, frame.size))!;
+      frame.tPNode = tPNode;
+      frame.children = children;
+      stack.push(this.enterLevelFanDescendants(children, subMonitor));
+      // Java's StackOverflowError of a recursion too deep, raised from this class
+      checkStackDepth(stack.length);
+    }
+  }
+
+  /**
+   * The entry of one `orderLevelFanDescendants` activation, up to its loop over the inner nodes: `begin`, the sort, the
+   * split into inner nodes and leaves and, without inner nodes, the leaves' positions. Returns the suspended activation.
+   *
+   * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p2order/NodeOrderer.java
+   */
+  private enterLevelFanDescendants(
+    currentLevel: LinkedList<TNode>,
+    progressMonitor: IElkProgressMonitor,
+  ): FanDescendantsFrame {
     progressMonitor.begin('Processor arrange level', 1);
 
     let sortProperty = InternalProperties.FAN;
@@ -120,28 +201,11 @@ export class NodeOrderer implements ILayoutPhase<TreeLayoutPhases, TGraph> {
       for (const tENode of leaves) {
         tENode.setProperty(InternalProperties.POSITION, pos++);
       }
-    } else {
-      // order each level of descendants of the inner nodes
-      const size = inners.size();
-      for (const tPNode of inners) {
-        tPNode.setProperty(InternalProperties.POSITION, pos++);
-
-        // set the position of the children and set them in order
-        const children = tPNode.getChildrenCopy();
-        this.orderLevelFanDescendants(children, progressMonitor.subTask(Int32.div(1, size))!);
-
-        // order the children by their reverse position
-        const byPosition = PropertyHolderComparator.with(InternalProperties.POSITION);
-        sortList(children, (a, b) => byPosition(b, a));
-
-        // reset the list of children with the new order
-        NodeOrderer.resetOutgoingEdges(tPNode, children);
-
-        // fill gaps with leafs
-        pos = NodeOrderer.fillGapsWithLeaves(tPNode, leaves, sortProperty, pos);
-      }
     }
-    progressMonitor.done();
+    // order each level of descendants of the inner nodes (an empty `inners` ends the activation at once)
+    const size = inners.size();
+    const it = inners[Symbol.iterator]();
+    return { progressMonitor, inners: it, leaves, pos, size, sortProperty, tPNode: null, children: null };
   }
 
   /** The index of the first leave of the sorted level, found by walking back from its end (`firstOcc` of the Java). */
@@ -199,8 +263,49 @@ export class NodeOrderer implements ILayoutPhase<TreeLayoutPhases, TGraph> {
     return pos;
   }
 
-  /** Order each level by moving the nodes with a position constraint option to that position. */
+  /**
+   * Order each level by moving the nodes with a position constraint option to that position.
+   *
+   * The recursive call of NodeOrderer.java:280 runs once per inner node of a level. AC6 (#166): explicit stack, same
+   * visit, side-effect and accumulation order. One {@link ConstraintFrame} is one suspended activation: at each inner
+   * node, `getChildrenCopy()`, then `subTask(1 / inners.length)`, then the child's entry; when the child's frame pops
+   * (after its `done()`), the parent's position sort and edge reset.
+   */
   private orderLevelConstraint(currentLevel: LinkedList<TNode>, progressMonitor: IElkProgressMonitor): void {
+    const stack: ConstraintFrame[] = [this.enterLevelConstraint(currentLevel, progressMonitor)];
+    checkStackDepth(stack.length);
+    while (stack.length > 0) {
+      const frame = stack[stack.length - 1]!;
+      if (frame.children !== null) {
+        // Order the children by their position
+        sortList(frame.children, PropertyHolderComparator.with(InternalProperties.POSITION));
+        // Reset the list of children with the new order
+        NodeOrderer.resetOutgoingEdges(frame.inners[frame.index - 1]!, frame.children);
+        frame.children = null;
+      }
+      if (frame.index >= frame.inners.length) {
+        frame.progressMonitor.done();
+        stack.pop();
+        continue;
+      }
+      const tPNode = frame.inners[frame.index++]!;
+      // Recursive call
+      const children = tPNode.getChildrenCopy();
+      const subMonitor = frame.progressMonitor.subTask(Int32.div(1, frame.inners.length))!;
+      frame.children = children;
+      stack.push(this.enterLevelConstraint(children, subMonitor));
+      // Java's StackOverflowError of a recursion too deep, raised from this class
+      checkStackDepth(stack.length);
+    }
+  }
+
+  /**
+   * The entry of one `orderLevelConstraint` activation, up to its loop over the inner nodes: `begin`, the debug log, the
+   * placement by priority and the positions. Returns the suspended activation.
+   *
+   * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p2order/NodeOrderer.java
+   */
+  private enterLevelConstraint(currentLevel: LinkedList<TNode>, progressMonitor: IElkProgressMonitor): ConstraintFrame {
     progressMonitor.begin('Processor arrange level', 1);
 
     if (this.debug) {
@@ -229,19 +334,7 @@ export class NodeOrderer implements ILayoutPhase<TreeLayoutPhases, TGraph> {
 
     // Recursive calls, apply node positions
     const inners = level.filter((x) => x.getProperty(InternalProperties.FAN) !== 0);
-    for (const tPNode of inners) {
-      // Recursive call
-      const children = tPNode.getChildrenCopy();
-      this.orderLevelConstraint(children, progressMonitor.subTask(Int32.div(1, inners.length))!);
-
-      // Order the children by their position
-      sortList(children, PropertyHolderComparator.with(InternalProperties.POSITION));
-
-      // Reset the list of children with the new order
-      NodeOrderer.resetOutgoingEdges(tPNode, children);
-    }
-
-    progressMonitor.done();
+    return { progressMonitor, inners, index: 0, children: null };
   }
 
   /** Whether `pos` is a free slot of `sortedNodes` (the repeated `pos < length && pos >= 0 && sortedNodes[pos] == null`). */
