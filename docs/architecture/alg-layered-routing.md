@@ -96,6 +96,8 @@ hyperedge_merging,hierarchical_ports}/**` and `tickets/layered/{726,341,371}` in
 
 ## 3. Recursion rewrites (R8, B8) {#part-e-recursion}
 
+Since issue #167 both loops below call `checkStackDepth` after each frame push.
+
 | Java                                                                                                                                         | Verdict                                                                  | TS shape                                                                                                                                                                 |
 | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `HyperedgeDummyMerger.dfs` (`HyperedgeDummyMerger.java:238`)                                                                                 | true recursion over the ports of one hyperedge (the planning scan's one) | explicit-stack loop reproducing the visit and `index` order; a verbatim twin agrees on all 51 hyperedge rows, a 100-dummy chain and a 5,000-port chain under `--jitless` |

@@ -3,6 +3,7 @@ import { compare as doubleCompare } from '../../../java/lang/DoubleCompare.js';
 import * as Float32 from '../../../java/lang/Float32.js';
 import * as Int32 from '../../../java/lang/Int32.js';
 import { checkCast } from '../../../java/lang/JavaCast.js';
+import { checkStackDepth } from '../../../java/lang/StackDepth.js';
 import { ArrayListIterator } from '../../../java/util/ListIterator.js';
 import type { Random } from '../../../java/util/Random.js';
 import type { LNode } from '../graph/LNode.js';
@@ -10,9 +11,9 @@ import { NodeType } from '../graph/LNodeNodeType.js';
 import type { LPort } from '../graph/LPort.js';
 import { InternalProperties } from '../options/InternalProperties.js';
 import { LayeredOptions } from '../options/LayeredOptions.js';
-import { PortType } from '../options/PortType.js';
 import type { AbstractBarycenterPortDistributor } from './AbstractBarycenterPortDistributor.js';
 import type { BarycenterHeuristicBarycenterState } from './BarycenterHeuristicBarycenterState.js';
+import { portTypeFor } from './BarycenterHeuristicPortTypeFor.js';
 import type { ForsterConstraintResolver } from './ForsterConstraintResolver.js';
 import type { ICrossingMinimizationHeuristic } from './ICrossingMinimizationHeuristic.js';
 import { insertionSort } from './ModelOrderBarycenterHeuristicInsertionSort.js';
@@ -295,6 +296,7 @@ export class BarycenterHeuristic implements ICrossingMinimizationHeuristic {
       associates: null,
       pending: null,
     });
+    checkStackDepth(stack.length); // one frame per Java activation of `calculateBarycenter` (`:243`, `:264`)
     return true;
   }
 
@@ -418,7 +420,7 @@ export class BarycenterHeuristic implements ICrossingMinimizationHeuristic {
   minimizeCrossings(order: LNode[][], freeLayerIndex: number, forwardSweep: boolean, isFirstSweep: boolean): boolean {
     if (!this.isFirstLayer(order, freeLayerIndex, forwardSweep)) {
       const fixedLayer = order[freeLayerIndex - this.changeIndex(forwardSweep)]!;
-      this.portDistributor.calculatePortRanks(fixedLayer, this.portTypeFor(forwardSweep));
+      this.portDistributor.calculatePortRanks(fixedLayer, portTypeFor(forwardSweep));
     }
 
     const firstNodeInLayer = order[freeLayerIndex]![0]!;
@@ -460,11 +462,6 @@ export class BarycenterHeuristic implements ICrossingMinimizationHeuristic {
   /** @see BarycenterHeuristic.java:379 */
   private changeIndex(dir: boolean): number {
     return dir ? 1 : -1;
-  }
-
-  /** @see BarycenterHeuristic.java:383 */
-  private portTypeFor(direction: boolean): PortType {
-    return direction ? PortType.OUTPUT : PortType.INPUT;
   }
 
   /** @see BarycenterHeuristic.java:387 */

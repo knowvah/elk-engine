@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import * as JavaInteger from '../../../java/lang/JavaInteger.js';
+import { checkStackDepth } from '../../../java/lang/StackDepth.js';
 import { InternalProperties } from '../options/InternalProperties.js';
 import type { LEdge } from './LEdge.js';
 import type { LGraph } from './LGraph.js';
@@ -47,6 +48,7 @@ export class Tarjan {
 
   stronglyConnected(v: LNode): void {
     const frames: TarjanFrame[] = [this.enter(v)];
+    checkStackDepth(frames.length); // one frame per activation of Tarjan.java:56 (the root activation)
     while (frames.length > 0) {
       const frame = frames[frames.length - 1]!;
       const next = frame.edges.next();
@@ -63,6 +65,7 @@ export class Tarjan {
       const target = this.visitEdge(frame.v, next.value);
       if (target !== null) {
         frames.push(this.enter(target));
+        checkStackDepth(frames.length); // one frame per nested activation of Tarjan.java:76
       }
     }
   }

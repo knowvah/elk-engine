@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import * as Lists from '../../../../guava/Lists.js';
+import { checkStackDepth } from '../../../../java/lang/StackDepth.js';
 import { unboxDouble } from '../../../../java/lang/Unbox.js';
 import type { LGraph } from '../../graph/LGraph.js';
 import type { LNode } from '../../graph/LNode.js';
@@ -189,6 +190,7 @@ export class BKCompactor implements ICompactor {
     const first = this.enterBlock(root, bal);
     if (first !== null) {
       stack.push(first);
+      checkStackDepth(stack.length); // one frame per Java activation of `placeBlock` (`BKCompactor.java:167`)
     }
 
     while (stack.length > 0) {
@@ -205,6 +207,7 @@ export class BKCompactor implements ICompactor {
         if (next !== null) {
           frame.descended = true;
           stack.push(next);
+          checkStackDepth(stack.length); // one frame per Java activation of `placeBlock` (`BKCompactor.java:208`)
           continue;
         }
       }

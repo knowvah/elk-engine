@@ -450,8 +450,7 @@ three other frame layouts (parallel arrays, the top frame in locals) cost the sa
 **The depth check.** The six loops call `checkStackDepth` (`src/java/lang/StackDepth.ts`) after each frame push, as every loop
 of #67 and #70 does: beyond 100,000 suspended activations they throw the `RangeError` of V8's own stack exhaustion, where the JVM
 throws `StackOverflowError`. None of the six can run without end, because the trees are acyclic (`addNode` builds them from
-`NaiveMinST`'s output). `compactTree` and `growAt`, the PK6 loops, predate the check and have none; whether they gain it is
-question 3 of issue #167.
+`NaiveMinST`'s output). `compactTree` and `growAt`, the PK6 loops, predated the check; by the ruling of issue #167 they call it too.
 
 **The one recursion left.** `ShrinkTreeCompactionPhase.draw` stays verbatim. It runs only with `org.eclipse.elk.debugMode`
 (`DEBUG_SVG`, set in `ElkGraphImporter.instantiateGraph` of `src/alg/spore`), where the JVM writes one whole-tree SVG file per compaction step, so no depth bar can

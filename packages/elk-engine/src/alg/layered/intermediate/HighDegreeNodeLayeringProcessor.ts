@@ -7,6 +7,7 @@ import { devAssert } from '../../../java/lang/DevAssert.js';
 import { IndexOutOfBoundsException } from '../../../java/lang/IndexOutOfBoundsException.js';
 import * as Int32 from '../../../java/lang/Int32.js';
 import { MAX_VALUE as INTEGER_MAX_VALUE } from '../../../java/lang/JavaInteger.js';
+import { checkStackDepth } from '../../../java/lang/StackDepth.js';
 import type { ListIterator } from '../../../java/util/ListIterator.js';
 import { ArrayListIterator } from '../../../java/util/ListIterator.js';
 import type { LEdge } from '../graph/LEdge.js';
@@ -286,6 +287,8 @@ export class HighDegreeNodeLayeringProcessor implements ILayoutProcessor<LGraph>
     const stack: { node: LNode; depth: number }[] = [{ node: root, depth: 0 }];
     while (stack.length > 0) {
       const { node, depth } = stack.pop()!;
+      // the pop enters the Java activation of `:263`, `depth + 1` deep (the stack holds pending children)
+      checkStackDepth(depth + 1);
       // Java's `assert layers.size() > 0` (HighDegreeNodeLayeringProcessor.java:255) of the recursive call: that call's
       // list is `layers.subList(depth, size)`.
       devAssert(() => layers.length - depth > 0);
@@ -411,6 +414,8 @@ export class HighDegreeNodeLayeringProcessor implements ILayoutProcessor<LGraph>
 
     // recursively check subtrees
     stack.push({ root, edges: descendantEdges(root)[Symbol.iterator](), currentHeight: 0 });
+    // one frame per activation of HighDegreeNodeLayeringProcessor.java:330 (self-call `:355`); a leaf pushes no frame
+    checkStackDepth(stack.length);
     return null;
   }
 

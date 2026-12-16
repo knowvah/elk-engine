@@ -4,6 +4,7 @@ import type { LNode } from '../graph/LNode.js';
 import type { Layer } from '../graph/Layer.js';
 import { PortSide } from '../../../core/options/PortSide.js';
 import * as Lists from '../../../guava/Lists.js';
+import { checkStackDepth } from '../../../java/lang/StackDepth.js';
 import { JUNCTION, OTHER, VISITED } from './NetworkSimplexPlacerConstants.js';
 import { Path } from './NetworkSimplexPlacerPath.js';
 import type { NetworkSimplexPlacerState } from './NetworkSimplexPlacerState.js';
@@ -39,7 +40,10 @@ export function identifyPaths(s: NetworkSimplexPlacerState): Path[] {
  * repeats the body; the statement order and effects are those of the recursive call.
  */
 export function follow(s: NetworkSimplexPlacerState, edge: LEdge, current: LNode, path: Path): Path {
+  let activations = 0;
   for (;;) {
+    // each iteration stands for one Java activation of `follow` (`NetworkSimplexPlacer.java:1265`)
+    checkStackDepth(++activations);
     const other = edge.getOther(current)!;
     path.add(edge);
 

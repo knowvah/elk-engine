@@ -75,7 +75,8 @@ getGraph/getNestedGraph`, `LGraph.getParentNode`); call sites that Java derefere
 - **`Tarjan.stronglyConnected`** is an explicit-stack loop (AC6) proven against a verbatim recursive reference on 80
   random graphs, 200-node chains and nested SCCs, and under `--jitless` at 10,000 nodes where the reference overflows.
   Its two hash containers (`nodeToSCCID`, the per-SCC `HashSet`) are insertion-ordered `Map`/`Set` (AD-10): a 7b
-  replay mismatch traced to either is that mission's stop.
+  replay mismatch traced to either is that mission's stop. It calls `checkStackDepth` after each frame push
+  (issue #167).
 - **Java `assert` sites** are `devAssert` calls (translation rules 6.8; `ElkGraphImporter.java:205, 620-621, 789`,
   `LNode.setGraph`, `createExternalPortDummy` ×2). Tests and site vectors drive the last three into the state the
   Java asserts reject under `-ea` (issue #113), with assertions off for that step. `NodeFlexibility.isAtLeast` keeps Java's
@@ -293,6 +294,9 @@ under `--pool=forks --execArgv=--jitless`: `DepthFirstCycleBreaker.dfs`, `DFSNod
 `LongestPathSourceLayerer.visit`, `NetworkSimplexLayerer.connectedComponentsDFS`, `NodePromotion`'s promotion
 cascade, `HighDegreeNodeLayeringProcessor.isTreeRoot`/`moveTree` (the brief's `degree` and
 `LayerConstraintPreprocessor.hide` are not recursive). `BasicCycleBreakerTest`'s own `dfs` follows the same rule.
+Since issue #167 each loop calls `checkStackDepth` after each frame push (`moveTree` at the pop, where its stack holds
+pending children, not activations): beyond 100,000 activations it throws the `RangeError` of stack exhaustion, where
+the oracle threw `StackOverflowError` at 100,002 on every one a probe reached.
 
 ### 8.4 Two Java idioms the port had to reproduce {#part-b-idioms}
 
@@ -432,7 +436,8 @@ returns 0 there (AD-10, journaled with the Java lines).
   `ElkReflect.isCloneable` is false for frozen objects, so the TS `changed` list matches the oracle's.
 - **Recursion (C7).** `BarycenterHeuristic.calculateBarycenter` is an explicit-stack loop proven against a verbatim
   twin on the rows and a 5,000-node chain under `--pool=forks --execArgv=--jitless`; the resolver, distributor and
-  processor candidates are overloads, not recursion.
+  processor candidates are overloads, not recursion. The loop calls
+  `checkStackDepth` after each frame push (issue #167).
 - **Guava views (C8, C9).** `CrossingsCounter.java:337,354` build a `TreeSet` and copy it: `Sets.newTreeSet(elements,
 comparator)` over the same insertion sequence. `GreedyPortDistributor.java:80,123-128` sets ports through
   `Lists.reverse(node.getPortSideView(side))`: the reversed view writes through the 7a port-side proxy (proven by a

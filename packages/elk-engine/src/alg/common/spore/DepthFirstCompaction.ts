@@ -72,11 +72,15 @@ export class DepthFirstCompaction {
    */
   private static compactTree(tree: Tree<Node>): void {
     const stack: CompactFrame[] = [{ tree, next: 0 }];
+    // Java's StackOverflowError: one frame per open DepthFirstCompaction.java:68 activation
+    checkStackDepth(stack.length);
     while (stack.length > 0) {
       const frame = stack[stack.length - 1]!;
       if (frame.next < frame.tree.children.length) {
         // first compact the children of the current node
         stack.push({ tree: frame.tree.children[frame.next++]!, next: 0 });
+        // one frame per open DepthFirstCompaction.java:68 activation (the self-call of :70)
+        checkStackDepth(stack.length);
       } else {
         DepthFirstCompaction.removeUnderlap(frame.tree);
         stack.pop();

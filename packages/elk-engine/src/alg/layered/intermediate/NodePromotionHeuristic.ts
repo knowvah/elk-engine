@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 import { Pair } from '../../../core/util/Pair.js';
 import * as Int32 from '../../../java/lang/Int32.js';
+import { checkStackDepth } from '../../../java/lang/StackDepth.js';
 import type { LEdge } from '../graph/LEdge.js';
 import type { LGraph } from '../graph/LGraph.js';
 import type { LNode } from '../graph/LNode.js';
@@ -117,6 +118,7 @@ function applyOrRestore(s: NodePromotionState, run: MagicRun, promotionPair: Pai
  */
 export function promoteNode(s: NodePromotionState, node: LNode): Pair<number, boolean> {
   const stack: PromoteFrame[] = [enterPromoteNode(s, node)];
+  checkStackDepth(stack.length); // one frame per activation of NodePromotion.java:629 (the root call)
   let returned: readonly [number, boolean] | null = null;
   while (stack.length > 0) {
     const frame = stack[stack.length - 1]!;
@@ -128,6 +130,7 @@ export function promoteNode(s: NodePromotionState, node: LNode): Pair<number, bo
     const masterNode = nextMasterNode(s, frame);
     if (masterNode !== null) {
       stack.push(enterPromoteNode(s, masterNode));
+      checkStackDepth(stack.length); // one frame per nested call of NodePromotion.java:677
     } else {
       s.layers[frame.node.id] = frame.nodeLayerPos;
       frame.dummydiff = Int32.add(frame.dummydiff, s.degreeDiff[frame.node.id]![0]!);

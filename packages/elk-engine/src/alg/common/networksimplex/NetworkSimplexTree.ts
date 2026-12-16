@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 import * as Int32 from '../../../java/lang/Int32.js';
 import * as JavaInteger from '../../../java/lang/JavaInteger.js';
+import { checkStackDepth } from '../../../java/lang/StackDepth.js';
 import { LinkedList } from '../../../java/util/LinkedList.js';
 import type { NEdge } from './NEdge.js';
 import type { NNode } from './NNode.js';
@@ -87,12 +88,16 @@ function nextTightChild(state: NetworkSimplexState, frame: Frame): NNode | null 
 export function tightTreeDFS(state: NetworkSimplexState, node: NNode): number {
   node.treeNode = true;
   const stack: Frame[] = [enterFrame(node, 1)];
+  // Java's StackOverflowError: one frame per open NetworkSimplex.java:520 activation
+  checkStackDepth(stack.length);
   for (;;) {
     const frame = stack[stack.length - 1] as Frame;
     const child = nextTightChild(state, frame);
     if (child !== null) {
       child.treeNode = true;
       stack.push(enterFrame(child, 1));
+      // one frame per open NetworkSimplex.java:520 activation (the self-calls of :530 and :537)
+      checkStackDepth(stack.length);
     } else {
       stack.pop();
       const parent = stack[stack.length - 1];
@@ -148,11 +153,15 @@ function nextPostorderChild(state: NetworkSimplexState, frame: Frame): NNode | n
  */
 export function postorderTraversal(state: NetworkSimplexState, node: NNode): number {
   const stack: Frame[] = [enterFrame(node, JavaInteger.MAX_VALUE)];
+  // Java's StackOverflowError: one frame per open NetworkSimplex.java:586 activation
+  checkStackDepth(stack.length);
   for (;;) {
     const frame = stack[stack.length - 1] as Frame;
     const child = nextPostorderChild(state, frame);
     if (child !== null) {
       stack.push(enterFrame(child, JavaInteger.MAX_VALUE));
+      // one frame per open NetworkSimplex.java:586 activation (the self-call of :591)
+      checkStackDepth(stack.length);
     } else {
       stack.pop();
       state.poID[frame.node.internalId] = state.postOrder;

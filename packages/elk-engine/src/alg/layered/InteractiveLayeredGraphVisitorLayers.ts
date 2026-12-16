@@ -5,6 +5,7 @@ import type { ElkNode } from '../../graph/ElkNode.js';
 import { isElkNode } from '../../graph/ElkNode.js';
 import { isElkPort } from '../../graph/ElkPort.js';
 import { add, sub } from '../../java/lang/Int32.js';
+import { checkStackDepth } from '../../java/lang/StackDepth.js';
 import { unboxInteger } from '../../java/lang/Unbox.js';
 import {
   getChainByAllNodes,
@@ -351,11 +352,13 @@ function shiftEdge(frame: ShiftFrame, edge: ElkEdge, layerNodes: ElkNode[][]): v
  */
 export function shiftOtherNodes(movedNode: ElkNode, layer: number, layerNodes: ElkNode[][], incoming: boolean): void {
   const stack: ShiftFrame[] = [openFrame(movedNode, layer, layerNodes, incoming)];
+  checkStackDepth(stack.length); // one frame per activation of InteractiveLayeredGraphVisitor.java:363 (the root call)
   while (stack.length > 0) {
     const frame = stack[stack.length - 1] as ShiftFrame;
     const call = frame.pending.shift();
     if (call !== undefined) {
       stack.push(openFrame(call.node, add(frame.layer, 1), layerNodes, call.incoming));
+      checkStackDepth(stack.length); // one frame per nested call of InteractiveLayeredGraphVisitor.java:415 and :416
     } else if (frame.index < frame.edges.length) {
       shiftEdge(frame, frame.edges[frame.index++] as ElkEdge, layerNodes);
     } else {

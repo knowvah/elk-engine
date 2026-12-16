@@ -5909,3 +5909,41 @@ in: the shared helper also carries the line scan, the name set reaches `.vitepre
 the include-range test covers every arm of its range check and skips `test/` at the top level only, and `scanFences`
 and `fencedLines` share one state machine. A second § 12 row (D6 allows one) gave way to a remedy in the failure
 message. Gates 1-7 green again; 53,450 tests (journal rows `review`).
+
+## Revision 2026-12-16 (stack-depth-ruling)
+
+Appended; no earlier line is edited. Queue mission for #167, on `chore/issue-queue` (plan and journal in
+`plans/stack-depth-ruling/`), under the maintainer's ruling of 2026-11-24 ("100000 seems like a good 'too big' value
+... the reasoning can and should be included as a comment near the constant"). No ref, golden, vector or landed
+expected value changed; no oracle patch or pin changed. Oracle: `8bca22f4` + patches 0001-0004 (built
+2026-11-25T00:05:58Z).
+
+**1. The ruling.** Q1: Java's `StackOverflowError` keeps a fixed-limit stand-in (`checkStackDepth`). Q2:
+`MAX_STACK_DEPTH` stays 100,000; its JSDoc now gives the reasons: the oracle depths of #67, #70, #76, #166 and this
+mission, why 1,000,000 was rejected, and what the limit costs. Q3, decided by the queue (D1): every explicit-stack loop
+that stands in for a Java recursion checks, whether or not it can run without end. Loops that are iterative in the
+Java, and recursions kept verbatim, do not check.
+
+**2. The calls.** The 23 loops that predated #67 now call `checkStackDepth`, each with a new
+`<Name>.stack-depth.test.ts` case at `MAX_STACK_DEPTH + 2` that failed before the call:
+
+- alg.layered (19): the DEPTH_FIRST, DFS_NODE_ORDER and INTERACTIVE cycle breakers; the Coffman-Graham, longest-path,
+  longest-path-source and network-simplex layerers; node promotion; `HighDegreeNodeLayeringProcessor.isTreeRoot` and
+  `moveTree`; `Tarjan`; the layered `ComponentsProcessor`; `HyperedgeDummyMerger`;
+  `InteractiveLayeredGraphVisitor.shiftOtherNodes`; `BarycenterHeuristic`; `BKCompactor.placeBlock`; the N6 loops
+  `fillSegment` and `follow`; `HyperEdgeSegment.addPortPositions`.
+- alg.common (3): `NetworkSimplex.tightTreeDFS` and `postorderTraversal`; `DepthFirstCompaction.compactTree`.
+- alg.spore (1): `GrowTreePhase.growAt`.
+
+`BarycenterHeuristic.portTypeFor` moved to a sibling file (D9).
+
+**3. Evidence.** Oracle probes at 100,002 activations threw `StackOverflowError` in the site's own recursion at 14
+sites. The other 9 rest on the 2 MB frame bound. No probe completed at a depth it reached.
+
+**Filed.**
+
+- #246 (`follow-up`): the draft translation rule § 6.11 for recursion at input depth.
+- knowvah/elk#61 (R2): the SCC cycle breakers never finish on 129+ nodes. The cause is `Tarjan.java:86`'s boxed
+  `Integer` `==`, which the port reproduces.
+
+Gates 1-7 green (journal).

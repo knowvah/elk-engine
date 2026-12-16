@@ -6,6 +6,7 @@ import * as Iterables from '../../../guava/Iterables.js';
 import { devAssert } from '../../../java/lang/DevAssert.js';
 import * as Int32 from '../../../java/lang/Int32.js';
 import * as JavaInteger from '../../../java/lang/JavaInteger.js';
+import { checkStackDepth } from '../../../java/lang/StackDepth.js';
 import { unboxInteger } from '../../../java/lang/Unbox.js';
 import { LayeredPhases } from '../LayeredPhases.js';
 import { LGRAPH_PROPERTY } from '../LayeredUnboxSources.js';
@@ -159,6 +160,8 @@ export class DFSNodeOrderCycleBreaker implements ILayoutPhase<LayeredPhases, LGr
       return;
     }
     const frames: Frame[] = [this.enter(start)];
+    // the root activation of `dfs` (`DFSNodeOrderCycleBreaker.java:146`): one frame per suspended activation
+    checkStackDepth(frames.length);
     while (frames.length > 0) {
       const frame = frames[frames.length - 1]!;
       if (frame.next >= frame.keys.length) {
@@ -184,6 +187,8 @@ export class DFSNodeOrderCycleBreaker implements ILayoutPhase<LayeredPhases, LGr
       } else if (!this.visited[target.id]) {
         // the recursive call `dfs(target)`; an already visited target returns at once
         frames.push(this.enter(target));
+        // the activations `dfs` holds at its self-call (`DFSNodeOrderCycleBreaker.java:205`): one per frame
+        checkStackDepth(frames.length);
       }
     }
   }

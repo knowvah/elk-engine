@@ -89,7 +89,9 @@ exactly; rows under ten nodes also carry the full 7a dump.
 
 Each candidate was confirmed against the Java first; a true recursion became a loop proven against a verbatim
 recursive twin in the test file on every row graph and on a 5,000-deep chain under `--pool=forks --execArgv=--jitless`
-(the twins themselves overflow at that depth with and without the JIT).
+(the twins themselves overflow at that depth with and without the JIT). Since issue #167 the three loops call
+`checkStackDepth`: `placeBlock` after each frame push, `fillSegment` and `follow` once per iteration, each iteration one
+Java activation.
 
 | Java                                               | Verdict                                                                     | TS shape                                                                                                                                           |
 | -------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |

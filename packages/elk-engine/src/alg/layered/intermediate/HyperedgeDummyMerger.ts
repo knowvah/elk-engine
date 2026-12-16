@@ -2,6 +2,7 @@
 import type { ILayoutProcessor } from '../../../core/alg/ILayoutProcessor.js';
 import { PortSide } from '../../../core/options/PortSide.js';
 import type { IElkProgressMonitor } from '../../../core/util/IElkProgressMonitor.js';
+import { checkStackDepth } from '../../../java/lang/StackDepth.js';
 import { NoSuchElementException } from '../../../java/util/NoSuchElementException.js';
 import type { LGraph } from '../graph/LGraph.js';
 import type { LNode } from '../graph/LNode.js';
@@ -245,6 +246,7 @@ export class HyperedgeDummyMerger implements ILayoutProcessor<LGraph> {
     const enter = (port: LPort): void => {
       port.id = index;
       stack.push({ port, connected: port.getConnectedPorts()[Symbol.iterator](), nodePorts: null });
+      checkStackDepth(stack.length); // one frame per activation of HyperedgeDummyMerger.java:238, from `:243`/`:250`
     };
 
     enter(p);

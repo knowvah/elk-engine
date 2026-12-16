@@ -975,6 +975,24 @@ Mission 6a ported `alg.common` except `nodespacing/**` and `NodeMicroLayout` (AC
   searches of force, stress and disco under [alg-force-disco.md § 5](architecture/alg-force-disco.md#alg-force-disco-recursion),
   the spore tree walks (`DepthFirstCompaction`, `GrowTreePhase`, `MinSTPhase`) under
   [alg-packing.md § 3.4](architecture/alg-packing.md#alg-packing-recursion).
+  **The depth check (ruling of issue #167, 2026-11-24).** Java's `StackOverflowError` is stood in for by a fixed limit,
+  `checkStackDepth` with `MAX_STACK_DEPTH` 100,000 activations (`src/java/lang/StackDepth.ts`, whose JSDoc carries the
+  reasoning and the measured oracle depths). Every explicit-stack loop that stands in for a Java recursion calls it,
+  whether or not the recursion can run without end; loops that are iterative in the Java too
+  (`NetworkSimplex.removeSubtrees`, `NetworkSimplexPlacer.postProcessTwoPaths`) and recursions the port keeps verbatim
+  (`NGraph.dfs`, `CompoundGraphPreprocessor.transformHierarchyEdges`) do not. The mission stack-depth-ruling added the
+  call to the 23 loops that predated the check, each with a `*.stack-depth.test.ts` case at `MAX_STACK_DEPTH + 2`: in
+  alg.layered `DepthFirstCycleBreaker.dfs`, `DFSNodeOrderCycleBreaker.dfs`, `InteractiveCycleBreaker.findCycles`,
+  `CoffmanGrahamLayerer.dfs`, `LongestPathLayerer.visit`, `LongestPathSourceLayerer.visit`,
+  `NetworkSimplexLayerer.connectedComponentsDFS`, `NodePromotion.promoteNode`,
+  `HighDegreeNodeLayeringProcessor.isTreeRoot` and `moveTree`, `Tarjan.stronglyConnected`, `ComponentsProcessor.dfs`,
+  `HyperedgeDummyMerger.dfs`, `InteractiveLayeredGraphVisitor.shiftOtherNodes`, `BarycenterHeuristic.calculateBarycenter`,
+  `BKCompactor.placeBlock`, `LinearSegmentsNodePlacer.fillSegment`, `NetworkSimplexPlacer.follow` and
+  `HyperEdgeSegment.addPortPositions`; in alg.common `NetworkSimplex.tightTreeDFS` and `postorderTraversal` and
+  `DepthFirstCompaction.compactTree`; in alg.spore `GrowTreePhase.growAt`. Oracle probes at 100,002 activations threw
+  `StackOverflowError` at every site they reached first (14 of the 23); the other 9 (`moveTree`, `shiftOtherNodes`,
+  `calculateBarycenter`, `placeBlock`, `addPortPositions`, `tightTreeDFS`, `postorderTraversal`, `compactTree` and
+  `growAt`) rest on the frame bound (100,001 activations in the 2 MB case stack leave under 21 bytes a frame).
 - **Exception class where Java dereferences null.** `SVGImage.addElementStr` after `removeGroup` of the current group:
   `IllegalStateException` (Java NPE; T2). Disconnected input to `NetworkSimplex` (`feasibleTree`): `TypeError` (Java
   NPE; T7). A null quadrant or `xMin` in `RectilinearConvexHull` and a null `lastX` in its event handler:
@@ -2182,8 +2200,8 @@ vertiflex:
   option-gated configurations of issue #166 at theirs. An explicit-stack loop
   throws the `RangeError` of stack exhaustion beyond 100,000 activations (`src/java/lang/StackDepth.ts`), where the Java
   recursion throws `StackOverflowError` at the JVM's own limit (15,000 was the deepest tree the oracle completed); the
-  173 cyclic sweep cases and the `NodePlacer.java:341` rows throw on both sides as before. The limit is issue #167
-  (`needs-ruling`).
+  173 cyclic sweep cases and the `NodePlacer.java:341` rows throw on both sides as before. The limit stands by the ruling
+  of issue #167 (see the alg.common AC6 entry).
 
 **Upstream typos (CLAUDE.md carve-out).** Two progress-monitor task names, message strings nothing branches on and no ref
 records: `AbsoluteXPlacer.java:32` "AbsolutPlacer" is "AbsolutePlacer" in the port (asserted by `VertiFlexPhases.test.ts`), and
@@ -2329,7 +2347,7 @@ interactive-constraints/interactiveRectpacking_{hierarchy,oneBigNode}` (`layoutO
   completes 16,000 (force, stress) and 40,000 (disco); a cold JVM throws on a 16,000-node force or stress path. With the two
   component searches as explicit-stack loops, a path and a caterpillar of that depth complete on Node's default stack for all
   three, byte-identical to the unconverted port run on a raised stack and equal to the oracle at 1e-6; all 2,710 sweep cases of the three algorithms classify as
-  before. Both loops call `checkStackDepth` (limit 100,000; issue #167, `needs-ruling`). At that depth the heap and the time limit
+  before. Both loops call `checkStackDepth` (limit 100,000, kept by the ruling of issue #167). At that depth the heap and the time limit
   the port, not the stack (issue #170, `follow-up`).
 - `Math.log` is bit-exact on the oracle's arm64 JVM 21.0.1 and unverified on x86_64 (FD3).
 - The held-back stress cases (issue #58), resolved after this mission. 8b left `STRESS_PENDING` untouched and showed that
