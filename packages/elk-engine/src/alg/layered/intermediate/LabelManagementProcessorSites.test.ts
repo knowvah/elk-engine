@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: EPL-2.0
 // Anchored case of LabelManagementProcessor (mission 7f2, T17a, G12): the S item of unreached.md for the labels of the
-// comment boxes attached to a node (`LabelManagementProcessor.ts:147,179`, `LabelManagementProcessor.java:126,155`). Every
-// literal below is copied from the recorded row; the expectations are never derived by hand (AD-13).
+// comment boxes attached to a node (`LabelManagementProcessor.manageAttachedComments` and
+// `doManageAttachedCommentLabels`, `LabelManagementProcessor.java:126,155`). Every literal below is copied from the
+// recorded row; the expectations are never derived by hand (AD-13).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { registerLayered } from '../../../../test/helpers/layered-framework-replay.js';
 import { labelsDump, type LabelsExpected } from '../../../../test/helpers/layered-labels-replay-dump.js';

@@ -18,10 +18,16 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, extname, join, relative } from 'node:path';
+import { basename, dirname, extname, join } from 'node:path';
 import { PACKAGE_ROOT, REPO_ROOT } from '../../tools/repo-root.js';
+import {
+  collect,
+  lineCitations as repoLineCitations,
+  REFS_DIR,
+  scanTree as repoScanTree,
+} from '../helpers/repo-text-files.js';
 
 const JAVA_EXTENSION = '.java';
 const TOOLS_DIR = join(PACKAGE_ROOT, 'tools');
@@ -32,8 +38,6 @@ const SCAN_DIRS: readonly string[] = [
   TOOLS_DIR,
 ];
 const GOLDEN_DIR = join(PACKAGE_ROOT, 'test', 'golden');
-const REFS_DIR = join(GOLDEN_DIR, 'refs');
-const SKIP_DIR_NAMES: ReadonlySet<string> = new Set(['node_modules', 'dist', 'coverage']);
 
 /**
  * A Java file name (group 1) with a line or a line range: `X.java:12`, `X.java:12-14`, `X.java#L12`, also with a
@@ -50,37 +54,15 @@ const CONVENTION =
   '(docs/translation-rules.md, "Conventions"); lines move with the next edit of the file';
 
 /** `<path>:<line>  <citation>` for every citation in `source` of a line of a file named in `names`. */
-function lineCitations(path: string, source: string, names: ReadonlySet<string>): string[] {
-  return source
-    .split('\n')
-    .flatMap((text, index) =>
-      [...text.matchAll(LINE_CITATION)]
-        .filter((match) => names.has(match[1] ?? ''))
-        .map((match) => `${path}:${String(index + 1)}  ${match[0]}`),
-    );
-}
-
-/** Every file under `dir` (absolute) that `keep` accepts, without the refs and the skipped directories. */
-function collect(dir: string, keep: (file: string) => boolean): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const child = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      const skipped = entry.name.startsWith('.') || SKIP_DIR_NAMES.has(entry.name) || child === REFS_DIR;
-      return skipped ? [] : collect(child, keep);
-    }
-    return keep(child) ? [child] : [];
-  });
-}
+const lineCitations = (path: string, source: string, names: ReadonlySet<string>): string[] =>
+  repoLineCitations(LINE_CITATION, path, source, names);
 
 const toolJavaNames = (): ReadonlySet<string> =>
   new Set(collect(TOOLS_DIR, (file) => extname(file) === JAVA_EXTENSION).map((file) => basename(file)));
 
 /** The line citations in all files under `dir`, with paths relative to `root`. */
-function scanTree(root: string, dir: string, names: ReadonlySet<string>): string[] {
-  return collect(dir, () => true).flatMap((file) =>
-    lineCitations(relative(root, file).split('\\').join('/'), readFileSync(file, 'utf8'), names),
-  );
-}
+const scanTree = (root: string, dir: string, names: ReadonlySet<string>): string[] =>
+  repoScanTree(root, dir, (path, source) => lineCitations(path, source, names));
 
 describe('fitness: the Java under tools/ is cited by name, not by line (issue #207)', () => {
   // Code review: this file is scanned too, so its fixtures use names no tools file has. Revisit if `tools/` gets a

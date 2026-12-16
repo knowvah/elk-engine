@@ -6,13 +6,13 @@ The eight arms of phase 3's barycenter machinery that mission 7h left unreached 
 `barycenter`). One is reached through layout by the graph of `candidates.json`; the other seven are dead in the Java
 (outcome 3). `J` is `plugins/org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered` at the pinned commit.
 
-| #     | Arm                                                                  | Java                                         | Outcome                                                       |
-| ----- | -------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------- |
-| 18    | `AbstractBarycenterPortDistributor.ts:272 if[1]`                     | `AbstractBarycenterPortDistributor.java:270` | 3                                                             |
-| 19    | `ModelOrderBarycenterHeuristic.ts:79 if[0]`                          | `ModelOrderBarycenterHeuristic.java:76`      | 3                                                             |
-| 20-23 | `ModelOrderBarycenterHeuristic.ts:181`, `:186`, `:191`, `:196 if[0]` | `ModelOrderBarycenterHeuristic.java:152-167` | 3                                                             |
-| 24    | `ForsterConstraintResolver.ts:340 if[0]`                             | `ForsterConstraintResolver.java:261`         | 1, `scenarios/ForsterConstraintResolver/equalFloatBarycenter` |
-| 25    | `ForsterConstraintResolverConstraintGroup.ts:115 if[0]`              | `ForsterConstraintResolver.java:427`         | 3                                                             |
+| #     | Arm                                                                                                                  | Java                                         | Outcome                                                       |
+| ----- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------- |
+| 18    | `AbstractBarycenterPortDistributor.setInLayerPortBarycenter`, `portSide === PortSide.WEST` false                     | `AbstractBarycenterPortDistributor.java:270` | 3                                                             |
+| 19    | `ModelOrderBarycenterHeuristic.compareNodes`, `transitiveComparison !== 0` taken                                     | `ModelOrderBarycenterHeuristic.java:76`      | 3                                                             |
+| 20-23 | `ModelOrderBarycenterHeuristic.compareBasedOnTansitiveDependencies`, the four `biggerThan`/`smallerThan` tests taken | `ModelOrderBarycenterHeuristic.java:152-167` | 3                                                             |
+| 24    | `ForsterConstraintResolver.findViolatedPredecessor`, `groups.indexOf(predecessor) > groups.indexOf(group)` taken     | `ForsterConstraintResolver.java:261`         | 1, `scenarios/ForsterConstraintResolver/equalFloatBarycenter` |
+| 25    | `ForsterConstraintResolverConstraintGroup.mergeOutgoingConstraints`, `candidate === nodeGroup1` taken                | `ForsterConstraintResolver.java:427`         | 3                                                             |
 
 ## Files
 
@@ -54,7 +54,8 @@ ports that are neither `NORTH` nor `SOUTH` (`:189`, `:192`). The ports iterated 
 `WEST` or `EAST` (`:89`, `:101`, `:155`) and the `SOUTH` and `NORTH` ports (`:156-157`); `LNode.getPorts(PortSide)`
 filters by side (`graph/LNode.java:261-273`, `graph/LPort.java:52-56`). The list is cleared before each collection
 (`:171`) and read right after it (`:175`), so every port at `:260` is `EAST` or `WEST`. This holds for every graph
-state, constructed or not; the port is identical (`AbstractBarycenterPortDistributor.ts:131-133`, `LNode.ts:192-199`).
+state, constructed or not; the port is identical (the three `distributePortsOfPorts` calls of `AbstractBarycenterPortDistributor.distributePorts`, the side
+filter `#getPortsOfSide` of `LNode`).
 
 **Arms 19-23.** The comparator of `ModelOrderBarycenterHeuristic` (`:65-105`) is used only by the insertion sort
 (`:129`): the `Collections.sort` arm (`:132`) needs the force flag off, but the class is built only with it on
@@ -69,7 +70,7 @@ between two prefix elements. So at each comparison no entry relates `layer[j-1]`
 stopping comparison, "after" would need `p_k` before `layer[j-1]` for some passed `p_k`, against the prefix order. All
 four tests at `:152-167` fail and `:76` is never taken. The argument uses no sort library, hash order or float value;
 the port's sort is the same hand-written loop with the same argument order
-(`ModelOrderBarycenterHeuristicInsertionSort.ts:35-44`).
+(`insertionSort` of `ModelOrderBarycenterHeuristicInsertionSort.ts`).
 
 **Arm 25.** For a live group X, `X.incomingConstraintsCount` equals the number of occurrences of X in the outgoing
 lists of live groups (built at `ForsterConstraintResolver.java:197-198`, `:212-213`; kept by the merge, `:422-440` with
@@ -80,8 +81,8 @@ removed group is never activated again. Hence a live group is processed at most 
 live predecessors. The merge `(P, G)` (`:263`, `:267`) has `P` in `G`'s incoming list, so `P` was processed before
 `G`; `G -> P` (`candidate == nodeGroup1`, `:427`) would make `G` a predecessor of `P`, processed before it: `G` would
 be processed twice. The merge constructor is called only at `:308`. The argument holds for any constraint lists inside
-one layer (duplicates and cycles included), the port's translation alike (`ForsterConstraintResolver.ts:253-280`,
-`ForsterConstraintResolverConstraintGroup.ts:106-129`). Every writer of `IN_LAYER_SUCCESSOR_CONSTRAINTS` links nodes of
+one layer (duplicates and cycles included), the port's translation alike (`ForsterConstraintResolver.findViolatedConstraint`,
+`ForsterConstraintResolverConstraintGroup.mergeOutgoingConstraints`). Every writer of `IN_LAYER_SUCCESSOR_CONSTRAINTS` links nodes of
 one layer (`SemiInteractiveCrossMinProcessor.java:73`, `NorthSouthPortPreprocessor.java:237`, `:284`,
 `HierarchicalPortConstraintProcessor.java:181`). A constructed constraint between two layers breaks the count
 invariant but stops the oracle with a `NullPointerException` at `:260` (the other layer's node has no barycenter yet).

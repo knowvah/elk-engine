@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // Anchored case of LabelDummyInserter (mission 7f2, T17a, G12): the S item of unreached.md for `retrieveThickness`
-// (`LabelDummyInserter.ts:152`, the clamp of a negative `edge.thickness`). Every literal below is copied from the recorded
-// row; the expectations are never derived by hand (AD-13).
+// (the clamp of a negative `edge.thickness`). Every literal below is copied from the recorded row; the expectations are
+// never derived by hand (AD-13).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { registerLayered } from '../../../../test/helpers/layered-framework-replay.js';
 import { labelsDump, type LabelsExpected } from '../../../../test/helpers/layered-labels-replay-dump.js';

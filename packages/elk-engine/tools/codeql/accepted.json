@@ -45,7 +45,7 @@
     "rule": "js/implicit-operand-conversion",
     "file": "src/alg/mrtree/TreeUtil.ts",
     "fingerprint": "ac4b8a4fd1d119dc:1",
-    "reason": "False positive: Int64.shl is typed (a: bigint, distance: bigint | number): bigint (src/java/lang/Int64.ts:71); the analyzer does not resolve the namespace import and assumes undefined."
+    "reason": "False positive: Int64.shl is typed (a: bigint, distance: bigint | number): bigint (the shl export of src/java/lang/Int64.ts); the analyzer does not resolve the namespace import and assumes undefined."
   },
   {
     "rule": "js/redundant-operation",

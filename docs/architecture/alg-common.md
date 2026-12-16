@@ -86,8 +86,8 @@ shim, which is stable like `Collections.sort`, so ties keep HashSet order.
 `PolyominoOptions` has no Java source in the tree: Xtext generates it from `Polyomino.melk`, and the only copy is in the
 oracle's `src-gen`. T1 ported the three enums under `compaction/options/` by hand and generated the class with
 `npm run melk:generate Polyomino`, which places it at `src/alg/common/compaction/options/PolyominoOptions.ts`.
-`DEFAULT_BUNDLES` in `tools/melk/generate.ts` stays `['Core', 'Labels']` because `test/melk/emit.test.ts:110-119` pins
-it (stop 6). Regenerating `Core`, `Labels` and `Polyomino` together left every landed file byte-identical.
+`DEFAULT_BUNDLES` in `tools/melk/generate.ts` stays `['Core', 'Labels']` because the test `generate › emits Core and Labels by default, Core with nothing
+held back` of `test/melk/emit.test.ts` pins it (stop 6). Regenerating `Core`, `Labels` and `Polyomino` together left every landed file byte-identical.
 Defaults are `QUADRANTS_LINE_BY_LINE`, `BY_SIZE_AND_SHAPE`, `NUM_OF_EXTERNAL_SIDES_THAN_NUM_OF_EXTENSIONS_LAST` and
 fill `true`. Each property is a `static readonly` after its private default; no default reads another options class, so
 no cached getter was needed, and nothing registers the class until disco (8a). `test/melk/polyomino-options.test.ts`

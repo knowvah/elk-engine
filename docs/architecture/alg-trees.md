@@ -46,7 +46,8 @@ mrtree has its own graph model (`graph/{TGraph,TNode,TEdge,TLabel,TShape,TGraphE
 `null` for `NONE` do so as the Java does.
 
 **Registration (TR5, deviated).** TR5 planned to hold the three providers back through `PENDING_TYPES`. The landed tripwire
-`test/melk/model-algorithms.test.ts:121-123` asserts `PENDING_TYPES` equals `[]`, so T5 did not edit it (AD-13) and held the
+`pending types (C1) › lists no pending type (…)` of `test/melk/model-algorithms.test.ts` asserts `PENDING_TYPES`
+equals `[]`, so T5 did not edit it (AD-13) and held the
 providers back with the staging mechanism of TR4 instead: three staged classes (`// @staged 8a`, a non-throwing constructor,
 a `layout` that throws) until T11 (vertiflex), T13 (radial) and T17 (mrtree) ported them. The options were therefore final from
 T5 on and were never regenerated at wiring. `staged-classes.json` is `[]` again and `PENDING_TYPES` is `[]`.

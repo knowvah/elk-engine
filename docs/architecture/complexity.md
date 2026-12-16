@@ -57,7 +57,7 @@ duplicates an earlier file, so every temporary file ends with a unique comment.
 
 ```text
 function violations (1)
-  src/java/lang/DoubleCompare.ts:9  compare  CCN 11 > 10  [direct]
+  src/a.ts:9  compare  CCN 11 > 10  [direct]
 files: 191  functions: 1876  measured directly: 1240  via snippet: 632  via stripped snippet: 3  via AST only: 1  skipped files: 153
 ```
 

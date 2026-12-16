@@ -454,7 +454,7 @@ throws `StackOverflowError`. None of the six can run without end, because the tr
 question 3 of issue #167.
 
 **The one recursion left.** `ShrinkTreeCompactionPhase.draw` stays verbatim. It runs only with `org.eclipse.elk.debugMode`
-(`DEBUG_SVG`, `ElkGraphImporter.ts:209`), where the JVM writes one whole-tree SVG file per compaction step, so no depth bar can
+(`DEBUG_SVG`, set in `ElkGraphImporter.instantiateGraph` of `src/alg/spore`), where the JVM writes one whole-tree SVG file per compaction step, so no depth bar can
 be measured for it, and #76 does not list it. The two `drawTree`s are not gated: both `debugOut`s call them on every step (an
 `SVGImage` with a null file still records its elements).
 

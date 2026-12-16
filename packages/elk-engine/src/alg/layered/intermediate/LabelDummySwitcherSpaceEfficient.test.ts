@@ -114,7 +114,7 @@ describe('computeSpaceEfficientAssignment on NaN label widths (#129, M11 of #48)
 
     // Java: LabelDummySwitcher.java:433-435 (le3 → 1), :493 and :516 (le4 → 1); the oracle probe of #123 prints the
     // same: [NaN, 1, 1] → 1, [NaN, 1, 2] → 1.
-    // M11 (`let widestLayerWidth = -1`, LabelDummySwitcherSpaceEfficient.ts:118) would give le4 → 2: layer 1's
+    // M11 (`let widestLayerWidth = -1`, in findPotentiallyWidestLayer) would give le4 → 2: layer 1's
     // potential width NaN passes no comparison, and layer 2's potential width 0 passes `0 > -1` but not `0 > 0`.
     expect(calls).toHaveLength(2);
     expect(calls[0]![0]).toBe(le3);

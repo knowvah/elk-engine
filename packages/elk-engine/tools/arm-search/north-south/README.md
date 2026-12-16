@@ -6,12 +6,12 @@ The six arms of `NorthToSouthRoutingStrategy` and `SouthToNorthRoutingStrategy` 
 (`tools/arm-search/arms.json`, group `north-south`). All six are reached through layout by the four graphs of
 `candidates.json`.
 
-| Candidate                                                       | Arms                                                           | Java                                         |
-| --------------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------- |
-| `sites/HierarchicalPortOrthogonalEdgeRouter/splitSegment/north` | 2 (`SouthToNorthRoutingStrategy.ts:38 if[0]`), 6 (`:78 if[0]`) | `SouthToNorthRoutingStrategy.java:47`, `:72` |
-| `sites/HierarchicalPortOrthogonalEdgeRouter/splitSegment/south` | 1 (`NorthToSouthRoutingStrategy.ts:38 if[0]`), 5 (`:78 if[0]`) | `NorthToSouthRoutingStrategy.java:47`, `:72` |
-| `sites/HierarchicalPortOrthogonalEdgeRouter/straightEdge/north` | 4 (`SouthToNorthRoutingStrategy.ts:58 if[1]`)                  | `SouthToNorthRoutingStrategy.java:62`        |
-| `sites/HierarchicalPortOrthogonalEdgeRouter/straightEdge/south` | 3 (`NorthToSouthRoutingStrategy.ts:58 if[1]`)                  | `NorthToSouthRoutingStrategy.java:62`        |
+| Candidate                                                       | Arms                                                                                                                             | Java                                         |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `sites/HierarchicalPortOrthogonalEdgeRouter/splitSegment/north` | 2 (`SouthToNorthRoutingStrategy.calculateBendPoints`, `segment.isDummy()` taken), 6 (`routeEdge`, `splitPartner !== null` taken) | `SouthToNorthRoutingStrategy.java:47`, `:72` |
+| `sites/HierarchicalPortOrthogonalEdgeRouter/splitSegment/south` | 1 (`NorthToSouthRoutingStrategy.calculateBendPoints`, `segment.isDummy()` taken), 5 (`routeEdge`, `splitPartner !== null` taken) | `NorthToSouthRoutingStrategy.java:47`, `:72` |
+| `sites/HierarchicalPortOrthogonalEdgeRouter/straightEdge/north` | 4 (`SouthToNorthRoutingStrategy.calculateBendPoints`, `ORTHOGONAL_ROUTING_TOLERANCE` test false)                                 | `SouthToNorthRoutingStrategy.java:62`        |
+| `sites/HierarchicalPortOrthogonalEdgeRouter/straightEdge/south` | 3 (`NorthToSouthRoutingStrategy.calculateBendPoints`, `ORTHOGONAL_ROUTING_TOLERANCE` test false)                                 | `NorthToSouthRoutingStrategy.java:62`        |
 
 Northern external ports are routed by the south-to-north strategy and southern ones by the north-to-south strategy
 (`HierarchicalPortOrthogonalEdgeRouter.java:544-585`), hence the crossed names.

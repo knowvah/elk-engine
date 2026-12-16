@@ -5875,3 +5875,37 @@ classify as before. Gates 1-7 green (journal).
 eclipse-elk/elk#254's oscillating graph as a second mechanism) and knowvah/elk#60 (the `POLAR_COORDINATE`
 `NullPointerException`), both under R2, so no elk-engine issue. No configuration is partial, so no `follow-up` was
 filed.
+
+## Revision 2026-12-15 (repo-line-citations)
+
+Appended; no earlier line is edited. Queue mission for umbrella #241 (subsumes #222, #223), on `chore/issue-queue`
+(plan and journal in `plans/repo-line-citations/`), under the maintainer's ruling of 2026-12-15 ("take the
+recommendations"). Docs, comments, two new tests and one shared test helper: no `src/` behaviour, ref, row or existing
+assertion changed, and no oracle patch or pin changed. Oracle: `8bca22f4` + patches 0001-0004 (built
+2026-11-25T00:05:58Z).
+
+**1. TypeScript citations by name (#222).** The 67 `<file>.ts:<n>`/`.mjs` line citations of repository files under
+`docs/`, `src/`, `test/` and `tools/` (22 in `docs/architecture/`, 14 in `docs/conformance.md` and
+`docs/translation-rules.md`, 31 in package comments, READMEs and two JSON prose fields), with the bare `:<n>`
+continuations beside them, now name the method, constant, test title or arm; the 14 stale ones by the construct the
+line held when the citation was written. `test/architecture/repo-ts-citations.fitness.test.ts` rejects the form; it
+exempts the Math call-site table of `docs/conformance.md` (checked by its own test) and the stack-frame fixtures of
+`test/helpers/layered-compound-replay-sites.test.ts`, and fails when an exemption goes dead. The walker it shares with
+`tool-java-citations.fitness.test.ts` moved to `test/helpers/repo-text-files.ts`.
+
+**2. Include ranges (#223).** `docs-site/guide/architecture.md` includes `overview.md` at `{3,44}`, `{63,71}`, `{86,}`,
+so the English page has its "Key flows" heading and all four diagrams again. `docs-site/test/include-ranges.test.ts`
+fails when a range starts or ends on or inside a fence, or an include names a missing file. No English source byte
+changed, so no locale `sourceHash` moved.
+
+**3. Evidence.** `NodespacingSiteVectors.java` changed comments only (992 lines before and after) and reran cold with a
+byte-identical ref. `docs/translation-rules.md` § Conventions names both checks; `elk-upgrade.md` § 12 has a row for the
+new fitness test. Gates 1-7 green (journal).
+
+**Filed.** Nothing: no live line citation of another repository file type was found (agent note).
+
+**Review (same day).** `/code-review` over the commit kept 24 findings (22 Suggestions, 2 Notes), all fixed and amended
+in: the shared helper also carries the line scan, the name set reaches `.vitepress/` and the top-level config files,
+the include-range test covers every arm of its range check and skips `test/` at the top level only, and `scanFences`
+and `fencedLines` share one state machine. A second § 12 row (D6 allows one) gave way to a remedy in the failure
+message. Gates 1-7 green again; 53,450 tests (journal rows `review`).
