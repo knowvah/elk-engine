@@ -5987,3 +5987,24 @@ real `LayoutDotExporter`. Every recorder reran cold after the oracle record chan
 build) waits on knowvah/dot-engine#220.
 
 Gates 1-7 green (journal).
+
+## Revision 2026-12-16 (internal-node-model-utils-ctor)
+
+Appended; no earlier line is edited. Queue mission for #180, on `chore/issue-queue` (plan and journal in
+`plans/internal-node-model-utils-ctor/`). No ref, golden, vector or landed expected value changed; no oracle patch or
+pin changed, and no oracle run (D6). Oracle: `8bca22f4` + patches 0001-0004 (built 2026-12-16T19:44:23Z).
+
+**1. The throw.** `InternalNodeModelUtils`'s private constructor throws `new AssertionError()`, as Xtext 2.36.0
+`InternalNodeModelUtils.java:46-48` does (the shim's empty message stands for Java's `null`). It stays `private`, as
+before (Java: `protected`; no subclass exists). One additive test reaches it through `Reflect.construct`.
+
+**2. Coverage.** The file's `tools/coverage-gate/baseline.json` entry (functions 80, `needs-evidence`) is removed; the
+file is at 100 on all four metrics.
+
+**Filed.**
+
+- #251 (`follow-up`, `cause:translation-gap`): the same construct at `LGraphAdapters.java:51-53` and
+  `ElkGraphAdapters.java:55-57` (`IllegalStateException`, ported as empty constructors), with the ast-grep enumeration
+  and a drafted translation rule.
+
+Gates 1-7 green (journal).

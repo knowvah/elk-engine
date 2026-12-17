@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 import { describe, expect, it } from 'vitest';
+import { AssertionError } from '../../../java/lang/AssertionError.js';
+import { Exception } from '../../../java/lang/Exception.js';
 import { InternalNodeModelUtils as U } from './InternalNodeModelUtils.js';
 
 describe('InternalNodeModelUtils.computeLineBreaks', () => {
@@ -48,5 +50,25 @@ describe('InternalNodeModelUtils.getLine', () => {
   it('rejects offsets outside the text', () => {
     expect(() => line('ab', 3)).toThrow(RangeError);
     expect(() => line('ab', -1)).toThrow(RangeError);
+  });
+});
+
+describe('InternalNodeModelUtils constructor', () => {
+  it('InternalNodeModelUtils.java:46-48: the hidden constructor throws an AssertionError with no message', () => {
+    // Code review: the ctor test captures the throw via a null sentinel, so a ctor that stops throwing fails with
+    // "expected null to be instance of AssertionError" instead of a clear message. Revisit if more hidden-ctor tests
+    // are added or a shared throw-capture helper appears in test/helpers.
+    let thrown: unknown = null;
+    try {
+      Reflect.construct(U as unknown as new () => object, []);
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown).toBeInstanceOf(AssertionError);
+    // Code review: the not-Exception assertion overlaps the class-chain check in AssertionError.test.ts ("AssertionError
+    // parent chain"). Revisit if the AssertionError parent chain is ever changed or if the duplicate begins to confuse
+    // readers.
+    expect(thrown).not.toBeInstanceOf(Exception);
+    expect((thrown as AssertionError).message).toBe('');
   });
 });

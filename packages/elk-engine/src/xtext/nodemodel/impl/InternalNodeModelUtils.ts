@@ -1,13 +1,23 @@
 // SPDX-License-Identifier: EPL-2.0
+import { AssertionError } from '../../../java/lang/AssertionError.js';
 
 /**
  * The line-break arithmetic of Xtext's node model: the line of an offset, as every Xtext diagnostic reports it.
- * Only `computeLineBreaks` and the line part of `getLineAndColumn` are ported (columns have no consumer).
+ * Only `computeLineBreaks` and the line part of `getLineAndColumn` are ported (columns have no consumer). The
+ * constructor throws, as in Java; the class is used through its static methods only.
  *
  * @see org.eclipse.xtext/src/org/eclipse/xtext/nodemodel/impl/InternalNodeModelUtils.java
  */
 export class InternalNodeModelUtils {
-  private constructor() {}
+  /**
+   * Hides the constructor of this static utility class: like the Java one, it throws. Java's is `protected`, for
+   * client subclasses; it is `private` here, because no subclass exists (plans/internal-node-model-utils-ctor D2).
+   *
+   * @see org.eclipse.xtext/src/org/eclipse/xtext/nodemodel/impl/InternalNodeModelUtils.java:46-48
+   */
+  private constructor() {
+    throw new AssertionError();
+  }
 
   /**
    * Computes the line breaks in the given text and returns an array of offsets. A line break is either `\r\n`,
