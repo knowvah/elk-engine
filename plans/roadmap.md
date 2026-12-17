@@ -6040,3 +6040,27 @@ no detail has an empty message. The runbook rows say how to diagnose the failure
 the T2 counts.
 
 Filed: nothing. Gates 1-7 green (journal).
+
+## Revision 2026-12-16 (iproperty-brand)
+
+Appended; no earlier line is edited. Queue mission for #191, on `chore/issue-queue` (plan and journal in
+`plans/iproperty-brand/`). No ref, golden or vector changed; no oracle patch or pin changed. One oracle probe (D4):
+`8bca22f4` + patches 0001-0004 (built 2026-12-16T19:44:23Z).
+
+**1. The brand.** Under the maintainer's ruling on #191 (option 4, 2026-12-10), Java's `obj instanceof IProperty<?>` in
+`Property.equals` and the second arm of `LayoutOptionData.equals` is a run-time brand: `IPROPERTY_BRAND`, a package-internal
+`unique symbol`, and the guard `isIPropertyInstance`, both in `src/graph/properties/Property.ts`. The two Java
+implementers declare it as an `@internal` field. `isIProperty` keeps its `getId` duck type for the `checkCast` of the
+two `PropertyKeyValueConverter`s (D2). `LayoutAlgorithmData` and `LayoutCategoryData` of the same id no longer equal a
+property, as on the JVM.
+
+**2. Tests.** One expected value changed under the ruling: `Property.test.ts:214`, a plain four-method `IProperty`
+object, `true` → `false` (D3). Additive tests pin the oracle's seven comparisons of #191 (two tests), six more probe
+values from the review pass, and the guard (48 → 60 tests in the two files). One test per `PropertyKeyValueConverter`
+pins the duck-typed `checkCast` (D2), through `test/helpers/foreign-iproperty.ts`.
+
+**3. Records.** Translation rule § 6.10 row "`obj instanceof <interface>` inside an `equals` body" says what landed.
+`docs/conformance.md` Behavioural divergences gains one open-by-design bullet: Java's anonymous `IProperty` equals a
+`Property` of the same id (probe), the port's structural one does not.
+
+Filed: nothing. Gates 1-7 green (journal).

@@ -2992,6 +2992,11 @@ above.
   unmodifiable views (T14): open.
 - `LayoutMetaDataService.getKnownOptionIds()` returns a snapshot `Set` in `JavaHashMap` key order,
   not a live `keySet()` view (T10): open.
+- `Property.equals` and `LayoutOptionData.equals` test the run-time brand `IPROPERTY_BRAND` for Java's
+  `instanceof IProperty<?>` (#191, ruling option 4): a structurally typed `IProperty` object that is neither a
+  `Property` nor a `LayoutOptionData` (nor a subclass) is not equal to one with the same id. Java's anonymous
+  `IProperty` is equal (oracle probe, `plans/iproperty-brand/decision-journal.md` T1 evidence); a caller that needs
+  equality subclasses `Property`: open by design.
 - Identity-hash order (AD-10): `ok-sections-linked` section 44 `outgoingSections` is filled by the
   JVM from a `HashMultimap` of identity-hashed `ElkEdgeSection` (`JsonImporter.xtend:313-314`) and
   varies between runs; the port uses insertion order and the vectors record the id lists sorted.

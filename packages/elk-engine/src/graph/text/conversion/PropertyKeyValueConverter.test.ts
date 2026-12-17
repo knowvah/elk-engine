@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import { describe, expect, it } from 'vitest';
+import { foreignIProperty } from '../../../../test/helpers/foreign-iproperty.js';
 import { LayoutMetaDataService } from '../../../core/data/LayoutMetaDataService.js';
 import { LayoutOptionData } from '../../../core/data/LayoutOptionData.js';
 import { Property } from '../../../graph/properties/Property.js';
@@ -31,6 +32,11 @@ describe('PropertyKeyValueConverter', () => {
 
   it('prints an unknown id in full, escaping keywords per segment', () => {
     expect(converter.toString(new Property<unknown>('my.node.key'))).toBe('my.^node.key');
+  });
+
+  it('prints a structurally typed IProperty key as a Property of its id (checkCast keeps the duck type, #191)', () => {
+    expect(converter.toString(foreignIProperty<unknown>(NODE_NODE, null))).toBe('spacing.nodeNode');
+    expect(converter.toString(foreignIProperty<unknown>('my.node.key', null))).toBe('my.^node.key');
   });
 
   it('rejects a null key and invalid id characters', () => {

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: EPL-2.0
 import { beforeAll, describe, expect, it } from 'vitest';
-import { Property } from '../../graph/properties/Property.js';
+import { foreignIProperty } from '../../../test/helpers/foreign-iproperty.js';
+import { withAssertions } from '../../../test/helpers/with-assertions.js';
+import { Property, isIPropertyInstance } from '../../graph/properties/Property.js';
 import { ElkReflect } from '../../graph/util/ElkReflect.js';
 import { ArrayIndexOutOfBoundsException } from '../../java/lang/ArrayIndexOutOfBoundsException.js';
 import { IllegalStateException } from '../../java/lang/IllegalStateException.js';
@@ -10,6 +12,8 @@ import { KVector } from '../math/KVector.js';
 import { Direction } from '../options/Direction.js';
 import { SizeConstraint } from '../options/SizeConstraint.js';
 import { ExclusiveBounds } from '../util/ExclusiveBounds.js';
+import { LayoutAlgorithmData } from './LayoutAlgorithmData.js';
+import { LayoutCategoryData } from './LayoutCategoryData.js';
 import { LayoutOptionData } from './LayoutOptionData.js';
 import type { LayoutOptionDataType } from './LayoutOptionDataType.js';
 
@@ -241,5 +245,51 @@ describe('default value and bounds', () => {
     expect(o.getUpperBound().compareTo(11)).toBe(-1);
     o.setUpperBound({});
     expect(o.getUpperBound()).toBe(Property.POSITIVE_INFINITY);
+  });
+});
+
+describe('equals against non-properties (oracle, #191)', () => {
+  // Oracle values: ProbeIProperty on 8bca22f4 + 0001-0004, no -ea (plans/iproperty-brand/decision-journal.md, T1
+  // evidence). Every object has the id "x".
+  const algo = withAssertions(false, () => new LayoutAlgorithmData.Builder().id('x').create());
+  const category = new LayoutCategoryData.Builder().id('x').create();
+  const property = new Property<unknown>('x');
+  const opt = new LayoutOptionData.Builder().id('x').create();
+  class SubProperty extends Property<unknown> {}
+
+  it('Property.equals matches the oracle', () => {
+    expect(property.equals(new Property<unknown>('x'))).toBe(true);
+    expect(property.equals(opt)).toBe(true);
+    expect(property.equals(algo)).toBe(false);
+    expect(property.equals(category)).toBe(false);
+  });
+
+  it('LayoutOptionData.equals matches the oracle', () => {
+    expect(opt.equals(property)).toBe(true);
+    expect(opt.equals(algo)).toBe(false);
+    expect(opt.equals(category)).toBe(false);
+  });
+
+  // The review pass's probe lines (same probe and build, plans/iproperty-brand/decision-journal.md, review row).
+  // Java's `new Property<>(property, 1)` is the port's Property.withDefault.
+  it('matches the oracle for a Property subclass, a withDefault copy and another id', () => {
+    expect(new SubProperty('x').equals(property)).toBe(true);
+    expect(new SubProperty('x').equals(opt)).toBe(true);
+    expect(opt.equals(new SubProperty('x'))).toBe(true);
+    expect(opt.equals(Property.withDefault(property, 1))).toBe(true);
+    expect(property.equals(Property.withDefault(property, 1))).toBe(true);
+    expect(opt.equals(new Property<unknown>('y'))).toBe(false);
+  });
+
+  it('brands a layout option, and neither algorithm nor category data', () => {
+    expect(isIPropertyInstance(opt)).toBe(true);
+    expect(isIPropertyInstance(algo)).toBe(false);
+    expect(isIPropertyInstance(category)).toBe(false);
+  });
+
+  // The oracle's anonymous IProperty is equal (`LayoutOptionData.equals(anonymous IProperty)=true`, T1 evidence);
+  // the port's `false` is the ruled divergence in docs/conformance.md.
+  it('does not equal a plain object with the four IProperty methods (ruling on #191)', () => {
+    expect(opt.equals(foreignIProperty<unknown>('x', null))).toBe(false);
   });
 });

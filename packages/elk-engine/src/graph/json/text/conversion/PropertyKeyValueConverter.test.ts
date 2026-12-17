@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import { describe, expect, it } from 'vitest';
+import { foreignIProperty } from '../../../../../test/helpers/foreign-iproperty.js';
 import { LayoutMetaDataService } from '../../../../core/data/LayoutMetaDataService.js';
 import { LayoutOptionData } from '../../../../core/data/LayoutOptionData.js';
 import { Property } from '../../../../graph/properties/Property.js';
@@ -50,6 +51,11 @@ describe('PropertyKeyValueConverter', () => {
   it('prints an unknown key quoted, escaping keyword segments', () => {
     expect(converter.toString(new Property<unknown>('my.custom.key'))).toBe('"my.custom.key"');
     expect(converter.toString(new Property<unknown>('a.id'))).toBe('"a.^id"');
+  });
+
+  it('prints a structurally typed IProperty key as a Property of its id (checkCast keeps the duck type, #191)', () => {
+    expect(converter.toString(foreignIProperty<unknown>(DIRECTION_ID, null))).toBe('direction');
+    expect(converter.toString(foreignIProperty<unknown>('my.custom.key', null))).toBe('"my.custom.key"');
   });
 
   it('rejects null and a non-property as the JVM bridge does', () => {

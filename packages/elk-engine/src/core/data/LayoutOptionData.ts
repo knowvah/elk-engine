@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 import { ElkReflect } from '../../graph/util/ElkReflect.js';
 import type { IProperty } from '../../graph/properties/IProperty.js';
-import { isIProperty, Property } from '../../graph/properties/Property.js';
+import { IPROPERTY_BRAND, isIPropertyInstance, Property } from '../../graph/properties/Property.js';
 import { newLinkedList } from '../../guava/Lists.js';
 import { ArrayIndexOutOfBoundsException } from '../../java/lang/ArrayIndexOutOfBoundsException.js';
 import { asComparable } from '../../java/lang/BoxedComparable.js';
@@ -65,6 +65,13 @@ export class LayoutOptionData implements ILayoutMetaData, IProperty<unknown>, Co
 
   /** choices for boolean type options. */
   private static readonly BOOLEAN_CHOICES: readonly string[] = ['false', 'true'];
+
+  /**
+   * Java `implements IProperty<Object>`, tested by `isIPropertyInstance`.
+   *
+   * @internal
+   */
+  readonly [IPROPERTY_BRAND] = true as const;
 
   /** identifier of the layout option. */
   private readonly id: string;
@@ -147,7 +154,7 @@ export class LayoutOptionData implements ILayoutMetaData, IProperty<unknown>, Co
   equals(obj: unknown): boolean {
     if (obj instanceof LayoutOptionData) {
       return this.id === obj.id;
-    } else if (isIProperty(obj)) {
+    } else if (isIPropertyInstance(obj)) {
       return this.id === obj.getId();
     } else {
       return false;
