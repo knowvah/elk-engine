@@ -208,12 +208,15 @@ function serialized(model: GraphvizModel, format: boolean): { text: string | nul
   }
 }
 
+/** The exporter a replay runs for a row's `exporter` (the default: the recorder's three classes). */
+export type ExporterFactory = (kind: RowHead['exporter']) => DotExporter;
+
 /** Replays an export row: transform, then serialize unformatted and formatted, dump the model and the source. */
-export function replayExport(row: ExportRow): Replayed {
+export function replayExport(row: ExportRow, make: ExporterFactory = exporter): Replayed {
   const root = load(row.scenario);
   const data = prepare(root, row);
   try {
-    exporter(row.exporter).transform(data);
+    make(row.exporter).transform(data);
   } catch (error) {
     return { throws: error, source: dumpSource(root, DOUBLE_IDS) };
   }
@@ -231,10 +234,10 @@ export function replayExport(row: ExportRow): Replayed {
 }
 
 /** Replays a transfer row: transform, parse the laid-out DOT, put it at index 0 and transfer when usable. */
-export function replayTransfer(row: TransferRow): Replayed {
+export function replayTransfer(row: TransferRow, make: ExporterFactory = exporter): Replayed {
   const root = load(row.scenario);
   const data = prepare(root, row);
-  const dotExporter = exporter(row.exporter);
+  const dotExporter = make(row.exporter);
   dotExporter.transform(data);
   const result = parse(readFileSync(new URL(row.layout, VECTORS_URL), 'utf8'), SERVICES);
   const parseLines = result.diagnostics.map((d) => d.line);

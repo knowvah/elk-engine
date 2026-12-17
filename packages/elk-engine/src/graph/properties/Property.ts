@@ -6,13 +6,42 @@ import { ElkReflect } from '../util/ElkReflect.js';
 import type { IProperty } from './IProperty.js';
 
 /**
- * Type guard for the Java `instanceof IProperty<?>` test (TypeScript interfaces vanish at run
- * time): an object with a `getId` function.
+ * Type guard for the JVM bridge cast to `IProperty` in the two `PropertyKeyValueConverter`s'
+ * `checkCast` (TypeScript interfaces vanish at run time): an object with a `getId` function, so a
+ * consumer's structurally typed `IProperty` key still converts. The `instanceof IProperty<?>` test
+ * of an `equals` body uses the brand, {@link isIPropertyInstance} (issue #191).
  *
- * @see org.eclipse.elk.graph/src/org/eclipse/elk/graph/properties/Property.java
+ * @see org.eclipse.elk.graph.text/src/org/eclipse/elk/graph/text/conversion/PropertyKeyValueConverter.xtend
+ * @see org.eclipse.elk.graph.json.text/src/org/eclipse/elk/graph/json/text/conversion/PropertyKeyValueConverter.xtend
  */
 export function isIProperty(o: unknown): o is IProperty<unknown> {
   return typeof o === 'object' && o !== null && 'getId' in o && typeof o.getId === 'function';
+}
+
+/**
+ * The run-time brand of the Java implementers of `IProperty` ({@link Property} and
+ * `LayoutOptionData`), which declare it as a field; a subclass inherits it, as a Java subclass
+ * inherits `implements`. A unique symbol, not `Symbol.for`, so the global registry cannot forge
+ * it; it is exported inside the package only (not from `src/index.ts`), so a consumer cannot set it.
+ */
+// Code review: the brand is a per-module-instance symbol, so a Property from a second loaded copy of this package is
+// not `equals` to one from this copy (the symbol is package-internal, not module-local: LayoutOptionData imports it).
+// Revisit if the package can be loaded twice in one realm (duplicate bundles, a dual ESM/CJS install) or if a
+// consumer needs cross-copy property equality.
+export const IPROPERTY_BRAND: unique symbol = Symbol('IProperty');
+
+/**
+ * Java `o instanceof IProperty<?>` in an `equals` body: true only for an object that carries
+ * {@link IPROPERTY_BRAND} (translation-rules §6.10, issue #191).
+ *
+ * @see org.eclipse.elk.graph/src/org/eclipse/elk/graph/properties/Property.java
+ */
+export function isIPropertyInstance(o: unknown): o is IProperty<unknown> {
+  // Code review: `isIPropertyInstance` trusts the brand alone, so a spread copy or `Object.create` clone of a Property
+  // passes the guard but has no `getId`, and `equals` then throws a TypeError where Java `instanceof` returns false.
+  // Revisit if Property or LayoutOptionData instances are ever cloned by spread or `Object.create`, or if the brand
+  // leaves the package.
+  return typeof o === 'object' && o !== null && (o as { [IPROPERTY_BRAND]?: unknown })[IPROPERTY_BRAND] === true;
 }
 
 /**
@@ -43,6 +72,13 @@ export class Property<T> implements IProperty<T>, Comparable<IProperty<unknown>>
     compareTo: (_other: unknown): number => 1,
     toString: (): string => '+∞',
   };
+
+  /**
+   * Java `implements IProperty<T>`, tested by {@link isIPropertyInstance}.
+   *
+   * @internal
+   */
+  readonly [IPROPERTY_BRAND] = true as const;
 
   /** identifier of this property. */
   private readonly id: string;
@@ -85,8 +121,13 @@ export class Property<T> implements IProperty<T>, Comparable<IProperty<unknown>>
     return new Property<T>(other.getId(), defaultValue);
   }
 
+  /**
+   * Java `obj instanceof IProperty<?>` and the same id. Nominal in this port: true only for a `Property`, a
+   * `LayoutOptionData` or a subclass of either; a structurally typed `IProperty` object is never equal (ruling on
+   * issue #191). Subclass `Property` for a key that must equal one.
+   */
   equals(obj: unknown): boolean {
-    if (isIProperty(obj)) {
+    if (isIPropertyInstance(obj)) {
       return this.id === obj.getId();
     } else {
       return false;

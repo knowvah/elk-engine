@@ -2,12 +2,9 @@
 import { isDeepStrictEqual } from 'node:util';
 import { format, resolveConfig } from 'prettier';
 import type { Expr } from './ast.js';
-import { buildImportScope } from './expr.js';
 import {
-  ImportCollector,
   descriptionLines,
   docComment,
-  header,
   seeTag,
   str,
   emitBound,
@@ -15,31 +12,35 @@ import {
   emitOptionClass,
   localName,
   moduleOfClass,
-  packageOfClass,
   resolveClass,
   tsTypeOf,
   type TypeContext,
 } from './imports.js';
 import { definingBundleId, type ResolvedAlgorithm, type ResolvedSupport } from './model-algorithms.js';
 import { loadUpstreamPaths, NON_LEAF_DEFAULT_TYPES } from './config.js';
-import type { IndexedOption } from './model-index.js';
 import { referencedClasses, type PendingContext } from './model-pending.js';
-import { bundleClassName } from './model-names.js';
 import type { ResolvedBundle, ResolvedDependency, ResolvedOption, RegistryCall } from './model.js';
+import {
+  applyMethod,
+  assemble,
+  classDeclaration,
+  clause,
+  constantDeclaration,
+  contextOfEntry,
+  contextOfOption,
+  fileContext,
+  heldComment,
+  injectedArgument,
+  injectedConstructor,
+  lazyConstant,
+  quoted,
+  type EmitOptions,
+  type FileContext,
+} from './emit-common.js';
 
-/** Test-only options of {@link emitBundle}. */
-export interface EmitOptions {
-  /** Repository-relative directory the files will live in (default: the AD-7 location), for relative imports. */
-  readonly outputDir?: string;
-  /** Module path (repository-relative `.ts`) per Java class name, replacing the AD-7 mapping. */
-  readonly importOverrides?: ReadonlyMap<string, string>;
-}
-
-const REGISTRY = 'ILayoutMetaDataProvider.Registry';
 const OPTION_DATA = 'src/core/data/LayoutOptionData.ts';
 const CATEGORY_DATA = 'src/core/data/LayoutCategoryData.ts';
 const ALGORITHM_DATA = 'src/core/data/LayoutAlgorithmData.ts';
-const PROVIDER_MODULE = 'src/core/data/ILayoutMetaDataProvider.ts';
 const PROPERTY_MODULE = 'src/graph/properties/Property.ts';
 const PROPERTY_INTERFACE_MODULE = 'src/graph/properties/IProperty.ts';
 const COMPARABLE_MODULE = 'src/java/lang/Comparable.ts';
@@ -47,11 +48,6 @@ const GRAPH_FEATURE_FQN = 'org.eclipse.elk.graph.properties.GraphFeature';
 const ENUM_SET_FQN = 'java.util.EnumSet';
 const IFACTORY_FQN = 'org.eclipse.elk.core.util.IFactory';
 const LAYOUT_PROVIDER_FQN = 'org.eclipse.elk.core.AbstractLayoutProvider';
-
-/** Per-file state: where unimported names resolve and the imports collected so far. */
-interface FileContext extends TypeContext {
-  readonly className: string;
-}
 
 /** What `held back by a pending type` removed, keyed by the model objects the emitter walks. */
 interface HeldBack {
@@ -90,44 +86,6 @@ function isHeldDependency(call: RegistryCall, option: ResolvedOption, dependency
     call.target === dependency.target.id &&
     isDeepStrictEqual(call.value, dependency.value)
   );
-}
-
-function fileContext(
-  className: string,
-  file: string,
-  source: { imports: readonly string[] },
-  opts: EmitOptions,
-): FileContext {
-  return {
-    className: localName(className),
-    scope: buildImportScope(source.imports),
-    defaultPackage: packageOfClass(className),
-    imports: new ImportCollector(file, opts.importOverrides),
-  };
-}
-
-/** The context in which the declaration of another file's option resolves its type names. */
-function contextOfOption(option: ResolvedOption, context: FileContext): TypeContext {
-  return contextOfEntry(option.entry, context);
-}
-
-function contextOfEntry(entry: IndexedOption, context: FileContext): TypeContext {
-  return {
-    scope: entry.scope,
-    defaultPackage: packageOfClass(bundleClassName(entry.file)),
-    imports: context.imports,
-  };
-}
-
-function constantDeclaration(
-  doc: readonly string[],
-  modifiers: string,
-  name: string,
-  type: string,
-  initializer: string,
-): string {
-  const comment = doc.length === 0 ? '' : `${docComment(doc)}\n`;
-  return `${comment}${modifiers} ${name}: ${type} = ${initializer};`;
 }
 
 function boundConstant(label: string, bound: Expr, name: string, option: ResolvedOption, context: FileContext): string {
@@ -240,15 +198,6 @@ function dependencyConstant(source: ResolvedOption, dependency: ResolvedDependen
 
 // ---- apply ----
 
-/** `.name(value)` as a one-element list, or nothing when the value is absent (the builder's default applies). */
-function clause(name: string, value: string | null): string[] {
-  return value === null ? [] : [`.${name}(${value})`];
-}
-
-function quoted(value: string | null): string | null {
-  return value === null ? null : str(value);
-}
-
 function optionRegistration(option: ResolvedOption, context: FileContext): string {
   const { entry, data } = option;
   const { option: md } = entry;
@@ -293,10 +242,6 @@ function categoryRegistrations(bundle: ResolvedBundle, context: FileContext): st
   });
 }
 
-function heldComment(kind: string, reason: string): string {
-  return `// Held back (${kind}): ${reason}.`;
-}
-
 function optionStatements(bundle: ResolvedBundle, held: HeldBack, context: FileContext): string[] {
   return bundle.options.flatMap((option) => {
     const heldOption = held.options.get(option);
@@ -321,31 +266,12 @@ function algorithmStatements(bundle: ResolvedBundle, held: HeldBack, context: Fi
       return heldComment(`algorithm ${algorithm.id}`, reason);
     }
     const name = context.imports.useClass(algorithm.className, 'value');
-    return `new ${name}().apply(registry);`;
+    return `new ${name}(${injectedArgument(context.injected)}).apply(registry);`;
   });
 }
 
-function applyMethod(statements: readonly string[], context: FileContext): string {
-  context.imports.useNamed('ILayoutMetaDataProvider', PROVIDER_MODULE, 'type');
-  return `apply(registry: ${REGISTRY}): void {\n${statements.join('\n')}\n}`;
-}
-
-function classDeclaration(
-  name: string,
-  doc: readonly string[],
-  members: readonly string[],
-  context: FileContext,
-): string {
-  context.imports.useNamed('ILayoutMetaDataProvider', PROVIDER_MODULE, 'type');
-  return `${docComment(doc)}\nexport class ${name} implements ILayoutMetaDataProvider {\n${members.join('\n\n')}\n}`;
-}
-
-function assemble(sourceFile: string, context: FileContext, declarations: readonly string[]): string {
-  return `${header(sourceFile)}\n${context.imports.render().join('\n')}\n\n${declarations.join('\n\n')}\n`;
-}
-
 function bundleSource(bundle: ResolvedBundle, file: string, opts: EmitOptions): string {
-  const context = fileContext(bundle.bundleClass, file, bundle.source, opts);
+  const context = fileContext(bundle.bundleClass, file, bundle, opts);
   const held = indexHeldBack(bundle);
   const constants = bundle.options.filter((o) => !held.options.has(o)).flatMap((o) => optionConstants(o, context));
   const dependencyConstants = bundle.options.flatMap((o) =>
@@ -358,7 +284,12 @@ function bundleSource(bundle: ResolvedBundle, file: string, opts: EmitOptions): 
   ];
   const upstream = loadUpstreamPaths().get(bundle.file);
   const doc = [seeTag(definingBundleId(upstream), bundle.bundleClass)];
-  const members = [...constants, ...dependencyConstants, applyMethod(statements, context)];
+  const members = [
+    ...constants,
+    ...dependencyConstants,
+    ...injectedConstructor(context.injected, context.imports),
+    applyMethod(statements, context),
+  ];
   return assemble(bundle.file, context, [classDeclaration(localName(bundle.bundleClass), doc, members, context)]);
 }
 
@@ -398,29 +329,6 @@ function supportConstants(algorithm: ResolvedAlgorithm, support: ResolvedSupport
   return [...defaults, constant];
 }
 
-/**
- * M12: an option constant of an algorithm class reads another module's binding (`CoreOptions.X`), and
- * `CoreOptions.apply` imports the algorithm classes, so a `static readonly` initializer would hit a temporal dead zone
- * whenever `CoreOptions` is the entry module. Every such constant is therefore a cached static getter, emulating the
- * JVM's lazy class initialization: created on first access, once (identity stable). The private `*_DEFAULT` constants
- * stay eager: their expressions only reference leaf value classes (math, enums, `EnumSet`), never an option class.
- *
- * M16: the `*_DEP_*` constants of every option file use the same form (private), because a dependency's required value
- * may be a constant of a non-leaf enum (`TopdownSizeApproximator` imports `CoreOptions`), and entering through that enum
- * would otherwise read it in its temporal dead zone.
- */
-function lazyConstant(
-  doc: readonly string[],
-  name: string,
-  type: string,
-  initializer: string,
-  owner: string,
-  modifier = '',
-): string {
-  const comment = doc.length === 0 ? '' : `${docComment(doc)}\n`;
-  return `static #${name}: ${type} | undefined;\n\n${comment}${modifier}static get ${name}(): ${type} {\nreturn (${owner}.#${name} ??= ${initializer});\n}`;
-}
-
 function algorithmRegistration(algorithm: ResolvedAlgorithm, context: FileContext): string {
   const { data } = algorithm;
   const { imports } = context;
@@ -435,7 +343,7 @@ function algorithmRegistration(algorithm: ResolvedAlgorithm, context: FileContex
     ...clause('id', str(data.id)),
     ...clause('name', str(data.name)),
     ...clause('description', quoted(data.description)),
-    ...clause('providerFactory', `new ${algorithm.factoryName}()`),
+    ...clause('providerFactory', `new ${algorithm.factoryName}(${injectedArgument(context.injected)})`),
     ...clause('category', quoted(data.category)),
     ...clause('melkBundleName', quoted(data.bundleName)),
     ...clause('definingBundleId', quoted(data.definingBundleId)),
@@ -462,10 +370,11 @@ function factoryClass(algorithm: ResolvedAlgorithm, context: FileContext, defini
   const layoutProvider = imports.useClass(LAYOUT_PROVIDER_FQN, 'type');
   const provider = imports.useClass(algorithm.providerType, 'value');
   const doc = docComment(['Layouter-specific algorithm factory.', seeTag(definingBundle, algorithm.className)]);
+  const constructor = injectedConstructor(context.injected, imports).map((member) => `  ${member}\n\n`);
   return `${doc}
 export class ${algorithm.factoryName} implements ${factory}<${layoutProvider}> {
-  create(): ${layoutProvider} {
-    const provider: ${layoutProvider} = new ${provider}();
+${constructor.join('')}  create(): ${layoutProvider} {
+    const provider: ${layoutProvider} = new ${provider}(${injectedArgument(context.injected)});
     provider.initialize(${str(algorithm.parameter ?? '')});
     return provider;
   }
@@ -489,6 +398,7 @@ function algorithmMembers(algorithm: ResolvedAlgorithm, context: FileContext): s
     `${idDoc}\nstatic readonly ALGORITHM_ID: string = ${str(algorithm.id)};`,
     ...algorithm.supports.flatMap((support) => supportConstants(algorithm, support, context)),
     ...(held === null ? [factory] : []),
+    ...injectedConstructor(context.injected, context.imports),
     applyMethod(statements, context),
   ];
 }
@@ -499,7 +409,7 @@ function algorithmSource(
   file: string,
   opts: EmitOptions,
 ): string {
-  const context = fileContext(algorithm.className, file, bundle.source, opts);
+  const context = fileContext(algorithm.className, file, bundle, opts);
   const held = algorithm.heldBackReason;
   const members = algorithmMembers(algorithm, context);
   const upstream = loadUpstreamPaths().get(bundle.file);

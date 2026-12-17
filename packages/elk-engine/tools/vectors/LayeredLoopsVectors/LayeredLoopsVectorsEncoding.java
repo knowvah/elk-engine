@@ -29,6 +29,8 @@ abstract class LayeredLoopsVectorsEncoding {
     /** Directories under INPUTS that hold a copy of the models repository's layout; the model path is the part after them. */
     static final List<String> INPUT_ROOTS = List.of("labels/", "loops/", "pipeline/");
     static final int MAX_DEPTH = 8, FULL_DUMP_BELOW = 10;
+    // Code review: layered-loops.json is within about 260 KB of this 16 MiB cap (16,517,335 bytes after #192; about 40
+    // rows at about 6 KB each). Revisit before adding site rows: plan a cap raise or a split.
     static final long MAX_BYTES = (System.getenv("LOOPS_CAP_MB") == null ? 16L : LayeredLoopsVectorsSteps.parseLongArg("LOOPS_CAP_MB", System.getenv("LOOPS_CAP_MB"))) * 1024 * 1024; // LOOPS_CAP_MB: diagnosis aid, the committed output stays under 16 MiB
     static final String P1 = "P1_CYCLE_BREAKING", P2 = "P2_LAYERING", P3 = "P3_NODE_ORDERING", P4 = "P4_NODE_PLACEMENT", P5 = "P5_EDGE_ROUTING";
     /** The SelfLoopHolder property: reflected, it is about one megabyte per node (a nested object graph), so it is recorded as expected.selfLoops. */

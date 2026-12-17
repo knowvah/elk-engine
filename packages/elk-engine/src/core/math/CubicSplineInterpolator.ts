@@ -202,6 +202,7 @@ export class CubicSplineInterpolator implements ISplineInterpolator {
         const a = coef(INTERP_COEF_EVEN, m - 1, k - 1);
         // Ti = T-i for 0 < i < n, is it really ok to neglect 0 and n?!
         const plus = t[i + k] as KVector;
+        // bare Math.abs on purpose: |i - k| is bounded index arithmetic, never MIN_VALUE (translation-rules § 1.9, #192)
         const minus = t[Math.abs(i - k)] as KVector;
         di.x += a * (plus.x - minus.x);
         di.y += a * (plus.y - minus.y);

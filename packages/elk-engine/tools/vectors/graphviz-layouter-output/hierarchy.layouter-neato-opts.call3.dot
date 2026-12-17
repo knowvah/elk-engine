@@ -1,0 +1,23 @@
+digraph {
+	graph [bb="0,45.098,176.6,0",
+		overlap=prism,
+		sep="+10",
+		splines=spline,
+		start=random1
+	];
+	node [fixedsize=true,
+		label="\N",
+		shape=box
+	];
+	edge [dir=none,
+		len=0.2777777777777778
+	];
+	node1	[height=0.47222,
+		pos="17,17",
+		width=0.47222];
+	node2	[height=0.13889,
+		pos="171.6,40.098",
+		width=0.13889];
+	node1 -> node2	[comment=edge1,
+		pos="34.434,19.605 69.18,24.796 145.51,36.2 166.29,39.304"];
+}

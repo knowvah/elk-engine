@@ -39,8 +39,12 @@ public class JavaVectors {
         "b:100", "b:1073741824", "b:2147483647", "s:0", "s:1", "s:2", "s:10", "i", "d", "f",
         "z", "L", "g", "b:3", "z", "f", "d", "i"};
     private static final int[] INTS = {0, 1, -1, Integer.MIN_VALUE, Integer.MAX_VALUE, 7, -7, 3, -3};
+    // abs only (#192): INTS plus MIN_VALUE + 1, the one int whose abs is MAX_VALUE. A separate list, so the rows of
+    // every other op stay as recorded and the abs rows are appended after them.
+    private static final int[] ABS_INTS = {
+        0, 1, -1, Integer.MIN_VALUE, Integer.MAX_VALUE, 7, -7, 3, -3, Integer.MIN_VALUE + 1};
     private static final int[] SHIFTS = {0, 1, 31, 32, 33, -1};
-    private static final String[] OPS = {"add", "sub", "mul", "div", "rem", "neg", "shl", "shr", "ushr"};
+    private static final String[] OPS = {"add", "sub", "mul", "div", "rem", "neg", "shl", "shr", "ushr", "abs"};
     private static final double TWO31 = 2147483648.0;
     private static final double TWO53 = 9007199254740992.0;
     private static final double[] DOUBLES = {
@@ -250,8 +254,10 @@ public class JavaVectors {
         List<Object> rows = new ArrayList<>();
         for (String op : OPS) {
             boolean shift = op.startsWith("sh") || op.equals("ushr");
-            int[] bs = shift ? SHIFTS : op.equals("neg") ? new int[] {0} : INTS;
-            for (int a : INTS) {
+            boolean abs = op.equals("abs");
+            boolean unary = op.equals("neg") || abs;
+            int[] bs = shift ? SHIFTS : unary ? new int[] {0} : INTS;
+            for (int a : abs ? ABS_INTS : INTS) {
                 for (int b : bs) {
                     if (b == 0 && (op.equals("div") || op.equals("rem"))) {
                         continue;
@@ -274,6 +280,7 @@ public class JavaVectors {
             case "shl" -> a << b;
             case "shr" -> a >> b;
             case "ushr" -> a >>> b;
+            case "abs" -> Math.abs(a);
             default -> throw new IllegalArgumentException(op);
         };
     }

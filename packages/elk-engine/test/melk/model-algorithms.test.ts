@@ -118,7 +118,7 @@ const MISSION3_PENDING_TYPES: readonly string[] = [
 describe('pending types (C1)', () => {
   const bundles = resolveVendoredWith(MISSION3_PENDING_TYPES);
 
-  it('lists no pending type (Fixed left the list in T8, Random in T10, Box in T12, TopdownSizeApproximator in T14)', () => {
+  it('lists no pending type (Fixed left the list in T8, Random in T10, Box in T12, TopdownSizeApproximator in T14; graphviz-layouter T4 added GraphvizLayoutProvider, its T7 removed it)', () => {
     expect(PENDING_TYPES).toEqual([]);
   });
 
@@ -307,9 +307,9 @@ describe('manifest and defining bundle', () => {
     expect(definingBundleId(undefined)).toBeNull();
   });
 
-  it('loads the upstream path of all 13 vendored files', () => {
+  it('loads the upstream path of all 14 vendored files', () => {
     const paths = loadUpstreamPaths();
-    expect(paths.size).toBe(13);
+    expect(paths.size).toBe(14);
     expect(paths.get('Core.melk')).toBe('plugins/org.eclipse.elk.core/src/org/eclipse/elk/core/Core.melk');
     expect(definingBundleId(paths.get('Core.melk'))).toBe('org.eclipse.elk.core');
   });

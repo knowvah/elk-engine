@@ -1594,18 +1594,6 @@
     "issue": 232
   },
   {
-    "file": "packages/elk-engine/src/xtext/nodemodel/impl/InternalNodeModelUtils.ts",
-    "coverage": {
-      "lines": 100,
-      "statements": 100,
-      "branches": 100,
-      "functions": 80
-    },
-    "reason": "needs-evidence",
-    "note": "The constructor. The Java one is protected and throws an AssertionError, which the port does not yet do.",
-    "issue": 180
-  },
-  {
     "file": "packages/elk-engine/tools/melk/generate.ts",
     "coverage": {
       "lines": 96.87,

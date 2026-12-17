@@ -73,12 +73,16 @@ export class GrowTreePhase implements ILayoutPhase<SPOrEPhases, Graph> {
    */
   private growAt(r: Tree<Node>): void {
     const stack: GrowFrame[] = [{ tree: r, next: 0 }];
+    // Java's StackOverflowError: one frame per open GrowTreePhase.java:68 activation
+    checkStackDepth(stack.length);
     while (stack.length > 0) {
       const frame = stack[stack.length - 1]!;
       if (frame.next < frame.tree.children.length) {
         const c = frame.tree.children[frame.next++]!;
         this.growChild(frame.tree, c);
         stack.push({ tree: c, next: 0 });
+        // one frame per open GrowTreePhase.java:68 activation (the self-call of :86)
+        checkStackDepth(stack.length);
       } else {
         stack.pop();
       }

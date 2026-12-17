@@ -51,6 +51,18 @@ export function neg(a: number): number {
   return -a | 0;
 }
 
+/**
+ * Java's `Math.abs(int)`: a non-negative argument is returned, a negative one is
+ * negated. `Integer.MIN_VALUE` has no positive int, so its result is
+ * `MIN_VALUE` itself, which is negative (JavaScript's `Math.abs` gives 2^31).
+ * `abs(0)` is `+0`.
+ *
+ * @see https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html#abs(int)
+ */
+export function abs(a: number): number {
+  return a < 0 ? neg(a) : a;
+}
+
 /** Left shift; the count is masked to 5 bits. @see https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.19 */
 export function shl(a: number, n: number): number {
   return a << n;

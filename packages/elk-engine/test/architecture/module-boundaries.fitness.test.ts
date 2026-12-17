@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, posix, relative, resolve, sep } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   COMMITTED_JSON_RELATIVE,
@@ -15,6 +15,7 @@ import {
   type BundleDeps,
 } from '../../tools/bundle-deps.js';
 import { PACKAGE_ROOT } from '../../tools/repo-root.js';
+import { extractRelativeSpecifiers, resolveTarget } from '../helpers/import-graph.js';
 import { readPinnedCommit } from '../../tools/elk-pin.js';
 
 const JAVA_DIR = `${TS_ROOT}/java`;
@@ -30,7 +31,6 @@ const LAYOUT_FILE = `${TS_ROOT}/layout.ts`;
 const COMPOSITION_ROOTS: readonly string[] = [INDEX_FILE, LAYOUT_FILE];
 const TEST_SUFFIX = '.test.ts';
 const TS_SUFFIX = '.ts';
-const JS_SUFFIX = '.js';
 
 /**
  * Require-Bundle of org.eclipse.elk.graph.text (MANIFEST.MF:9-16) mapped to directories:
@@ -45,35 +45,20 @@ const JS_SUFFIX = '.js';
  * Only the graph.text, graph.json.text and core.debug.grandom bundles require Xtext; src/index.ts and src/layout.ts stay exempt.
  * alg.graphviz.dot joins them (graphviz-dot D9): plugins/org.eclipse.elk.alg.graphviz.dot/META-INF/MANIFEST.MF:9-17 has
  * `Require-Bundle: org.eclipse.xtext;bundle-version="2.9.0", ... org.eclipse.xtext.util`.
+ * alg.graphviz.layouter joins them too (#178 item 3): plugins/org.eclipse.elk.alg.graphviz.layouter/META-INF/MANIFEST.MF:11
+ * has `org.eclipse.xtext;bundle-version="2.9.0"`.
  */
 const XTEXT_CLIENT_BUNDLES: readonly string[] = [
   'src/graph/text',
   'src/graph/json/text',
   'src/core/debug/grandom',
   'src/alg/graphviz/dot',
+  'src/alg/graphviz/layouter',
 ];
 
 const committed: BundleDeps = JSON.parse(
   readFileSync(join(PACKAGE_ROOT, COMMITTED_JSON_RELATIVE), 'utf8'),
 ) as BundleDeps;
-
-const IMPORT_PATTERNS: readonly RegExp[] = [
-  /\b(?:import|export)\b[^'";]*?\bfrom\s*['"]([^'"]+)['"]/g,
-  /\bimport\s*['"]([^'"]+)['"]/g,
-  /\bimport\(\s*['"]([^'"]+)['"]\s*\)/g,
-];
-
-/** Relative import specifiers found in TypeScript source text. */
-export function extractRelativeSpecifiers(source: string): string[] {
-  const found = IMPORT_PATTERNS.flatMap((pattern) => [...source.matchAll(pattern)].map((m) => m[1] ?? ''));
-  return found.filter((spec) => spec.startsWith('.'));
-}
-
-/** Resolves a relative specifier from a repo-relative file to a repo-relative `.ts` path. */
-export function resolveTarget(fromFile: string, specifier: string): string {
-  const joined = posix.normalize(posix.join(posix.dirname(fromFile), specifier));
-  return joined.endsWith(JS_SUFFIX) ? joined.slice(0, -JS_SUFFIX.length) + TS_SUFFIX : joined;
-}
 
 function isUnder(path: string, dir: string): boolean {
   return path === dir || path.startsWith(`${dir}/`);

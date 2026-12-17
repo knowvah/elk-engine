@@ -5909,3 +5909,184 @@ in: the shared helper also carries the line scan, the name set reaches `.vitepre
 the include-range test covers every arm of its range check and skips `test/` at the top level only, and `scanFences`
 and `fencedLines` share one state machine. A second § 12 row (D6 allows one) gave way to a remedy in the failure
 message. Gates 1-7 green again; 53,450 tests (journal rows `review`).
+
+## Revision 2026-12-16 (stack-depth-ruling)
+
+Appended; no earlier line is edited. Queue mission for #167, on `chore/issue-queue` (plan and journal in
+`plans/stack-depth-ruling/`), under the maintainer's ruling of 2026-11-24 ("100000 seems like a good 'too big' value
+... the reasoning can and should be included as a comment near the constant"). No ref, golden, vector or landed
+expected value changed; no oracle patch or pin changed. Oracle: `8bca22f4` + patches 0001-0004 (built
+2026-11-25T00:05:58Z).
+
+**1. The ruling.** Q1: Java's `StackOverflowError` keeps a fixed-limit stand-in (`checkStackDepth`). Q2:
+`MAX_STACK_DEPTH` stays 100,000; its JSDoc now gives the reasons: the oracle depths of #67, #70, #76, #166 and this
+mission, why 1,000,000 was rejected, and what the limit costs. Q3, decided by the queue (D1): every explicit-stack loop
+that stands in for a Java recursion checks, whether or not it can run without end. Loops that are iterative in the
+Java, and recursions kept verbatim, do not check.
+
+**2. The calls.** The 23 loops that predated #67 now call `checkStackDepth`, each with a new
+`<Name>.stack-depth.test.ts` case at `MAX_STACK_DEPTH + 2` that failed before the call:
+
+- alg.layered (19): the DEPTH_FIRST, DFS_NODE_ORDER and INTERACTIVE cycle breakers; the Coffman-Graham, longest-path,
+  longest-path-source and network-simplex layerers; node promotion; `HighDegreeNodeLayeringProcessor.isTreeRoot` and
+  `moveTree`; `Tarjan`; the layered `ComponentsProcessor`; `HyperedgeDummyMerger`;
+  `InteractiveLayeredGraphVisitor.shiftOtherNodes`; `BarycenterHeuristic`; `BKCompactor.placeBlock`; the N6 loops
+  `fillSegment` and `follow`; `HyperEdgeSegment.addPortPositions`.
+- alg.common (3): `NetworkSimplex.tightTreeDFS` and `postorderTraversal`; `DepthFirstCompaction.compactTree`.
+- alg.spore (1): `GrowTreePhase.growAt`.
+
+`BarycenterHeuristic.portTypeFor` moved to a sibling file (D9).
+
+**3. Evidence.** Oracle probes at 100,002 activations threw `StackOverflowError` in the site's own recursion at 14
+sites. The other 9 rest on the 2 MB frame bound. No probe completed at a depth it reached.
+
+**Filed.**
+
+- #246 (`follow-up`): the draft translation rule § 6.11 for recursion at input depth.
+- knowvah/elk#61 (R2): the SCC cycle breakers never finish on 129+ nodes. The cause is `Tarjan.java:86`'s boxed
+  `Integer` `==`, which the port reproduces.
+
+Gates 1-7 green (journal).
+
+## Revision 2026-12-16 (graphviz-layouter)
+
+Appended; no earlier line is edited. Queue mission for #177 with #178 items 1-3, on `chore/issue-queue` (plan and
+journal in `plans/graphviz-layouter/`). It follows the maintainer's rulings on #177 (option 1: the runner is injected
+into `GraphvizLayoutProvider`; Graphviz is registered only when a runner is supplied; without one its algorithms are
+absent, with documentation of the resulting error) and on #178 (2026-12-15: items 1-3 now, item 4 later). No landed
+ref value, oracle patch or pin changed. Oracle: `8bca22f4` + patches 0001-0004; the record now lists 18 jars
+(`alg.graphviz.layouter` added by `build.sh --record-only`, `builtAt` 2026-12-16T19:44:23Z).
+
+**1. The port.** `src/alg/graphviz/layouter/`: `GraphvizRunner` (port-local type,
+`(dot: string, command: string) => string`), `GraphvizException`, `GraphvizTool` (the command check, `GraphvizStream`
+and a port-local `run`; process, watchdog, PATH scan, timeouts and `Cleanup` omitted), `LayoutDotExporter`,
+`GraphvizLayoutProvider`, and the metadata generated from `Graphviz.melk`. The OSGi activator, the Eclipse runtime
+detector, the preference pages and the debug tees are omitted (journal).
+
+**2. Registration.** `tools/melk` gains an injected-parameter table, so `new GraphvizMetaDataProvider(runner)` passes
+the runner through each `*Options` to each factory. Every other generated file is byte-identical. Nothing registers
+Graphviz by default and nothing is exported: `src/index.ts`, `src/layout.ts` and `package.json` are unchanged, and a
+fitness test keeps `src/alg/graphviz/` unreachable from `src/index.ts`. The public entry and the user-facing page wait
+on #247 (`needs-ruling`).
+
+**3. Evidence.** `metadata.json` gains six provider keys (additions only). New `graphviz-layouter.json`: 47 rows of the
+real `GraphvizLayoutProvider` on the oracle, driven through the engine by a fake `dot` that replays real Graphviz
+16.1.2 fixtures; the port replays all 47. The 55 `layouter-*` rows of `graphviz-dot-export.json` also replay through the
+real `LayoutDotExporter`. Every recorder reran cold after the oracle record changed; no ref moved.
+
+**4. Sources and bundles.** `Graphviz.melk` is the 14th vendored source; `src/alg/graphviz/layouter` joins
+`XTEXT_CLIENT_BUNDLES`.
+
+**Filed.**
+
+- knowvah/elk#62 (R2): neato with `randomSeed: 0` writes `start = random-1`, which Graphviz rejects; the port keeps it.
+- #249 (`follow-up`, `cause:evidence-gap`): the recorded requests omit the `'\n'` the JVM writes after the serialized
+  model (`GraphvizLayoutProvider.java:205`); the replay asserts it from the Java source and an oracle probe.
+
+**Remaining.** #178 item 4 (the dot-engine adapter, the end-to-end suite with dot-engine's bar, Graphviz in the oracle
+build) waits on knowvah/dot-engine#220.
+
+Gates 1-7 green (journal).
+
+## Revision 2026-12-16 (internal-node-model-utils-ctor)
+
+Appended; no earlier line is edited. Queue mission for #180, on `chore/issue-queue` (plan and journal in
+`plans/internal-node-model-utils-ctor/`). No ref, golden, vector or landed expected value changed; no oracle patch or
+pin changed, and no oracle run (D6). Oracle: `8bca22f4` + patches 0001-0004 (built 2026-12-16T19:44:23Z).
+
+**1. The throw.** `InternalNodeModelUtils`'s private constructor throws `new AssertionError()`, as Xtext 2.36.0
+`InternalNodeModelUtils.java:46-48` does (the shim's empty message stands for Java's `null`). It stays `private`, as
+before (Java: `protected`; no subclass exists). One additive test reaches it through `Reflect.construct`.
+
+**2. Coverage.** The file's `tools/coverage-gate/baseline.json` entry (functions 80, `needs-evidence`) is removed; the
+file is at 100 on all four metrics.
+
+**Filed.**
+
+- #251 (`follow-up`, `cause:translation-gap`): the same construct at `LGraphAdapters.java:51-53` and
+  `ElkGraphAdapters.java:55-57` (`IllegalStateException`, ported as empty constructors), with the ast-grep enumeration
+  and a drafted translation rule.
+
+Gates 1-7 green (journal).
+
+## Revision 2026-12-16 (sweep-assertion-class)
+
+Appended; no earlier line is edited. Queue mission for #181, on `chore/issue-queue` (plan and journal in
+`plans/sweep-assertion-class/`). No ref, golden, vector or `src/` file changed; no oracle patch or pin changed. Oracle:
+`8bca22f4` + patches 0001-0004 (built 2026-12-16T19:44:23Z); the loops and compound sweep caches were re-recorded from it
+with unchanged counts.
+
+**1. The rule.** Under the maintainer's ruling on #181 (2026-12-12), the `throwsVerdict` of the loops and compound sweeps
+fails a throws case when the port throws the `AssertionError` shim and the oracle's class is not `AssertionError`: a
+restored Java `assert` firing before the Java's throw site no longer passes. Every other port throw still passes on presence
+(the `TypeError` pairs), and a missing throw still fails. The rule is one pure helper,
+`test/helpers/sweep-assertion-rule.ts`, whose test runs in `npm run coverage`. The other six layered sweeps already compare
+the class and are unchanged.
+
+**2. Evidence.** Both sweeps at stride 1 with assertions on: exit 0, `mismatches=0`, no `->AssertionError` pair (loops 3,073
+cases, 76 throws; compound 1,169 cases, 5 throws). A temporary `devAssert(() => false)` in `LongEdgeJoiner.joinAt` made the
+loops sweep fail with 68 `port threw AssertionError` lines; it was reverted, never committed.
+
+<!-- Code review: the compound sweep's "no ->AssertionError pair" result is weak evidence, because its 5 throws are
+     import NPEs, 10 layouts run with assertions off, and the mutant ran on the loops sweep only. Revisit if a
+     compound mutant run or an assertions-on census is needed to trust the compound rule. -->
+
+**3. Runbooks.** `docs/architecture/alg-layered-loops.md` § 9 and `alg-layered-compound.md` § 10 gain the failure row for
+the new mismatch line.
+
+**4. Review.** A `/code-review` of the mission commit (APPROVE) moved the mismatch line into
+`assertionHidesThrowMismatch` in the same helper. The line now names the port's `src/` throw site, since a `devAssert` with
+no detail has an empty message. The runbook rows say how to diagnose the failure. The sweeps and the mutant were rerun with
+the T2 counts.
+
+Filed: nothing. Gates 1-7 green (journal).
+
+## Revision 2026-12-16 (iproperty-brand)
+
+Appended; no earlier line is edited. Queue mission for #191, on `chore/issue-queue` (plan and journal in
+`plans/iproperty-brand/`). No ref, golden or vector changed; no oracle patch or pin changed. One oracle probe (D4):
+`8bca22f4` + patches 0001-0004 (built 2026-12-16T19:44:23Z).
+
+**1. The brand.** Under the maintainer's ruling on #191 (option 4, 2026-12-10), Java's `obj instanceof IProperty<?>` in
+`Property.equals` and the second arm of `LayoutOptionData.equals` is a run-time brand: `IPROPERTY_BRAND`, a package-internal
+`unique symbol`, and the guard `isIPropertyInstance`, both in `src/graph/properties/Property.ts`. The two Java
+implementers declare it as an `@internal` field. `isIProperty` keeps its `getId` duck type for the `checkCast` of the
+two `PropertyKeyValueConverter`s (D2). `LayoutAlgorithmData` and `LayoutCategoryData` of the same id no longer equal a
+property, as on the JVM.
+
+**2. Tests.** One expected value changed under the ruling: `Property.test.ts:214`, a plain four-method `IProperty`
+object, `true` → `false` (D3). Additive tests pin the oracle's seven comparisons of #191 (two tests), six more probe
+values from the review pass, and the guard (48 → 60 tests in the two files). One test per `PropertyKeyValueConverter`
+pins the duck-typed `checkCast` (D2), through `test/helpers/foreign-iproperty.ts`.
+
+**3. Records.** Translation rule § 6.10 row "`obj instanceof <interface>` inside an `equals` body" says what landed.
+`docs/conformance.md` Behavioural divergences gains one open-by-design bullet: Java's anonymous `IProperty` equals a
+`Property` of the same id (probe), the port's structural one does not.
+
+Filed: nothing. Gates 1-7 green (journal).
+
+## Revision 2026-12-17 (int32-abs)
+
+Appended; no earlier line is edited. Queue mission for #192, on `chore/issue-queue` (plan and journal in
+`plans/int32-abs/`). No oracle patch or pin changed: `8bca22f4` + patches 0001-0004 (built 2026-12-16T19:44:23Z).
+
+**1. The shim.** Java's `Math.abs(int)` returns `Integer.MIN_VALUE` for `MIN_VALUE`; JavaScript's `Math.abs` gives 2^31.
+Rule § 1.9 named an `Int32.abs` that did not exist. `abs` in `src/java/lang/Int32.ts` (`a < 0 ? neg(a) : a`, from the
+Javadoc, AD-9) now replays ten new JVM rows. A typed javac listing at the pin still finds 12 calls in 6 Java files. Five
+port files call the shim: `SuccessorMaxNormWindingInMathPosSense.ts`, `SuccessorLineByLine.ts`, `SuccessorJitter.ts`,
+`BreakingPointInserter.ts` (`absDiff`) and `NetworkSimplexPlacerStraightEdges.ts` (`length`, no value change).
+`CubicSplineInterpolator.ts:205` stays bare as bounded index arithmetic (D3).
+
+**2. Refs, regenerated by script.** `lang.json` `i32` 558 → 568 rows (+10 `abs`); `alg-common.json` gains a last
+section `successors` (243 rows: 3 classes × a 9 × 9 int boundary grid, 37 of them red before the conversion, every one
+at a `MIN_VALUE` coordinate); `layered-loops.json` gains the row `sites/BreakingPointInserter/absMinValueCut` (a manual
+cut `MIN_VALUE + 1`: the JVM picks the right cut at index 1, the unconverted port threw a `TypeError` on the null left
+cut). Every earlier row is byte-identical. R1 inventory edits: `Int32.test.ts` 558 → 568, and the loops header
+`rowCounts.sites` 79 → 80.
+
+**3. Records.** Rule § 1.9 has a `Math.abs(int)` bullet naming the vector source, the five files and the bare row. The two
+"open" `Math.abs` notes in `plans/int32-wrap-audit/sites/` (`alg.layered-intermediate.md` row 5,
+`alg.layered-other.md` row 7) are closed by this mission; that directory is not edited.
+
+Filed: #252 (`follow-up`, `cause:stale-doc`: `docs/architecture/alg-common.md` names an `Int32.and` that does not
+exist). Gates 1-7 green (journal).

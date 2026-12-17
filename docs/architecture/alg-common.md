@@ -53,6 +53,7 @@ sweep ([section 7](#nodespacing)), because `NodeMicroLayoutTest` needs five othe
 | `overlaps`                | none                                                                     | `overlaps` (34), via `OverlapsVectors.test.ts`                      |
 | `spore`                   | none                                                                     | `spore` (18: 8 scanline, 10 depth-first compaction), `SporeVectors` |
 | `polyomino`, `structures` | none                                                                     | `polyomino` (108, 3 expect `IndexOutOfBoundsException`)             |
+| `polyomino` successors    | none                                                                     | `successors` (243, #192), via `SuccessorVectors.test.ts`            |
 | `issues`                  | `Issue475Test` (T5)                                                      | none                                                                |
 | generated options         | freshness and `.melk` cross-check, `test/melk/polyomino-options.test.ts` | none                                                                |
 
@@ -102,8 +103,8 @@ generator), and an import-first test for the TDZ failure below.
   (4,000 levels in `NetworkSimplexTest`). Interpreted V8 frames overflow the default stack, and the failure is
   deterministic under `--jitless`. They are explicit-stack loops that reproduce the Java visit, mutation and
   accumulation order, proven by `NetworkSimplexTree.test.ts` against a verbatim recursive reference on 16 seeded graphs
-  and a 50,000-node path. `DepthFirstCompaction` still recurses per spanning-tree level; check it with `--jitless`
-  before 8x feeds it a large graph.
+  and a 50,000-node path. Both call `checkStackDepth` after each frame push (issue #167); so do the spore walks of
+  `DepthFirstCompaction`: `compactTree` since issue #167, the other walks since mission 8c and issue #76.
 - **`TreeSet` stand-ins.** `src/java/util` has no live `TreeSet`, so three task-local sorted-array sets exist
   (`ScanlineConstraintCalculatorTreeSet.ts`, a file-private set in `RectangleStripOverlapRemover.ts`, and
   `SortedNodeSet` in `ScanlineOverlapCheckHandler.ts`). Each keeps `TreeSet.add`'s rejection of a comparator-equal

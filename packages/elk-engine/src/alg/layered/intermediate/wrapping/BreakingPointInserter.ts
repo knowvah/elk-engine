@@ -27,11 +27,11 @@ import { SingleEdgeGraphWrapper } from './SingleEdgeGraphWrapper.js';
 
 /**
  * Java's `Math.abs(a - b)` on two `int`s (`BreakingPointInserter.java:280-281`): the difference wraps to the low 32
- * bits. The abs itself is JavaScript's, so a wrapped difference of `Integer.MIN_VALUE` gives 2^31 where Java's
- * `Math.abs` returns `MIN_VALUE` (the open `Math.abs(int)` audit).
+ * bits and the abs is `Int32.abs`, so a wrapped difference of `Integer.MIN_VALUE` stays `MIN_VALUE` as in Java
+ * (#192; loops row `sites/BreakingPointInserter/absMinValueCut`).
  */
 function absDiff(a: number, b: number): number {
-  return Math.abs(Int32.sub(a, b));
+  return Int32.abs(Int32.sub(a, b));
 }
 
 /** A breaking point marker with its two ports. */
@@ -315,6 +315,9 @@ export class BreakingPointInserter implements ILayoutProcessor<LGraph> {
       if (score < bestScore) {
         bestScore = score;
         bestCut = hit;
+        // Code review: `bestCut!` is deliberate; Java dereferences a null `hit` here too (NullPointerException in
+        // improveCuts, e.g. a manual cut of MIN_VALUE + 2: knowvah/elk#63), and the port keeps that throw. Revisit if
+        // the Java is ever null-guarded upstream.
         bestCut!.newIndex = idx;
       }
 

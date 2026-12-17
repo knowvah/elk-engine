@@ -13,6 +13,7 @@ import { BasicIndexOutOfBoundsException } from '../../src/emf/common/util/BasicI
 import { UnsupportedConfigurationException } from '../../src/core/UnsupportedConfigurationException.js';
 import { UnsupportedGraphException } from '../../src/core/UnsupportedGraphException.js';
 import { UnspecifiedSpacingException } from '../../src/alg/layered/options/SpacingsUnspecifiedSpacingException.js';
+import { GraphvizException } from '../../src/alg/graphviz/layouter/GraphvizException.js';
 import { WrappedException } from '../../src/core/util/WrappedException.js';
 import { GraphValidationException } from '../../src/core/validation/GraphValidationException.js';
 import { OperationCanceledException } from '../../src/equinox/core/runtime/OperationCanceledException.js';
@@ -95,6 +96,7 @@ const JAVA_PARENTS: ReadonlyMap<ErrorClass, ErrorClass> = new Map<ErrorClass, Er
   [UnspecifiedSpacingException, RuntimeException],
   [WrappedException, RuntimeException],
   [GraphValidationException, RuntimeException],
+  [GraphvizException, RuntimeException],
   // Xtext 2.36.0
   [ValueConverterException, RuntimeException],
   [ValueConverterWithValueException, ValueConverterException],

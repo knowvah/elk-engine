@@ -1,0 +1,44 @@
+digraph {
+	graph [bb="0,102,7.2e+08,0",
+		nodesep=0.2777777777777778,
+		rankdir=TB,
+		ranksep=0.2777777777777778,
+		splines=spline
+	];
+	node [fixedsize=true,
+		label="\N",
+		shape=box
+	];
+	edge [dir=none];
+	node1	[height=0.13889,
+		pos="10,36",
+		width=0.13889];
+	node2	[height=0.13889,
+		pos="10,97",
+		width=0.27778];
+	node3	[height=0.27778,
+		pos="40,36",
+		width=0.13889];
+	node4	[height=0.02,
+		pos="40,97",
+		width=0.01];
+	node5	[height=0.02,
+		pos="65,36",
+		width=0.01];
+	node6	[height=1,
+		pos="3.6e+08,36",
+		width="1e+07"];
+	node7	[height=0.5,
+		pos="7.2e+08,36",
+		width=0.75];
+	node8	[height=0.5,
+		pos="7.2e+08,36",
+		width=0.5];
+	node9	[height=0.02,
+		pos="7.2e+08,36",
+		width=0.01];
+	node1 -> node2	[comment=edge1,
+		pos="10,41.243 10,52.129 10,80.952 10,91.795"];
+	node3 -> node4	[comment=edge2,
+		pos="40,46.479 40,62.636 40,93.963 40,95.905"];
+}

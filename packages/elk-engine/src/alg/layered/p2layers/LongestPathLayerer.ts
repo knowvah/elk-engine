@@ -3,6 +3,7 @@ import type { ILayoutPhase } from '../../../core/alg/ILayoutPhase.js';
 import { LayoutProcessorConfiguration } from '../../../core/alg/LayoutProcessorConfiguration.js';
 import type { IElkProgressMonitor } from '../../../core/util/IElkProgressMonitor.js';
 import * as Int32 from '../../../java/lang/Int32.js';
+import { checkStackDepth } from '../../../java/lang/StackDepth.js';
 import { LayeredPhases } from '../LayeredPhases.js';
 import type { LEdge } from '../graph/LEdge.js';
 import type { LGraph } from '../graph/LGraph.js';
@@ -107,6 +108,8 @@ export class LongestPathLayerer implements ILayoutPhase<LayeredPhases, LGraph> {
       return height;
     }
     const stack: Frame[] = [LongestPathLayerer.openFrame(node)];
+    // the root activation of `visit` (`LongestPathLayerer.java:99`): one frame per suspended activation
+    checkStackDepth(stack.length);
     let returned = 0;
     while (stack.length > 0) {
       const frame = stack[stack.length - 1]!;
@@ -124,6 +127,8 @@ export class LongestPathLayerer implements ILayoutPhase<LayeredPhases, LGraph> {
         frame.maxHeight = Math.max(frame.maxHeight, Int32.add(heights[next.id]!, 1));
       } else {
         stack.push(LongestPathLayerer.openFrame(next));
+        // the activations `visit` holds at its self-call (`LongestPathLayerer.java:112`): one per frame
+        checkStackDepth(stack.length);
       }
     }
     return returned;

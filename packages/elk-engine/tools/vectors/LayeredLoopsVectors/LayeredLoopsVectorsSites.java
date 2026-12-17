@@ -408,6 +408,12 @@ abstract class LayeredLoopsVectorsSites extends LayeredLoopsVectorsScenarios {
         // cheaper than the manual cuts 2 and 6, and index 4 is as far from the cut 2 as from the cut 6: the tie goes to the right cut
         stopSite("BreakingPointInserter/improveCutsTie", gChain(lo("DIRECTION", RT, WRAP, "MULTI_EDGE", CUTTING, "MANUAL"), 8, "n0>n3", "n0>n3",
                 "n0>n3", "n0>n3", "n0>n3", "n4>n7", "n4>n7", "n4>n7", "n4>n7"), "BREAKING_POINT_INSERTER", false, cuts(2, 6));
+        // #192 (BreakingPointInserter.java:280, Math.abs(int) in improveCuts): the manual cut MIN_VALUE + 1 makes rDist at index 1
+        // Math.abs(MIN_VALUE) = MIN_VALUE, which is not above lDist = rDist + 1, so the right cut wins with the new index 1
+        // Code review: at idx 2 hit is null again; the JVM does not throw only because score spans + 2^62 ties bestScore
+        // (double spacing 1024). See .agent-notes/int32-abs.md and knowvah/elk#63. Revisit if the row's graph or spans change.
+        stopSite("BreakingPointInserter/absMinValueCut", gChain(lo("DIRECTION", RT, WRAP, "MULTI_EDGE", CUTTING, "MANUAL"), 3),
+                "BREAKING_POINT_INSERTER", false, cuts(Integer.MIN_VALUE + 1));
     }
 
     static void compactionEvidenceSites() {

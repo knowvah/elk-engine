@@ -2,6 +2,7 @@
 import type { ILayoutPhase } from '../../../core/alg/ILayoutPhase.js';
 import { LayoutProcessorConfiguration } from '../../../core/alg/LayoutProcessorConfiguration.js';
 import type { IElkProgressMonitor } from '../../../core/util/IElkProgressMonitor.js';
+import { checkStackDepth } from '../../../java/lang/StackDepth.js';
 import { LayeredPhases } from '../LayeredPhases.js';
 import type { LEdge } from '../graph/LEdge.js';
 import type { LGraph } from '../graph/LGraph.js';
@@ -113,6 +114,8 @@ export class InteractiveCycleBreaker implements ILayoutPhase<LayeredPhases, LGra
    */
   private findCycles(node1: LNode, revEdges: LEdge[]): void {
     const frames: Frame[] = [InteractiveCycleBreaker.enter(node1)];
+    // the root activation of `findCycles` (`InteractiveCycleBreaker.java:107`): one frame per suspended activation
+    checkStackDepth(frames.length);
     while (frames.length > 0) {
       const frame = frames[frames.length - 1]!;
       const next = frame.edges.next();
@@ -131,6 +134,8 @@ export class InteractiveCycleBreaker implements ILayoutPhase<LayeredPhases, LGra
         } else if (node2.id > 0) {
           // the node has not been visited yet --> expand the current path
           frames.push(InteractiveCycleBreaker.enter(node2));
+          // the activations `findCycles` holds at its self-call (`InteractiveCycleBreaker.java:119`): one per frame
+          checkStackDepth(frames.length);
         }
       }
     }

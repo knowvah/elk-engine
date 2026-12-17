@@ -33,6 +33,8 @@ this document describes what it implements. Port rules live in
 | -   | [alg.layered labels and comments](#alg-layered-labels)        | How are labels and comments (7f2) proven?        |
 | -   | [alg.layered loops, wrapping, compaction](#alg-layered-loops) | How are loops, wrapping, compaction (7g) proven? |
 | -   | [alg.layered compound graphs](#alg-layered-compound)          | How are compound graphs (7h) proven?             |
+| -   | [Graphviz DOT language](#graphviz-dot)                        | How is `alg.graphviz.dot` proven?                |
+| -   | [Graphviz layouter](#graphviz-layouter)                       | How is `alg.graphviz.layouter` proven?           |
 | -   | [Temporary gaps](#temporary-gaps)                             | What differs from the Java for now?              |
 
 ## 1. Oracle
@@ -288,7 +290,7 @@ this file.
 | `src/alg/disco/transform/ElkGraphTransformerGeometry.ts:56`          | `org.eclipse.elk.alg.disco/src/org/eclipse/elk/alg/disco/transform/ElkGraphTransformer.java:637`                   | `cos`    | `Math`     | disco: `test/golden/force-disco-goldens.test.ts`, `DiscoVectors.test.ts`; the 8b sweep rows named in the entry                                      | last-ulp, 32 numeric fields: [8b `getOrthogonalPoints`](#alg-force-disco-divergences) |
 | `src/alg/disco/transform/ElkGraphTransformerGeometry.ts:57`          | `org.eclipse.elk.alg.disco/src/org/eclipse/elk/alg/disco/transform/ElkGraphTransformer.java:638`                   | `sin`    | `Math`     | disco: `test/golden/force-disco-goldens.test.ts`, `DiscoVectors.test.ts`; the 8b sweep rows named in the entry                                      | last-ulp, 32 numeric fields: [8b `getOrthogonalPoints`](#alg-force-disco-divergences) |
 | `src/alg/disco/transform/ElkGraphTransformerGeometry.ts:58`          | `org.eclipse.elk.alg.disco/src/org/eclipse/elk/alg/disco/transform/ElkGraphTransformer.java:639`                   | `cos`    | `Math`     | disco: `test/golden/force-disco-goldens.test.ts`, `DiscoVectors.test.ts`; the 8b sweep rows named in the entry                                      | last-ulp, 32 numeric fields: [8b `getOrthogonalPoints`](#alg-force-disco-divergences) |
-| `src/alg/layered/intermediate/wrapping/BreakingPointInserter.ts:334` | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/wrapping/BreakingPointInserter.java:329` | `pow`    | `Math`     | layered wrapping: `test/corpus/loops-sweep.test.ts`, `test/helpers/layered-loops-sweep.test.ts`, `LayeredLoopsVectors.test.ts`                      | none observed                                                                         |
+| `src/alg/layered/intermediate/wrapping/BreakingPointInserter.ts:337` | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/wrapping/BreakingPointInserter.java:329` | `pow`    | `Math`     | layered wrapping: `test/corpus/loops-sweep.test.ts`, `test/helpers/layered-loops-sweep.test.ts`, `LayeredLoopsVectors.test.ts`                      | none observed                                                                         |
 | `src/alg/layered/p5edges/splines/SplinesMath.ts:150`                 | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/p5edges/splines/SplinesMath.java:116`                 | `acos`   | `Math`     | layered splines: `SplinesMath.test.ts`, `LayeredRoutingVectors.test.ts` (JVM vectors `layered-routing-steps.json`)                                  | none observed                                                                         |
 | `src/alg/layered/p5edges/splines/SplinesMath.ts:229`                 | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/p5edges/splines/SplinesMath.java:207`                 | `cos`    | `Math`     | layered splines: `SplinesMath.test.ts`, `LayeredRoutingVectors.test.ts` (JVM vectors `layered-routing-steps.json`)                                  | none observed                                                                         |
 | `src/alg/mrtree/intermediate/FanProcessor.ts:95`                     | `org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/intermediate/FanProcessor.java:96`                      | `log10`  | `Math`     | mrtree: `test/golden/tree-goldens.test.ts`, `FanProcessor.test.ts`                                                                                  | none observed                                                                         |
@@ -975,6 +977,24 @@ Mission 6a ported `alg.common` except `nodespacing/**` and `NodeMicroLayout` (AC
   searches of force, stress and disco under [alg-force-disco.md § 5](architecture/alg-force-disco.md#alg-force-disco-recursion),
   the spore tree walks (`DepthFirstCompaction`, `GrowTreePhase`, `MinSTPhase`) under
   [alg-packing.md § 3.4](architecture/alg-packing.md#alg-packing-recursion).
+  **The depth check (ruling of issue #167, 2026-11-24).** Java's `StackOverflowError` is stood in for by a fixed limit,
+  `checkStackDepth` with `MAX_STACK_DEPTH` 100,000 activations (`src/java/lang/StackDepth.ts`, whose JSDoc carries the
+  reasoning and the measured oracle depths). Every explicit-stack loop that stands in for a Java recursion calls it,
+  whether or not the recursion can run without end; loops that are iterative in the Java too
+  (`NetworkSimplex.removeSubtrees`, `NetworkSimplexPlacer.postProcessTwoPaths`) and recursions the port keeps verbatim
+  (`NGraph.dfs`, `CompoundGraphPreprocessor.transformHierarchyEdges`) do not. The mission stack-depth-ruling added the
+  call to the 23 loops that predated the check, each with a `*.stack-depth.test.ts` case at `MAX_STACK_DEPTH + 2`: in
+  alg.layered `DepthFirstCycleBreaker.dfs`, `DFSNodeOrderCycleBreaker.dfs`, `InteractiveCycleBreaker.findCycles`,
+  `CoffmanGrahamLayerer.dfs`, `LongestPathLayerer.visit`, `LongestPathSourceLayerer.visit`,
+  `NetworkSimplexLayerer.connectedComponentsDFS`, `NodePromotion.promoteNode`,
+  `HighDegreeNodeLayeringProcessor.isTreeRoot` and `moveTree`, `Tarjan.stronglyConnected`, `ComponentsProcessor.dfs`,
+  `HyperedgeDummyMerger.dfs`, `InteractiveLayeredGraphVisitor.shiftOtherNodes`, `BarycenterHeuristic.calculateBarycenter`,
+  `BKCompactor.placeBlock`, `LinearSegmentsNodePlacer.fillSegment`, `NetworkSimplexPlacer.follow` and
+  `HyperEdgeSegment.addPortPositions`; in alg.common `NetworkSimplex.tightTreeDFS` and `postorderTraversal` and
+  `DepthFirstCompaction.compactTree`; in alg.spore `GrowTreePhase.growAt`. Oracle probes at 100,002 activations threw
+  `StackOverflowError` at every site they reached first (14 of the 23); the other 9 (`moveTree`, `shiftOtherNodes`,
+  `calculateBarycenter`, `placeBlock`, `addPortPositions`, `tightTreeDFS`, `postorderTraversal`, `compactTree` and
+  `growAt`) rest on the frame bound (100,001 activations in the 2 MB case stack leave under 21 bytes a frame).
 - **Exception class where Java dereferences null.** `SVGImage.addElementStr` after `removeGroup` of the current group:
   `IllegalStateException` (Java NPE; T2). Disconnected input to `NetworkSimplex` (`feasibleTree`): `TypeError` (Java
   NPE; T7). A null quadrant or `xMin` in `RectilinearConvexHull` and a null `lastX` in its event handler:
@@ -1676,12 +1696,12 @@ section states the state after 7g.
 
 **Evidence.**
 
-- `test/golden/refs/java/layered-loops.json` (16,511,138 bytes; JDK 21.0.1; oracle `8bca22f4`; recorder
+- `test/golden/refs/java/layered-loops.json` (16,517,335 bytes; JDK 21.0.1; oracle `8bca22f4`; recorder
   `tools/vectors/layered-loops-vectors.sh`, `-XX:hashCode=2`): byte-stable; `rowCounts` `full` 731 (self-loops 227,
   wrapping 156, compaction 184, compaction-splines 80, components-compaction 79, converted 1, issues 4), `models` 307,
-  `scenarios` 525, `sites` 79 (1,642 rows). `LayeredLoopsVectors.test.ts` replays every row of the four groups through
-  the real provider and enum at the AD-4 bar with 0 mismatches and no row skipped or pinned (1,650 tests, about 8 s
-  alone); `LayeredLoopsSites.test.ts` replays the 79 `sites` rows again under their scenario titles (80 tests). Accepted 7h refusals in
+  `scenarios` 525, `sites` 80 (1,643 rows). `LayeredLoopsVectors.test.ts` replays every row of the four groups through
+  the real provider and enum at the AD-4 bar with 0 mismatches and no row skipped or pinned (1,651 tests, about 8 s
+  alone); `LayeredLoopsSites.test.ts` replays the 80 `sites` rows again under their scenario titles (81 tests). Accepted 7h refusals in
   the ref: 0. The 51 rows where the oracle throws inside ELK are not recorded.
 - Evidence rows of mission layered-loops-evidence (issue #55), 15 `sites` rows appended to the 64 of 7g (112,037 bytes,
   every earlier row byte-equal): `PortSideAssigner/oddCornerSplit/EQUALLY`, `PortRestorer/freeDistribution/*` (4),
@@ -1690,6 +1710,11 @@ section states the state after 7g.
   `ComponentsCompactor/externalEdgeOffset/{west,northFlush,northAbove}` and
   `ComponentsToCGraphTransformer/southPlaceholderExtent/{south,southWest}`. Each of the ten mutation survivors that 7g
   named in #55 is killed by one of them (`plans/layered-loops-evidence/mutants.md`).
+- Evidence row of mission int32-abs (issue #192), one `sites` row appended (6,197 bytes, every earlier row byte-equal):
+  `BreakingPointInserter/absMinValueCut`, the manual cut `Integer.MIN_VALUE + 1`, where Java's `Math.abs(int)` keeps
+  `MIN_VALUE` negative and the right cut wins; with JavaScript's `Math.abs` the port took the null left cut and threw a
+  `TypeError`, and since `Int32.abs` it matches the JVM. The cut `MIN_VALUE + 2` throws on both sides (an ELK defect,
+  knowvah/elk#63; no row, the recorder drops rows whose oracle run throws).
 - Oracle throws and wrong routes of `layerUnzipping.strategy=ALTERNATING` that the port reproduces, without a row (the loops
   recorder drops a row whose oracle run throws). All come from ELK defects, diagnosed under issue #148
   (`plans/unzip-in-layer-edges/diagnosis.md`); no cycle in the graph is needed.
@@ -2182,8 +2207,8 @@ vertiflex:
   option-gated configurations of issue #166 at theirs. An explicit-stack loop
   throws the `RangeError` of stack exhaustion beyond 100,000 activations (`src/java/lang/StackDepth.ts`), where the Java
   recursion throws `StackOverflowError` at the JVM's own limit (15,000 was the deepest tree the oracle completed); the
-  173 cyclic sweep cases and the `NodePlacer.java:341` rows throw on both sides as before. The limit is issue #167
-  (`needs-ruling`).
+  173 cyclic sweep cases and the `NodePlacer.java:341` rows throw on both sides as before. The limit stands by the ruling
+  of issue #167 (see the alg.common AC6 entry).
 
 **Upstream typos (CLAUDE.md carve-out).** Two progress-monitor task names, message strings nothing branches on and no ref
 records: `AbsoluteXPlacer.java:32` "AbsolutPlacer" is "AbsolutePlacer" in the port (asserted by `VertiFlexPhases.test.ts`), and
@@ -2329,7 +2354,7 @@ interactive-constraints/interactiveRectpacking_{hierarchy,oneBigNode}` (`layoutO
   completes 16,000 (force, stress) and 40,000 (disco); a cold JVM throws on a 16,000-node force or stress path. With the two
   component searches as explicit-stack loops, a path and a caterpillar of that depth complete on Node's default stack for all
   three, byte-identical to the unconverted port run on a raised stack and equal to the oracle at 1e-6; all 2,710 sweep cases of the three algorithms classify as
-  before. Both loops call `checkStackDepth` (limit 100,000; issue #167, `needs-ruling`). At that depth the heap and the time limit
+  before. Both loops call `checkStackDepth` (limit 100,000, kept by the ruling of issue #167). At that depth the heap and the time limit
   the port, not the stack (issue #170, `follow-up`).
 - `Math.log` is bit-exact on the oracle's arm64 JVM 21.0.1 and unverified on x86_64 (FD3).
 - The held-back stress cases (issue #58), resolved after this mission. 8b left `STRESS_PENDING` untouched and showed that
@@ -2791,8 +2816,8 @@ Port: `src/alg/graphviz/dot` (`alg.graphviz.dot`: the DOT model, a hand-written 
 Xtext's autowrap at 255 columns, `DotExporter` and `DotImporter`; internal entry point `GraphvizDot`: `load`,
 `serialize`; design and runbook in [graphviz-dot.md](architecture/graphviz-dot.md)). The bundle starts no process and
 computes no layout, so there is no golden: the evidence is JVM vectors, recorded before the code, plus a local export
-sweep. Running Graphviz is `alg.graphviz.layouter` (#95 step 3, not ported); the end-to-end suite of AD-17 belongs to
-that step and is the only place where AD-4's 1e-6 bar will not apply.
+sweep. Running Graphviz is `alg.graphviz.layouter` (#95 step 3, ported: [below](#graphviz-layouter)); the end-to-end
+suite of AD-17 is #178 item 4 and is the only place where AD-4's 1e-6 bar will not apply.
 
 **What is compared.** Vectors are recorded by `tools/vectors/dot-vectors.sh` into
 `test/golden/refs/java/graphviz-dot-*.json` (AD-13). Every row is replayed; each replay asserts its row count against
@@ -2816,7 +2841,7 @@ the ref.
   byte, the target model exactly, the source graph after `transform` within 1e-6) and 30 `transferLayout` rows (14 on
   the real output of Graphviz 16.1.2 for dot, neato, fdp, twopi and circo; the ElkGraph within 1e-6); 7 rows record an
   exception. 55 of the 112 rows come from the recorder's copy of `LayoutDotExporter`; they replay through a test-only
-  subclass of the port and become the evidence of that class in step 3.
+  subclass of the port and, since step 3, through the real `LayoutDotExporter` too ([below](#graphviz-layouter)).
 - `graphviz-dot-import.json`: 14 rows: the imported graphs with every property, the log messages, and the DOT model
   and text after `transferLayout` on a fixed fake layout; 5 exceptions.
 
@@ -2846,6 +2871,73 @@ not reparse, the unmatched quoted `comment` in `transferLayout`, and the importe
 
 **Regenerate.** `tools/vectors/dot-vectors.sh test/golden/refs/java` (`ELK_VECTORS_CACHE=off` for a cold run); a
 differing rerun is a defect to diagnose against the oracle, never a ref to accept.
+
+## Graphviz layouter (issue #95, step 3) {#graphviz-layouter}
+
+Port: `src/alg/graphviz/layouter` (`alg.graphviz.layouter`, "ELK Layout Bridge for Graphviz": `GraphvizLayoutProvider`,
+`LayoutDotExporter`, `GraphvizTool`, `GraphvizException`, and the metadata generated from `Graphviz.melk`; mission
+graphviz-layouter, #177 and #178 items 1-3; design and runbook in
+[graphviz-layouter.md](architecture/graphviz-layouter.md)). Graphviz runs behind a caller-supplied `GraphvizRunner`
+(AD-17 point 2), and the five `org.eclipse.elk.graphviz.*` algorithms are registered only through
+`LayoutMetaDataService.getInstance().registerLayoutMetaDataProviders(new GraphvizMetaDataProvider(runner))`. Nothing is
+exported: the public entry point is #247.
+
+**What is compared.** All refs were recorded before the code that replays them (AD-13); counts are recomputed from
+the refs, and each replay asserts its count.
+
+- `metadata.json`: six new `providers` keys, the rest of the file byte-identical. `GraphvizMetaDataProvider` records
+  88 calls (10 `registerOption`, 5 `registerAlgorithm`, 73 `addOptionSupport`); `DotOptions` 16, `NeatoOptions` 19,
+  `FdpOptions` 16, `TwopiOptions` 13, `CircoOptions` 14. Compared exactly by `test/melk/graphviz-options.test.ts`.
+- `graphviz-layouter.json`: 47 rows (`rowCounts`: layout 38, provider 5, error 4), recorded by
+  `tools/vectors/graphviz-layouter-vectors.sh` with the real provider over a fake `dot` that answers from fixtures of
+  real Graphviz 16.1.2. 40 rows call the runner (46 calls: 41 replayed outputs, 3 stderr, 1 empty, 1 garbage); 36
+  rows end in a graph, 11 in an exception. `GraphvizLayoutProvider.replay.test.ts` asserts the request text byte for
+  byte, the `-K` command, the graph at 1e-6 with exact ids, counts, sections and bend-point counts, and exception class
+  and message exactly (D8). The JDK-worded `NullPointerException` of one row compares by class only (as the
+  `graphviz-dot-export.json` rows do).
+- `graphviz-dot-export.json`: the 55 `layouter-*` rows (39 `transform`, 16 `transferLayout`) replay through the real
+  `LayoutDotExporter` (`LayoutDotExporter.replay.test.ts`), all equal and unchanged (D10).
+
+The fixtures under `tools/vectors/graphviz-layouter-output/` are inputs, so the Graphviz version enters no
+comparison. Each ref carries the `oracle` pin stamp; the oracle record has 18 jars since the layouter jar joined it.
+
+**Omitted classes.** `GraphvizLayouterPlugin`, `EclipseRuntimeDetector` and the four `preferences` classes (OSGi
+activation, Eclipse runtime, preference UI); `util/ForkedOutputStream` and `util/ForwardingInputStream` (debug-mode
+tees, D9); the `META-INF/services` entry (registration is explicit, D4). Inside `GraphvizTool`: the process, watchdog,
+timeouts, executable search, `exitValueError` and `Cleanup` (D3). No JUnit test exists for the bundle.
+
+**Departures (journaled).**
+
+- D2: a runner throw stands for a non-empty error stream and raises `Graphviz error: …` at once; the JVM reads the
+  error stream only after `readDotGraph` found no or bad output. Same result on every recorded error row. The 512-char
+  cut is on UTF-16 units where Java casts bytes (equal on ASCII; every fixture is ASCII). The port's exception carries
+  the runner's throw as `cause`. Port-local, with no JVM input to compare (code review of the mission): a throw with an
+  empty message becomes the `cause` of the later "No output…" exception, whose message is unchanged; a runner answer
+  that is not a string raises `GraphvizException("The Graphviz runner must return a string synchronously, …")`.
+- D3: no process, so `dispose()` is a no-op; the Java's `NullPointerException` for `dispose()` before `initialize` is
+  not reproduced.
+- D9: `CoreOptions.DEBUG_MODE` writes no debug files; `Platform.isRunning()` and the reuse-process preference are
+  dropped (always false outside Eclipse).
+
+**Upstream quirks kept.** neato with `randomSeed: 0` writes `start = random-1`, which Graphviz rejects
+(`LayoutDotExporter.java:143-148`); two rows expect ELK's `Graphviz error: Error: <stdin>: syntax error in line 2
+near ','` exception. Filed to the ELK fork queue as knowvah/elk#62 (ruling R2). "No output from the Graphviz process.
+Try increasing the timeout value in the Eclipse Diagram Layout preferences." is kept verbatim though the port has no
+timeout.
+
+**Evidence gap.** The recorder's fake `dot` stops reading one `'\n'` before the end of the request, so the 40
+recorded requests lack the final newline the Java writes (`GraphvizLayoutProvider.java:205`); the replay adds it,
+citing the Java and an oracle probe. Re-recording with a full capture is #249.
+
+**Still owed (#178 item 4).** The `@knowvah/dot-engine` runner adapter, the Graphviz end-to-end suite under
+dot-engine's bar (AD-17, the one exemption from 1e-6) and pinning Graphviz in the oracle build; they wait for
+knowvah/dot-engine#220.
+
+**Upstream typos (CLAUDE.md carve-out).** None corrected: the journal records no prose typo in the bundle's strings.
+The Javadoc's doubled period in `GraphvizException` ("layout..") is a comment, noted in its TSDoc and not reproduced.
+
+**Regenerate.** `tools/vectors/graphviz-layouter-vectors.sh test/golden/refs/java` (`ELK_VECTORS_CACHE=off` for a cold
+run); a differing rerun is a defect to diagnose, never a ref to accept.
 
 ## Temporary gaps
 
@@ -2905,6 +2997,11 @@ above.
   unmodifiable views (T14): open.
 - `LayoutMetaDataService.getKnownOptionIds()` returns a snapshot `Set` in `JavaHashMap` key order,
   not a live `keySet()` view (T10): open.
+- `Property.equals` and `LayoutOptionData.equals` test the run-time brand `IPROPERTY_BRAND` for Java's
+  `instanceof IProperty<?>` (#191, ruling option 4): a structurally typed `IProperty` object that is neither a
+  `Property` nor a `LayoutOptionData` (nor a subclass) is not equal to one with the same id. Java's anonymous
+  `IProperty` is equal (oracle probe, `plans/iproperty-brand/decision-journal.md` T1 evidence); a caller that needs
+  equality subclasses `Property`: open by design.
 - Identity-hash order (AD-10): `ok-sections-linked` section 44 `outgoingSections` is filled by the
   JVM from a `HashMultimap` of identity-hashed `ElkEdgeSection` (`JsonImporter.xtend:313-314`) and
   varies between runs; the port uses insertion order and the vectors record the id lists sorted.

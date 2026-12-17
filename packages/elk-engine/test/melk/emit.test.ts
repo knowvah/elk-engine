@@ -4,6 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { format } from 'prettier';
 import { describe, expect, it, vi } from 'vitest';
+import { INJECTED_PARAMETERS, type InjectedParameter } from '../../tools/melk/config.js';
 import { emitBundle } from '../../tools/melk/emit.js';
 import { DEFAULT_BUNDLES, generate, runCli } from '../../tools/melk/generate.js';
 import {
@@ -147,7 +148,7 @@ describe('generate', () => {
 });
 
 describe('emitted text of the vendored bundles', () => {
-  it('emits all 13 bundles, with Math.fround for float literals', async () => {
+  it('emits all 14 bundles, with Math.fround for float literals', async () => {
     const bundles = resolveWith([]);
     const texts = new Map<string, string>();
     for (const bundle of bundles) {
@@ -155,7 +156,7 @@ describe('emitted text of the vendored bundles', () => {
         texts.set(path, text);
       }
     }
-    expect(texts.size).toBe(13 + 14);
+    expect(texts.size).toBe(14 + 19);
     const core = texts.get('src/core/options/CoreOptions.ts') ?? '';
     expect(core).toContain('Math.fround(20)');
     expect(core).not.toMatch(/\b20f\b/);
@@ -430,6 +431,80 @@ describe('algorithm classes from snippets', () => {
     expect(text).not.toContain('AlgFactory');
     expect(text).not.toContain('registry.register(');
     expect(text).not.toContain('registry.addOptionSupport(');
+  });
+});
+
+describe('injected constructor parameter (D4)', () => {
+  const BUNDLE_CLASS = 'org.example.options.ExampleOptions';
+  const RUNNER: InjectedParameter = { name: 'runner', type: 'Runner', module: 'src/org/example/Runner.ts' };
+  const SNIPPET = `
+    option p: int { default = 1 }
+    algorithm alg(Prov#P) {
+      supports p
+    }
+  `;
+
+  /** The flattened bundle and algorithm texts of the snippet, emitted with the given table. */
+  async function emitInjected(
+    injectedParameters: ReadonlyMap<string, InjectedParameter>,
+    pendingTypes: readonly string[] = [],
+  ): Promise<{ bundle: string; algorithm: string }> {
+    const text = `package org.example\nbundle {\n label "Ex"\n metadataClass options.ExampleOptions\n idPrefix org.example\n}\n${SNIPPET}`;
+    const [resolved] = resolveAll([parseMelk(text, 'Example.melk')], { pendingTypes, upstreamPaths: new Map() });
+    if (resolved === undefined) {
+      throw new Error('snippet did not resolve');
+    }
+    const files = [...(await emitBundle(resolved, { injectedParameters }))];
+    const find = (suffix: string): string => flatten(files.find(([path]) => path.endsWith(suffix))?.[1] ?? '');
+    return { bundle: find('ExampleOptions.ts'), algorithm: find('AlgMetadata.ts') };
+  }
+
+  it('names the Graphviz runner for GraphvizMetaDataProvider, and nothing else, in the config table', () => {
+    expect([...INJECTED_PARAMETERS]).toEqual([
+      [
+        'org.eclipse.elk.alg.graphviz.layouter.GraphvizMetaDataProvider',
+        { name: 'runner', type: 'GraphvizRunner', module: 'src/alg/graphviz/layouter/GraphvizRunner.ts' },
+      ],
+    ]);
+  });
+
+  it('threads a table entry from the bundle class through the algorithm class and its factory to the provider', async () => {
+    const { bundle, algorithm } = await emitInjected(new Map([[BUNDLE_CLASS, RUNNER]]));
+    expect(bundle).toContain("import type { Runner } from '../Runner.js';");
+    expect(bundle).toContain('constructor(private readonly runner: Runner) {}');
+    expect(bundle).toContain('new AlgMetadata(this.runner).apply(registry);');
+    expect(algorithm).toContain("import type { Runner } from './Runner.js';");
+    expect(algorithm).toContain(
+      "export class AlgFactory implements IFactory<AbstractLayoutProvider> { constructor(private readonly runner: Runner) {} create(): AbstractLayoutProvider { const provider: AbstractLayoutProvider = new Prov(this.runner); provider.initialize('P'); return provider; }",
+    );
+    expect(algorithm).toContain(
+      'constructor(private readonly runner: Runner) {} apply(registry: ILayoutMetaDataProvider.Registry): void {',
+    );
+    expect(algorithm).toContain('.providerFactory(new AlgFactory(this.runner))');
+    expect(algorithm.match(/constructor\(/g)).toHaveLength(2);
+  });
+
+  it('emits no constructor and no argument for a bundle without a table entry', async () => {
+    const { bundle, algorithm } = await emitInjected(new Map());
+    expect(bundle).not.toContain('constructor(');
+    expect(bundle).not.toContain('Runner');
+    expect(bundle).toContain('new AlgMetadata().apply(registry);');
+    expect(algorithm).not.toContain('constructor(');
+    expect(algorithm).toContain('const provider: AbstractLayoutProvider = new Prov();');
+    expect(algorithm).toContain('.providerFactory(new AlgFactory())');
+  });
+
+  it('keeps the constructor of a held-back algorithm class, which has no factory', async () => {
+    const { bundle, algorithm } = await emitInjected(new Map([[BUNDLE_CLASS, RUNNER]]), ['org.example.Prov']);
+    expect(bundle).toContain('constructor(private readonly runner: Runner) {}');
+    expect(bundle).toContain(
+      '// Held back (algorithm org.example.alg): the layout provider is pending type org.example.Prov.',
+    );
+    expect(algorithm).toContain(
+      'constructor(private readonly runner: Runner) {} apply(registry: ILayoutMetaDataProvider.Registry): void {',
+    );
+    expect(algorithm).not.toContain('AlgFactory');
+    expect(algorithm).not.toMatch(/import \{ Prov \}/);
   });
 });
 

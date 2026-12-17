@@ -31,7 +31,7 @@ import {
   vendoredBundle,
 } from './helpers.js';
 
-const OPTION_COUNT_IN_DUMP = 250;
+const OPTION_COUNT_IN_DUMP = 260;
 const EXAMPLE_PACKAGE = 'org.example';
 
 /** Resolves a synthetic file: a package, the given imports, a bundle block and the given members. */
@@ -65,7 +65,7 @@ describe('option model against the JVM dump', () => {
     expect(diffCalls(modelCalls(bundle), expected)).toBeNull();
   });
 
-  it('resolves exactly the 250 options of the dump across the 13 files', () => {
+  it('resolves exactly the 260 options of the dump across the 14 files', () => {
     const count = resolveVendored()
       .flatMap((bundle) => bundle.calls)
       .filter((call) => call.call === 'registerOption').length;

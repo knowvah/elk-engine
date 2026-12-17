@@ -19,7 +19,7 @@ export class SuccessorJitter implements PolyominoSuccessor {
     let newX: number;
     let newY: number;
 
-    const cost = Math.max(Math.abs(x), Math.abs(y));
+    const cost = Math.max(Int32.abs(x), Int32.abs(y));
 
     if (x <= 0 && x === y) {
       newX = 0;

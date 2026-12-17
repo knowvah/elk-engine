@@ -11,8 +11,9 @@ import type { Comparable } from '../../java/lang/Comparable.js';
 import { IllegalStateException } from '../../java/lang/IllegalStateException.js';
 import { EnumSet } from '../../java/util/EnumSet.js';
 import { LinkedList } from '../../java/util/LinkedList.js';
+import { foreignIProperty } from '../../../test/helpers/foreign-iproperty.js';
 import type { IProperty } from './IProperty.js';
-import { Property, isIProperty } from './Property.js';
+import { IPROPERTY_BRAND, Property, isIProperty, isIPropertyInstance } from './Property.js';
 
 function hasEquals(a: unknown): a is { equals(o: unknown): boolean } {
   return typeof a === 'object' && a !== null && 'equals' in a && typeof a.equals === 'function';
@@ -201,18 +202,20 @@ describe('Property', () => {
   });
 
   describe('identity by id', () => {
-    it('equals any IProperty with the same id', () => {
+    it('equals a branded IProperty with the same id', () => {
       const p = new Property<number>('same.id', 1);
       const other = new Property<string>('same.id', 'x');
-      const foreign: IProperty<number> = {
-        getDefault: () => 0,
-        getId: () => 'same.id',
-        getLowerBound: () => Property.NEGATIVE_INFINITY,
-        getUpperBound: () => Property.POSITIVE_INFINITY,
-      };
       expect(p.equals(other)).toBe(true);
-      expect(p.equals(foreign)).toBe(true);
       expect(p.equals(new Property<number>('other.id', 1))).toBe(false);
+    });
+
+    // AD-13 assertion change authorized by the maintainer's ruling on #191 (option 4, a run-time brand): a plain
+    // object that is typed IProperty is no longer equal (was `true`). The oracle's anonymous IProperty is equal
+    // (`Property.equals(anonymous IProperty)=true`, plans/iproperty-brand/decision-journal.md T1 evidence): the
+    // ruled divergence in docs/conformance.md.
+    it('does not equal a plain object with the four IProperty methods', () => {
+      const p = new Property<number>('same.id', 1);
+      expect(p.equals(foreignIProperty('same.id', 0))).toBe(false);
     });
 
     it('does not equal anything that is not an IProperty', () => {
@@ -276,6 +279,40 @@ describe('Property', () => {
     });
   });
 
+  describe('isIPropertyInstance', () => {
+    class Sub extends Property<number> {}
+
+    it('accepts a Property, its withDefault copy and a subclass instance', () => {
+      expect(isIPropertyInstance(new Property<number>('x'))).toBe(true);
+      expect(isIPropertyInstance(Property.withDefault(new Property<number>('x'), 1))).toBe(true);
+      expect(isIPropertyInstance(new Sub('x'))).toBe(true);
+    });
+
+    it('rejects a plain object, even with the four IProperty methods', () => {
+      expect(isIPropertyInstance({ getId: () => 'x' })).toBe(false);
+      expect(isIPropertyInstance(foreignIProperty('x', 0))).toBe(false);
+      expect(isIPropertyInstance(null)).toBe(false);
+      expect(isIPropertyInstance(undefined)).toBe(false);
+      expect(isIPropertyInstance('x')).toBe(false);
+    });
+
+    it('reads the brand as exactly true, on an object only', () => {
+      expect(isIPropertyInstance({ [IPROPERTY_BRAND]: true })).toBe(true);
+      expect(isIPropertyInstance({ [IPROPERTY_BRAND]: 1 })).toBe(false);
+      expect(isIPropertyInstance({ [IPROPERTY_BRAND]: 'true' })).toBe(false);
+      expect(isIPropertyInstance(Object.assign(() => 0, { [IPROPERTY_BRAND]: true }))).toBe(false);
+    });
+
+    it('is not forged by a registry symbol of the same description', () => {
+      expect(isIPropertyInstance({ [Symbol.for('IProperty')]: true })).toBe(false);
+      expect(isIPropertyInstance({ [Symbol('IProperty')]: true })).toBe(false);
+    });
+
+    it('lets a Property equal a subclass instance with the same id (oracle, #191)', () => {
+      expect(new Property<number>('x').equals(new Sub('x'))).toBe(true);
+    });
+  });
+
   describe('isIProperty', () => {
     it('accepts an object with a getId function', () => {
       expect(isIProperty({ getId: () => 'x' })).toBe(true);
@@ -288,6 +325,12 @@ describe('Property', () => {
       expect(isIProperty('getId')).toBe(false);
       expect(isIProperty({})).toBe(false);
       expect(isIProperty({ getId: 'x' })).toBe(false);
+    });
+
+    it('accepts the plain object that isIPropertyInstance rejects (the converters keep the duck type)', () => {
+      const foreign = foreignIProperty('x', 0);
+      expect(isIProperty(foreign)).toBe(true);
+      expect(isIPropertyInstance(foreign)).toBe(false);
     });
   });
 });

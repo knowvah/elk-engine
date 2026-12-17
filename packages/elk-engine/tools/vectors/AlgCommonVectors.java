@@ -14,7 +14,8 @@
 // where one exists); the two serialised rows must be identical or the recording fails.
 //
 // Output <outDir>/alg-common.json (2-space top level, one compact JSON row per scenario line, trailing newline):
-//   { jdk, oracle, triangulation: [row...], polyomino: [row...], overlaps: [row...], spore: [row...] }
+//   { jdk, oracle, triangulation: [row...], polyomino: [row...], overlaps: [row...], spore: [row...],
+//     successors: [row...] }
 //
 // SECTION triangulation  (BowyerWatsonTriangulation + NaiveMinST; V6-V8)
 //   row = { name,
@@ -81,11 +82,19 @@
 //       Tree<Node> built from the nested tree (root = tree head), DepthFirstCompaction.compact(tree, orthogonal);
 //       result lists, per node in input order, vertex.x, vertex.y, rect.x, rect.y after compaction (rect width/height
 //       never change). The 3-argument overload with a null debug file is run on a second fresh tree and must agree.
+//
+// SECTION successors  (SuccessorMaxNormWindingInMathPosSense, SuccessorLineByLine, SuccessorJitter; issue #192)
+//   row = { name: "<Class>/<x>,<y>", x, y,         the simple class name and the int coordinates passed in
+//           result: [x', y'] }                     new <Class>().apply(new Pair<>(x, y), new Polyomino(1, 1)),
+//                                                  getFirst/getSecond of the returned Pair
+//   One row per class (in the order above) and per (x, y) in SUCCESSOR_COORDS x SUCCESSOR_COORDS, x outer: the int
+//   boundary values where Math.abs(int) keeps Integer.MIN_VALUE negative. The Polyomino argument is unused by all three.
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.function.BiFunction;
 import java.util.function.Supplier;
 import org.eclipse.elk.alg.common.BowyerWatsonTriangulation;
 import org.eclipse.elk.alg.common.ICostFunction;
@@ -100,6 +109,9 @@ import org.eclipse.elk.alg.common.overlaps.GreedyRectangleStripOverlapRemover;
 import org.eclipse.elk.alg.common.overlaps.RectangleStripOverlapRemover;
 import org.eclipse.elk.alg.common.overlaps.RectangleStripOverlapRemover.OverlapRemovalDirection;
 import org.eclipse.elk.alg.common.polyomino.PolyominoCompactor;
+import org.eclipse.elk.alg.common.polyomino.SuccessorJitter;
+import org.eclipse.elk.alg.common.polyomino.SuccessorLineByLine;
+import org.eclipse.elk.alg.common.polyomino.SuccessorMaxNormWindingInMathPosSense;
 import org.eclipse.elk.alg.common.polyomino.structures.Direction;
 import org.eclipse.elk.alg.common.polyomino.structures.Polyomino;
 import org.eclipse.elk.alg.common.polyomino.structures.Polyominoes;
@@ -110,6 +122,7 @@ import org.eclipse.elk.alg.common.spore.ScanlineOverlapCheck;
 import org.eclipse.elk.alg.common.utils.SVGImage;
 import org.eclipse.elk.core.math.ElkRectangle;
 import org.eclipse.elk.core.math.KVector;
+import org.eclipse.elk.core.util.Pair;
 
 public class AlgCommonVectors {
     /** The pinned ELK commit: the recorder script passes tools/oracle/ELK_COMMIT as -Delk.commit (issue #96). */
@@ -156,6 +169,7 @@ public class AlgCommonVectors {
         section(out, "polyomino", polyominoRows());
         section(out, "overlaps", overlapRows());
         section(out, "spore", sporeRows());
+        section(out, "successors", successorRows());
         out.append("\n}\n");
         Files.createDirectories(Path.of(args[0]));
         Files.writeString(Path.of(args[0], OUTPUT), out, StandardCharsets.UTF_8);
@@ -601,6 +615,32 @@ public class AlgCommonVectors {
         return map(NAME, s.name(), "direction", s.dir().name(), "gap", hexes(s.gapH(), s.gapV()),
             "start", hex(s.start()), "strategy", s.strategy(), RECTS, rectList(s.rects()), RESULT, result,
             "stripSize", hex(stripSize));
+    }
+
+    // ================= successors =================
+
+    private static final int[] SUCCESSOR_COORDS = {Integer.MIN_VALUE, Integer.MIN_VALUE + 1, -2, -1, 0, 1, 2,
+        Integer.MAX_VALUE - 1, Integer.MAX_VALUE};
+
+    private static List<String> successorRows() {
+        Map<String, Supplier<BiFunction<Pair<Integer, Integer>, Polyomino, Pair<Integer, Integer>>>> classes =
+            new LinkedHashMap<>();
+        classes.put("SuccessorMaxNormWindingInMathPosSense", SuccessorMaxNormWindingInMathPosSense::new);
+        classes.put("SuccessorLineByLine", SuccessorLineByLine::new);
+        classes.put("SuccessorJitter", SuccessorJitter::new);
+        List<String> rows = new ArrayList<>();
+        for (var c : classes.entrySet()) {
+            for (int x : SUCCESSOR_COORDS) {
+                for (int y : SUCCESSOR_COORDS) {
+                    String name = c.getKey() + "/" + x + "," + y;
+                    rows.add(twice(name, () -> {
+                        Pair<Integer, Integer> r = c.getValue().get().apply(new Pair<>(x, y), new Polyomino(1, 1));
+                        return map(NAME, name, "x", x, "y", y, RESULT, List.of(r.getFirst(), r.getSecond()));
+                    }));
+                }
+            }
+        }
+        return rows;
     }
 
     // ================= spore =================

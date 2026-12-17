@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { add, div, mul, neg, rem, shl, shr, sub, ushr } from './Int32.js';
+import { abs, add, div, mul, neg, rem, shl, shr, sub, ushr } from './Int32.js';
 
 const VECTORS_URL = new URL('../../../test/golden/refs/java/lang.json', import.meta.url);
 const INT_MIN = -2147483648;
@@ -29,11 +29,12 @@ const OPS: Readonly<Record<string, (a: number, b: number) => number>> = {
   shl,
   shr,
   ushr,
+  abs,
 };
 
 describe('Int32 vectors', () => {
   it('replays every JVM vector', () => {
-    expect(vectors.i32.length).toBe(558);
+    expect(vectors.i32.length).toBe(568);
     for (const row of vectors.i32) {
       const fn = OPS[row.op];
       if (fn === undefined) throw new Error(`unknown op ${row.op}`);
@@ -43,6 +44,13 @@ describe('Int32 vectors', () => {
 });
 
 describe('Int32 named cases', () => {
+  it('abs keeps MIN_VALUE and returns +0 for 0', () => {
+    expect(abs(INT_MIN)).toBe(INT_MIN);
+    expect(abs(INT_MIN + 1)).toBe(INT_MAX);
+    expect(abs(INT_MAX)).toBe(INT_MAX);
+    expect(Object.is(abs(0), 0)).toBe(true);
+    expect(abs(-7)).toBe(7);
+  });
   it('wraps add/sub/mul on overflow', () => {
     expect(add(INT_MAX, 1)).toBe(INT_MIN);
     expect(sub(INT_MIN, 1)).toBe(INT_MAX);

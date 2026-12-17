@@ -2,6 +2,7 @@
 import { Pair } from '../../../core/util/Pair.js';
 import { PortConstraints } from '../../../core/options/PortConstraints.js';
 import { PortSide } from '../../../core/options/PortSide.js';
+import { checkStackDepth } from '../../../java/lang/StackDepth.js';
 import { EnumSet } from '../../../java/util/EnumSet.js';
 import { LGraph } from '../graph/LGraph.js';
 import { LGraphUtil } from '../graph/LGraphUtil.js';
@@ -178,6 +179,7 @@ export class ComponentsProcessor {
     // Check if we already have a list of nodes for the connected component
     const mutableData: ComponentData = data ?? new Pair<LNode[], EnumSet<PortSide>>([], EnumSet.noneOf(PortSide));
     const stack: Generator<LPort>[] = [ComponentsProcessor.enter(node, mutableData)];
+    checkStackDepth(stack.length); // one iterator per activation of ComponentsProcessor.java:185 (the root activation)
 
     // DFS
     while (stack.length > 0) {
@@ -188,6 +190,7 @@ export class ComponentsProcessor {
         const port2Node = next.value.getNode()!;
         if (port2Node.id === 0) {
           stack.push(ComponentsProcessor.enter(port2Node, mutableData));
+          checkStackDepth(stack.length); // one iterator per nested activation of ComponentsProcessor.java:212
         }
       }
     }

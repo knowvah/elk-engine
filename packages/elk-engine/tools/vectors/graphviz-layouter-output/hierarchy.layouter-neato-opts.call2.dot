@@ -1,0 +1,18 @@
+digraph {
+	graph [bb="0,10,10,0",
+		overlap=prism,
+		sep="+10",
+		splines=spline,
+		start=random1
+	];
+	node [fixedsize=true,
+		label="\N",
+		shape=box
+	];
+	edge [dir=none,
+		len=0.2777777777777778
+	];
+	node1	[height=0.13889,
+		pos="5,5",
+		width=0.13889];
+}

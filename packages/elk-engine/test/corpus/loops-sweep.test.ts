@@ -6,7 +6,8 @@
 //      and every ptolemy model
 // The hash is that of the oracle's canonical form of the laid-out graph (`LayeredLoopsVectors.java --sweep`, written by
 // tools/oracle/loops-sweep.sh to test/corpus/.loops-sweep/, or to $LOOPS_SWEEP_DIR). An ok case must hash equal; a `throws` case must
-// throw too (the summary lists oracle class -> port class pairs); a refused case must be one of 7h's categories; `timeout` cases
+// throw too, and not a port AssertionError unless the oracle's class is AssertionError (#181; the summary lists oracle class ->
+// port class pairs); a refused case must be one of 7h's categories; `timeout` cases
 // are counted. Skipped with a message when the models dir or the sweep dir is absent (the gates set
 // LOOPS_SWEEP_DIR=/nonexistent). A hash that differs is diagnosed with `loops-sweep.sh --dump <case id> <dir>` against the port's canonical form (LOOPS_SWEEP_DUMP_DIR writes it for each mismatch), never
 // by touching the port, a helper or the canonical form.
@@ -33,6 +34,7 @@ import {
   type LoopsSweepThrows,
   type SweepLine,
 } from '../helpers/layered-loops-sweep.js';
+import { assertionHidesThrowMismatch } from '../helpers/sweep-assertion-rule.js';
 import { repoRoot, resolveModelsDir } from './corpus.js';
 
 const SWEEP_DIR_ENV = 'LOOPS_SWEEP_DIR';
@@ -89,15 +91,19 @@ function okVerdict(line: LoopsSweepOk, modelsDir: string): string | undefined {
 const THROW_PAIRS: string[] = [];
 
 /**
- * Verdict on a case the oracle threw on: undefined when the port throws too. The class is not compared: the port throws a
- * `TypeError` where the Java dereferences null or indexes past an array (translation rules), so the pair is recorded in the summary.
+ * Verdict on a case the oracle threw on: undefined when the port throws too. The class is compared only for `AssertionError`
+ * (#181): a port `AssertionError` where the oracle threw another class is a Java `assert` firing before the Java's throw site,
+ * a mismatch. Otherwise the port throws a `TypeError` where the Java dereferences null or indexes past an array (translation
+ * rules), so the pair is recorded in the summary.
  */
 function throwsVerdict(line: LoopsSweepThrows, modelsDir: string): string | undefined {
   try {
     replayCase(line, modelsDir);
   } catch (error) {
     THROW_PAIRS.push(`${line.class}(${line.frame ?? '-'})->${nameOf(error)}`);
-    return undefined;
+    // Code review: the AssertionError-hides-throw rule is vacuous when ELK_DEV_ASSERTIONS=off, because devAssert
+    // never throws. Revisit if the sweeps are ever run with assertions disabled, or if this rule is relied on as a gate.
+    return assertionHidesThrowMismatch(line, error);
   }
   return `${line.id} oracle threw ${line.class} (${line.frame ?? '-'}), port did not throw`;
 }

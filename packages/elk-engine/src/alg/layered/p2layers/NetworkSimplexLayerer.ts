@@ -9,6 +9,7 @@ import type { IElkProgressMonitor } from '../../../core/util/IElkProgressMonitor
 import { IllegalArgumentException } from '../../../java/lang/IllegalArgumentException.js';
 import * as Int32 from '../../../java/lang/Int32.js';
 import { d2i } from '../../../java/lang/JavaMath.js';
+import { checkStackDepth } from '../../../java/lang/StackDepth.js';
 import { LayeredPhases } from '../LayeredPhases.js';
 import type { LEdge } from '../graph/LEdge.js';
 import type { LGraph } from '../graph/LGraph.js';
@@ -143,6 +144,8 @@ export class NetworkSimplexLayerer implements ILayoutPhase<LayeredPhases, LGraph
    */
   private connectedComponentsDFS(node: LNode): void {
     const stack: Frame[] = [this.enter(node)];
+    // the root activation of `connectedComponentsDFS` (`NetworkSimplexLayerer.java:153`): one frame per activation
+    checkStackDepth(stack.length);
     while (stack.length > 0) {
       const frame = stack[stack.length - 1]!;
       const opposite = this.nextUnvisited(frame);
@@ -150,6 +153,8 @@ export class NetworkSimplexLayerer implements ILayoutPhase<LayeredPhases, LGraph
         stack.pop();
       } else {
         stack.push(this.enter(opposite));
+        // the activations `connectedComponentsDFS` holds at its self-call (`NetworkSimplexLayerer.java:165`)
+        checkStackDepth(stack.length);
       }
     }
   }

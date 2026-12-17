@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: EPL-2.0
 // The TS twin of the recorder's LayoutMimic and Gv (tools/vectors/DotExportVectors/DotExportVectorsMimic.java): a copy
 // of org.eclipse.elk.alg.graphviz.layouter.LayoutDotExporter over the port's DotExporter, with the
-// GraphvizMetaDataProvider options re-declared (Graphviz.melk ids and global defaults). Test code only: a later mission
-// ports LayoutDotExporter itself. It mirrors the mimic method for method (setGraphAttributes split into one method per
+// GraphvizMetaDataProvider options re-declared (Graphviz.melk ids and global defaults). Test code only; its twin in the
+// port is src/alg/graphviz/layouter/LayoutDotExporter.ts (mission graphviz-layouter), which the dot bundle's tests may
+// not import (bundle direction), so an edit to one belongs in the other. It mirrors the mimic method for method (setGraphAttributes split into one method per
 // block, each block's statements in the Java's order), which exercises every protected seam of DotExporter.
 import type { Attribute } from '../../src/alg/graphviz/dot/dot/Attribute.js';
 import { AttributeType } from '../../src/alg/graphviz/dot/dot/AttributeType.js';

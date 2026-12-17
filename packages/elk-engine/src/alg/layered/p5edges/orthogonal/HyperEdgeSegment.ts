@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 import { Pair } from '../../../../core/util/Pair.js';
 import * as Float32 from '../../../../java/lang/Float32.js';
+import { checkStackDepth } from '../../../../java/lang/StackDepth.js';
 import { LinkedList } from '../../../../java/util/LinkedList.js';
 import type { LPort } from '../../graph/LPort.js';
 import type { BaseRoutingDirectionStrategy } from './direction/BaseRoutingDirectionStrategy.js';
@@ -95,6 +96,8 @@ export class HyperEdgeSegment {
 
     // add connected ports
     const pending: Array<Iterator<LPort>> = [port.getConnectedPorts()[Symbol.iterator]()];
+    // one iterator per Java activation of `addPortPositions` (`HyperEdgeSegment.java:141`): the root's
+    checkStackDepth(pending.length);
     while (pending.length > 0) {
       const next = pending[pending.length - 1]!.next();
       if (next.done === true) {
@@ -102,6 +105,8 @@ export class HyperEdgeSegment {
       } else if (!hyperEdgeSegmentMap.has(next.value)) {
         this.addPortPosition(next.value, hyperEdgeSegmentMap);
         pending.push(next.value.getConnectedPorts()[Symbol.iterator]());
+        // one iterator per Java activation of `addPortPositions` (`HyperEdgeSegment.java:141`): the recursive call's
+        checkStackDepth(pending.length);
       }
     }
   }

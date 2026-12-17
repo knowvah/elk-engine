@@ -2,6 +2,7 @@
 import type { IElkProgressMonitor } from '../../../core/util/IElkProgressMonitor.js';
 import { devAssert } from '../../../java/lang/DevAssert.js';
 import * as JavaInteger from '../../../java/lang/JavaInteger.js';
+import { checkStackDepth } from '../../../java/lang/StackDepth.js';
 import { ArrayListIterator } from '../../../java/util/ListIterator.js';
 import { DebugUtil } from '../DebugUtil.js';
 import type { LGraph } from '../graph/LGraph.js';
@@ -372,7 +373,10 @@ export function fillSegment(node: LNode, segment: LinearSegment): boolean {
   }
 
   let current: LNode | null = node;
+  let activations = 0;
   while (current !== null) {
+    // each iteration stands for one Java activation of `fillSegment` (`LinearSegmentsNodePlacer.java:498`)
+    checkStackDepth(++activations);
     // Add the node to the given linear segment
     current.id = segment.id;
     segment.nodes.push(current);

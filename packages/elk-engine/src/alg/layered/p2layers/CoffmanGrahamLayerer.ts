@@ -4,6 +4,7 @@ import { LayoutProcessorConfiguration } from '../../../core/alg/LayoutProcessorC
 import type { IElkProgressMonitor } from '../../../core/util/IElkProgressMonitor.js';
 import * as Int32 from '../../../java/lang/Int32.js';
 import * as JavaInteger from '../../../java/lang/JavaInteger.js';
+import { checkStackDepth } from '../../../java/lang/StackDepth.js';
 import { PriorityQueue } from '../../../java/util/PriorityQueue.js';
 import { LayeredPhases } from '../LayeredPhases.js';
 import type { LEdge } from '../graph/LEdge.js';
@@ -316,6 +317,8 @@ export class CoffmanGrahamLayerer implements ILayoutPhase<LayeredPhases, LGraph>
       return;
     }
     const stack: Frame[] = [{ node: v, edges: v.getOutgoingEdges()[Symbol.iterator]() }];
+    // the root activation of `dfs` (`CoffmanGrahamLayerer.java:279`): one frame per suspended activation
+    checkStackDepth(stack.length);
     while (stack.length > 0) {
       const frame = stack[stack.length - 1]!;
       const next = frame.edges.next();
@@ -333,6 +336,8 @@ export class CoffmanGrahamLayerer implements ILayoutPhase<LayeredPhases, LGraph>
       // the recursive call `dfs(start, w)` returns at once for a marked node
       if (!this.nodeMark[w.id]!) {
         stack.push({ node: w, edges: w.getOutgoingEdges()[Symbol.iterator]() });
+        // the activations `dfs` holds at its self-call (`CoffmanGrahamLayerer.java:291`): one per frame
+        checkStackDepth(stack.length);
       }
     }
   }

@@ -1,0 +1,30 @@
+digraph {
+	graph [bb="0,64.5,105.5,0",
+		nodesep=0.2777777777777778,
+		rankdir=LR,
+		ranksep=0.2777777777777778,
+		splines=spline
+	];
+	node [fixedsize=true,
+		label="\N",
+		shape=box
+	];
+	edge [dir=none];
+	node1	[height=0.41667,
+		pos="15,49.5",
+		width=0.41667];
+	node2	[height=0.41667,
+		pos="90.5,49.5",
+		width=0.41667];
+	node1 -> node2	[comment=edge1,
+		fontsize=14,
+		label="right\nO\nO",
+		lp="52.75,24.75",
+		pos="30.172,49.5 43.103,49.5 62.125,49.5 75.121,49.5"];
+	node2 -> node1	[comment=edge2,
+		fontsize=9,
+		labelangle=30.5,
+		pos="75.059,51.6 71.915,51.975 68.601,52.307 65.5,52.5 54.189,53.204 51.311,53.204 40,52.5 36.899,52.307 33.585,51.975 30.441,51.6",
+		tail_lp="67.092,57.643",
+		taillabel=left];
+}
