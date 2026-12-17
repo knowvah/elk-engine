@@ -36,7 +36,7 @@ const REPO_TOKEN = /\brepo:([\w.-][^\s"|,;<>)]*)/g;
 const TEST_PREFIX = /^(?:\.\.\/\.\.\/)?(test\/.*)$/;
 const UNREAD_SUFFIX = /\.(?:java|sh)$/;
 /** Whole programs that carry a marker, at the mission (R1 inventory: change it with the evidence, journaled). */
-const EXPECTED_WHOLE_PROGRAMS = 42;
+const EXPECTED_WHOLE_PROGRAMS = 43;
 
 /** The paths a program's sources read, as `[path, how it was named]`: the evidence a declaration must cover. */
 export function readPaths(

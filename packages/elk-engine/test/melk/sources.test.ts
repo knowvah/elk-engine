@@ -12,6 +12,7 @@ const EXPECTED_NAMES = [
   'Core.melk',
   'Disco.melk',
   'Force.melk',
+  'Graphviz.melk',
   'Labels.melk',
   'Layered.melk',
   'Polyomino.melk',
@@ -48,7 +49,7 @@ describe('vendored melk sources', () => {
     expect(manifest.elkCommit).toBe(pinned);
   });
 
-  it('lists exactly the 13 in-scope melk files', () => {
+  it('lists exactly the 14 in-scope melk files', () => {
     expect(manifest.files.map((f) => f.name).sort()).toEqual(EXPECTED_NAMES);
   });
 

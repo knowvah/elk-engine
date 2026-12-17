@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: EPL-2.0
-# Vendors the 13 in-scope .melk metadata sources from the pinned ELK checkout
+# Vendors the 14 in-scope .melk metadata sources from the pinned ELK checkout
 # (AD-2) into tools/melk/sources/ and writes manifest.json (C9).
 # Usage: sync-sources.sh [--check]   (--check: exit 1 on any difference, write nothing)
 # Honours ELK_SOURCE_DIR (default <repo>/../elk, AD-15).
@@ -27,6 +27,7 @@ UPSTREAM_PATHS=(
   "$PLUGINS.alg.spore/src/org/eclipse/elk/alg/spore/SPOrE.melk"
   "$PLUGINS.alg.topdownpacking/src/org/eclipse/elk/alg/topdownpacking/Topdownpacking.melk"
   "$PLUGINS.alg.vertiflex/src/org/eclipse/elk/alg/vertiflex/VertiFlex.melk"
+  "$PLUGINS.alg.graphviz.layouter/src/org/eclipse/elk/alg/graphviz/layouter/Graphviz.melk"
 )
 
 die() {

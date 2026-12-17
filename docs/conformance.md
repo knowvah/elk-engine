@@ -33,6 +33,8 @@ this document describes what it implements. Port rules live in
 | -   | [alg.layered labels and comments](#alg-layered-labels)        | How are labels and comments (7f2) proven?        |
 | -   | [alg.layered loops, wrapping, compaction](#alg-layered-loops) | How are loops, wrapping, compaction (7g) proven? |
 | -   | [alg.layered compound graphs](#alg-layered-compound)          | How are compound graphs (7h) proven?             |
+| -   | [Graphviz DOT language](#graphviz-dot)                        | How is `alg.graphviz.dot` proven?                |
+| -   | [Graphviz layouter](#graphviz-layouter)                       | How is `alg.graphviz.layouter` proven?           |
 | -   | [Temporary gaps](#temporary-gaps)                             | What differs from the Java for now?              |
 
 ## 1. Oracle
@@ -2809,8 +2811,8 @@ Port: `src/alg/graphviz/dot` (`alg.graphviz.dot`: the DOT model, a hand-written 
 Xtext's autowrap at 255 columns, `DotExporter` and `DotImporter`; internal entry point `GraphvizDot`: `load`,
 `serialize`; design and runbook in [graphviz-dot.md](architecture/graphviz-dot.md)). The bundle starts no process and
 computes no layout, so there is no golden: the evidence is JVM vectors, recorded before the code, plus a local export
-sweep. Running Graphviz is `alg.graphviz.layouter` (#95 step 3, not ported); the end-to-end suite of AD-17 belongs to
-that step and is the only place where AD-4's 1e-6 bar will not apply.
+sweep. Running Graphviz is `alg.graphviz.layouter` (#95 step 3, ported: [below](#graphviz-layouter)); the end-to-end
+suite of AD-17 is #178 item 4 and is the only place where AD-4's 1e-6 bar will not apply.
 
 **What is compared.** Vectors are recorded by `tools/vectors/dot-vectors.sh` into
 `test/golden/refs/java/graphviz-dot-*.json` (AD-13). Every row is replayed; each replay asserts its row count against
@@ -2834,7 +2836,7 @@ the ref.
   byte, the target model exactly, the source graph after `transform` within 1e-6) and 30 `transferLayout` rows (14 on
   the real output of Graphviz 16.1.2 for dot, neato, fdp, twopi and circo; the ElkGraph within 1e-6); 7 rows record an
   exception. 55 of the 112 rows come from the recorder's copy of `LayoutDotExporter`; they replay through a test-only
-  subclass of the port and become the evidence of that class in step 3.
+  subclass of the port and, since step 3, through the real `LayoutDotExporter` too ([below](#graphviz-layouter)).
 - `graphviz-dot-import.json`: 14 rows: the imported graphs with every property, the log messages, and the DOT model
   and text after `transferLayout` on a fixed fake layout; 5 exceptions.
 
@@ -2864,6 +2866,73 @@ not reparse, the unmatched quoted `comment` in `transferLayout`, and the importe
 
 **Regenerate.** `tools/vectors/dot-vectors.sh test/golden/refs/java` (`ELK_VECTORS_CACHE=off` for a cold run); a
 differing rerun is a defect to diagnose against the oracle, never a ref to accept.
+
+## Graphviz layouter (issue #95, step 3) {#graphviz-layouter}
+
+Port: `src/alg/graphviz/layouter` (`alg.graphviz.layouter`, "ELK Layout Bridge for Graphviz": `GraphvizLayoutProvider`,
+`LayoutDotExporter`, `GraphvizTool`, `GraphvizException`, and the metadata generated from `Graphviz.melk`; mission
+graphviz-layouter, #177 and #178 items 1-3; design and runbook in
+[graphviz-layouter.md](architecture/graphviz-layouter.md)). Graphviz runs behind a caller-supplied `GraphvizRunner`
+(AD-17 point 2), and the five `org.eclipse.elk.graphviz.*` algorithms are registered only through
+`LayoutMetaDataService.getInstance().registerLayoutMetaDataProviders(new GraphvizMetaDataProvider(runner))`. Nothing is
+exported: the public entry point is #247.
+
+**What is compared.** All refs were recorded before the code that replays them (AD-13); counts are recomputed from
+the refs, and each replay asserts its count.
+
+- `metadata.json`: six new `providers` keys, the rest of the file byte-identical. `GraphvizMetaDataProvider` records
+  88 calls (10 `registerOption`, 5 `registerAlgorithm`, 73 `addOptionSupport`); `DotOptions` 16, `NeatoOptions` 19,
+  `FdpOptions` 16, `TwopiOptions` 13, `CircoOptions` 14. Compared exactly by `test/melk/graphviz-options.test.ts`.
+- `graphviz-layouter.json`: 47 rows (`rowCounts`: layout 38, provider 5, error 4), recorded by
+  `tools/vectors/graphviz-layouter-vectors.sh` with the real provider over a fake `dot` that answers from fixtures of
+  real Graphviz 16.1.2. 40 rows call the runner (46 calls: 41 replayed outputs, 3 stderr, 1 empty, 1 garbage); 36
+  rows end in a graph, 11 in an exception. `GraphvizLayoutProvider.replay.test.ts` asserts the request text byte for
+  byte, the `-K` command, the graph at 1e-6 with exact ids, counts, sections and bend-point counts, and exception class
+  and message exactly (D8). The JDK-worded `NullPointerException` of one row compares by class only (as the
+  `graphviz-dot-export.json` rows do).
+- `graphviz-dot-export.json`: the 55 `layouter-*` rows (39 `transform`, 16 `transferLayout`) replay through the real
+  `LayoutDotExporter` (`LayoutDotExporter.replay.test.ts`), all equal and unchanged (D10).
+
+The fixtures under `tools/vectors/graphviz-layouter-output/` are inputs, so the Graphviz version enters no
+comparison. Each ref carries the `oracle` pin stamp; the oracle record has 18 jars since the layouter jar joined it.
+
+**Omitted classes.** `GraphvizLayouterPlugin`, `EclipseRuntimeDetector` and the four `preferences` classes (OSGi
+activation, Eclipse runtime, preference UI); `util/ForkedOutputStream` and `util/ForwardingInputStream` (debug-mode
+tees, D9); the `META-INF/services` entry (registration is explicit, D4). Inside `GraphvizTool`: the process, watchdog,
+timeouts, executable search, `exitValueError` and `Cleanup` (D3). No JUnit test exists for the bundle.
+
+**Departures (journaled).**
+
+- D2: a runner throw stands for a non-empty error stream and raises `Graphviz error: …` at once; the JVM reads the
+  error stream only after `readDotGraph` found no or bad output. Same result on every recorded error row. The 512-char
+  cut is on UTF-16 units where Java casts bytes (equal on ASCII; every fixture is ASCII). The port's exception carries
+  the runner's throw as `cause`. Port-local, with no JVM input to compare (code review of the mission): a throw with an
+  empty message becomes the `cause` of the later "No output…" exception, whose message is unchanged; a runner answer
+  that is not a string raises `GraphvizException("The Graphviz runner must return a string synchronously, …")`.
+- D3: no process, so `dispose()` is a no-op; the Java's `NullPointerException` for `dispose()` before `initialize` is
+  not reproduced.
+- D9: `CoreOptions.DEBUG_MODE` writes no debug files; `Platform.isRunning()` and the reuse-process preference are
+  dropped (always false outside Eclipse).
+
+**Upstream quirks kept.** neato with `randomSeed: 0` writes `start = random-1`, which Graphviz rejects
+(`LayoutDotExporter.java:143-148`); two rows expect ELK's `Graphviz error: Error: <stdin>: syntax error in line 2
+near ','` exception. Filed to the ELK fork queue as knowvah/elk#62 (ruling R2). "No output from the Graphviz process.
+Try increasing the timeout value in the Eclipse Diagram Layout preferences." is kept verbatim though the port has no
+timeout.
+
+**Evidence gap.** The recorder's fake `dot` stops reading one `'\n'` before the end of the request, so the 40
+recorded requests lack the final newline the Java writes (`GraphvizLayoutProvider.java:205`); the replay adds it,
+citing the Java and an oracle probe. Re-recording with a full capture is #249.
+
+**Still owed (#178 item 4).** The `@knowvah/dot-engine` runner adapter, the Graphviz end-to-end suite under
+dot-engine's bar (AD-17, the one exemption from 1e-6) and pinning Graphviz in the oracle build; they wait for
+knowvah/dot-engine#220.
+
+**Upstream typos (CLAUDE.md carve-out).** None corrected: the journal records no prose typo in the bundle's strings.
+The Javadoc's doubled period in `GraphvizException` ("layout..") is a comment, noted in its TSDoc and not reproduced.
+
+**Regenerate.** `tools/vectors/graphviz-layouter-vectors.sh test/golden/refs/java` (`ELK_VECTORS_CACHE=off` for a cold
+run); a differing rerun is a defect to diagnose, never a ref to accept.
 
 ## Temporary gaps
 

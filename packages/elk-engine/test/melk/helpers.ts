@@ -12,11 +12,12 @@ import { RecordingRegistry } from './recorder.js';
 export const SOURCES_DIR = join(import.meta.dirname, '../../tools/melk/sources');
 export const METADATA_PATH = join(import.meta.dirname, '../golden/refs/java/metadata.json');
 
-/** The 13 vendored `.melk` files (without extension). */
+/** The 14 vendored `.melk` files (without extension). */
 export const MELK_NAMES: readonly string[] = [
   'Core',
   'Disco',
   'Force',
+  'Graphviz',
   'Labels',
   'Layered',
   'Polyomino',
@@ -93,7 +94,7 @@ export function parseVendored(name: string): MelkFile {
 
 let cachedBundles: readonly ResolvedBundle[] | undefined;
 
-/** All 13 vendored files resolved together (cross-file references need the whole set). */
+/** All 14 vendored files resolved together (cross-file references need the whole set). */
 export function resolveVendored(): readonly ResolvedBundle[] {
   cachedBundles ??= resolveAll(MELK_NAMES.map(parseVendored));
   return cachedBundles;

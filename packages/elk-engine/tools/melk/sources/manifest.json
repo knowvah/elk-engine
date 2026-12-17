@@ -65,6 +65,11 @@
       "name": "VertiFlex.melk",
       "upstreamPath": "plugins/org.eclipse.elk.alg.vertiflex/src/org/eclipse/elk/alg/vertiflex/VertiFlex.melk",
       "blobSha": "3550f70905ddab360ee7d5a44e0b9e92973ae27d"
+    },
+    {
+      "name": "Graphviz.melk",
+      "upstreamPath": "plugins/org.eclipse.elk.alg.graphviz.layouter/src/org/eclipse/elk/alg/graphviz/layouter/Graphviz.melk",
+      "blobSha": "ec6c499cf4902de749d3027b4ba0e9e8664c7c8c"
     }
   ]
 }

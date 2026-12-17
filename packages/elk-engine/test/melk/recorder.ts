@@ -103,13 +103,13 @@ function names(values: Iterable<{ name(): string }>): string[] {
 
 /** Names the recorder cannot read off a TypeScript value; by default taken from the generator's model of the sources. */
 export interface RecorderNames {
-  /** Nested class simple name to `Outer.Inner` (default: the nested imports of the 13 vendored files). */
+  /** Nested class simple name to `Outer.Inner` (default: the nested imports of the 14 vendored files). */
   readonly nestedClasses?: ReadonlyMap<string, string>;
   /** Factory class name to JVM binary name (default: the factories of the resolved vendored algorithms). */
   readonly factoryClasses?: ReadonlyMap<string, string>;
   /**
    * Option id to the number kind of its `List<Integer>` / `List<Double>` elements (default: the declared types of the
-   * options of the 13 vendored files), for the options whose own type (`OBJECT`) does not tell an int from a double.
+   * options of the 14 vendored files), for the options whose own type (`OBJECT`) does not tell an int from a double.
    */
   readonly listElementNumbers?: ReadonlyMap<string, NumberKind>;
 }

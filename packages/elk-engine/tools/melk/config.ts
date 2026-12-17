@@ -8,8 +8,30 @@ import { join } from 'node:path';
  * Mission 7a held back `LayeredLayoutProvider` from T3 until T7 ported it (L7). Fully qualified;
  * the nested `BoxLayoutProvider.PackingMode` is a different name and is not pending.
  * Mission 8a staged the three tree layout providers (`@staged 8a`) instead of holding them back.
+ * Mission graphviz-layouter held `GraphvizLayoutProvider` back from T4 until T7 ported it (D4).
  */
 export const PENDING_TYPES: readonly string[] = [];
+
+/** A constructor parameter of generated metadata classes: its name, its TypeScript type and the module exporting it. */
+export interface InjectedParameter {
+  readonly name: string;
+  readonly type: string;
+  /** Repository-relative `.ts` module the type is imported from (as a type-only import). */
+  readonly module: string;
+}
+
+/**
+ * Port-local constructor parameters, keyed by the fully qualified metadata class of a bundle (mission graphviz-layouter,
+ * D4). For a bundle in this table the metadata class, each algorithm class and each factory take the parameter and
+ * pass it on; the factory hands it to the layout provider's constructor. Every other bundle's output has no
+ * constructor. Graphviz: the runner replaces the Graphviz process (AD-17, #177 option 1).
+ */
+export const INJECTED_PARAMETERS: ReadonlyMap<string, InjectedParameter> = new Map([
+  [
+    'org.eclipse.elk.alg.graphviz.layouter.GraphvizMetaDataProvider',
+    { name: 'runner', type: 'GraphvizRunner', module: 'src/alg/graphviz/layouter/GraphvizRunner.ts' },
+  ],
+]);
 
 /**
  * Ported classes that import a generated options class (non-leaf, M12/M16). A bundle-class option whose default

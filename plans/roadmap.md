@@ -5947,3 +5947,43 @@ sites. The other 9 rest on the 2 MB frame bound. No probe completed at a depth i
   `Integer` `==`, which the port reproduces.
 
 Gates 1-7 green (journal).
+
+## Revision 2026-12-16 (graphviz-layouter)
+
+Appended; no earlier line is edited. Queue mission for #177 with #178 items 1-3, on `chore/issue-queue` (plan and
+journal in `plans/graphviz-layouter/`). It follows the maintainer's rulings on #177 (option 1: the runner is injected
+into `GraphvizLayoutProvider`; Graphviz is registered only when a runner is supplied; without one its algorithms are
+absent, with documentation of the resulting error) and on #178 (2026-12-15: items 1-3 now, item 4 later). No landed
+ref value, oracle patch or pin changed. Oracle: `8bca22f4` + patches 0001-0004; the record now lists 18 jars
+(`alg.graphviz.layouter` added by `build.sh --record-only`, `builtAt` 2026-12-16T19:44:23Z).
+
+**1. The port.** `src/alg/graphviz/layouter/`: `GraphvizRunner` (port-local type,
+`(dot: string, command: string) => string`), `GraphvizException`, `GraphvizTool` (the command check, `GraphvizStream`
+and a port-local `run`; process, watchdog, PATH scan, timeouts and `Cleanup` omitted), `LayoutDotExporter`,
+`GraphvizLayoutProvider`, and the metadata generated from `Graphviz.melk`. The OSGi activator, the Eclipse runtime
+detector, the preference pages and the debug tees are omitted (journal).
+
+**2. Registration.** `tools/melk` gains an injected-parameter table, so `new GraphvizMetaDataProvider(runner)` passes
+the runner through each `*Options` to each factory. Every other generated file is byte-identical. Nothing registers
+Graphviz by default and nothing is exported: `src/index.ts`, `src/layout.ts` and `package.json` are unchanged, and a
+fitness test keeps `src/alg/graphviz/` unreachable from `src/index.ts`. The public entry and the user-facing page wait
+on #247 (`needs-ruling`).
+
+**3. Evidence.** `metadata.json` gains six provider keys (additions only). New `graphviz-layouter.json`: 47 rows of the
+real `GraphvizLayoutProvider` on the oracle, driven through the engine by a fake `dot` that replays real Graphviz
+16.1.2 fixtures; the port replays all 47. The 55 `layouter-*` rows of `graphviz-dot-export.json` also replay through the
+real `LayoutDotExporter`. Every recorder reran cold after the oracle record changed; no ref moved.
+
+**4. Sources and bundles.** `Graphviz.melk` is the 14th vendored source; `src/alg/graphviz/layouter` joins
+`XTEXT_CLIENT_BUNDLES`.
+
+**Filed.**
+
+- knowvah/elk#62 (R2): neato with `randomSeed: 0` writes `start = random-1`, which Graphviz rejects; the port keeps it.
+- #249 (`follow-up`, `cause:evidence-gap`): the recorded requests omit the `'\n'` the JVM writes after the serialized
+  model (`GraphvizLayoutProvider.java:205`); the replay asserts it from the Java source and an oracle probe.
+
+**Remaining.** #178 item 4 (the dot-engine adapter, the end-to-end suite with dot-engine's bar, Graphviz in the oracle
+build) waits on knowvah/dot-engine#220.
+
+Gates 1-7 green (journal).

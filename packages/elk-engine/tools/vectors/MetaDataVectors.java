@@ -73,7 +73,11 @@ public class MetaDataVectors {
         "org.eclipse.elk.alg.topdownpacking.options.TopdownpackingMetaDataProvider",
         "org.eclipse.elk.alg.topdownpacking.options.TopdownpackingOptions",
         "org.eclipse.elk.alg.vertiflex.options.VertiFlexMetaDataProvider",
-        "org.eclipse.elk.alg.vertiflex.options.VertiFlexOptions"};
+        "org.eclipse.elk.alg.vertiflex.options.VertiFlexOptions",
+        "org.eclipse.elk.alg.graphviz.layouter.GraphvizMetaDataProvider",
+        "org.eclipse.elk.alg.graphviz.layouter.DotOptions", "org.eclipse.elk.alg.graphviz.layouter.NeatoOptions",
+        "org.eclipse.elk.alg.graphviz.layouter.FdpOptions", "org.eclipse.elk.alg.graphviz.layouter.TwopiOptions",
+        "org.eclipse.elk.alg.graphviz.layouter.CircoOptions"};
 
     public static void main(String[] args) throws Exception {
         Path dir = Path.of(args[0]);

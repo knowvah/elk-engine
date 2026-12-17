@@ -5,8 +5,8 @@
 How `org.eclipse.elk.alg.graphviz.dot` ("ELK Graphviz Dot Language Parser") became `src/alg/graphviz/dot/` (mission
 graphviz-dot, issue #95 step 2). The bundle is an Xtext language (`GraphvizDot.xtext`) with its EMF model, a writer
 that wraps lines at 255 columns, and two transforms between ElkGraph and the DOT model: `DotExporter` and
-`DotImporter`. It starts no process: running Graphviz is the job of `alg.graphviz.layouter`, which is not ported yet
-(#95 step 3). Decisions D0-D11 are `plans/graphviz-dot/decisions.md`; every deviation below is journaled in
+`DotImporter`. It starts no process: running Graphviz is the job of `alg.graphviz.layouter`, ported later
+([graphviz-layouter.md](graphviz-layouter.md), #95 step 3). Decisions D0-D11 are `plans/graphviz-dot/decisions.md`; every deviation below is journaled in
 `plans/graphviz-dot/decision-journal.md`. Package status is in the [port map](port-map.md#alg-graphviz-dot); measured
 conformance is in [conformance.md](../conformance.md#graphviz-dot). The sibling Xtext ports are
 [elk-text.md](elk-text.md), [elk-json-text.md](elk-json-text.md) and [grandom.md](grandom.md); this page describes
@@ -112,7 +112,7 @@ tr --> shims : attribute text
 @enduml
 ```
 
-Nothing outside the bundle imports it yet except its tests; the layouter port will import `GraphvizDot` and
+Outside the bundle, only its tests and the layouter (`src/alg/graphviz/layouter`) import it: `GraphvizDot` and
 `transform/`. The bundle may import `src/core`, `src/graph` and, as an Xtext client, `src/xtext`
 (`XTEXT_CLIENT_BUNDLES` in `test/architecture/module-boundaries.fitness.test.ts`, from the bundle's `Require-Bundle`).
 
@@ -271,6 +271,11 @@ Each is recorded by a row and reproduced, not repaired:
 No typo in human-readable text was found in the bundle, so nothing is listed under "upstream typos".
 
 ## 11. What step 3 consumes {#step3}
+
+**Step 3 has landed** (mission graphviz-layouter, #177 and #178 items 1-3): the layouter, its runner and how each seam
+below was used are in [graphviz-layouter.md](graphviz-layouter.md). In short: the 55 mimic rows also replay through
+the real `LayoutDotExporter`, the `Errors in Graphviz output:` text matched the recorded rows exactly, and
+`src/alg/graphviz/layouter` is in `XTEXT_CLIENT_BUNDLES`. The list below is the plan as this mission wrote it.
 
 - `GraphvizDot.load` and `serialize` in place of `DotResourceSetProvider` and the resource.
 - `DotExporter` as the superclass of `LayoutDotExporter`, with its protected hooks and statics; the 39 export rows and

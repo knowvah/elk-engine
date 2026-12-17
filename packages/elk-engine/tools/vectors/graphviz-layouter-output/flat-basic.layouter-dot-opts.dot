@@ -1,0 +1,37 @@
+digraph {
+	graph [bb="0,246.25,72.25,0",
+		compound=true,
+		concentrate=true,
+		mclimit=0.5,
+		nodesep=0.2777777777777778,
+		nslimit=50.0,
+		rankdir=BT,
+		ranksep=0.6944444444444444,
+		splines=polyline
+	];
+	node [fixedsize=true,
+		label="\N",
+		shape=box
+	];
+	edge [dir=none];
+	node1	[height=0.27778,
+		pos="45.25,236.25",
+		width=0.41667];
+	node2	[height=0.21181,
+		pos="20.25,168.62",
+		width=0.5625];
+	node3	[height=0.34722,
+		pos="45.25,98.5",
+		width=0.34722];
+	node4	[height=0.5,
+		pos="45.25,18",
+		width=0.75];
+	node1 -> node2	[comment=edge1,
+		pos="41.668,225.85 36.592,212.52 27.42,188.45 22.906,176.6"];
+	node1 -> node3	[comment=edge2,
+		pos="46.053,225.77 47.467,209.09 50.25,176.25 50.25,176.25 50.25,176.25 50.25,161 50.25,161 50.25,161 47.667,129.23 46.214,111.36"];
+	node2 -> node3	[comment=edge3,
+		pos="22.831,160.59 27.123,148.9 35.768,125.34 40.979,111.14"];
+	node3 -> node4	[comment=edge4,
+		pos="45.25,85.578 45.25,72.453 45.25,51.235 45.25,36.286"];
+}

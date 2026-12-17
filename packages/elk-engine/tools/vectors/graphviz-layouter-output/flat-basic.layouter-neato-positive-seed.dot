@@ -1,0 +1,35 @@
+digraph {
+	graph [bb="0,224.4,166.6,0",
+		overlap=prism,
+		sep="+10",
+		splines=spline,
+		start=random42
+	];
+	node [fixedsize=true,
+		label="\N",
+		shape=box
+	];
+	edge [dir=none,
+		len=0.2777777777777778
+	];
+	node1	[height=0.27778,
+		pos="113.79,214.4",
+		width=0.41667];
+	node2	[height=0.21181,
+		pos="20.25,176.77",
+		width=0.5625];
+	node3	[height=0.34722,
+		pos="100.11,113.1",
+		width=0.34722];
+	node4	[height=0.5,
+		pos="139.6,18",
+		width=0.75];
+	node1 -> node2	[comment=edge1,
+		pos="98.341,208.18 82.463,201.79 57.671,191.82 40.291,184.83"];
+	node1 -> node3	[comment=edge2,
+		pos="112.37,203.94 109.85,185.23 104.57,146.12 101.84,125.87"];
+	node2 -> node3	[comment=edge3,
+		pos="30.364,168.7 44.803,157.19 71.324,136.05 87.175,123.41"];
+	node3 -> node4	[comment=edge4,
+		pos="105.44,100.27 112.26,83.846 124.13,55.263 131.92,36.487"];
+}
