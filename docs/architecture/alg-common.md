@@ -53,6 +53,7 @@ sweep ([section 7](#nodespacing)), because `NodeMicroLayoutTest` needs five othe
 | `overlaps`                | none                                                                     | `overlaps` (34), via `OverlapsVectors.test.ts`                      |
 | `spore`                   | none                                                                     | `spore` (18: 8 scanline, 10 depth-first compaction), `SporeVectors` |
 | `polyomino`, `structures` | none                                                                     | `polyomino` (108, 3 expect `IndexOutOfBoundsException`)             |
+| `polyomino` successors    | none                                                                     | `successors` (243, #192), via `SuccessorVectors.test.ts`            |
 | `issues`                  | `Issue475Test` (T5)                                                      | none                                                                |
 | generated options         | freshness and `.melk` cross-check, `test/melk/polyomino-options.test.ts` | none                                                                |
 

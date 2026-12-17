@@ -22,7 +22,7 @@ export class SuccessorLineByLine implements PolyominoSuccessor {
         return new Pair<number, number>(Int32.neg(x), Int32.add(y, 1));
       }
     }
-    if (Math.abs(x) > Math.abs(y)) {
+    if (Int32.abs(x) > Int32.abs(y)) {
       if (x < 0) {
         return new Pair<number, number>(Int32.neg(x), y);
       }

@@ -14,7 +14,7 @@ export class SuccessorMaxNormWindingInMathPosSense implements PolyominoSuccessor
   apply(coords: Pair<number, number>, _poly: Polyomino): Pair<number, number> {
     const x = coords.getFirst() as number;
     const y = coords.getSecond() as number;
-    const cost = Math.max(Math.abs(x), Math.abs(y));
+    const cost = Math.max(Int32.abs(x), Int32.abs(y));
     if (x < cost && y === Int32.neg(cost)) {
       return new Pair<number, number>(Int32.add(x, 1), y);
     }

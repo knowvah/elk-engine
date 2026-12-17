@@ -93,8 +93,8 @@ cite 'alg.layered/src/.../p4nodes/NetworkSimplexPlacer.java:333'   # double offs
 - Proof: JVM vectors in `test/golden/refs/java/`: `tools/vectors/JavaVectors.java` (JDK 21, run by
   `tools/vectors/java-vectors.sh`) writes all but `guava.json` (`tools/vectors/GuavaVectors.java`,
   run by `tools/vectors/guava-vectors.sh`, Guava 33.3.0-jre). `lang.json` (`round` 52, `roundFloat`
-  28, `floorDiv` 72, `floorMod` 72, `d2i` 52, `d2l` 52, `i32` 558 with ops add sub mul div rem shl
-  shr ushr neg, `doubleCompare` 1024), `random.json` (seeds 0, 1, -1, 42, 2^63-1, -2^63, 25214903917
+  28, `floorDiv` 72, `floorMod` 72, `d2i` 52, `d2l` 52, `i32` 568 with ops add sub mul div rem shl
+  shr ushr neg abs, `doubleCompare` 1024), `random.json` (seeds 0, 1, -1, 42, 2^63-1, -2^63, 25214903917
   x 32 calls: nextInt, nextIntBound, nextLong, nextDouble, nextFloat, nextBoolean, nextGaussian,
   shuffle); the other files are cited per rule.
 - Shims live in `src/java/lang/`, `src/java/util/`, `src/guava/`; each rule below names its export.
@@ -250,8 +250,22 @@ cite 'alg.layered/src/.../p4nodes/NetworkSimplexPlacer.java:333'   # double offs
   needs `log10(10^n) == n` exactly (Javadoc requires it). Closed, no shim: native `Math.log10`
   matched all 1264 `numeric.json` `log10` rows (powers of ten included).
 - `Math.min/max` propagate NaN and order -0.0 below 0.0 in both languages; `Math.abs(Integer.MIN_VALUE)`
-  stays MIN (Javadoc) -> `Int32.abs`; `Math.signum` matches `Math.sign`:
+  stays MIN (Javadoc) -> `Int32.abs` (next bullet); `Math.signum` matches `Math.sign`:
   `alg.layered/src/.../p4nodes/bk/NeighborhoodInformation.java:200`. Javadoc HIGH; V8 MEDIUM (not measured).
+- **`Math.abs(int)` -> `Int32.abs`** (#192). `abs` in `src/java/lang/Int32.ts` follows the Javadoc
+  and replays the ten `abs` rows of the `lang.json` `i32` block (`MIN_VALUE` and `MIN_VALUE + 1`
+  among them). A typed javac listing finds 12 calls in 6 Java files: two in each of the three
+  `Successor*` classes, three in `BreakingPointInserter`, one in `NetworkSimplexPlacer` and two in
+  `CubicSplineInterpolator`. Five port files call the shim:
+  `SuccessorMaxNormWindingInMathPosSense.ts`, `SuccessorLineByLine.ts` and `SuccessorJitter.ts`
+  (`src/alg/common/polyomino/`, pinned by the `successors` section of `alg-common.json`);
+  `BreakingPointInserter.ts` `absDiff` (loops row `sites/BreakingPointInserter/absMinValueCut`: with
+  the manual cut `MIN_VALUE + 1` the JVM picks the right cut, where bare `Math.abs` picked the null
+  left cut and threw; with the cut `MIN_VALUE + 2` both throw, knowvah/elk#63); and
+  `NetworkSimplexPlacerStraightEdges.ts` `length` (no value change, since the outer `Int32.sub`
+  already reduced 2^31). `t[Math.abs(i - k)]` in `CubicSplineInterpolator.ts`
+  `#calculateInnerTangents` stays bare: both indices address one array, so `|i - k|` is bounded
+  index arithmetic (§ 1.1).
 
 ### 1.10 `Double.compare`, `-0.0`, NaN, constants
 

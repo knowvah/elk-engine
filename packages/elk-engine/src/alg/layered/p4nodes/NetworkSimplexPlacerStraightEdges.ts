@@ -263,6 +263,5 @@ export function improveTwoPath(s: NetworkSimplexPlacerState, path: Path, probe: 
  * @return the length of the passed edge.
  */
 function length(edge: NEdge): number {
-  // Math.abs(MIN_VALUE) is 2^31 here, congruent to Java's MIN_VALUE mod 2^32; Int32.sub reduces it
-  return Int32.sub(Math.abs(Int32.sub(edge.source!.layer, edge.target!.layer)), edge.delta);
+  return Int32.sub(Int32.abs(Int32.sub(edge.source!.layer, edge.target!.layer)), edge.delta);
 }
