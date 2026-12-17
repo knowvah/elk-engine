@@ -6008,3 +6008,35 @@ file is at 100 on all four metrics.
   and a drafted translation rule.
 
 Gates 1-7 green (journal).
+
+## Revision 2026-12-16 (sweep-assertion-class)
+
+Appended; no earlier line is edited. Queue mission for #181, on `chore/issue-queue` (plan and journal in
+`plans/sweep-assertion-class/`). No ref, golden, vector or `src/` file changed; no oracle patch or pin changed. Oracle:
+`8bca22f4` + patches 0001-0004 (built 2026-12-16T19:44:23Z); the loops and compound sweep caches were re-recorded from it
+with unchanged counts.
+
+**1. The rule.** Under the maintainer's ruling on #181 (2026-12-12), the `throwsVerdict` of the loops and compound sweeps
+fails a throws case when the port throws the `AssertionError` shim and the oracle's class is not `AssertionError`: a
+restored Java `assert` firing before the Java's throw site no longer passes. Every other port throw still passes on presence
+(the `TypeError` pairs), and a missing throw still fails. The rule is one pure helper,
+`test/helpers/sweep-assertion-rule.ts`, whose test runs in `npm run coverage`. The other six layered sweeps already compare
+the class and are unchanged.
+
+**2. Evidence.** Both sweeps at stride 1 with assertions on: exit 0, `mismatches=0`, no `->AssertionError` pair (loops 3,073
+cases, 76 throws; compound 1,169 cases, 5 throws). A temporary `devAssert(() => false)` in `LongEdgeJoiner.joinAt` made the
+loops sweep fail with 68 `port threw AssertionError` lines; it was reverted, never committed.
+
+<!-- Code review: the compound sweep's "no ->AssertionError pair" result is weak evidence, because its 5 throws are
+     import NPEs, 10 layouts run with assertions off, and the mutant ran on the loops sweep only. Revisit if a
+     compound mutant run or an assertions-on census is needed to trust the compound rule. -->
+
+**3. Runbooks.** `docs/architecture/alg-layered-loops.md` § 9 and `alg-layered-compound.md` § 10 gain the failure row for
+the new mismatch line.
+
+**4. Review.** A `/code-review` of the mission commit (APPROVE) moved the mismatch line into
+`assertionHidesThrowMismatch` in the same helper. The line now names the port's `src/` throw site, since a `devAssert` with
+no detail has an empty message. The runbook rows say how to diagnose the failure. The sweeps and the mutant were rerun with
+the T2 counts.
+
+Filed: nothing. Gates 1-7 green (journal).

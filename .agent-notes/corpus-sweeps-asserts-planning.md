@@ -12,6 +12,8 @@
 - **Impact**: evidence that a sweep with assertions on is "green" is incomplete for `loops` (76 throws cases) and
   `compound` (5) unless someone reads their `throw-pairs:` line.
 - **Confidence**: High (source read at `fb4b906a`).
+- **Superseded** (2026-12-16, #181, `sweep-assertion-class`): both `throwsVerdict` now fail a port `AssertionError`
+  where the oracle's class is not `AssertionError` (`test/helpers/sweep-assertion-rule.ts`).
 
 ## Observation: the format sweeps run in the plain suite with assertions on
 
