@@ -77,6 +77,13 @@ export class RecursiveGraphLayoutEngine implements IGraphLayoutEngine {
    * @param layoutGraph top-level node of the graph to be laid out.
    * @param testController an optional test controller if the layout run is performed as part of a unit test.
    * @param progressMonitor monitor to which progress of the layout algorithms is reported.
+   * @throws RangeError in three known cases ([details](https://elk-engine.knowvah.com/conformance#port-range-errors)).
+   *     A `randomSeed` set with `setProperty` that is not a safe integer ("Random seed 1.5 is not a safe integer"): Java
+   *     cannot hold one, because the option is an `Integer`; set an integer. A graph too deep for the stack ("Maximum
+   *     call stack size exceeded"), where Java throws `StackOverflowError`: shorten its longest path or nest fewer
+   *     levels. Firefox reports a stack that it exhausts itself as an `InternalError` instead. And `NETWORK_SIMPLEX`
+   *     node placement with port offsets above about 2^31 ("Invalid typed array length"), where Java throws
+   *     `NegativeArraySizeException`: use smaller coordinates.
    */
   layout(layoutGraph: ElkNode, progressMonitor: IElkProgressMonitor): void;
   layout(layoutGraph: ElkNode, testController: TestController | null, progressMonitor: IElkProgressMonitor): void;

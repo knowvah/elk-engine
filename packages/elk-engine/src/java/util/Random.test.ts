@@ -101,6 +101,12 @@ describe('Random vs JVM vectors', () => {
     expect(() => rnd.nextInt(2 ** 31)).toThrow(RangeError);
   });
 
+  it('nextInt of Integer.MIN_VALUE throws a RangeError that names the bound (issue #193)', () => {
+    const draw = () => new Random(1).nextInt(-2147483648);
+    expect(draw).toThrow(RangeError);
+    expect(draw).toThrow(new RangeError('bound must be a positive 32-bit integer: -2147483648'));
+  });
+
   it('returns the cached second gaussian on every second call', () => {
     const gaussians = (seed: bigint): number[] => {
       const r = new Random(seed);

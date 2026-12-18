@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { repoRoot } from '../test/corpus/corpus.js';
 import { REPO_ROOT } from '../tools/repo-root.js';
 import * as candidate from './index.js';
+import type { ElkJsonGraph } from './index.js';
 
 const ROOT = repoRoot();
 const PROPOSAL_FILE = path.join(REPO_ROOT, 'docs', 'architecture', 'public-api.md');
@@ -69,6 +70,15 @@ function candidateStatements(): readonly (readonly [string, string, string])[] {
 
 const rows = proposalRows();
 
+/** An empty graph for `layered`, with the algorithm registered, built from the exports alone. */
+function layeredGraph() {
+  const { ElkGraphUtil, CoreOptions, LayeredOptions, LayeredMetaDataProvider, LayoutMetaDataService } = candidate;
+  LayoutMetaDataService.getInstance().registerLayoutMetaDataProviders(new LayeredMetaDataProvider());
+  const graph = ElkGraphUtil.createGraph();
+  graph.setProperty(CoreOptions.ALGORITHM, LayeredOptions.ALGORITHM_ID);
+  return graph;
+}
+
 describe('src/index.ts and the accepted export surface (AD-14, N1, N3)', () => {
   it('the runtime exports of the candidate are the value rows of the proposal', () => {
     const values = rows.filter((row) => row.kind === KIND_VALUE).map((row) => row.name);
@@ -128,11 +138,8 @@ describe('src/index.ts and the accepted export surface (AD-14, N1, N3)', () => {
   });
 
   it('builds, configures and lays out a two-node graph with the exports alone', () => {
-    const { ElkGraphUtil, CoreOptions, LayeredOptions, LayeredMetaDataProvider } = candidate;
-    const { LayoutMetaDataService, RecursiveGraphLayoutEngine, BasicProgressMonitor } = candidate;
-    LayoutMetaDataService.getInstance().registerLayoutMetaDataProviders(new LayeredMetaDataProvider());
-    const graph = ElkGraphUtil.createGraph();
-    graph.setProperty(CoreOptions.ALGORITHM, LayeredOptions.ALGORITHM_ID);
+    const { ElkGraphUtil, CoreOptions, RecursiveGraphLayoutEngine, BasicProgressMonitor } = candidate;
+    const graph = layeredGraph();
     const nodes = [ElkGraphUtil.createNode(graph), ElkGraphUtil.createNode(graph)] as const;
     for (const node of nodes) node.setDimensions(NODE_SIZE, NODE_SIZE);
     const edge = ElkGraphUtil.createSimpleEdge(nodes[0], nodes[1]);
@@ -146,4 +153,31 @@ describe('src/index.ts and the accepted export surface (AD-14, N1, N3)', () => {
     expect(coordinates.map((value) => Number.isFinite(value))).toEqual([true, true, true, true]);
     expect([graph.getWidth() >= NODE_SIZE, graph.getHeight() >= NODE_SIZE]).toEqual([true, true]);
   });
+
+  it('a randomSeed that is not a safe integer makes the engine throw a RangeError that names it (issue #193)', () => {
+    const { ElkGraphUtil, CoreOptions, RecursiveGraphLayoutEngine, BasicProgressMonitor } = candidate;
+    const graph = layeredGraph();
+    graph.setProperty(CoreOptions.RANDOM_SEED, 1.5);
+    ElkGraphUtil.createNode(graph).setDimensions(NODE_SIZE, NODE_SIZE);
+    const layout = () => new RecursiveGraphLayoutEngine().layout(graph, new BasicProgressMonitor());
+
+    expect(layout).toThrow(RangeError);
+    expect(layout).toThrow(new RangeError('Random seed 1.5 is not a safe integer'));
+  });
+
+  it.each([1.5, 2 ** 60, '1.5'])(
+    'layout(json) ignores a randomSeed that is not a Java int: %s (issue #193)',
+    async (seed) => {
+      const graph = (layoutOptions: Record<string, unknown>) => ({
+        id: 'root',
+        layoutOptions: { 'elk.algorithm': 'layered', ...layoutOptions },
+        children: ['a', 'b'].map((id) => ({ id, width: NODE_SIZE, height: NODE_SIZE })),
+        edges: [{ id: 'e', sources: ['a'], targets: ['b'] }],
+      });
+      const plain = await candidate.layout(graph({}) as ElkJsonGraph);
+      const seeded = await candidate.layout(graph({ 'elk.randomSeed': seed }) as ElkJsonGraph);
+      expect((plain['children'] as ElkJsonGraph[]).map((node) => node['width'])).toEqual([NODE_SIZE, NODE_SIZE]);
+      expect([seeded.children, seeded.edges]).toEqual([plain.children, plain.edges]);
+    },
+  );
 });

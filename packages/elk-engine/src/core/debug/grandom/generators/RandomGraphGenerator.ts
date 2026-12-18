@@ -130,6 +130,12 @@ export class RandomGraphGenerator {
    *
    * @param opts the generator options
    * @returns the generated graph
+   * @throws RangeError when a draw has an empty range: edges in a graph without nodes or in a bipartite graph of fewer
+   *     than two, a port side whose weights sum to 0 or less, or, with `ENABLE_HIERARCHY` on any type but `CUSTOM`, a
+   *     compound node too small to fill (an ELK defect, knowvah/elk#64). Java throws `IllegalArgumentException` at the
+   *     same draw (ruling of issue #193). Ask for enough nodes or for no edges, and give one port side a positive
+   *     weight. For hierarchy, `HIERARCHY_CHANCE` or `MAX_HIERARCHY_LEVEL` 0 is sure to avoid it, and so is a
+   *     `HIERARCHY_NODES_FACTOR` of at least 1 for any type but `BIPARTITE`; a lower chance only makes it rarer.
    * @see org.eclipse.elk.core.debug.grandom/src/org/eclipse/elk/core/debug/grandom/generators/RandomGraphGenerator.java
    */
   generate(opts: GeneratorOptions): ElkNode;
@@ -138,6 +144,10 @@ export class RandomGraphGenerator {
    *
    * @param config the configuration
    * @returns the generated graphs
+   * @throws RangeError when the configuration makes a draw with an empty range, as the options overload: edges with
+   *     `nodes = 0`, `bipartite graphs` with one node, or the four `outgoing` (or `incoming`) amounts of a side
+   *     constraint summing to 0 or less. Java throws `IllegalArgumentException`. Also for a seed that is not a safe
+   *     integer, which `Configuration.setSeed` can set and the parser cannot: set an integer.
    * @see org.eclipse.elk.core.debug.grandom/src/org/eclipse/elk/core/debug/grandom/generators/RandomGraphGenerator.java
    */
   generate(config: Configuration): ElkNode[];
@@ -188,6 +198,8 @@ export class RandomGraphGenerator {
    *
    * @param config the configuration
    * @returns a new random number generator
+   * @throws RangeError for a seed that is not a safe integer. Only `Configuration.setSeed` can set one: the parser reads
+   *     the seed as a Java `Integer`, the type Java holds it in. Set an integer.
    * @internal
    * @see org.eclipse.elk.core.debug.grandom/src/org/eclipse/elk/core/debug/grandom/generators/RandomGraphGenerator.java
    */
@@ -420,6 +432,8 @@ export class RandomGraphGenerator {
    * @param from the minimal number
    * @param to the maximal number
    * @returns a random integer number
+   * @throws RangeError for `to < from`, an empty range, where Java's `Random.nextInt` throws `IllegalArgumentException`.
+   *     With assertions enabled both throw an `AssertionError` first. Pass a range with at least one value.
    * @internal
    * @see org.eclipse.elk.core.debug.grandom/src/org/eclipse/elk/core/debug/grandom/generators/RandomGraphGenerator.java
    */

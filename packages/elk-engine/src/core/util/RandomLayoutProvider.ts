@@ -51,6 +51,10 @@ interface Route {
  * @see org.eclipse.elk.core/src/org/eclipse/elk/core/util/RandomLayoutProvider.java
  */
 export class RandomLayoutProvider extends AbstractLayoutProvider {
+  /**
+   * @throws RangeError for a `randomSeed` that is not a safe integer. Java cannot hold one: the option is an `Integer`.
+   *     Set an integer.
+   */
   layout(parentNode: ElkNode, progressMonitor: IElkProgressMonitor): void {
     progressMonitor.begin('Random Layout', 1);
 

@@ -78,11 +78,18 @@ function jsonTextOf(graph: string | ElkJsonGraph, options: LayoutOptions | undef
  * caller registers nothing. A malformed graph, an unknown option or a layout failure rejects the returned promise.
  * A graph on which ELK itself throws a `NullPointerException` rejects with a `TypeError` that has the JVM's message, for
  * example `MEDIAN_LAYER_SWEEP` crossing minimization on some nested graphs laid out with `INCLUDE_CHILDREN`.
+ * A graph too deep for the stack rejects with a `RangeError` ("Maximum call stack size exceeded"), where the JVM throws
+ * `StackOverflowError`: shorten its longest path or nest fewer levels. Firefox reports a stack that it exhausts itself
+ * as an `InternalError` instead. `NETWORK_SIMPLEX` node placement with port offsets above about 2^31 rejects with a
+ * `RangeError` too ("Invalid typed array length"), where the JVM throws `NegativeArraySizeException`: use smaller
+ * coordinates. A `randomSeed` that is not a Java `int` is ignored, not an error.
  *
  * The work runs to completion inside one call; the promise is the stable contract, as in `@knowvah/dot-engine`.
  *
  * @param graph the root node, as an object or as JSON text
  * @param options per-call options
+ * @throws RangeError (as a rejection) for a graph too deep for the stack, or for port offsets above about 2^31 with
+ *     `NETWORK_SIMPLEX` node placement ([details](https://elk-engine.knowvah.com/conformance#port-range-errors))
  */
 export async function layout(graph: string | ElkJsonGraph, options?: LayoutOptions): Promise<ElkJsonGraph> {
   const text = jsonTextOf(graph, options);

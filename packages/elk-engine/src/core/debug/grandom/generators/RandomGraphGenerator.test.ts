@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import { describe, expect, it } from 'vitest';
+import { withAssertions } from '../../../../../test/helpers/with-assertions.js';
 import type { ElkNode } from '../../../../graph/ElkNode.js';
 import type { IProperty } from '../../../../graph/properties/IProperty.js';
 import { ElkGraphUtil } from '../../../../graph/util/ElkGraphUtil.js';
@@ -15,6 +16,8 @@ import { connect } from './RandomGraphGeneratorConnect.js';
 import { nonNull, RandomGraphGenerator } from './RandomGraphGenerator.js';
 
 const SEED = 42n;
+/** The message of `Random.nextInt(0)`. */
+const EMPTY_RANGE_MESSAGE = 'bound must be a positive 32-bit integer: 0';
 
 describe('RandomGraphGenerator', () => {
   it('keeps the Java constants and starts with zeroed counters and no options', () => {
@@ -145,6 +148,37 @@ describe('generate(Configuration)', () => {
     expect(gen.randomGeneratorFromConfig(config)).toBeInstanceOf(Random);
     expect(gen.generate(config)[0]!.getChildren().size()).toBe(4);
   });
+
+  // The oracle throws IllegalArgumentException "bound must be positive" for each input (ruling of issue #193: the port
+  // keeps RangeError). Assertions are off, as on the oracle's JVM: `randomInt` asserts its range before it draws.
+  it.each([
+    [
+      'ports on a side, every outgoing side 0',
+      `generate 1 graphs {
+        nodes = 2 { ports { constraint = side
+          outgoing north = 0 outgoing east = 0 outgoing south = 0 outgoing west = 0 } }
+        edges total = 1 seed = 1
+      }`,
+    ],
+    [
+      'ports on a side, every incoming side 0',
+      `generate 1 graphs {
+        nodes = 2 { ports { constraint = side
+          incoming north = 0 incoming east = 0 incoming south = 0 incoming west = 0 } }
+        edges total = 1 seed = 1
+      }`,
+    ],
+    [
+      'a bipartite graph with one node and an edge',
+      'generate 1 bipartite graphs { nodes = 1 edges total = 1 seed = 1 }',
+    ],
+    ['a graph without nodes and an edge', 'generate 1 graphs { nodes = 0 edges total = 1 seed = 1 }'],
+  ])('throws a RangeError for an empty range: %s', (_name, text) => {
+    const config = parseConfig(text);
+    const generate = () => withAssertions(false, () => new RandomGraphGenerator(new Random(SEED)).generate(config));
+    expect(generate).toThrow(RangeError);
+    expect(generate).toThrow(new RangeError(EMPTY_RANGE_MESSAGE));
+  });
 });
 
 describe('generate(GeneratorOptions) and makeGraph', () => {
@@ -190,6 +224,42 @@ describe('generate(GeneratorOptions) and makeGraph', () => {
     const graph = gen.makeGraph(ElkGraphUtil.createGraph());
     expect(graph.getChildren().size()).toBeLessThanOrEqual(2);
     expect(countEdges(graph)).toBe(1);
+  });
+});
+
+describe('generated hierarchy with small compound nodes (issue #193, knowvah/elk#64)', () => {
+  // Both types ran on the oracle with these options and seed 42: IllegalArgumentException "bound must be positive"
+  // where the port throws, a graph where it completes. Assertions are off, as on the oracle's JVM.
+  const generate = (type: GraphType, factor: number, maxLevel: number) => {
+    const gen = generatorWith(
+      setting(GeneratorOptions.GRAPH_TYPE, type),
+      setting(GeneratorOptions.NUMBER_OF_NODES, RandVal.exact(10)),
+      setting(GeneratorOptions.EDGE_DETERMINATION, EdgeDetermination.ABSOLUTE),
+      setting(GeneratorOptions.EDGES_ABSOLUTE, RandVal.exact(20)),
+      setting(GeneratorOptions.ENABLE_HIERARCHY, true),
+      setting(GeneratorOptions.HIERARCHY_CHANCE, Math.fround(1)),
+      setting(GeneratorOptions.HIERARCHY_NODES_FACTOR, Math.fround(factor)),
+      setting(GeneratorOptions.MAX_HIERARCHY_LEVEL, RandVal.exact(maxLevel)),
+      ...ANY_EDGE,
+    );
+    return withAssertions(false, () => gen.generate(gen.options!));
+  };
+
+  it.each([
+    ['a tree, factor 0.5', GraphType.TREE, 0.5],
+    ['a bipartite graph, factor 0.5', GraphType.BIPARTITE, 0.5],
+    ['a bipartite graph, factor 1', GraphType.BIPARTITE, 1],
+  ])('throws a RangeError: %s', (_name, type, factor) => {
+    expect(() => generate(type, factor, 3)).toThrow(RangeError);
+    expect(() => generate(type, factor, 3)).toThrow(new RangeError(EMPTY_RANGE_MESSAGE));
+  });
+
+  it.each([
+    ['a tree, factor 1', GraphType.TREE, 1, 3],
+    ['a tree, level 0', GraphType.TREE, 0.5, 0],
+    ['a bipartite graph, level 0', GraphType.BIPARTITE, 0.5, 0],
+  ])('completes with the documented remedy: %s', (_name, type, factor, maxLevel) => {
+    expect(generate(type, factor, maxLevel).getChildren().size()).toBe(10);
   });
 });
 

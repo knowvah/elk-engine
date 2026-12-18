@@ -32,6 +32,11 @@ export class Random {
   #nextNextGaussian = 0;
   #haveNextNextGaussian = false;
 
+  /**
+   * A generator seeded with `seed`, or with a nondeterministic seed when it is absent.
+   *
+   * @throws RangeError for a `number` seed that is not a safe integer, as {@link setSeed}
+   */
   constructor(seed?: bigint | number) {
     // Intentional nondeterministic divergence: Java derives the default seed
     // from nanoTime; Math.random() is the browser-safe equivalent. ELK treats
@@ -39,7 +44,13 @@ export class Random {
     this.setSeed(seed ?? Math.floor(Math.random() * SEED_SPACE));
   }
 
-  /** Resets the generator and discards any cached Gaussian. */
+  /**
+   * Resets the generator and discards any cached Gaussian.
+   *
+   * @throws RangeError for a `number` seed that is not a safe integer. Java's seed is a `long`, which cannot hold a
+   *     fraction, NaN or an infinity: pass an integer. It does hold a magnitude above 2^53 - 1, which a `number` does
+   *     not hold exactly: pass a `bigint`. ELK's own `randomSeed` option is an `Integer`.
+   */
   setSeed(seed: bigint | number): void {
     let big: bigint;
     if (typeof seed === 'bigint') {
@@ -58,7 +69,13 @@ export class Random {
     return Number(BigInt.asIntN(INT_BITS, this.#seed >> (STATE_BITS - BigInt(bits))));
   }
 
-  /** Next uniform int, or an int in `[0, bound)` when `bound` is given. */
+  /**
+   * Next uniform int, or an int in `[0, bound)` when `bound` is given.
+   *
+   * @throws RangeError for a `bound` that is not an integer in `1..2^31 - 1`. Java throws `IllegalArgumentException` for
+   *     `bound <= 0` (the port keeps `RangeError`: ruling of issue #193) and cannot hold the other values. Pass the size
+   *     of a range that is not empty.
+   */
   nextInt(bound?: number): number {
     if (bound === undefined) return this.#next(INT_BITS);
     if (!Number.isInteger(bound) || bound <= 0 || bound >= INT_MAX_PLUS_ONE) {

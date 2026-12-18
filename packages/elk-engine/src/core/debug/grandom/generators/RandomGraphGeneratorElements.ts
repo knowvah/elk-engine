@@ -95,6 +95,9 @@ export function createNode(gen: RandomGraphGenerator, parent: ElkNode): ElkNode 
  * Reads the four side probabilities of ports (north, east, south, west) and draws a side. Java
  * inlines this in `createPort`; the split keeps TS within the function-length limit and leaves the
  * order of reads and the single `nextInt` draw unchanged.
+ *
+ * @throws RangeError when the four weights sum to 0 or less, where Java's `Random.nextInt` throws
+ *     `IllegalArgumentException`. Give one side a positive weight (in `.elkr`: `outgoing north = 1`).
  */
 function randomPortSide(gen: RandomGraphGenerator, source: boolean): PortSide {
   let northProb: number, eastProb: number, southProb: number, westProb: number;

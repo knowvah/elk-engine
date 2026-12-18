@@ -39,6 +39,10 @@ export interface TriconnectedArgs {
  * The hierarchy block shared (with identical Java text) by `generateBipartite`, `generateTree`,
  * `generateBiconnectedGraph` and `generateTriconnectedGraph`: for every node a compound node may be
  * created, its node count `cn = randomInt(1, (int) (hierarchyNodesFactor * n))` being handed to `recurse`.
+ *
+ * @throws RangeError when `hierarchyNodesFactor * n` is below 1, where Java's `Random.nextInt` throws
+ *     `IllegalArgumentException`. A `HIERARCHY_NODES_FACTOR` of at least 1, or a `HIERARCHY_CHANCE` or
+ *     `MAX_HIERARCHY_LEVEL` of 0, avoids it. More nodes may not: `n` shrinks from level to level.
  */
 function createCompoundNodes(
   gen: RandomGraphGenerator,
@@ -69,7 +73,12 @@ function createNodes(gen: RandomGraphGenerator, parent: ElkNode, count: number):
   return nodes;
 }
 
-/** The edge loop of Java `generateBipartite`. */
+/**
+ * The edge loop of Java `generateBipartite`.
+ *
+ * @throws RangeError for an edge between sides of which one has no node (a graph, or a compound node, of one node), where
+ *     Java's `Random.nextInt` throws `IllegalArgumentException`. Ask for at least two nodes, or for no edges.
+ */
 function connectBipartite(
   gen: RandomGraphGenerator,
   nodes1: readonly ElkNode[],

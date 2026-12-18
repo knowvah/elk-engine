@@ -17,6 +17,13 @@ export interface IGraphLayoutEngine {
    * @throws UnsupportedGraphException if the given graph is not supported by this algorithm
    * @throws UnsupportedConfigurationException if the layout configuration included in the graph is
    *     inconsistent or incompatible
+   * @throws RangeError in three known cases ([details](https://elk-engine.knowvah.com/conformance#port-range-errors)).
+   *     A `randomSeed` set with `setProperty` that is not a safe integer ("Random seed 1.5 is not a safe integer"): Java
+   *     cannot hold one, because the option is an `Integer`; set an integer. A graph too deep for the stack ("Maximum
+   *     call stack size exceeded"), where Java throws `StackOverflowError`: shorten its longest path or nest fewer
+   *     levels. Firefox reports a stack that it exhausts itself as an `InternalError` instead. And `NETWORK_SIMPLEX`
+   *     node placement with port offsets above about 2^31 ("Invalid typed array length"), where Java throws
+   *     `NegativeArraySizeException`: use smaller coordinates.
    */
   layout(layoutGraph: ElkNode, progressMonitor: IElkProgressMonitor): void;
 }

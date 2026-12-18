@@ -101,6 +101,8 @@ export class GraphConfigurator {
    * Set special layout options for the layered graph.
    *
    * @param lgraph a new layered graph
+   * @throws RangeError for a `randomSeed` that is not a safe integer. Java cannot hold one: the option is an `Integer`.
+   *     Set an integer.
    * @see GraphConfigurator.java:99
    */
   private configureGraphProperties(lgraph: LGraph): void {

@@ -168,7 +168,12 @@ export class ElkGraphImporter implements IGraphImporter<ElkNode> {
     return this.graph;
   }
 
-  /** The random seed block of `importGraph` (`ElkGraphImporter.java:131-136`): seed 0 is the unseeded generator. */
+  /**
+   * The random seed block of `importGraph` (`ElkGraphImporter.java:131-136`): seed 0 is the unseeded generator.
+   *
+   * @throws RangeError for a `randomSeed` that is not a safe integer. Java cannot hold one: the option is an `Integer`.
+   *     Set an integer.
+   */
   private createRandom(): Random {
     const randomSeed = unboxInteger(
       this.elkGraph.getProperty(SporeCompactionOptions.RANDOM_SEED),

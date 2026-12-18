@@ -495,7 +495,10 @@ with `PATTERN='\b(Lists|Maps|Sets|Iterables|Iterators|Strings|DoubleMath|Joiner|
   Java parent wins over a JS built-in (`ArithmeticException extends RuntimeException`, not `RangeError`).
   A ported `catch (Exception | RuntimeException)` stays a catch-all (D10's `TypeError` is not under them);
   a narrower catch is an `instanceof` check. New code adds no Java-named shim for a JVM error nothing
-  catches: use `TypeError`/`RangeError` (AD-16b). Idiomatic errors belong to the AD-14 public layer
+  catches: use `TypeError`/`RangeError` (AD-16b). The existing shims keep `RangeError` even where the JDK
+  method throws an exception that has a shim (`Random.nextInt`, `IllegalArgumentException`: ruling of issue
+  #193). A new `throw new RangeError` needs an `@throws RangeError` line (trigger, Java, remedy) and a row in
+  [Port RangeErrors](conformance.md#port-range-errors). Idiomatic errors belong to the AD-14 public layer
   (AD-16c). `test/architecture/exception-hierarchy.fitness.test.ts` pins every class's parent.
   Classes (M5), in `src/java/lang/`:
   `IllegalArgumentException`, `NumberFormatException`, `IndexOutOfBoundsException`,

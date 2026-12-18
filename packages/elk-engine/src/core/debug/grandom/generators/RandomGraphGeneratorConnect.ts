@@ -366,7 +366,12 @@ function determineOutgoingEdgesVal(gen: RandomGraphGenerator, nodes: readonly El
   return numberOfEdges;
 }
 
-/** Java `determineOutgoingEdges(List, int)`. */
+/**
+ * Java `determineOutgoingEdges(List, int)`.
+ *
+ * @throws RangeError for a positive `m` and no nodes, where Java's `Random.nextInt` throws `IllegalArgumentException`.
+ *     Ask for at least one node, or for no edges.
+ */
 function determineOutgoingEdgesCount(gen: RandomGraphGenerator, nodes: readonly ElkNode[], m: number): number[] {
   // determine the number of outgoing edges for every node
   const outgoingEdges: number[] = new Array<number>(nodes.length).fill(0);

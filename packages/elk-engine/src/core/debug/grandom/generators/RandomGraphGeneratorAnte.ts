@@ -228,7 +228,13 @@ function connectChains(gen: RandomGraphGenerator, state: AnteState, planar: bool
   }
 }
 
-/** The recursive hierarchy creation at the end of Java `generateANTEGraph`. */
+/**
+ * The recursive hierarchy creation at the end of Java `generateANTEGraph`.
+ *
+ * @throws RangeError when `hierarchyNodesFactor * n` is below 1, where Java's `Random.nextInt` throws
+ *     `IllegalArgumentException`. A `HIERARCHY_NODES_FACTOR` of at least 1, or a `HIERARCHY_CHANCE` or
+ *     `MAX_HIERARCHY_LEVEL` of 0, avoids it. More nodes may not: `n` shrinks from level to level.
+ */
 function createHierarchy(gen: RandomGraphGenerator, parent: ElkNode, args: AnteGraphArgs): void {
   const { n, m, planar, singleSource, hierarchyLevel } = args;
   const hierarchyChance = gen.get(GeneratorOptions.HIERARCHY_CHANCE);

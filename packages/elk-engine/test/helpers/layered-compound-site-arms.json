@@ -210,27 +210,27 @@
   "sites/GraphConfigurator/levelOptions": [
     {
       "file": "src/alg/layered/GraphConfigurator.ts",
-      "line": 110,
+      "line": 112,
       "arm": "if[0]"
     },
     {
       "file": "src/alg/layered/GraphConfigurator.ts",
-      "line": 130,
+      "line": 132,
       "arm": "if[1]"
     },
     {
       "file": "src/alg/layered/GraphConfigurator.ts",
-      "line": 130,
+      "line": 132,
       "arm": "binary-expr[1]"
     },
     {
       "file": "src/alg/layered/GraphConfigurator.ts",
-      "line": 244,
+      "line": 246,
       "arm": "if[0]"
     },
     {
       "file": "src/alg/layered/GraphConfigurator.ts",
-      "line": 327,
+      "line": 329,
       "arm": "if[0]"
     }
   ],

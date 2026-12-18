@@ -31,6 +31,8 @@ export class PriorityQueue<E> implements Iterable<E> {
 
   /**
    * @param initialCapacity validated as in Java (at least 1) but otherwise unobservable
+   * @throws RangeError for an `initialCapacity` below 1, where Java throws `IllegalArgumentException` (ruling of issue
+   *     #193). Omit the argument, or pass at least 1.
    * @see https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html#%3Cinit%3E(int,java.util.Comparator)
    */
   constructor(comparator: (a: E, b: E) => number, initialCapacity: number = MIN_CAPACITY) {

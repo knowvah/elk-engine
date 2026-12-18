@@ -6090,3 +6090,26 @@ cut). Every earlier row is byte-identical. R1 inventory edits: `Int32.test.ts` 5
 
 Filed: #252 (`follow-up`, `cause:stale-doc`: `docs/architecture/alg-common.md` names an `Int32.and` that does not
 exist). Gates 1-7 green (journal).
+
+## Revision 2026-12-18 (range-error-docs)
+
+Appended; no earlier line is edited. Queue mission for #193, on `chore/issue-queue` (plan and journal in
+`plans/range-error-docs/`). Documentation and tests only: no exception class, message or guard changed, and no ref, golden,
+vector, oracle patch or pin. Oracle probes: `8bca22f4` + patches 0001-0004 (built 2026-12-16T19:44:23Z).
+
+**1. The ruling applied.** `RangeError` stays (maintainer, 2026-12-10). The 8 members that throw one, and the callers through
+which input reaches them, have an `@throws RangeError` line: trigger, Java at the same state, remedy. The public entry points
+(`IGraphLayoutEngine.layout`, `RecursiveGraphLayoutEngine.layout`, `layout()`) are among them. `docs/conformance.md` gains
+"Port RangeErrors" (`{#port-range-errors}`), and translation rule § 6.7 one sentence.
+
+**2. Tests.** `test/architecture/range-error-sites.fitness.test.ts` holds that table and the `@throws` lines to the source. Five
+additive pins: `nextInt(MIN_VALUE)`, three `.elkr` inputs that throw `IllegalArgumentException` on the oracle, and
+`randomSeed` 1.5 through the public object model. The mission review added ten more: `incoming` amounts of 0, generated
+hierarchy that throws and that completes with the documented remedy (oracle runs), and `layout(json)` ignoring a seed that is
+not an `int`.
+
+**3. Found on the way.** The random graph generator can fail on a graph with generated hierarchy (every type but `CUSTOM`), on the
+JVM and in the port alike (knowvah/elk#64, R2). V8's "Invalid typed array length" stands where the JVM throws `NegativeArraySizeException`
+(#255).
+
+Filed: #255 (`follow-up`, `cause:translation-gap`), knowvah/elk#64. Gates 1-7 green (journal).
