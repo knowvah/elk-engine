@@ -6154,3 +6154,27 @@ finding of #68). Every count, percentage and finding is unchanged, and of the ol
 
 Filed at planning: #256 (`follow-up`, `cause:tooling`): a full oracle sweep now plans 4,490 Graphviz cases that all end as
 `oracle-error`. Gates 1-7 green (journal).
+
+## Revision 2026-12-18 (vector-ref-stamps)
+
+Appended; no earlier line is edited. Queue mission for #214, on `chore/issue-queue` (plan and journal in
+`plans/vector-ref-stamps/`). One test, two recorders with their scripts, two refs by script, and docs: no `src/` change, and
+no golden, oracle patch or pin. Oracle: `8bca22f4` + patches 0001-0004.
+
+**1. Every vector ref's stamp is checked.** `test/golden/vector-ref-stamps.test.ts` reads every ref under
+`test/golden/refs/java/` and fails on a stamp that is not the pin, on a ref without a stamp that is not on its exempt list
+(14 names, each with a reason: JDK or third-party only), on a listed ref that has one, on a listed name without a file, and on
+a ref with both keys. Before, a ref that a pin move left behind passed every test.
+
+**2. Two refs gained the stamp.** `label-sizing.json` and `layered-label-metrics.json` have one added line each, `oracle`, and
+no other change. `label-sizing-corpus.json` and `awt-remeasure.json`, which are not committed, carry it too. The recorder of
+`layered-label-metrics.json` runs no ELK class: its stamp names the pin whose `computeLabelSize` the table stands for.
+
+**3. The count of stamping recorders is gone** (R1). `EXPECTED_STAMPING_RECORDERS`, last 49, is removed from
+`elk-pin.fitness.test.ts`; the rule that every stamping recorder is handed the pin stays.
+
+**4. The runbook changed for the next pin move (#248).** In `docs/architecture/elk-upgrade.md`, section 7.2 re-records
+`layered-label-metrics.json` before the AWT remeasure is compared with it, section 9 compares the `label-sizing` sweep without
+its stamp line, and section 11 lists the new test among those that are red until the re-record.
+
+Filed: nothing. Gates 1-7 green (journal).

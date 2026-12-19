@@ -3,11 +3,11 @@
 // through the real org.eclipse.elk.alg.test TestConfiguration.apply (oracle patch 0003), never through a copy of it; the
 // measurer is the one the system property org.eclipse.elk.alg.test.textMeasurer selects (the script passes it).
 // Run: tools/vectors/label-sizing-vectors.sh (it builds the classpath and passes the arguments below).
-//   java -cp <cp> -Dorg.eclipse.elk.alg.test.textMeasurer=fixed LabelSizingVectors.java vendored <repoRoot> <outDir>
-//   java -cp <cp> -Dorg.eclipse.elk.alg.test.textMeasurer=fixed LabelSizingVectors.java corpus <repoRoot> <outDir> <modelsDir>
-//   java -cp <cp>                                               LabelSizingVectors.java awt <repoRoot> <outDir>
+//   java -Delk.commit=<pin> -cp <cp> -Dorg.eclipse.elk.alg.test.textMeasurer=fixed LabelSizingVectors.java vendored <repoRoot> <outDir>
+//   java -Delk.commit=<pin> -cp <cp> -Dorg.eclipse.elk.alg.test.textMeasurer=fixed LabelSizingVectors.java corpus <repoRoot> <outDir> <modelsDir>
+//   java -Delk.commit=<pin> -cp <cp>                                               LabelSizingVectors.java awt <repoRoot> <outDir>
 // vendored -> <outDir>/label-sizing.json
-//   { jdk, os, measurer, texts: [{ text, size: [w, h] }], models: [{ path, labels: [LABEL], layout | throws }] }
+//   { jdk, oracle, os, measurer, texts: [{ text, size: [w, h] }], models: [{ path, labels: [LABEL], layout | throws }] }
 //   texts: every line of tools/vectors/label-sizing-texts.txt through TextMeasurer.fromSystemProperty().measure. The file
 //     is UTF-8, one text per line; the escapes \n (line feed) and \\ (backslash) are the only ones, and no other backslash
 //     sequence is allowed.
@@ -33,11 +33,12 @@
 //   getContainedEdges()). Examples: "n1/p2#0" (a label of port p2 of node n1), "n1/@0#1", "n1#0#0".
 //   Identifiers are not escaped, so a model that reuses an identifier yields repeated keys; this recorder does not hide them.
 // corpus -> <outDir>/label-sizing-corpus.json
-//   { jdk, os, measurer, models: [{ id, source, labels: [LABEL] }], failures: [{ id, error }] }
+//   { jdk, oracle, os, measurer, models: [{ id, source, labels: [LABEL] }], failures: [{ id, error }] }
 //   every census model (<repoRoot>/test/corpus/census.json) with labels > 0 and parse "ok", read from
 //   <modelsDir>/<id>.<source> (source = the census field: elkt or json); sizes only, no layout.
-// awt -> <outDir>/awt-remeasure.json, the shape of layered-label-metrics.json { jdk, font, sizes: { "<text>": [w, h] } }
+// awt -> <outDir>/awt-remeasure.json, the shape of layered-label-metrics.json { jdk, oracle, font, sizes: { "<text>": [w, h] } }
 //   over every line of tools/vectors/layered-label-metrics-texts.txt (raw, no escapes), with the property unset (AWT).
+// oracle = the pinned ELK commit, from the system property elk.commit (issue #214); without it no mode writes a file.
 // Numbers print as Double.toString; no timestamps and no absolute paths, so the output is deterministic.
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -89,6 +90,16 @@ import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
 import org.junit.runners.model.TestClass;
 
 public class LabelSizingVectors {
+    /** The pinned ELK commit: the recorder script passes tools/oracle/ELK_COMMIT as -Delk.commit (issue #214). */
+    private static String elkCommit() {
+        String commit = System.getProperty("elk.commit");
+        if (commit == null || !commit.matches("[0-9a-f]{40}")) {
+            throw new IllegalStateException("system property elk.commit is " + commit
+                + ", not a 40-digit sha; run this recorder through its tools/vectors/*-vectors.sh script");
+        }
+        return commit;
+    }
+
     /** Empty test class: no @DefaultConfiguration, so every default of TestConfiguration stays off. */
     public static class NoDefaults { }
 
@@ -112,6 +123,7 @@ public class LabelSizingVectors {
         if (args.length < 3) {
             throw new IllegalArgumentException("usage: LabelSizingVectors <vendored|corpus|awt> <repoRoot> <outDir> [modelsDir]");
         }
+        elkCommit(); // refuses before anything is recorded
         Path root = Path.of(args[1]);
         Path out = Path.of(args[2]);
         Files.createDirectories(out);
@@ -141,9 +153,14 @@ public class LabelSizingVectors {
         return GSON.toJson(text);
     }
 
+    /** The two members every output starts with: the JDK and the pin. */
+    private static String stampedOpening() {
+        return "{\n  \"jdk\": " + quote(System.getProperty("java.version")) + ",\n  \"oracle\": " + quote(elkCommit()) + ",\n";
+    }
+
     private static String header() {
         String measurer = System.getProperty(TextMeasurer.PROPERTY, MEASURER_AWT);
-        return "{\n  \"jdk\": " + quote(System.getProperty("java.version")) + ",\n  \"os\": "
+        return stampedOpening() + "  \"os\": "
                 + quote(System.getProperty("os.name") + " " + System.getProperty("os.arch")) + ",\n  \"measurer\": "
                 + quote(measurer) + ",\n";
     }
@@ -411,8 +428,8 @@ public class LabelSizingVectors {
             KVector size = measurer.measure(text);
             rows.add("    " + quote(text) + ": " + sizeJson(size.x, size.y));
         }
-        write(out.resolve("awt-remeasure.json"), "{\n  \"jdk\": " + quote(System.getProperty("java.version"))
-                + ",\n  \"font\": " + FONT_JSON + ",\n  \"sizes\": {\n" + String.join(",\n", rows) + "\n  }\n}\n");
+        write(out.resolve("awt-remeasure.json"), stampedOpening()
+                + "  \"font\": " + FONT_JSON + ",\n  \"sizes\": {\n" + String.join(",\n", rows) + "\n  }\n}\n");
         System.out.println("awt: re-measured " + rows.size() + " texts");
     }
 }

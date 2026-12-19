@@ -7,6 +7,7 @@
 # Usage: label-sizing-vectors.sh <outDir>                        fixed measurer -> <outDir>/label-sizing.json
 #        label-sizing-vectors.sh --corpus <modelsDir> <outDir>   fixed measurer -> <outDir>/label-sizing-corpus.json
 #        label-sizing-vectors.sh --remeasure-awt <outDir>        property unset (AWT) -> <outDir>/awt-remeasure.json
+# Passes the pinned commit (tools/oracle/ELK_COMMIT) to the recorder as -Delk.commit: the oracle stamp of each output.
 # Refuses to run unless `uname -sm` is "Darwin arm64" and the JDK is 21.0.1 (the reference platform, #52), and unless the
 # oracle was built from the pinned commit with patch 0003. The classpath is built as tools/oracle/java-tests.sh builds
 # it (oracle jars, the same THIRD_PARTY list, junit 4.13.2), but with only two of its test bundles: alg.layered.test
@@ -105,14 +106,15 @@ build_classpath() {
 
 # run_program <mode> <measurer|-> <outDir> [modelsDir]: measurer "-" leaves the property unset (AWT).
 run_program() {
-  local mode="$1" measurer="$2" out="$3" models="${4:-}" cp
+  local mode="$1" measurer="$2" out="$3" models="${4:-}" cp pinned
   local -a props=(-Djava.awt.headless=true) extra=()
   [ "$measurer" = "-" ] || props+=("-D$MEASURER_PROPERTY=$measurer")
   [ -z "$models" ] || extra+=("$models")
   cp="$(build_classpath)"
+  pinned="$(tr -d '[:space:]' <"$ROOT/tools/oracle/ELK_COMMIT")"
   # Constant identity hashes (AD-10), as tools/oracle/java-tests.sh does.
   export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-XX:+UnlockExperimentalVMOptions -XX:hashCode=2"
-  java -cp "$cp" "${props[@]}" "$VECTORS_DIR/LabelSizingVectors.java" "$mode" "$ROOT" "$out" ${extra[@]+"${extra[@]}"}
+  java -Delk.commit="$pinned" -cp "$cp" "${props[@]}" "$VECTORS_DIR/LabelSizingVectors.java" "$mode" "$ROOT" "$out" ${extra[@]+"${extra[@]}"}
 }
 
 main() {

@@ -1687,8 +1687,8 @@ and is compared as a multiset (G3); identity hashes in debug strings are normali
 
 **Reference platform (#52 ruling, row 10).** macOS on Apple Silicon (arm64) with JDK 21.0.1 is the reference platform for
 JVM measurements. `layered-label-metrics.json` (the FX8 snapshot) was recorded there and is never re-recorded on another OS,
-JDK or CPU; CI uses it as stored. Its file records only `jdk`, so this paragraph is where the platform is recorded. The
-text-sizing seam leaves it unchanged ([Text-sizing seam](#text-sizing-seam)).
+JDK or CPU; CI uses it as stored. Its file records `jdk` and the ELK pin, not the platform, so this paragraph is
+where the platform is recorded. The text-sizing seam leaves it unchanged ([Text-sizing seam](#text-sizing-seam)).
 
 ## alg.layered, part h: self loops, wrapping and compaction (mission 7g) {#alg-layered-loops}
 

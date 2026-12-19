@@ -158,10 +158,11 @@ Dropping, rebasing or renumbering a patch is the maintainer's decision (AD-3). J
 
 3. **The recorders: nothing to edit.** A recorder that stamps its ref holds no copy of the sha. Its script reads
    `tools/oracle/ELK_COMMIT`, checks that the oracle was built from it, and passes it to the recorder as the system
-   property `elk.commit`; the stamp in a vector ref is that property (issue #96). A recorder started without it refuses
-   before it records a row. `test/architecture/elk-pin.fitness.test.ts` fails when the pin, or any quoted sha, is
-   written into a recorder again. Check that the old pin is left nowhere under `tools/` but the `.melk` stamp, which
-   section 6 rewrites:
+   property `elk.commit`; the stamp in a vector ref is that property (issue #96). One script passes the pin and checks no
+   oracle: `tools/vectors/layered-label-metrics-vectors.sh`, whose recorder runs no ELK class (section 7.2). A recorder
+   started without the property refuses before it records a row. `test/architecture/elk-pin.fitness.test.ts` fails when
+   the pin, or any quoted sha, is written into a recorder again. Check that the old pin is left nowhere under `tools/`
+   but the `.melk` stamp, which section 6 rewrites:
 
    ```sh
    git grep -c "$OLD" -- tools
@@ -246,7 +247,12 @@ checked out there, and stamps that commit. A diff beyond `elkCommit` is a change
 Every recorder runs cold after the rebuild (section 5). Run them detached under `nice -n 10`, at most two at a time.
 Each script takes the output directory as its only argument unless the table says otherwise, checks that the oracle was
 built from `tools/oracle/ELK_COMMIT`, and rewrites its refs in place; a recorder with a self-check exits non-zero and
-leaves the old ref. After each: `git diff --stat test/golden/refs/java`.
+leaves the old ref. The three JDK-only scripts of section 7.3 (`java`, `core-jdk`, `layered-label-metrics`) check no
+oracle. After each: `git diff --stat test/golden/refs/java`.
+
+Every ref under `test/golden/refs/java/` carries the pin under the top-level key `oracle` or `elkCommit`, except the refs
+that `test/golden/vector-ref-stamps.test.ts` lists with a reason (JDK or third-party only). That test names every ref a
+move leaves behind (issue #214). A new recorder stamps its ref, or its ref joins the list with a reason.
 
 One recorder dominates the cost: `tools/vectors/elkj-vectors.sh` runs for hours (its round-trip program serializes a 712
 KB model through Xtext), every other one for seconds to a minute. Start `elkj` first, in its own lane, with the heap and
@@ -298,7 +304,7 @@ one recorder at a time beside the `elkj` lane, each started once the 1-minute lo
 | `tools/vectors/spore-layout-vectors.sh "$REFS"` (multi-file)                                            | `spore-layout.json`                                                                     |                         | 68 s       |
 | `tools/vectors/topdownpacking-vectors.sh "$REFS"`                                                       | `topdownpacking.json`                                                                   |                         | 4 s        |
 | `tools/vectors/label-sizing-vectors.sh "$REFS"`                                                         | `label-sizing.json` (fixed measurer, patch 0003; reference platform only)               |                         | 3 s        |
-| `tools/vectors/label-sizing-vectors.sh --remeasure-awt "$TMPDIR/awt"`                                   | none: writes `$TMPDIR/awt/awt-remeasure.json` (section 7.2)                             |                         | 2 s        |
+| `tools/vectors/label-sizing-vectors.sh --remeasure-awt "$TMPDIR/awt"`                                   | none: writes `$TMPDIR/awt/awt-remeasure.json` (run in section 7.2, in its order)        |                         | 2 s        |
 | `tools/vectors/label-sizing-vectors.sh --corpus "$ELK_MODELS_DIR" "$ELK_ORACLE_DIR/sweep/label-sizing"` | none: `label-sizing-corpus.json`, a sweep input (section 9)                             | yes                     | 4 s        |
 
 The evidence modes (`radial-vectors.sh --unpinned`, the `*_UNPINNED=1` variables of the packing, tree and force
@@ -378,22 +384,30 @@ At the pin this prints one file,
 (`computeLabelSize`, the method patch 0003 changes). A hit under `plugins/` of an in-scope bundle means a layout result
 can depend on font metrics: stop and file a `needs-ruling` issue.
 
-Then re-measure every snapshot text with AWT on the reference platform and compare it with the committed snapshot:
+Then re-record the snapshot `layered-label-metrics.json` on the reference platform, and after it re-measure every
+snapshot text through the real `computeLabelSize` and compare. The order matters: both files carry the pin, so a
+remeasure at the new pin never equals a snapshot that still has the old stamp.
 
 ```sh
+tools/vectors/layered-label-metrics-vectors.sh "$REFS"
+git diff "$REFS/layered-label-metrics.json"
 tools/vectors/label-sizing-vectors.sh --remeasure-awt "$TMPDIR/awt"
-cmp "$TMPDIR/awt/awt-remeasure.json" test/golden/refs/java/layered-label-metrics.json
+cmp "$TMPDIR/awt/awt-remeasure.json" "$REFS/layered-label-metrics.json"
 ```
 
-`cmp` is silent when the JDK's font metrics still give the committed sizes.
-`tools/vectors/layered-label-metrics-vectors.sh "$REFS"` rewrites `layered-label-metrics.json` from
-`tools/vectors/layered-label-metrics-texts.txt`; it is JDK only, so a pin move does not change it, and it is rerun only
-to show that (`git diff --exit-code "$REFS/layered-label-metrics.json"`).
+The first script rewrites the snapshot from `tools/vectors/layered-label-metrics-texts.txt`. Its recorder is JDK only and
+repeats the calls of `computeLabelSize`, so the diff of a pin move is the `oracle` line and nothing else; a changed size
+means that the JDK or the platform's fonts moved. `cmp` is silent when the pinned `computeLabelSize` gives the recorded
+sizes; a difference means that ELK changed the method, and `LayeredLabelMetricsVectors.java` must follow it. The stamp of
+the snapshot says which pin's `computeLabelSize` the table stands for, and only a silent `cmp` proves it: the first
+script writes the new pin whatever ELK did. After a difference, correct the recorder and run all four commands again; do
+not commit the snapshot before `cmp` is silent.
 
 ### 7.3 Recorders that do not run ELK {#elk-upgrade-vectors-jdk}
 
 These depend on the JDK, or on a third-party bundle whose version ELK's target platform chooses. Rerun them on a pin
-move to show the refs do not change; a diff means the JDK or the bundle version moved, not ELK.
+move to show the refs do not change; a diff means the JDK or the bundle version moved, not ELK. One line is excepted: the
+`oracle` stamp of `layered-label-metrics.json` changes with the pin (section 7.2, which has already rerun its script).
 
 | Command                                                  | Refs written under `test/golden/refs/java/`                                                                     | Depends on                         |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
@@ -401,7 +415,7 @@ move to show the refs do not change; a diff means the JDK or the bundle version 
 | `tools/vectors/core-jdk-vectors.sh "$REFS"`              | `awt.json`, `regex.json`, `character.json`, `regex-boundary.json`, `stream-sum.json`                            | JDK 21                             |
 | `tools/vectors/guava-vectors.sh "$REFS"`                 | `guava.json`                                                                                                    | Guava 33.3.0-jre from the p2 cache |
 | `tools/vectors/gson-vectors.sh "$REFS"`                  | `gson.json`                                                                                                     | Gson 2.11.0 from the p2 cache      |
-| `tools/vectors/layered-label-metrics-vectors.sh "$REFS"` | `layered-label-metrics.json`                                                                                    | JDK 21 AWT, macOS arm64            |
+| `tools/vectors/layered-label-metrics-vectors.sh "$REFS"` | `layered-label-metrics.json` (already rerun in section 7.2)                                                     | JDK 21 AWT, macOS arm64            |
 
 `tools/vectors/core-jdk-vectors.sh` runs `java` on `CoreJdkVectors.java` with no classpath, and
 `tools/vectors/guava-vectors.sh` runs `java -cp` on `GuavaVectors.java` with only the two Guava jars, both with no extra
@@ -506,17 +520,22 @@ npx vitest run --silent=false test/corpus/json-sweep.test.ts test/corpus/elkt-sw
 ```
 
 Then compare each sweep's results with the "before" side. The result files hold a hash or a status per case and no
-timing (the `json` sweep's `ms` field excepted), so an unchanged oracle gives byte-equal files:
+timing (the `json` sweep's `ms` field excepted), so an unchanged oracle gives byte-equal files. The `label-sizing` file
+also carries the pin in its `oracle` line, which the comparison leaves out on both sides. Two missing files would compare
+equal through `diff <(…) <(…)`, so those two comparisons first test that both files have content:
 
 ```sh
 for s in phase order placement routing pipeline labels loops compound; do
   cmp -s "$B/$s.jsonl" "test/corpus/.$s-sweep/results.jsonl" && echo "same: $s" || echo "DIFF: $s"
 done
-diff <(sed -E 's/,"ms":[0-9]+//' "$B/json.jsonl") <(sed -E 's/,"ms":[0-9]+//' test/corpus/.json-sweep/results.jsonl) >/dev/null &&
+[ -s "$B/json.jsonl" ] && [ -s test/corpus/.json-sweep/results.jsonl ] &&
+  diff <(sed -E 's/,"ms":[0-9]+//' "$B/json.jsonl") <(sed -E 's/,"ms":[0-9]+//' test/corpus/.json-sweep/results.jsonl) >/dev/null &&
   echo "same: json" || echo "DIFF: json"
 cmp -s "$B/elkt.jsonl" "$ELK_ORACLE_DIR/sweep/elkt-$NEW-$MODELS/results.jsonl" && echo "same: elkt" || echo "DIFF: elkt"
 cmp -s "$B/elkj.jsonl" "$ELK_ORACLE_DIR/sweep/elkj-$NEW-$MODELS/results.jsonl" && echo "same: elkj" || echo "DIFF: elkj"
-cmp -s "$B/label-sizing-corpus.json" "$ELK_ORACLE_DIR/sweep/label-sizing/label-sizing-corpus.json" &&
+L="$ELK_ORACLE_DIR/sweep/label-sizing/label-sizing-corpus.json"
+[ -s "$B/label-sizing-corpus.json" ] && [ -s "$L" ] &&
+  diff <(grep -v '^  "oracle": ' "$B/label-sizing-corpus.json") <(grep -v '^  "oracle": ' "$L") >/dev/null &&
   echo "same: label-sizing" || echo "DIFF: label-sizing"
 ```
 
@@ -592,9 +611,9 @@ Tests that compare a stamp with `tools/oracle/ELK_COMMIT` fail between the bump 
 `test/melk/sources.test.ts`, `test/melk/sync-sources.test.ts` (its live `--check` case),
 `test/architecture/module-boundaries.fitness.test.ts` (its `pinned commit` case, until `bundle-deps.ts --write`),
 `test/corpus/census.test.ts`, `test/corpus/elkt-sweep.test.ts`, `test/corpus/elkj-sweep.test.ts`,
-`test/golden/oracle-refs.test.ts`, `test/golden/algorithm-refs.test.ts`, the golden tests of the layered, tree,
-force-disco and packing sets, `test/docs/examples.test.ts`, and the parity-report tests. A failure of any other kind
-after the re-record is content.
+`test/golden/vector-ref-stamps.test.ts`, `test/golden/oracle-refs.test.ts`, `test/golden/algorithm-refs.test.ts`, the
+golden tests of the layered, tree, force-disco and packing sets, `test/docs/examples.test.ts`, and the parity-report
+tests. A failure of any other kind after the re-record is content.
 
 **Port Java diffs** (a real move only; a rehearsal stops at the list). For each changed `.java` file of an in-scope
 bundle from section 3: read the Java diff, port it into the matching file under `src/` by the rules of CLAUDE.md ("The

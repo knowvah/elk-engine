@@ -1,5 +1,6 @@
 {
   "jdk": "21.0.1",
+  "oracle": "8bca22f4afa3371562d2f702d59929818f7f7b71",
   "font": { "name": "SansSerif", "style": "plain", "size": 10 },
   "sizes": {
     "A rather long node label": [118.0, 11.77734375],
