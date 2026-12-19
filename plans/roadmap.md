@@ -6225,3 +6225,27 @@ the same of the full dump are corrected (`ignoredProperties`, `IGNORED_ROUTE_STA
 **Not compared,** because no recording holds it: the state of a `Random` and the contents of the `Spacings` tables.
 
 Filed: nothing. Gates 1-7 green (journal).
+
+## Revision 2026-12-19 (bundle-null-unboxing)
+
+Appended; no earlier line is edited. Queue mission for #220, on `chore/issue-queue` (plan, audit and journal in
+`plans/bundle-null-unboxing/`). No ref, golden, vector, oracle patch or pin changed. Oracle: `8bca22f4` + patches 0001-0004.
+
+**1. Three states of an option now throw as ELK does.** The port took the null as 0, and laid out or failed elsewhere:
+`port.borderOffset: null` on a port of a `layered` graph, `vertiflex.verticalConstraint: null`, and a `LOOKAHEAD_LAYOUT`
+node with only one of `childAreaWidth` and `childAreaHeight`. Graph text reaches the first two, the object model the third.
+Eleven reads in six files of `alg.common`, `alg.vertiflex` and `core` throw the `TypeError` with the JVM's message. ELK JSON
+can carry none of them. Port and JVM agree on the 14 graphs of the #205 audit.
+
+**2. The rest of the class is searched, in all 18 bundles.** `unboxing-collections.md` classes every box that comes out of a
+collection, an array, a pair, a lambda or a method. Its list comes from the byte code of the oracle jars (1,245 unboxing calls,
+477 of them not property reads), and a script checks that each is cited. Seven places diverged. No layout reaches them, only
+public calls in an order, or on a graph, that ELK does not use: the port positions of two greedy switch counters, `y` and
+`blockSize` of an alignment that skipped a stage, the layer of a node that is in none, and the weight of an edge its cost
+function moved. All are fixed, and the port equals the JVM on the 65 rows of the probe `Lookups.java`.
+
+**3. What stays unchecked on purpose:** a null that only a caller can pass where the port's type says `number` (class
+`caller's null`, 12 rows).
+
+Filed: #258 (`follow-up`), the older unboxing sites whose message has the short name `ElkNode`. ELK's own defects behind part 1 are
+knowvah/elk#42 and #43, filed by #205. Gates 1-7 green (journal).

@@ -11,6 +11,7 @@ import {
   type Expected,
   type PhaseRow,
 } from '../../../../test/helpers/layered-phase-replay-rows.js';
+import { INT_VALUE, errorOf, nullBoxMessage } from '../../../../test/helpers/null-unboxing.js';
 import { repoRoot } from '../../../../test/corpus/corpus.js';
 import type { ILayoutProcessor } from '../../../core/alg/ILayoutProcessor.js';
 import { NullElkProgressMonitor } from '../../../core/util/NullElkProgressMonitor.js';
@@ -370,5 +371,59 @@ describe('NodePromotion model order (site rows)', () => {
     expect(() => {
       run(graph, NodePromotionStrategy.MODEL_ORDER_LEFT_TO_RIGHT);
     }).toThrow(NoSuchElementException);
+  });
+});
+
+// JVM: plans/bundle-null-unboxing/probes/Lookups.java, K5; the layer of a node that is in no layer is a missing key
+describe('NodePromotion by model order with a connected node in no layer', () => {
+  const GET_KEY = 'the return value of "org.eclipse.elk.alg.layered.intermediate.BiLinkedHashMultiMap.getKey(Object)"';
+  const NODE = 0;
+  const LABEL = 1;
+  const THIRD = 2;
+  const LAST = 3;
+  const STRATEGIES = {
+    'left to right': NodePromotionStrategy.MODEL_ORDER_LEFT_TO_RIGHT,
+    'right to left': NodePromotionStrategy.MODEL_ORDER_RIGHT_TO_LEFT,
+  };
+
+  /**
+   * A node with a model order, then a label dummy, then two nodes, in a layer each in the direction of the promotion.
+   * The node is connected through the label, or by an edge of its own, to the last node or to one in no layer. Answers
+   * with the nodes of each layer after the promotion.
+   */
+  function promoted(direction: keyof typeof STRATEGIES, through: 'label' | 'own edge', inLayer: boolean): number[][] {
+    const graph = new LGraph();
+    const types = [NodeType.NORMAL, NodeType.LABEL, NodeType.NORMAL, NodeType.NORMAL, NodeType.NORMAL];
+    const nodes = types.map((type) => addNode(graph, type));
+    nodes.forEach((node, id) => (node.id = id));
+    nodes[NODE]!.setProperty(InternalProperties.MODEL_ORDER, 1);
+    const ltr = direction === 'left to right';
+    const inLayers = nodes.slice(NODE, LAST + 1).map((node) => [node]);
+    layered(ltr ? inLayers : inLayers.reverse(), graph);
+    const edge = (from: number, to: number): unknown =>
+      connect(addPort(nodes[ltr ? from : to]!), addPort(nodes[ltr ? to : from]!));
+    const connected = inLayer ? LAST : LAST + 1;
+    if (through === 'label') {
+      edge(NODE, LABEL);
+      edge(LABEL, connected);
+    } else {
+      edge(NODE, connected);
+      edge(THIRD, LABEL);
+      edge(LABEL, LAST);
+    }
+    run(graph, STRATEGIES[direction]);
+    return graph.getLayers().map((layer) => layer.getNodes().map((node) => nodes.indexOf(node)));
+  }
+
+  it.each([
+    ['left to right', 'label', [[0], [2, 1], [3]]],
+    ['left to right', 'own edge', [[1], [2], [3, 0]]],
+    ['right to left', 'label', [[3], [2, 1], [0]]],
+    ['right to left', 'own edge', [[3], [0], [2], [1]]],
+  ] as const)('throws for the missing layer, %s through the %s', (direction, through, layersWithin) => {
+    expect(errorOf(() => promoted(direction, through, false))).toEqual(
+      new TypeError(nullBoxMessage(INT_VALUE, GET_KEY)),
+    );
+    expect(promoted(direction, through, true)).toEqual(layersWithin);
   });
 });

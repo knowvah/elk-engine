@@ -3,6 +3,8 @@ import type { ElkRectangle } from '../../../../../core/math/ElkRectangle.js';
 import { CoreOptions } from '../../../../../core/options/CoreOptions.js';
 import { PortSide } from '../../../../../core/options/PortSide.js';
 import { devAssert } from '../../../../../java/lang/DevAssert.js';
+import { unboxDouble } from '../../../../../java/lang/Unbox.js';
+import { PORT_ADAPTER_PROPERTY } from '../../../CommonUnboxSources.js';
 import { HorizontalLabelAlignment } from '../../cellsystem/HorizontalLabelAlignment.js';
 import type { LabelCell } from '../../cellsystem/LabelCell.js';
 import { VerticalLabelAlignment } from '../../cellsystem/VerticalLabelAlignment.js';
@@ -89,7 +91,7 @@ export class PortLabelPlacementCalculatorSimpleInside {
   ): void {
     // Retrieve information about the port itself
     const portBorderOffset = portContext.port.hasProperty(CoreOptions.PORT_BORDER_OFFSET)
-      ? portContext.port.getProperty(CoreOptions.PORT_BORDER_OFFSET)
+      ? unboxDouble(portContext.port.getProperty(CoreOptions.PORT_BORDER_OFFSET), PORT_ADAPTER_PROPERTY)
       : 0;
 
     // Retrieve the label cell and its rectangle and set the rectangle's size (we will use the rectangle to

@@ -263,7 +263,8 @@ returned 0. `src/java/lang/Unbox.ts` (`unboxInteger`, `unboxDouble`, `unboxBoole
 (elkgraph-model D10; JLS 5.1.8, the class mapping `NullPointerException` to `TypeError`). `NodeComparator.ts` and
 `RelativeXPlacerSorting.ts` (`addTwoByModelOrder`, `RelativeXPlacer.java:455-456`, where `null > null` was silently false)
 use it; `BendEdgeRouter` unboxes `EDGE_BEND_HEIGHT` explicitly (`:70`). The audit of the three bundles missed one state, an
-option whose key holds null: `verticalConstraint: null` is still taken as 0 (issue #220). The rule is in
+option whose key holds null: `verticalConstraint: null` was taken as 0 until issue #220, and throws now in
+`VertiFlexLayoutProvider.ts` and `NodeYPlacer.ts` as in Java. The rule is in
 [translation-rules.md](../translation-rules.md) § 6.7.
 
 ## 6. Shims {#alg-trees-shims}

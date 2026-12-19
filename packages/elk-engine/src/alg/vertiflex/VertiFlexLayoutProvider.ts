@@ -10,10 +10,12 @@ import { UnsupportedConfigurationException } from '../../core/UnsupportedConfigu
 import type { ElkEdge } from '../../graph/ElkEdge.js';
 import type { ElkNode } from '../../graph/ElkNode.js';
 import { checkStackDepth } from '../../java/lang/StackDepth.js';
+import { unboxDouble } from '../../java/lang/Unbox.js';
 import { EdgeRoutingStrategy } from './EdgeRoutingStrategy.js';
 import { InternalProperties } from './InternalProperties.js';
 import { findRoot } from './VertiFlexUtil.js';
 import { VertiFlexLayoutPhases } from './VertiFlexLayoutPhases.js';
+import { ELK_NODE_PROPERTY } from './VertiFlexUnboxSources.js';
 import { VertiFlexOptions } from './options/VertiFlexOptions.js';
 import { NodeYPlacerStrategy } from './p1yplacement/NodeYPlacerStrategy.js';
 import { castToElkNode } from './p2relative/RelativeXPlacerChildren.js';
@@ -167,7 +169,7 @@ export class VertiFlexLayoutProvider extends AbstractLayoutProvider {
   private enterConstraintFrame(root: ElkNode, currentMinConstraint: number): ConstraintFrame {
     let rootHeight: number;
     if (root.hasProperty(VertiFlexOptions.VERTICAL_CONSTRAINT)) {
-      rootHeight = root.getProperty(VertiFlexOptions.VERTICAL_CONSTRAINT);
+      rootHeight = unboxDouble(root.getProperty(VertiFlexOptions.VERTICAL_CONSTRAINT), ELK_NODE_PROPERTY);
     } else {
       rootHeight = currentMinConstraint;
     }
@@ -180,7 +182,8 @@ export class VertiFlexLayoutProvider extends AbstractLayoutProvider {
       if (child.hasProperty(VertiFlexOptions.VERTICAL_CONSTRAINT)) {
         if (
           newMinConstraint >
-          child.getProperty(VertiFlexOptions.VERTICAL_CONSTRAINT) + child.getProperty(CoreOptions.MARGINS).top
+          unboxDouble(child.getProperty(VertiFlexOptions.VERTICAL_CONSTRAINT), ELK_NODE_PROPERTY) +
+            child.getProperty(CoreOptions.MARGINS).top
         ) {
           throw new UnsupportedConfigurationException(
             `Invalid vertical constraints. Node ${String(child.getIdentifier())} has a vertical constraint that is too low for its ancestors.`,

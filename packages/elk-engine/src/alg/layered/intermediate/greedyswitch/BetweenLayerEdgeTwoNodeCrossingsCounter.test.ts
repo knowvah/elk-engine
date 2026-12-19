@@ -4,6 +4,7 @@
 // adjacency lists); the greedy-switch rows (GreedySwitchHeuristic.test.ts) prove the class on the oracle's graphs.
 import { describe, expect, it } from 'vitest';
 import { addLayer, addNode, addPort, connect } from '../../../../../test/helpers/lgraph-builders.js';
+import { INT_VALUE, MAP_GET, errorOf, nullBoxMessage } from '../../../../../test/helpers/null-unboxing.js';
 import { PortSide } from '../../../../core/options/PortSide.js';
 import { LGraph } from '../../graph/LGraph.js';
 import type { LNode } from '../../graph/LNode.js';
@@ -252,5 +253,47 @@ describe('BetweenLayerEdgeTwoNodeCrossingsCounter on the site rows', () => {
     expect(result.ports['g0/n1']).toEqual(['g0/n1/p0', 'g0/n1/p1']);
     expect(result.ports['g0/n0']).toEqual(['g0/n0/p0', 'g0/n0/p1']);
     expect(result.ports['g0/n2']).toEqual(['g0/n2/p0', 'g0/n2/p1']);
+  });
+});
+
+// JVM: plans/bundle-null-unboxing/probes/Lookups.java, K1; only the ports of the two neighbouring layers have a
+// position
+describe('BetweenLayerEdgeTwoNodeCrossingsCounter with an edge over two layers', () => {
+  const FIRST = 0;
+  const LAST = 2;
+
+  /** Three layers [a, b], [], [c, d] with the edges a-c and b-d. */
+  function overTwoLayers(freeLayer: number): { counter: BetweenLayerEdgeTwoNodeCrossingsCounter; nodes: LNode[] } {
+    const graph = new LGraph();
+    const layers = [addLayer(graph), addLayer(graph), addLayer(graph)];
+    const nodes = [FIRST, FIRST, LAST, LAST].map((layer) => {
+      const node = addNode(graph);
+      node.setLayer(layers[layer]!);
+      return node;
+    });
+    const [a, b, c, d] = nodes as [LNode, LNode, LNode, LNode];
+    connect(addPort(a, PortSide.EAST), addPort(c, PortSide.WEST));
+    connect(addPort(b, PortSide.EAST), addPort(d, PortSide.WEST));
+    for (const node of nodes) {
+      node.cachePortSides();
+    }
+    const order = layers.map((layer) => [...layer.getNodes()]);
+    return { counter: new BetweenLayerEdgeTwoNodeCrossingsCounter(order, freeLayer), nodes };
+  }
+
+  it('throws for the missing position on the eastern and on the western side', () => {
+    const expected = new TypeError(nullBoxMessage(INT_VALUE, MAP_GET));
+    const east = overTwoLayers(FIRST);
+    expect(
+      errorOf(() => {
+        east.counter.countEasternEdgeCrossings(east.nodes[0]!, east.nodes[1]!);
+      }),
+    ).toEqual(expected);
+    const west = overTwoLayers(LAST);
+    expect(
+      errorOf(() => {
+        west.counter.countWesternEdgeCrossings(west.nodes[2]!, west.nodes[3]!);
+      }),
+    ).toEqual(expected);
   });
 });

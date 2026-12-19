@@ -2,6 +2,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadLayoutMetaData, NODE_HEIGHT, NODE_WIDTH } from '../../../../../../test/helpers/node-context-fixtures.js';
 import {
+  DOUBLE_VALUE,
+  nullPropertyMessage,
+  PORT_ADAPTER,
+  withNullBorderOffsets,
+} from '../../../../../../test/helpers/null-unboxing.js';
+import {
   contextsOn,
   placementContext,
   portsOn,
@@ -367,4 +373,23 @@ describe('placeVerticalPorts, fixed ports', () => {
     expect(ys(context, WEST)).toEqual([0.2 * NODE_HEIGHT]);
     expect(xs(context, WEST)).toEqual([-PORT - 1]);
   });
+});
+
+describe('a port whose border offset is null (#220)', () => {
+  // JVM run `plans/bundle-null-unboxing/probes/Adapters.java`: PortPlacementCalculator.java:220, :221, :395 and :396,
+  // for each kind of port constraints. `NodeLabelAndSizeUtilities.java:69` reads the same null first when a node is
+  // laid out.
+  describe.each([PortConstraints.FIXED_SIDE, PortConstraints.FIXED_RATIO, PortConstraints.FIXED_POS])(
+    'with %s ports',
+    (portConstraints) => {
+      it.each([NORTH, SOUTH, WEST, EAST])('throws the NullPointerException of the %s side', (side) => {
+        const context = withNullBorderOffsets(placementContext({ ports: [{ side, ratio: 0.5 }], portConstraints }));
+        const place =
+          side === NORTH || side === SOUTH
+            ? PortPlacementCalculator.placeHorizontalPorts
+            : PortPlacementCalculator.placeVerticalPorts;
+        expect(() => place(context)).toThrow(new TypeError(nullPropertyMessage(DOUBLE_VALUE, PORT_ADAPTER)));
+      });
+    },
+  );
 });

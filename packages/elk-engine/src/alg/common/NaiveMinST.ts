@@ -5,7 +5,7 @@ import * as Maps from '../../guava/Maps.js';
 import * as Sets from '../../guava/Sets.js';
 import { compare as doubleCompare } from '../../java/lang/DoubleCompare.js';
 import { toString as doubleToString } from '../../java/lang/DoubleToString.js';
-import { IllegalStateException } from '../../java/lang/IllegalStateException.js';
+import { MAP_GET_RETURN_VALUE, unboxDouble } from '../../java/lang/Unbox.js';
 import { hashable } from '../../java/util/HashStrategy.js';
 import type { JavaHashMap } from '../../java/util/JavaHashMap.js';
 import type { ICostFunction } from './ICostFunction.js';
@@ -25,15 +25,20 @@ interface NextEdge {
 }
 
 /**
- * The weight of an edge (Java unboxes `weight.get(edge)`, which would throw a `NullPointerException` for a
- * missing key).
+ * `weight.get(e1).compareTo(weight.get(e2))`. A weight is null when the cost function moved a vector of its edge after
+ * it was stored, since a `TEdge` hashes its vectors: the NullPointerException of the call or of `Double.compareTo`, as
+ * a `TypeError`.
  */
-function weightOf(weight: JavaHashMap<TEdge, number>, edge: TEdge): number {
-  const w = weight.get(edge);
-  if (w === undefined) {
-    throw new IllegalStateException('No weight recorded for an edge');
+function compareWeights(w1: number | undefined, w2: number | undefined): number {
+  if (w1 === undefined) {
+    throw new TypeError(
+      `Cannot invoke "java.lang.Double.compareTo(java.lang.Double)" because ${MAP_GET_RETURN_VALUE} is null`,
+    );
   }
-  return w;
+  if (w2 === undefined) {
+    throw new TypeError('Cannot read field "value" because "anotherDouble" is null');
+  }
+  return doubleCompare(w1, w2);
 }
 
 /**
@@ -74,7 +79,10 @@ export class NaiveMinST {
     // sort edges by weight
     const edgeList: TEdge[] = Lists.newArrayList(tEdges);
     // Collections.sort and Array.prototype.sort are both stable: ties keep the HashSet iteration order
-    edgeList.sort((e1: TEdge, e2: TEdge) => doubleCompare(weightOf(weight, e1), weightOf(weight, e2)));
+    // Code review: stability matches Java's sort, the order of the comparator calls does not (V8 against TimSort), so
+    // when a cost function loses only some weights the text of `compareWeights` (receiver or "anotherDouble") may
+    // differ from the JVM's. Revisit if a cost function can move the vectors of other edges.
+    edgeList.sort((e1: TEdge, e2: TEdge) => compareWeights(weight.get(e1), weight.get(e2)));
     const edges: Set<TEdge> = Sets.newLinkedHashSet(edgeList); // preserves order
 
     // iteratively add cheapest edge where one node is contained in current tree and one is new
@@ -111,12 +119,13 @@ export class NaiveMinST {
     svg.addGroups('e', 't');
     for (const e of edges) {
       svg.g('e').addLine(e.u.x, e.u.y, e.v.x, e.v.y, 'stroke="black" stroke-width="1"');
-      // Java: String.format("%.2f", ...); only ever written to the (disabled) debug image
+      // Java: String.format("%.2f", ...); only ever written to the (disabled) debug image. The weight is there: the
+      // sort read every one, and a single edge is stored after its cost call.
       svg
         .g('t')
         .addElementStr(
           `<text x="${doubleToString((e.u.x + e.v.x) / 2)}" y="${doubleToString((e.u.y + e.v.y) / 2)}" fill="blue" font-size="20px">` +
-            `${weightOf(weight, e).toFixed(2)}</text>`,
+            `${weight.get(e)!.toFixed(2)}</text>`,
         );
     }
     svg.isave();
@@ -151,7 +160,9 @@ export class NaiveMinST {
   ): NextEdge | null {
     const minWeight = Number.POSITIVE_INFINITY;
     for (const edge of edges) {
-      if (weightOf(weight, edge) <= minWeight) {
+      // Code review: this cannot fail while the sort reads every weight first (it throws there); with one edge the
+      // weight is stored after its cost call. Revisit if the sort is removed or a weight can be lost after it.
+      if (unboxDouble(weight.get(edge), MAP_GET_RETURN_VALUE) <= minWeight) {
         if (treeNodes.containsKey(edge.u) && !treeNodes.containsKey(edge.v)) {
           return { edge, nextNode: edge.v, nodeInTree: edge.u }; // because edges is sorted we don't have to look any further
         }
@@ -163,11 +174,14 @@ export class NaiveMinST {
     return null;
   }
 
-  /** `treeNodes.get(node)`, which Java dereferences without a null check. */
+  /**
+   * `treeNodes.get(node)`, of which Java reads `children` without a null check. Its caller found the node in the map
+   * just before.
+   */
   private static treeNode(treeNodes: JavaHashMap<KVector, Tree<KVector>>, node: KVector): Tree<KVector> {
     const tree = treeNodes.get(node);
     if (tree === undefined) {
-      throw new IllegalStateException('No tree node recorded for a vertex');
+      throw new TypeError(`Cannot read field "children" because ${MAP_GET_RETURN_VALUE} is null`);
     }
     return tree;
   }

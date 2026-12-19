@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import { PortSide } from '../../../../core/options/PortSide.js';
+import { MAP_GET_RETURN_VALUE, unboxInteger } from '../../../../java/lang/Unbox.js';
 import type { LEdge } from '../../graph/LEdge.js';
 import type { LNode } from '../../graph/LNode.js';
 import type { LPort } from '../../graph/LPort.js';
@@ -72,8 +73,9 @@ export class BetweenLayerEdgeTwoNodeCrossingsCounterAdjacencyList {
   /** @see BetweenLayerEdgeTwoNodeCrossingsCounter.java:281 */
   private addAdjacencyOf(edge: LEdge): void {
     const adjacentPort = this.adjacentPortOf(edge, this.#side);
-    // Java unboxes the map value: every port of the neighbouring layer was put by setPortPositionsForLayer
-    const adjacentPortPosition = this.#portPositions.get(adjacentPort)!;
+    // only the ports of the neighbouring layers have a position (setPortPositionsForLayer); an edge over more than one
+    // layer has none here
+    const adjacentPortPosition = unboxInteger(this.#portPositions.get(adjacentPort), MAP_GET_RETURN_VALUE);
     const lastIndex = this.#adjacencyList.length - 1;
     if (this.#adjacencyList.length !== 0 && this.#adjacencyList[lastIndex]!.position === adjacentPortPosition) {
       this.#adjacencyList[lastIndex]!.cardinality++;

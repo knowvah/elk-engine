@@ -2014,7 +2014,7 @@ States a caller can reach by a layout:
 - **An option whose value is null.** Graph text can write `key: null`: `layered.spacing.baseValue`
   (`ElkGraphImporter.java:131`, `:351`), `port.index` (`LGraphUtil.java:928`, `:933`) and `partitioning.partition`
   (`PartitionPreprocessor.java:99`, `:107`, `:110`, `PartitionMidprocessor.java:79-81`). ELK JSON cannot write it: the importer
-  skips a null value.
+  rejects a null value (`UnsupportedOperationException`, as Gson's `JsonNull` does in Java).
 - **A class shift of `BKCompactor` that stays null** (`BKCompactor.java:142`). Layer unzipping on a layer with an edge inside it closes
   a cycle between the classes (knowvah/elk#55, issue #148; see [part h](#alg-layered-loops)). Found after that mission, which knew only
   hand-built graphs for it.
@@ -2033,9 +2033,46 @@ Two messages differ from the JVM, the exception and its place do not:
   these messages, and the ruling on #205 keeps them. The spacing guards of the self loop routers (`OrthogonalSelfLoopRouter.ts`,
   `SplineSelfLoopRouter.ts`) have such a text too; a layout run cannot reach it, since the options have non-null defaults.
 
-The other bundles have three such places left, listed in issue #220. ELK's own defects behind these states are filed on the
-fork: knowvah/elk#41 (the median heuristic), knowvah/elk#42 (null-valued options) and knowvah/elk#43 (a top-down node with
-only one of the two child area options).
+**The other bundles** (mission bundle-null-unboxing, issue #220, 2026-12-19). Three states of an option throw on the JVM
+where the port laid out or failed elsewhere. All throw now at the Java place, with the JVM's message
+(`plans/bundle-null-unboxing/sites.md`). The exported `layout(json)` reaches none of them, since ELK JSON can write
+neither a null nor the approximator:
+
+- **`port.borderOffset: null`** on a port of a `layered` graph, from graph text (`NodeLabelAndSizeUtilities.java:69`;
+  `PortPlacementCalculator.java:220`, `:221`, `:395`, `:396` and `PortLabelPlacementCalculator.java:114` by a direct
+  call). The port took the offset as 0. Under an algorithm that reads the ELK graph itself, such as `force`, both sides
+  take the default 0.
+- **`vertiflex.verticalConstraint: null`**, from graph text (`VertiFlexLayoutProvider.java:138`, `:149`, and
+  `NodeYPlacer.java:60` by a direct call). The port took the constraint as 0: with the null on the root of the tree it
+  laid out, with the null on a child it threw an `UnsupportedConfigurationException`, which is the `TypeError` now.
+- **`LOOKAHEAD_LAYOUT` on a top-down node with only one of `childAreaWidth` and `childAreaHeight`**
+  (`TopdownSizeApproximator.java:110`, `:111`). Graph text cannot name the approximator, so only a caller that sets it
+  on the object model reaches it. A `HIERARCHICAL_NODE` threw later, at `RecursiveGraphLayoutEngine.java:324`; a
+  `PARALLEL_NODE` laid out with an infinite height.
+
+The message names the holder and not the option. `Double.doubleValue()` of a null from
+`GraphAdapters$PortAdapter.getProperty` is a port's border offset. From `ElkNode.getProperty` it is the vertical
+constraint under VertiFlex, and the missing child area option in a top-down layout; the stack tells them apart.
+
+**Messages that differ here.** The older unboxing sites of `alg.rectpacking`, `alg.spore` and `alg.vertiflex`
+(`PROPERTY_RETURN_VALUE('ElkNode')`, for example `NodeComparator.ts`) write `ElkNode.getProperty` where the JVM writes
+`org.eclipse.elk.graph.ElkNode.getProperty` (issue #258). `RecursiveGraphLayoutEngineTopdown.ts`, `BendEdgeRouter.ts`
+and `ConfigurationParser.ts` have an inline shim that throws `'Cannot unbox …'`. The exception and its place are the
+JVM's.
+
+**Boxes out of maps, arrays, pairs and methods.** The same mission searched all 18 bundles for them, from the unboxing
+calls in the byte code (`plans/bundle-null-unboxing/unboxing-collections.md`). It found no new place where a layout
+reaches a null; the one of `BKCompactor` above was known. Seven places threw on the JVM but not in the port, or with
+another exception, when public methods are called in an order or on a graph that ELK does not use, and throw as the JVM
+does now: the port positions of the two crossing counters of the greedy switch
+(`BetweenLayerEdgeTwoNodeCrossingsCounter.java:283`, `NorthSouthEdgeNeighbouringNodeCrossingsCounter.java:168`), `y` and
+`blockSize` of an alignment that did not go through all stages (`BKAlignedLayout.java`, `ThresholdStrategy.java:301`,
+`:315`), the layer of a node that is in none (`NodePromotion.java:472-490`), and the weight of an edge that its cost
+function moved (`NaiveMinST.java:59`). A null that only a caller can pass, as a boxed argument or inside a collection,
+is not checked: the port's types refuse it.
+
+ELK's own defects behind these states are filed on the fork: knowvah/elk#41 (the median heuristic), knowvah/elk#42
+(null-valued options) and knowvah/elk#43 (a top-down node with only one of the two child area options).
 
 ## Tree algorithms: mrtree, radial, vertiflex (mission 8a) {#alg-trees}
 

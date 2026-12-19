@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import * as JavaInteger from '../../../java/lang/JavaInteger.js';
+import { unboxInteger } from '../../../java/lang/Unbox.js';
 import { NoSuchElementException } from '../../../java/util/NoSuchElementException.js';
 import type { LinkedList } from '../../../java/util/LinkedList.js';
 import type { LEdge } from '../graph/LEdge.js';
@@ -19,6 +20,17 @@ interface NextLayerVerdict {
 }
 
 const MODEL_ORDER = InternalProperties.MODEL_ORDER;
+
+/**
+ * The layer of `node`, which Java unboxes. The map has the nodes of the layers only, so an edge to a node in no layer
+ * gives a null here.
+ */
+function layerOf(s: NodePromotionState, node: LNode): number {
+  return unboxInteger(
+    s.biLayerMap.getKey(node),
+    'the return value of "org.eclipse.elk.alg.layered.intermediate.BiLinkedHashMultiMap.getKey(Object)"',
+  );
+}
 
 /** `iterator().next()` of a Java `Iterable<LEdge>`: throws when it is empty. */
 function firstEdge(edges: Iterable<LEdge>): LEdge {
@@ -237,8 +249,8 @@ function labelNodeBlocksPromotion(
     ? firstEdge(nextLayerNode.getOutgoingEdges()).getTarget()!.getNode()!
     : firstEdge(nextLayerNode.getIncomingEdges()).getSource()!.getNode()!;
   const layerDistance = leftToRight
-    ? s.biLayerMap.getKey(connectedNode)! - s.biLayerMap.getKey(nodeConnectedToNextLayer)!
-    : s.biLayerMap.getKey(nodeConnectedToNextLayer)! - s.biLayerMap.getKey(connectedNode)!;
+    ? layerOf(s, connectedNode) - layerOf(s, nodeConnectedToNextLayer)
+    : layerOf(s, nodeConnectedToNextLayer) - layerOf(s, connectedNode);
   return layerDistance <= 2;
 }
 
@@ -254,8 +266,8 @@ function labelLayerBlocksPromotion(s: NodePromotionState, leftToRight: boolean, 
     ? firstEdge(node.getOutgoingEdges()).getTarget()!.getNode()!
     : firstEdge(node.getIncomingEdges()).getSource()!.getNode()!;
   const layerDistance = leftToRight
-    ? s.biLayerMap.getKey(connectedNode)! - s.biLayerMap.getKey(node)!
-    : s.biLayerMap.getKey(node)! - s.biLayerMap.getKey(connectedNode)!;
+    ? layerOf(s, connectedNode) - layerOf(s, node)
+    : layerOf(s, node) - layerOf(s, connectedNode);
   return layerDistance <= 2 && connectedNode.getType() === NodeType.NORMAL;
 }
 

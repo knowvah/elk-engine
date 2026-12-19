@@ -2,7 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 // CoreOptions first: it and TopdownSizeApproximator import each other, and CoreOptions must be the entry module.
 import { CoreOptions } from './CoreOptions.js';
+import { DOUBLE_VALUE, ELK_NODE, nullPropertyMessage } from '../../../test/helpers/null-unboxing.js';
 import type { ElkNode } from '../../graph/ElkNode.js';
+import type { IProperty } from '../../graph/properties/IProperty.js';
 import { ElkGraphUtil } from '../../graph/util/ElkGraphUtil.js';
 import { IllegalArgumentException } from '../../java/lang/IllegalArgumentException.js';
 import { AbstractLayoutProvider } from '../AbstractLayoutProvider.js';
@@ -232,6 +234,29 @@ describe('LOOKAHEAD_LAYOUT', () => {
     };
     const size = TopdownSizeApproximator.LOOKAHEAD_LAYOUT.getSize(root);
     expect([size.x, size.y]).toEqual([401, 401]);
+  });
+
+  // JVM runs of `tl-width.elkt` (`:111`) and `tl-height.elkt` (`:110`) in
+  // `plans/layered-null-unboxing/probes/graphs-bundles/`
+  it.each([
+    ['width', CoreOptions.CHILD_AREA_WIDTH, CoreOptions.CHILD_AREA_HEIGHT],
+    ['height', CoreOptions.CHILD_AREA_HEIGHT, CoreOptions.CHILD_AREA_WIDTH],
+  ])('throws the NullPointerException of Java when only the child area %s is set (#220)', (_name, set, missing) => {
+    const { root } = lookaheadRoot();
+    const read: unknown[] = [];
+    StubProvider.script = (copy) => {
+      copy.setProperty(set, 100);
+      const getProperty = copy.getProperty.bind(copy);
+      copy.getProperty = <T>(property: IProperty<T>): T => {
+        read.push(property);
+        return getProperty(property);
+      };
+    };
+    expect(() => TopdownSizeApproximator.LOOKAHEAD_LAYOUT.getSize(root)).toThrow(
+      new TypeError(nullPropertyMessage(DOUBLE_VALUE, ELK_NODE)),
+    );
+    // both messages are one text, so the last read tells `:110` from `:111`
+    expect(read.at(-1)).toBe(missing);
   });
 
   it('releases the provider after success and disposes and rethrows after a failure', () => {

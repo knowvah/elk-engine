@@ -2,11 +2,8 @@
 import type { ILayoutProcessor } from '../../../core/alg/ILayoutProcessor.js';
 import type { IElkProgressMonitor } from '../../../core/util/IElkProgressMonitor.js';
 import type { ElkNode } from '../../../graph/ElkNode.js';
-import { PROPERTY_RETURN_VALUE, unboxInteger } from '../../../java/lang/Unbox.js';
+import { MAP_GET_RETURN_VALUE, PROPERTY_RETURN_VALUE, unboxInteger } from '../../../java/lang/Unbox.js';
 import { RectPackingOptions } from '../options/RectPackingOptions.js';
-
-/** The `source` text of the JVM's helpful NullPointerException for an unboxed `modelOrder.get(...)` that is null. */
-const MAP_GET_RETURN_VALUE = 'the return value of "java.util.Map.get(Object)"';
 
 /** Java `Integer.compare`. */
 function integerCompare(x: number, y: number): number {

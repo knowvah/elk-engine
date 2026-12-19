@@ -3,6 +3,7 @@ import type { ElkEdge } from '../../graph/ElkEdge.js';
 import { ElkGraphFactory } from '../../graph/ElkGraphFactory.js';
 import type { ElkNode } from '../../graph/ElkNode.js';
 import { IllegalArgumentException } from '../../java/lang/IllegalArgumentException.js';
+import { PROPERTY_RETURN_VALUE, unboxDouble } from '../../java/lang/Unbox.js';
 import type { AbstractLayoutProvider } from '../AbstractLayoutProvider.js';
 import type { LayoutAlgorithmData } from '../data/LayoutAlgorithmData.js';
 import { LayoutAlgorithmResolver } from '../data/LayoutAlgorithmResolver.js';
@@ -13,6 +14,9 @@ import { CoreOptions } from './CoreOptions.js';
 import { FixedLayouterOptions } from './FixedLayouterOptions.js';
 import type { ITopdownSizeApproximator } from './ITopdownSizeApproximator.js';
 import { TopdownSizeApproximatorUtil } from './TopdownSizeApproximatorUtil.js';
+
+/** `ElkNode.getProperty(IProperty)`, the null expression of a child area option that the layout did not set. */
+const ELK_NODE_PROPERTY = PROPERTY_RETURN_VALUE('org.eclipse.elk.graph.ElkNode');
 
 /** The body of an enum constant: `getSize` of the Java constant-specific class body. */
 type SizeFunction = (node: ElkNode) => KVector;
@@ -94,8 +98,8 @@ function lookaheadLayoutSize(originalGraph: ElkNode): KVector {
     ElkUtil.computeChildAreaDimensions(node);
   }
 
-  const childAreaDesiredWidth = node.getProperty(CoreOptions.CHILD_AREA_WIDTH);
-  const childAreaDesiredHeight = node.getProperty(CoreOptions.CHILD_AREA_HEIGHT);
+  const childAreaDesiredWidth = unboxDouble(node.getProperty(CoreOptions.CHILD_AREA_WIDTH), ELK_NODE_PROPERTY);
+  const childAreaDesiredHeight = unboxDouble(node.getProperty(CoreOptions.CHILD_AREA_HEIGHT), ELK_NODE_PROPERTY);
 
   const childAreaDesiredAspectRatio = childAreaDesiredWidth / childAreaDesiredHeight;
 

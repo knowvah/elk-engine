@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import { PortSide } from '../../../../core/options/PortSide.js';
+import { MAP_GET_RETURN_VALUE, unboxInteger } from '../../../../java/lang/Unbox.js';
 import type { LNode } from '../../graph/LNode.js';
 import { NodeType } from '../../graph/LNodeNodeType.js';
 import type { LPort } from '../../graph/LPort.js';
@@ -156,9 +157,8 @@ export class NorthSouthEdgeNeighbouringNodeCrossingsCounter {
   private originPortPositionOf(node: LNode): number {
     const origin = this.originPortOf(node);
     const port = origin;
-    // Java unboxes the map value; every origin port of a layer node's north/south side was put by
-    // initializePortPositions
-    return this.portPositions.get(port)!;
+    // only the NORTH and SOUTH ports of the layer's nodes have a position (initializePortPositions)
+    return unboxInteger(this.portPositions.get(port), MAP_GET_RETURN_VALUE);
   }
 
   /** @see NorthSouthEdgeNeighbouringNodeCrossingsCounter.java:171 */

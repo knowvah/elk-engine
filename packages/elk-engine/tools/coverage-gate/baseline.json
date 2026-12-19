@@ -13,13 +13,13 @@
   {
     "file": "packages/elk-engine/src/alg/common/NaiveMinST.ts",
     "coverage": {
-      "lines": 95.74,
-      "statements": 95.83,
-      "branches": 88.23,
+      "lines": 97.91,
+      "statements": 97.95,
+      "branches": 94.73,
       "functions": 88.88
     },
     "reason": "unreachable",
-    "note": "Private constructor, NaiveMinST.java:39. The two null guards: every edge gets a weight at NaiveMinST.java:54 before the read at :88, and the node looked up at NaiveMinST.java:114 was found in the map."
+    "note": "Private constructor, NaiveMinST.java:39. The null guard of `treeNode`: the node looked up at NaiveMinST.java:114 was found in the map. The unboxing at NaiveMinST.java:88 is covered but cannot throw: the sort at :59 reads every weight first."
   },
   {
     "file": "packages/elk-engine/src/alg/common/compaction/DebugUtil.ts",

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 import { beforeAll, describe, expect, it } from 'vitest';
+import { bkLayoutAfter } from '../../../../../test/helpers/bk-stages.js';
+import { DOUBLE_VALUE, errorOf, nullBoxMessage } from '../../../../../test/helpers/null-unboxing.js';
 import { addNode, addPort, connect } from '../../../../../test/helpers/lgraph-builders.js';
 import { LayoutMetaDataService } from '../../../../core/data/LayoutMetaDataService.js';
 import { IllegalArgumentException } from '../../../../java/lang/IllegalArgumentException.js';
@@ -10,6 +12,7 @@ import { BKAlignedLayout } from './BKAlignedLayout.js';
 import { BKAlignedLayoutHDirection as HDirection } from './BKAlignedLayoutHDirection.js';
 import { BKAlignedLayoutVDirection as VDirection } from './BKAlignedLayoutVDirection.js';
 import { ThresholdStrategyNullThresholdStrategy } from './ThresholdStrategyNullThresholdStrategy.js';
+import { ThresholdStrategySimpleThresholdStrategy } from './ThresholdStrategySimpleThresholdStrategy.js';
 
 beforeAll(() => {
   LayoutMetaDataService.initElkReflect();
@@ -47,5 +50,27 @@ describe('NullThresholdStrategy', () => {
     expect(() => {
       strategy.postProcess();
     }).not.toThrow();
+  });
+});
+
+// JVM: plans/bundle-null-unboxing/probes/Lookups.java, "K3 threshold root" and "K3 threshold last"
+describe('SimpleThresholdStrategy on a finished block that was never placed', () => {
+  // the root takes its threshold from the block it has an incoming edge to, the last node from its outgoing edge
+  const thresholdOf = (compacted: boolean, finished: number, root: number, free: number): number => {
+    const { bal, ni, nodes } = bkLayoutAfter({ aligned: true, shifted: true, compacted });
+    const strategy = new ThresholdStrategySimpleThresholdStrategy();
+    strategy.init(bal, ni);
+    strategy.finishBlock(nodes[finished]!);
+    return strategy.calculateThreshold(Number.NEGATIVE_INFINITY, nodes[root]!, nodes[free]!);
+  };
+
+  it.each([
+    ['root', '"this.bal.y[otherRoot.id]"', 0, 2, 2],
+    ['last', '"this.bal.y[this.bal.root[org.eclipse.elk.alg.layered.graph.LPort.getNode().id].id]"', 2, 0, 1],
+  ])('throws for the null y at the %s of the block', (_name, source, finished, root, free) => {
+    expect(errorOf(() => thresholdOf(false, finished, root, free))).toEqual(
+      new TypeError(nullBoxMessage(DOUBLE_VALUE, source)),
+    );
+    expect(thresholdOf(true, finished, root, free)).toBe(Number.NEGATIVE_INFINITY);
   });
 });

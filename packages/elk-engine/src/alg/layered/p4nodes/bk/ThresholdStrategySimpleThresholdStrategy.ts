@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import { devAssert } from '../../../../java/lang/DevAssert.js';
+import { unboxDouble } from '../../../../java/lang/Unbox.js';
 import type { LEdge } from '../../graph/LEdge.js';
 import type { LNode } from '../../graph/LNode.js';
 import type { LPort } from '../../graph/LPort.js';
@@ -15,6 +16,12 @@ function isInfinite(v: number): boolean {
 
 /** Java `ThresholdStrategy.THRESHOLD` (`Double.MAX_VALUE`, "TODO make this an option?!"). */
 const THRESHOLD = Number.MAX_VALUE;
+
+/** The slot that `rootThreshold` reads, as the JVM's NullPointerException words it. */
+const Y_OF_OTHER_ROOT = '"this.bal.y[otherRoot.id]"';
+
+/** The slot that `lastThreshold` reads, as the JVM's NullPointerException words it. */
+const Y_OF_OTHER_BLOCK = '"this.bal.y[this.bal.root[org.eclipse.elk.alg.layered.graph.LPort.getNode().id].id]"';
 
 // Java `ThresholdStrategy.EPSILON` (`0.0001d`) is only read by the two `assert` lines of `process`, which stay comments
 // until the upstream defect that trips `:395` is fixed (knowvah/elk#29; issues #112, #128).
@@ -149,7 +156,7 @@ export class ThresholdStrategySimpleThresholdStrategy extends ThresholdStrategy 
 
     const otherRoot = this.bal.root[otherPort.getNode()!.id]!;
     return (
-      this.bal.y[otherRoot.id]! +
+      unboxDouble(this.bal.y[otherRoot.id], Y_OF_OTHER_ROOT) +
       this.bal.innerShift[otherPort.getNode()!.id]! +
       otherPort.getPosition().y +
       otherPort.getAnchor().y -
@@ -167,7 +174,7 @@ export class ThresholdStrategySimpleThresholdStrategy extends ThresholdStrategy 
     const otherPort = this.bal.hdir === HDirection.LEFT ? left : right;
 
     return (
-      this.bal.y[this.bal.root[otherPort.getNode()!.id]!.id]! +
+      unboxDouble(this.bal.y[this.bal.root[otherPort.getNode()!.id]!.id], Y_OF_OTHER_BLOCK) +
       this.bal.innerShift[otherPort.getNode()!.id]! +
       otherPort.getPosition().y +
       otherPort.getAnchor().y -

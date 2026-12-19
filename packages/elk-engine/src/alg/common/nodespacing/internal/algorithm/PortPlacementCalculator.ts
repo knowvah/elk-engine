@@ -8,6 +8,8 @@ import { SizeOptions } from '../../../../../core/options/SizeOptions.js';
 import type { GraphAdapters } from '../../../../../core/util/adapters/GraphAdapters.js';
 import type { IProperty } from '../../../../../graph/properties/IProperty.js';
 import { Property } from '../../../../../graph/properties/Property.js';
+import { unboxDouble } from '../../../../../java/lang/Unbox.js';
+import { PORT_ADAPTER_PROPERTY } from '../../../CommonUnboxSources.js';
 import type { NodeContext } from '../NodeContext.js';
 import type { PortContext } from '../PortContext.js';
 
@@ -147,8 +149,8 @@ export class PortPlacementCalculator {
     // The y coordinate is set according to the port's offset, if any
     if (port.hasProperty(CoreOptions.PORT_BORDER_OFFSET)) {
       return port.getSide() === PortSide.NORTH
-        ? -port.getSize().y - port.getProperty(CoreOptions.PORT_BORDER_OFFSET)
-        : port.getProperty(CoreOptions.PORT_BORDER_OFFSET);
+        ? -port.getSize().y - unboxDouble(port.getProperty(CoreOptions.PORT_BORDER_OFFSET), PORT_ADAPTER_PROPERTY)
+        : unboxDouble(port.getProperty(CoreOptions.PORT_BORDER_OFFSET), PORT_ADAPTER_PROPERTY);
     } else {
       return port.getSide() === PortSide.NORTH ? -port.getSize().y : 0;
     }
@@ -258,8 +260,8 @@ export class PortPlacementCalculator {
     // The x coordinate is set according to the port's offset, if any
     if (port.hasProperty(CoreOptions.PORT_BORDER_OFFSET)) {
       return port.getSide() === PortSide.WEST
-        ? -port.getSize().x - port.getProperty(CoreOptions.PORT_BORDER_OFFSET)
-        : nodeWidth + port.getProperty(CoreOptions.PORT_BORDER_OFFSET);
+        ? -port.getSize().x - unboxDouble(port.getProperty(CoreOptions.PORT_BORDER_OFFSET), PORT_ADAPTER_PROPERTY)
+        : nodeWidth + unboxDouble(port.getProperty(CoreOptions.PORT_BORDER_OFFSET), PORT_ADAPTER_PROPERTY);
     } else {
       return port.getSide() === PortSide.WEST ? -port.getSize().x : nodeWidth;
     }
