@@ -17,6 +17,7 @@ const LAYERED = `${PREFIX}layered`;
 const SPORE = `${PREFIX}sporeOverlap`;
 const FIXED = `${PREFIX}fixed`;
 const PATCH = "0001-graph.json-seedable-JsonExporter-id-collision-random.patch";
+const CARRIED_PATCH = "0004-Report-all-overlaps-of-a-node-inserted-into-the-over.patch";
 const ELK_COMMIT = "a".repeat(40);
 const MODELS_COMMIT = "b".repeat(40);
 const NO_CASES_CELL = "— (no cases)";
@@ -122,9 +123,21 @@ describe("renderReport", () => {
     const md = render();
     expect(md).toContain(`ELK commit: \`${ELK_COMMIT}\``);
     expect(md).toContain(`Models commit: \`${MODELS_COMMIT}\``);
-    expect(md).toContain(`Oracle seam patches: \`${PATCH}\``);
+    expect(md).toContain(`Oracle patches: \`${PATCH}\``);
     expect(md).toContain("Cases: 8");
     expect(md).toContain("Sweep wall time: 2 min");
+  });
+
+  it("lists a seam patch and a carried upstream fix under one label that fits both", () => {
+    const md = renderReport(RESULTS, SUMMARY, CENSUS, {
+      ...CONTEXT,
+      patches: [PATCH, CARRIED_PATCH],
+    });
+    expect(md.split("\n")).toContain(
+      `- Oracle patches: \`${PATCH}\`, \`${CARRIED_PATCH}\``,
+    );
+    expect(md).toContain("plus the patches listed.");
+    expect(md).not.toContain("seam");
   });
 
   it("has one row per listed algorithm, sorted, with counts summing to the fixture cases", () => {

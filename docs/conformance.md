@@ -131,7 +131,9 @@ centres tied, and the second insertion threw "Invalid hitboxes for scanline over
 own layouts find more overlaps and end 643.34 and 442.99 wide, so the centres differ. The other 26 throws are unchanged.
 The full sweep cache and `docs/parity-report.md` were regenerated on the patched oracle on 2026-12-09 (#139): 18,930
 cases, and that case is the only verdict that changed from the sweep before the patch, so `sporeOverlap` reads 880 `ok`
-and 26 `throws`, and the TS sweep 880 `ok` and 26 `both-throw`.
+and 26 `throws`, and the TS sweep 880 `ok` and 26 `both-throw`. The report was regenerated again on 2026-12-18 (#209) from
+the same oracle sweep: the verdicts are unchanged, and each of the five Graphviz algorithms that the oracle lists since
+2026-12-16 gains a row without cases in the matrix and in the folder table (#256).
 
 ## 1a. Conformance unit
 

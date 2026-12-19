@@ -49,7 +49,7 @@ export interface SweepSummary {
   parseErrors: string[];
 }
 
-/** Inputs that do not come from the sweep cache: the oracle's algorithm list and applied seam patches. */
+/** Inputs that do not come from the sweep cache: the oracle's algorithm list and applied patches. */
 export interface ReportContext {
   algorithms: readonly string[];
   patches: readonly string[];
@@ -237,7 +237,7 @@ function headerLines(summary: SweepSummary, patches: readonly string[], ts: TsRe
   return [
     `- ELK commit: \`${summary.elkCommit}\``,
     `- Models commit: \`${summary.modelsCommit}\``,
-    `- Oracle seam patches: ${patchList}`,
+    `- Oracle patches: ${patchList}`,
     `- Cases: ${summary.cases}`,
     `- Sweep wall time: ${Math.round(summary.wallMs / MS_PER_MINUTE)} min`,
     `- Parse errors: ${errors}`,
@@ -247,7 +247,7 @@ function headerLines(summary: SweepSummary, patches: readonly string[], ts: TsRe
 
 const INTRO = [
   'One row per ELK layout algorithm (D1). The oracle is ELK built from source at the commit below,',
-  'plus the seam patches listed. Every case runs in two separate JVMs; outputs must agree after',
+  'plus the patches listed. Every case runs in two separate JVMs; outputs must agree after',
   'identity-hash tokens (`@[0-9a-f]+`) are normalized (D5, D5a), else the verdict is `nondeterministic`.',
   'The tier columns count cases; the verdict columns count the same cases and sum to them.',
   'An empty cell names why it is empty: `—` for nothing planned, `n/a` for work that cannot exist yet.',

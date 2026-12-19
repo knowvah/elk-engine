@@ -10,5 +10,6 @@
   ("no cases"; five algorithms, one row each in the matrix and in the folder table) to a report over the unchanged sweep
   of 2026-12-09. The oracle identity (`commit`, `patches`) does not change with the bundle list, so no check reports it.
 - **Impact**: "is stale" from `parity-report.ts` does not mean wall clock only. To see what differs without `--write`, render
-  to a scratch file through the exported `renderReport` and diff. The regeneration belongs to #209.
+  to a scratch file through the exported `renderReport` and diff. #209 regenerated the report on 2026-12-18 from the sweep of
+  2026-12-09; a new full oracle sweep would add the Graphviz cases, which all end as `oracle-error` (#256).
 - **Confidence**: High.

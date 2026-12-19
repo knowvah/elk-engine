@@ -6134,3 +6134,23 @@ lists since its build of 2026-12-16 (10 rows: one each in the matrix and in the 
 #209, which regenerates the report.
 
 Filed: nothing. Gates 1-7 green (journal).
+
+## Revision 2026-12-18 (parity-report-patch-label)
+
+Appended; no earlier line is edited. Queue mission for #209, on `chore/issue-queue` (plan and journal in
+`plans/parity-report-patch-label/`). Corpus tooling, its test and docs only: no `src/` change, and no ref, golden,
+vector, oracle patch or pin. Sweep and oracle: `8bca22f4` + patches 0001-0004.
+
+**1. The label fits both kinds of patch.** `parity-report.ts` writes `- Oracle patches: …` and "plus the patches listed". It said
+"seam patches", which is wrong for `0004`, a carried upstream fix (eclipse-elk/elk#1247) that changes what ELK computes. Texts
+that speak of the real seams, `0001`-`0003`, are unchanged.
+
+**2. Tests.** One existing assertion changed, in its label only (maintainer's ruling of 2026-12-12); one new case pins a list
+with both kinds of patch.
+
+**3. The report is regenerated** by script from the oracle sweep of 2026-12-09 and a fresh TS sweep (18,930 cases, the one
+finding of #68). Every count, percentage and finding is unchanged, and of the old rows only the `TS ms` cells moved; the five
+`graphviz.*` algorithms gain a row without cases in both the matrix and the folder table.
+
+Filed at planning: #256 (`follow-up`, `cause:tooling`): a full oracle sweep now plans 4,490 Graphviz cases that all end as
+`oracle-error`. Gates 1-7 green (journal).
