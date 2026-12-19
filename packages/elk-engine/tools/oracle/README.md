@@ -55,6 +55,27 @@ Exit codes: `0` ok, `1` missing precondition (tool, Maven version, source
 repo), `2` existing worktree out of date or dirty (left untouched), `3` an
 in-scope bundle jar is missing.
 
+Keep IDEs out of the oracle worktree. A Java language server that opens it
+rewrites tracked `.project` files, not only those under `plugins/` (issue #216),
+and `build.sh`, with or without `--record-only`, then exits `2` although the jars
+are intact. The worktree need not be removed, whatever the message says. Set
+`ELK_ORACLE_DIR` to the path on the `ELK oracle:` line that `build.sh` prints,
+then:
+
+1. Close the IDE, or it rewrites the files again.
+2. List the changes with `git -C "${ELK_ORACLE_DIR:?}" status --porcelain`.
+   `oracle-build.json`, `census/`, `sweep/`, `vector-cache/` and build output are
+   normal. If nothing else is listed, the cause is another one (the pin or the
+   patches): see Reset.
+3. If the only tracked files listed are `.project` files, restore them with
+   `git -C "${ELK_ORACLE_DIR:?}" checkout -- '*.project'`. An untracked file that
+   the IDE added (for example under `.settings/`) also gives exit `2`: remove it
+   by its path, not with `git clean`, which deletes the caches too.
+4. Run `build.sh` again.
+
+This is for a person at the keyboard. An unattended queue session writes to the
+worktree only through `build.sh`, so it stops and reports the list instead.
+
 ## Run
 
 ```sh

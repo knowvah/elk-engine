@@ -6178,3 +6178,24 @@ no other change. `label-sizing-corpus.json` and `awt-remeasure.json`, which are 
 its stamp line, and section 11 lists the new test among those that are red until the re-record.
 
 Filed: nothing. Gates 1-7 green (journal).
+
+## Revision 2026-12-18 (oracle-record-only-live)
+
+Appended; no earlier line is edited. Queue mission for #216, on `chore/issue-queue` (plan and journal in
+`plans/oracle-record-only-live/`). One README paragraph: no `src/` change, and no test, ref, golden, vector, oracle patch or
+pin. Oracle: `8bca22f4` + patches 0001-0004.
+
+**1. The open proof of #183 is done on the real oracle.** With the `.project` files restored (option 1 of #216),
+`build.sh --record-only` exits 0 and changes only `builtAt` in `oracle-build.json` (2026-12-16T19:44:23Z to
+2026-12-19T03:42:46Z). `GraphvizLayouterVectors`, whose cache entry was missing, was recorded once before that run. After it,
+all 29 scripts that use the vector cache were warm: 43 whole programs hit, the two row programs recorded no row (281 and 126
+cached), and all 51 outputs are byte-identical to the refs. The revision of #183 had only a substitute for this, on a copy of
+the manifest.
+
+**2. The cause is documented.** `tools/oracle/README.md` says to keep IDEs out of the oracle worktree: a Java language server
+rewrites tracked `.project` files there and `build.sh` then exits 2. It names the command that restores them, with the
+pathspec `'*.project'`: the one in #216 matches only 32 files under `plugins/`, and 46 had changed.
+
+Filed: #257 (`follow-up`, `cause:tooling`): the stamps of 12 `tools/oracle/*-sweep.sh` scripts (`compute_stamp`) still hash
+`builtAt`, so each sweep records again after a `--record-only` (run for the compound sweep, read for the other 11). Gates 1-7
+green (journal).
