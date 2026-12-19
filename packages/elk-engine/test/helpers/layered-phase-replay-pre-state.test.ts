@@ -39,7 +39,10 @@ function propertyDeviations(actual: LGraphDump, recorded: LGraphDump): string[] 
   });
 }
 
-/** Shared graph-level properties whose value differs (C4-normalised; runtime objects ignored as in compareFullDump). */
+/**
+ * Shared graph-level properties whose value differs (C4-normalised). The runtime objects (`ignoredProperties()`) are
+ * skipped here, as in `changed`; `compareFullDump` compares them.
+ */
 function valueDeviations(actual: LGraphDump, recorded: LGraphDump): string[] {
   const ignored = ignoredProperties();
   return actual.graphs.flatMap((graph, i) => {

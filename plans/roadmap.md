@@ -6199,3 +6199,29 @@ pathspec `'*.project'`: the one in #216 matches only 32 files under `plugins/`, 
 Filed: #257 (`follow-up`, `cause:tooling`): the stamps of 12 `tools/oracle/*-sweep.sh` scripts (`compute_stamp`) still hash
 `builtAt`, so each sweep records again after a `--record-only` (run for the compound sweep, read for the other 11). Gates 1-7
 green (journal).
+
+## Revision 2026-12-18 (full-dump-runtime-props)
+
+Appended; no earlier line is edited. Queue mission for #219, on `chore/issue-queue` (plan and journal in
+`plans/full-dump-runtime-props/`). Test helpers only: no `src/` or `tools/` change, and no ref, golden, vector, expected
+value, oracle patch or pin. The oracle was not used.
+
+**1. The full-dump comparison reads every property.** `compareFullDump` dropped `processors`, `random` and `spacings` of the
+graph from both sides. It drops nothing now, so a replayed graph without its `random`, or with the `spacings` of another
+graph, is a difference. This goes one step past #219, which kept ignoring `processors`: no ref and no replayed dump holds
+that id. Every recorded row still passes: over `src/alg/layered` and `test/helpers`, 24,815 tests, 12 skipped. A change
+of the dump or the import that drops or adds a graph property now fails every suite that compares a full dump.
+
+**2. Tests.** Seven new unit cases vary one recorded dump: unchanged, no `random`, no `spacings`, a second graph without
+`random`, an extra `processors`, a `random` of another class, `spacings` bound to another graph. They read it through the new
+helper `recordedPhaseDump`, which names a missing row and has two cases of its own. No existing assertion changed. Two
+controls, each reverted: a misspelt `java.util.Random`, and `Spacings.graph` encoded as another graph. Each failed 2,640
+tests, 2,632 of them replay tests under `src/alg/layered`.
+
+**3. `changed` still leaves the three ids out**, as the recorders' `IGNORED_IDS` does. Four comments that said or implied
+the same of the full dump are corrected (`ignoredProperties`, `IGNORED_ROUTE_START_ID`, the header of
+`layered-phase-replay-dump.ts`, `valueDeviations`).
+
+**Not compared,** because no recording holds it: the state of a `Random` and the contents of the `Spacings` tables.
+
+Filed: nothing. Gates 1-7 green (journal).
