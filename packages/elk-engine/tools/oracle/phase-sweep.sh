@@ -3,9 +3,9 @@
 # Mission 7b, T10 (B6): runs the oracle's cycle breakers (P1 stop) and layerers (P2 stop) over every hierarchy level of
 # every realworld/ptolemy model under $ELK_MODELS_DIR, once per strategy, and writes one line per case to
 # test/corpus/.phase-sweep/results.jsonl (gitignored): the SHA-256 of the canonical phase dump, or a refused / throws /
-# timeout status. test/corpus/phase-sweep.test.ts replays the cases through the port. Line format: see the "Sweep and
-# dump modes" comment of tools/vectors/LayeredPhaseVectors/LayeredPhaseVectorsSweep.java. The program is a multi-file one
-# since issue #143: this script starts it through jp_run of tools/vectors/java-program.sh.
+# timeout status. The shards test/corpus/phase-sweep-<n>.test.ts replay the cases through the port. Line format: see the
+# "Sweep and dump modes" comment of tools/vectors/LayeredPhaseVectors/LayeredPhaseVectorsSweep.java. The program is a
+# multi-file one since issue #143: this script starts it through jp_run of tools/vectors/java-program.sh.
 # Skipped when the sweep dir is fresh: same oracle build, same recorder sources (every file jp_sources lists) and
 # java-program.sh, which decides how they are built, same models commit, same input hash.
 # Uses the classpath and JVM flags of tools/vectors/layered-phase-vectors.sh (constant identity hash, see its header).

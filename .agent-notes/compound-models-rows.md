@@ -44,4 +44,6 @@ Journal: `plans/compound-models-rows/decision-journal.md`. Open question: #237.
   "Duration" lines, in the journal. Waiting for a load below 12 at the start did not help, because the load came back.
 - **Impact**: when other sessions load the machine, try `VITEST_MAX_WORKERS=4` before waiting for a low load. The variable
   changes no limit and no test.
+- **Update (2026-12-19, #236)**: the phase sweep is now four files that run in parallel, so it no longer needs a core to itself. The
+  advice to rerun with fewer workers still holds for the other limits.
 - **Confidence**: Low for the cause (one green run), High for the durations

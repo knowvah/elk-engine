@@ -115,6 +115,8 @@ export function phaseHash(expected: Expected): string {
   );
 }
 
+// Code review: results.jsonl is parsed without validation and `sweepRow` joins line.model onto modelsDir.
+// Revisit if the sweep directory is ever filled from an untrusted source.
 /** The lines of a `results.jsonl`, in file order. */
 export function readSweep(file: string): SweepLine[] {
   return readFileSync(file, TEXT_ENCODING)

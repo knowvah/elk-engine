@@ -6249,3 +6249,35 @@ function moved. All are fixed, and the port equals the JVM on the 65 rows of the
 
 Filed: #258 (`follow-up`), the older unboxing sites whose message has the short name `ElkNode`. ELK's own defects behind part 1 are
 knowvah/elk#42 and #43, filed by #205. Gates 1-7 green (journal).
+
+## Revision 2026-12-19 (phase-sweep-shards)
+
+Appended; no earlier line is edited. Queue mission for #236, on `chore/issue-queue` (plan and journal in
+`plans/phase-sweep-shards/`). Tests and prose only: no change in `src/`, a ref, a recorder, sweep data or a time limit.
+
+**1. The phase sweep is four test files,** `test/corpus/phase-sweep-<n>.test.ts`, which vitest runs in parallel, each with the
+900 s limit the one file had. The sweep itself is in `test/helpers/layered-phase-sweep-shard.ts`. The stride rule selects the
+cases as before, and a shard takes every fourth of them.
+
+**2. The cases are the same.** The shards together check 15,101 cases at stride 2 (1,320 of them throws) and 30,265 at stride 1
+(2,648 throws), with no mismatch. Unit tests check that the shards are a partition and that each shard has its file. Control:
+one altered hash in a copy of the sweep fails one shard, which names that case.
+
+**3. Times under `npm run coverage`,** quiet 12-core machine at the start:
+
+| | Before | After |
+| --- | --- | --- |
+| Phase sweep, seconds per file | 567 | 177, 177, 177, 180 |
+| Margin to the 900 s limit | 1.6 | 5.0 |
+| Whole suite, seconds | 579 | 326 |
+
+**4. The other sweeps stay whole.** Of their 900 s limit `pipeline` takes 233 s, `routing` 193 s, `order` 159 s and `placement`
+39 s. Any wall-clock limit can still fail on a loaded machine; `CONTRIBUTING.md` now says how to recognise that and to run the
+gate again instead of raising the limit.
+
+Filed: nothing. Gates 1-7 green (journal).
+
+**5. After the review.** An invalid `PHASE_SWEEP_STRIDE` or an empty recording used to select no case and pass; both fail now, as
+does a shard number outside 1 to 4. The verdicts and the log line have unit tests over two recorded oracle lines and the vendored
+copies of their models, so they also run where the sweep is absent. The margins of point 3 are those of the final gate run;
+decision D1 quotes 4.4, from a prototype run. A checkout without the recording now skips four tests for this sweep, not one.

@@ -490,7 +490,7 @@ without it. Run the sweep, then the test.
 | `tools/oracle/elkt-sweep.sh`       | `$ELK_ORACLE_DIR/sweep/elkt-<elkCommit>-<modelsCommit>/` | `ELKT_SWEEP_DIR`         | `test/corpus/elkt-sweep.test.ts`         | 7 min |
 | `tools/oracle/elkj-sweep.sh`       | `$ELK_ORACLE_DIR/sweep/elkj-<elkCommit>-<modelsCommit>/` | `ELKJ_SWEEP_DIR`         | `test/corpus/elkj-sweep.test.ts`         | 5.8 h |
 | `tools/oracle/dot-export-sweep.sh` | `$ELK_ORACLE_DIR/sweep/dot-export/`                      | `DOT_EXPORT_SWEEP_DIR`   | `test/corpus/dot-export-sweep.test.ts`   | 2 min |
-| `tools/oracle/phase-sweep.sh`      | `test/corpus/.phase-sweep/`                              | `PHASE_SWEEP_DIR`        | `test/corpus/phase-sweep.test.ts`        | 8 min |
+| `tools/oracle/phase-sweep.sh`      | `test/corpus/.phase-sweep/`                              | `PHASE_SWEEP_DIR`        | `test/corpus/phase-sweep-<n>.test.ts`    | 8 min |
 | `tools/oracle/order-sweep.sh`      | `test/corpus/.order-sweep/`                              | `ORDER_SWEEP_DIR`        | `test/corpus/order-sweep.test.ts`        | 38 s  |
 | `tools/oracle/placement-sweep.sh`  | `test/corpus/.placement-sweep/`                          | `PLACEMENT_SWEEP_DIR`    | `test/corpus/placement-sweep.test.ts`    | 39 s  |
 | `tools/oracle/routing-sweep.sh`    | `test/corpus/.routing-sweep/`                            | `ROUTING_SWEEP_DIR`      | `test/corpus/routing-sweep.test.ts`      | 66 s  |
@@ -509,11 +509,13 @@ minutes each. The stamped sweep directories of `elkt` and `elkj` carry the commi
 new ones without an override once `tools/oracle/ELK_COMMIT` is bumped. The gates set every `*_SWEEP_DIR` to
 `/nonexistent` so the full suite does not replay a sweep; after a move, run the consumer tests once without that
 setting. `--silent=false` makes vitest print each test's indicator line (`elkt sweep: parse-equal=898/898 …`), which a
-non-interactive run otherwise hides for passing tests:
+non-interactive run otherwise hides for passing tests. The path prefix `test/corpus/phase-sweep-` selects every shard of
+the phase sweep. Each shard prints its own line: add up `checked`, `throws-checked` and `mismatches` over them; `cases`,
+`refused` and `timeout` count the whole sweep on every line:
 
 ```sh
 npx vitest run --silent=false test/corpus/json-sweep.test.ts test/corpus/elkt-sweep.test.ts test/corpus/elkj-sweep.test.ts \
-  test/corpus/phase-sweep.test.ts test/corpus/order-sweep.test.ts test/corpus/placement-sweep.test.ts \
+  test/corpus/phase-sweep- test/corpus/order-sweep.test.ts test/corpus/placement-sweep.test.ts \
   test/corpus/routing-sweep.test.ts test/corpus/pipeline-sweep.test.ts test/corpus/labels-sweep.test.ts \
   test/corpus/loops-sweep.test.ts test/corpus/compound-sweep.test.ts test/corpus/label-sizing-sweep.test.ts \
   test/corpus/dot-export-sweep.test.ts
