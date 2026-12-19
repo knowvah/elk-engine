@@ -45,11 +45,11 @@ parent -> child : fork, then one case message at a time
 child --> parent : ready (once), then one outcome per case
 child -> cache : read run-a/<case>.json
 parent -> child : SIGKILL after --timeout-ms (ts-aborted)
-parent --> summary : byAlgorithm, findings, cases
+parent --> summary : oracle (commit, patches), byAlgorithm, findings, cases
 o -> report : --write --ts-summary ts-final.json
 report -> build : read commit, patches
 report -> cache : check summary.json oracle (exit 2 on mismatch), then results.jsonl
-report -> summary : parse and validate
+report -> summary : parse, validate, check oracle against the sweep (exit 2 on mismatch)
 report -> report : ts-findings.json annotations
 report --> md : matrix, TS sweep, TS findings
 site -> md : mirror to docs-site/parity.md
@@ -60,7 +60,9 @@ site --> o : docs build
 The oracle sweep (`tools/oracle/sweep.sh`) is the input: the TS sweep reads `results.jsonl` and the `run-a/` outputs of the
 default directory (or `--sweep-dir`). Nothing from a sweep is committed (AD-5); the committed record is the generated report.
 The cache key names only the ELK and models commits, so `summary.json` records the oracle's commit and patch list, and
-both readers refuse a sweep whose oracle differs from `oracle-build.json` (#139, `tools/corpus/sweep-oracle.ts`).
+both readers refuse a sweep whose oracle differs from `oracle-build.json` (#139, `tools/corpus/sweep-oracle.ts`). The TS
+summary records the identity its sweep was checked against, and the report refuses a summary whose oracle is not the
+oracle sweep's (#208), so the two inputs of one report always describe the same oracle.
 
 ## 2. Runner {#parity-dashboard-runner}
 
@@ -121,6 +123,7 @@ with `byAlgorithm` and `findings`); `cases` holds every outcome sorted by case i
 export interface TsSweepSummary extends Summary<Category> {
   readonly elkCommit: string;
   readonly modelsCommit: string;
+  readonly oracle?: OracleIdentity; // { commit, patches } of the sweep compared with; every CLI run writes it (#208)
   readonly sweepDir: string;
   readonly node: string;
   readonly shards: number;
@@ -134,8 +137,10 @@ export interface TsSweepSummary extends Summary<Category> {
 `parseTsSummary` (`parity-report-ts.ts`) validates it at the boundary: every field present and typed, every category known, and
 each algorithm's counts summing to its `planned`. It refuses a summary with an `assertions` key, whatever its value: a
 `--assertions on` run is not a parity run. `parity-report.ts` also requires the summary's `elkCommit` and `modelsCommit` to
-equal the oracle summary's, and every algorithm in it to exist in the oracle algorithm list. It exits 2 on any of these
-failures, the `assertions` refusal included.
+equal the oracle summary's, its `oracle` to be present and name the oracle sweep's commit and ordered patch list (#208),
+and every algorithm in it to exist in the oracle algorithm list. It exits 2 on any of these failures, the `assertions`
+refusal included. The `oracle` field is optional in the type because `executeSharded` also runs over fixture sweeps that name
+no oracle; without the oracle sweep to compare with, `parseTsSummary` accepts its absence and refuses only a malformed one.
 
 ## 4. Annotations {#parity-dashboard-findings}
 
@@ -171,17 +176,23 @@ copy is gitignored.
 - **Gates do not scan `tools/corpus` by default.** `npm run complexity` scans `src` only (use
   `npx tsx tools/complexity/check.ts tools/corpus`), and the coverage gate includes `src` and `tools/melk` only (scope a run with
   `vitest run test/corpus/ts-layout-*.test.ts test/corpus/parity-report*.test.ts --coverage --coverage.include=...`).
-- **The report needs a summary from the same oracle sweep.** A TS summary of another oracle or models commit is rejected.
+- **The report needs a summary from the same oracle sweep.** A TS summary that records no oracle, or
+  another ELK commit, patch list or models commit than the oracle sweep, is rejected (#208): rerun step 3 of the runbook after
+  every oracle rebuild that changes the patch series, once step 2 has been rerun.
 
 ## 7. Runbook {#parity-dashboard-runbook}
 
 1. Check the machine is quiet (`uptime`, 1-minute load at most 12). Oracle built: `oracle-build.json` names the pinned commit.
 2. Oracle sweep: `JAVA_TOOL_OPTIONS="-XX:+UnlockExperimentalVMOptions -XX:hashCode=2" nice -n 10 tools/oracle/sweep.sh`.
    About 2 minutes; exit 0 means no `oracle-error`. Filtered runs: add `--out <scratch dir>`.
-3. TS sweep: `npx tsx tools/corpus/ts-layout-compare.ts --out "$TMPDIR/ts-final.json"`. Under a minute with 8 shards. Exit 0: no
-   findings; 1: findings (read `## TS findings` after step 4); 2: tool error. Flags: `--algorithms`, `--filter`, `--sweep-dir`,
-   `--shards`, `--timeout-ms`, `--assertions` (leave it off here: an `on` run is diagnostic, and step 4 refuses its summary).
+3. TS sweep: `npx tsx tools/corpus/ts-layout-compare.ts --out "$TMPDIR/ts-final.json"`. About a minute with 8 shards on a
+   quiet machine, up to two under load. Exit 0: no findings; 1: findings (read `## TS findings` after step 4); 2: tool
+   error. Flags: `--algorithms`, `--filter`, `--sweep-dir`, `--shards`, `--timeout-ms`, `--assertions` (leave it off here:
+   an `on` run is diagnostic, and step 4 refuses its summary).
 4. Report: `npx tsx tools/corpus/parity-report.ts --write --ts-summary "$TMPDIR/ts-final.json"`; exit 0.
+   Exit 2 with `TS summary: oracle must be …` or `TS summary: the oracle … differs …`: the summary records no usable
+   oracle, or another one. Exit 2 with `TS summary: elkCommit … differs …` or `TS summary: modelsCommit … differs …`: it
+   was made at another pin. In both cases repeat step 3 with the flags of the run it replaces.
 5. Staleness check: the same command without `--write`; exit 0 current, 1 stale, 2 usage or tool error.
 6. Annotate new findings in `tools/corpus/ts-findings.json`, then repeat step 4.
 7. Site: `npm run docs:build`; `docs-site/parity.md` then holds `## TS sweep` and `## TS findings`.

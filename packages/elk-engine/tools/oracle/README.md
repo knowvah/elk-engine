@@ -107,8 +107,9 @@ exits 0 when all cases were ok or timed out, 1 if any case was `throws` or
 
 The corpus sweep (`sweep.sh`) records the oracle's `commit` and `patches` from `oracle-build.json` in its
 `summary.json` (#139). `sweep.sh` refuses an oracle built off the pin, and `parity-report.ts` and
-`ts-layout-compare.ts` refuse a sweep from another oracle. The messages and the recovery are in the
-"Sweep from another oracle" row of `docs/conformance.md` § 5.
+`ts-layout-compare.ts` refuse a sweep from another oracle. The TS summary records the same identity, and
+`parity-report.ts` refuses one from another oracle than the sweep's (#208). The messages and the recovery are in the
+"Sweep from another oracle" and "TS summary from another oracle" rows of `docs/conformance.md` § 5.
 
 ## Generated graphs
 

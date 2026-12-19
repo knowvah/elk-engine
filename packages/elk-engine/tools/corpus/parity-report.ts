@@ -24,6 +24,7 @@ import {
   tsConformantCell,
   tsHeaderLine,
   type TsReport,
+  type TsSweepSummary,
   tsSections,
 } from './parity-report-ts.js';
 import {
@@ -33,6 +34,8 @@ import {
   SWEEP_SUMMARY_FILE,
   isRecord,
   isStringArray,
+  located,
+  oracleIdentityOf,
   readCheckedSweep,
   readUtf8,
 } from './sweep-oracle.js';
@@ -336,6 +339,21 @@ export function readSweepInputs(read: ReadText, sweepDir: string, oracleDir: str
   return { ...checked, resultsText: read(path.join(sweepDir, RESULTS_FILE)) };
 }
 
+/**
+ * The `--ts-summary` file, validated and checked against the oracle sweep (#208); a refusal names the file. The sweep's
+ * oracle is the one of `oracleBuildText`: `readSweepInputs` has refused a sweep that names another.
+ */
+export function readTsSummary(
+  read: ReadText,
+  file: string,
+  sweep: SweepSummary,
+  oracleBuildText: string,
+): TsSweepSummary {
+  const text = read(file);
+  const oracle = oracleIdentityOf(oracleBuildText);
+  return located(`checked ${file}`, () => parseTsSummary(text, { ...sweep, oracle }));
+}
+
 function buildReport(root: string, tsSummaryFile: string): string {
   const elkCommit = readPinnedCommit(root);
   const oracleDir = resolveOracleDir();
@@ -346,7 +364,7 @@ function buildReport(root: string, tsSummaryFile: string): string {
   const census = JSON.parse(readFileSync(path.join(root, COMMITTED_CENSUS_RELATIVE), 'utf8')) as Census;
   const patches = parsePatches(oracleBuildText);
   const algorithms = listAlgorithms(path.join(root, RUN_SCRIPT_RELATIVE));
-  const tsSummary = parseTsSummary(readFileSync(tsSummaryFile, 'utf8'), summary);
+  const tsSummary = readTsSummary(readUtf8, tsSummaryFile, summary, oracleBuildText);
   const annotations = parseFindings(readFileSync(path.join(root, TS_FINDINGS_RELATIVE), 'utf8'));
   return renderReport(results, summary, census, { algorithms, patches }, { summary: tsSummary, annotations });
 }

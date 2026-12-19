@@ -4,6 +4,7 @@ import type { Census } from "../../tools/corpus/census.js";
 import {
   type ReportContext,
   type SweepSummary,
+  readTsSummary,
   renderReport,
   tsSummaryArg,
 } from "../../tools/corpus/parity-report.js";
@@ -19,6 +20,7 @@ import {
   tsConformantCell,
 } from "../../tools/corpus/parity-report-ts.js";
 import type { SweepRecord } from "../../tools/corpus/sweep.js";
+import type { OracleIdentity } from "../../tools/corpus/sweep-oracle.js";
 
 const PREFIX = "org.eclipse.elk.";
 const LAYERED = `${PREFIX}layered`;
@@ -27,10 +29,12 @@ const FIXED = `${PREFIX}fixed`;
 const ELK_COMMIT = "a".repeat(40);
 const MODELS_COMMIT = "b".repeat(40);
 const NOT_IN_SWEEP = "— (not in TS sweep)";
+const ORACLE: OracleIdentity = { commit: ELK_COMMIT, patches: ["0001-a.patch", "0002-b.patch"] };
 
-const SUMMARY: SweepSummary = {
+const SUMMARY: SweepSummary & { oracle: OracleIdentity } = {
   elkCommit: ELK_COMMIT,
   modelsCommit: MODELS_COMMIT,
+  oracle: ORACLE,
   cases: 1,
   wallMs: 60000,
   parseErrors: [],
@@ -102,6 +106,7 @@ function tsSummary(over: Partial<TsSweepSummary> = {}): TsSweepSummary {
   return {
     elkCommit: ELK_COMMIT,
     modelsCommit: MODELS_COMMIT,
+    oracle: ORACLE,
     sweepDir: "sweep/x",
     node: "v24.0.0",
     shards: 4,
@@ -321,6 +326,119 @@ describe("parseTsSummary", () => {
   it("names modelsCommit when only the models commit differs", () => {
     const text = JSON.stringify({ ...good(), modelsCommit: "d".repeat(40) });
     expect(() => parseTsSummary(text, SUMMARY)).toThrow(`modelsCommit ${"d".repeat(40)} differs`);
+  });
+});
+
+describe("parseTsSummary: the oracle of the sweep (#208)", () => {
+  const OTHER_COMMIT = "c".repeat(40);
+  const REMEDY = "rerun: npx tsx tools/corpus/ts-layout-compare.ts --out <ts-summary.json>";
+  const ABSENT = `TS summary: oracle must be present (a TS sweep from before #208); ${REMEDY}`;
+  const MALFORMED = `TS summary: oracle must be { commit: string, patches: string[] }; ${REMEDY}`;
+  const LIVE = `${ELK_COMMIT} + [0001-a.patch, 0002-b.patch]`;
+
+  /** The text of a valid summary with `over` on top; an `undefined` value drops the key. */
+  const textWith = (over: Record<string, unknown>): string => JSON.stringify({ ...tsSummary(), ...over });
+
+  it("returns the recorded oracle, with and without the oracle sweep", () => {
+    expect(parseTsSummary(textWith({}), SUMMARY).oracle).toEqual(ORACLE);
+    expect(parseTsSummary(textWith({})).oracle).toEqual(ORACLE);
+  });
+
+  it("keeps only the commit and the patch list of the recorded oracle", () => {
+    const text = textWith({ oracle: { ...ORACLE, builtAt: "2026-12-16T19:44:23Z" } });
+    expect(parseTsSummary(text, SUMMARY).oracle).toEqual(ORACLE);
+  });
+
+  it("refuses a summary without an oracle when given the oracle sweep", () => {
+    expect(() => parseTsSummary(textWith({ oracle: undefined }), SUMMARY)).toThrow(new Error(ABSENT));
+  });
+
+  it("accepts a summary without an oracle in a shape-only parse, and adds no key", () => {
+    expect("oracle" in parseTsSummary(textWith({ oracle: undefined }))).toBe(false);
+  });
+
+  it.each([
+    ["null", null],
+    ["a string", ELK_COMMIT],
+    ["an array", []],
+    ["a non-string commit", { commit: 1, patches: [] }],
+    ["no patches", { commit: ELK_COMMIT }],
+    ["a non-string patch", { commit: ELK_COMMIT, patches: ["0001-a.patch", 2] }],
+  ])("refuses a malformed oracle with and without the oracle sweep: %s", (_name, oracle) => {
+    expect(() => parseTsSummary(textWith({ oracle }), SUMMARY)).toThrow(new Error(MALFORMED));
+    expect(() => parseTsSummary(textWith({ oracle }))).toThrow(new Error(MALFORMED));
+  });
+
+  it.each([
+    ["another commit", { ...ORACLE, commit: OTHER_COMMIT }, `${OTHER_COMMIT} + [0001-a.patch, 0002-b.patch]`],
+    ["a missing last patch", { ...ORACLE, patches: ["0001-a.patch"] }, `${ELK_COMMIT} + [0001-a.patch]`],
+    [
+      "an extra patch",
+      { ...ORACLE, patches: [...ORACLE.patches, "0003-c.patch"] },
+      `${ELK_COMMIT} + [0001-a.patch, 0002-b.patch, 0003-c.patch]`,
+    ],
+    [
+      "a reordered patch list",
+      { ...ORACLE, patches: [...ORACLE.patches].reverse() },
+      `${ELK_COMMIT} + [0002-b.patch, 0001-a.patch]`,
+    ],
+  ])("refuses an oracle that differs from the oracle sweep's, naming both: %s", (_name, oracle, described) => {
+    expect(() => parseTsSummary(textWith({ oracle }), SUMMARY)).toThrow(
+      new Error(`TS summary: the oracle ${described} differs from the oracle sweep's ${LIVE}; ${REMEDY}`),
+    );
+  });
+
+  it.each([
+    ["different", { ...ORACLE, commit: OTHER_COMMIT }],
+    ["absent", undefined],
+    ["malformed", null],
+  ])("names the elk commit first when the oracle is %s too", (_name, oracle) => {
+    expect(() => parseTsSummary(textWith({ elkCommit: OTHER_COMMIT, oracle }), SUMMARY)).toThrow(
+      new Error(`TS summary: elkCommit ${OTHER_COMMIT} differs from the oracle summary's ${ELK_COMMIT}`),
+    );
+  });
+});
+
+describe("readTsSummary: the report's check of the --ts-summary file (#208)", () => {
+  const FILE = "/tmp/ts-final.json";
+  const BUILD_TEXT = JSON.stringify({ ...ORACLE, jdk: "j", builtAt: "t", jars: {} });
+  const { oracle: _oracle, ...SWEEP } = SUMMARY;
+
+  /** A `ReadText` that holds `FILE` only, as a missing file throws. */
+  const reading = (text: string) => (file: string): string => {
+    if (file !== FILE) throw new Error(`ENOENT: no such file or directory, open '${file}'`);
+    return text;
+  };
+
+  it("returns the summary whose oracle is the one of the build record", () => {
+    const text = JSON.stringify(tsSummary());
+    expect(readTsSummary(reading(text), FILE, SWEEP, BUILD_TEXT)).toEqual(tsSummary());
+  });
+
+  it("refuses a summary from another oracle than the build record's, naming the file", () => {
+    const text = JSON.stringify(tsSummary({ oracle: { ...ORACLE, patches: ["0001-a.patch"] } }));
+    expect(() => readTsSummary(reading(text), FILE, SWEEP, BUILD_TEXT)).toThrow(
+      new Error(
+        `TS summary: the oracle ${ELK_COMMIT} + [0001-a.patch] differs from the oracle sweep's ` +
+          `${ELK_COMMIT} + [0001-a.patch, 0002-b.patch]; ` +
+          `rerun: npx tsx tools/corpus/ts-layout-compare.ts --out <ts-summary.json> (checked ${FILE})`,
+      ),
+    );
+  });
+
+  it("names the file of a summary from another pin or that is not JSON too", () => {
+    const other = "c".repeat(40);
+    const text = JSON.stringify(tsSummary({ elkCommit: other }));
+    expect(() => readTsSummary(reading(text), FILE, SWEEP, BUILD_TEXT)).toThrow(
+      new Error(`TS summary: elkCommit ${other} differs from the oracle summary's ${ELK_COMMIT} (checked ${FILE})`),
+    );
+    expect(() => readTsSummary(reading("{"), FILE, SWEEP, BUILD_TEXT)).toThrow(`(checked ${FILE})`);
+  });
+
+  it("lets the read error of a missing file through, which names the path itself", () => {
+    expect(() => readTsSummary(reading(""), "/tmp/none.json", SWEEP, BUILD_TEXT)).toThrow(
+      new Error("ENOENT: no such file or directory, open '/tmp/none.json'"),
+    );
   });
 });
 

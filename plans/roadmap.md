@@ -6113,3 +6113,24 @@ JVM and in the port alike (knowvah/elk#64, R2). V8's "Invalid typed array length
 (#255).
 
 Filed: #255 (`follow-up`, `cause:translation-gap`), knowvah/elk#64. Gates 1-7 green (journal).
+
+## Revision 2026-12-18 (ts-summary-oracle-identity)
+
+Appended; no earlier line is edited. Queue mission for #208, on `chore/issue-queue` (plan and journal in
+`plans/ts-summary-oracle-identity/`). Corpus tooling, its tests and docs only: no `src/` change, and no ref, golden,
+vector, oracle patch or pin. Sweep and oracle: `8bca22f4` + patches 0001-0004.
+
+**1. The TS summary names its oracle.** `ts-layout-compare.ts --out` writes `oracle: { commit, patches }`, the identity it
+has checked against `oracle-build.json` before the first case. `parity-report.ts` exits 2 on a TS summary whose `oracle`
+is missing, malformed, or differs from the oracle sweep's in commit or ordered patch list, naming both sides and the
+remedy. Before, only the ELK and models commits tied the two inputs of the report. The comparison is the one of #139
+(`tools/corpus/sweep-oracle.ts`), shared.
+
+**2. Tests.** The two `parseTsSummary` fixtures gained the field (maintainer's ruling of 2026-12-12); 25 new cases pin the
+check and the writer. On the live sweep the counts did not move (18,930 cases, the one finding of #68).
+
+**3. Found on the way.** `docs/parity-report.md` (2026-12-09) lacks the five `graphviz.*` algorithms that the oracle
+lists since its build of 2026-12-16 (10 rows: one each in the matrix and in the folder table); recorded on
+#209, which regenerates the report.
+
+Filed: nothing. Gates 1-7 green (journal).

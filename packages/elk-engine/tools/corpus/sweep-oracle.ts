@@ -2,6 +2,8 @@
 // The oracle identity of a corpus sweep (#139). The sweep cache is keyed on the ELK and models commits only, so a sweep
 // made before a behavioural oracle patch (0004) still looked current. `sweep.ts` records the identity below in
 // `summary.json`, and the readers (`parity-report.ts`, `ts-layout-compare.ts`) refuse a sweep from another oracle.
+// `ts-layout-compare.ts` copies the identity it checked into its own `--out` summary, and `parity-report-ts.ts` refuses
+// a TS summary whose identity is not the sweep's (#208), with the same comparison.
 // The checks are pure: they read through an injected `ReadText`, and the callers pass `readUtf8`.
 import { readFileSync } from 'node:fs';
 
@@ -70,7 +72,7 @@ function parseJson(text: string, name: string, remedy: string): unknown {
 }
 
 /** Runs `check` and appends `where` (the files it compared) to any refusal, keeping the original as `cause`. */
-function located<T>(where: string, check: () => T): T {
+export function located<T>(where: string, check: () => T): T {
   try {
     return check();
   } catch (cause) {
@@ -88,24 +90,30 @@ export function oracleIdentityOf(oracleBuildText: string): OracleIdentity {
   return { commit, patches };
 }
 
-function recordedOracle(summaryText: string): OracleIdentity | undefined {
-  const value = parseJson(summaryText, SWEEP_SUMMARY_FILE, SWEEP_REMEDY);
-  const oracle = isRecord(value) ? value['oracle'] : undefined;
+/** The identity a summary's `oracle` value holds, without any other field; undefined when the value is malformed. */
+export function identityOfValue(oracle: unknown): OracleIdentity | undefined {
   if (!isRecord(oracle)) return undefined;
   const { commit, patches } = oracle;
   return typeof commit === 'string' && isStringArray(patches) ? { commit, patches } : undefined;
 }
 
+function recordedOracle(summaryText: string): OracleIdentity | undefined {
+  const value = parseJson(summaryText, SWEEP_SUMMARY_FILE, SWEEP_REMEDY);
+  return isRecord(value) ? identityOfValue(value['oracle']) : undefined;
+}
+
 // Code review: oracle identity is commit + patch file names only, so editing a patch in place (same name) or
 // build.sh --record-only after changing the series without a rebuild is not detected as a stale sweep. Revisit if
 // patches are ever amended in place rather than added as new numbered files.
-function sameIdentity(a: OracleIdentity, b: OracleIdentity): boolean {
+/** Whether both name the same commit and the same patches in the same order. */
+export function sameIdentity(a: OracleIdentity, b: OracleIdentity): boolean {
   return (
     a.commit === b.commit && a.patches.length === b.patches.length && a.patches.every((p, i) => p === b.patches[i])
   );
 }
 
-function describeIdentity(identity: OracleIdentity): string {
+/** `<commit> + [<patch>, …]`, as the refusals name an oracle. */
+export function describeIdentity(identity: OracleIdentity): string {
   return `${identity.commit} + [${identity.patches.join(', ')}]`;
 }
 
@@ -150,6 +158,11 @@ export function readCheckedSweep(read: ReadText, summaryFile: string, oracleBuil
     assertSweepOracle(summaryText, oracleIdentityOf(oracleBuildText)),
   );
   return { summaryText, oracleBuildText };
+}
+
+/** `readCheckedSweep` for a reader that needs the identity both files name, not their texts (#208). */
+export function readCheckedOracle(read: ReadText, summaryFile: string, oracleBuildFile: string): OracleIdentity {
+  return oracleIdentityOf(readCheckedSweep(read, summaryFile, oracleBuildFile).oracleBuildText);
 }
 
 /** The text of a sweep's `summary.json`, as `sweep.ts` writes it. */

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import { ELK_ALGORITHM_PREFIX } from './census.js';
+import { type OracleIdentity, describeIdentity, identityOfValue, sameIdentity } from './sweep-oracle.js';
 import {
   ASSERTIONS_KEY,
   type AlgorithmSummary,
@@ -34,6 +35,11 @@ export interface TsReport {
 export interface CommitPair {
   elkCommit: string;
   modelsCommit: string;
+}
+
+/** What a TS summary must have been compared with: the oracle sweep's two commits and its oracle (#208). */
+export interface SweepIdentity extends CommitPair {
+  readonly oracle: OracleIdentity;
 }
 
 export const TS_FINDINGS_RELATIVE = 'tools/corpus/ts-findings.json';
@@ -94,6 +100,11 @@ function readArray(obj: Obj, key: string, where: string, label: string): unknown
 }
 
 const SUMMARY_LABEL = 'TS summary';
+const ORACLE_KEY = 'oracle' satisfies keyof TsSweepSummary;
+/** The remedy for a TS summary that records no oracle, a malformed one or another one (run from the package). */
+const TS_SWEEP_REMEDY = 'rerun: npx tsx tools/corpus/ts-layout-compare.ts --out <ts-summary.json>';
+/** The shape `oracle` must have, as its refusal names it. */
+const ORACLE_SHAPE = '{ commit: string, patches: string[] }';
 
 function parseOutcome(value: unknown, where: string): TsCaseOutcome {
   if (!isObj(value)) return fail(SUMMARY_LABEL, where, 'an object');
@@ -154,15 +165,39 @@ export function assertSameCommits(ts: CommitPair, oracle: CommitPair): void {
   }
 }
 
+// Code review: the oracle identity in the TS summary is self-asserted (copied from the checked sweep), so this detects
+// a stale summary, not an edited one. Revisit if the parity report ever becomes a trust boundary (a CI gate on
+// artefacts from elsewhere).
+/**
+ * The summary's `oracle` (#208): well formed when present. With `sweepOracle` it must be present and name the same
+ * commit and ordered patch list; without, an absent one is accepted.
+ */
+function parseOracle(obj: Obj, sweepOracle: OracleIdentity | undefined): OracleIdentity | undefined {
+  if (!(ORACLE_KEY in obj)) {
+    if (sweepOracle === undefined) return undefined;
+    return fail(SUMMARY_LABEL, ORACLE_KEY, `present (a TS sweep from before #208); ${TS_SWEEP_REMEDY}`);
+  }
+  const oracle =
+    identityOfValue(obj[ORACLE_KEY]) ?? fail(SUMMARY_LABEL, ORACLE_KEY, `${ORACLE_SHAPE}; ${TS_SWEEP_REMEDY}`);
+  if (sweepOracle !== undefined && !sameIdentity(oracle, sweepOracle)) {
+    throw new Error(
+      `${SUMMARY_LABEL}: the oracle ${describeIdentity(oracle)} differs from the oracle sweep's ` +
+        `${describeIdentity(sweepOracle)}; ${TS_SWEEP_REMEDY}`,
+    );
+  }
+  return oracle;
+}
+
 /**
  * Boundary validation of the TS sweep summary; throws on the first missing or mistyped field, when an algorithm's
- * counts do not sum to planned, and for a summary with `assertions` (an `--assertions on` run, #137). With `oracle`,
- * also requires the same elk and models commits.
+ * counts do not sum to planned, and for a summary with `assertions` (an `--assertions on` run, #137). With `sweep` (the
+ * oracle sweep's identity), also requires the same elk and models commits, then the same `oracle` (#208); without it,
+ * `oracle` may be absent.
  *
  * The `assertions` key is refused whatever its value (D3: the key's presence marks the run; the writer only ever
  * writes `true`), so a summary this returns never carries it, although `TsSweepSummary` declares it.
  */
-export function parseTsSummary(text: string, oracle?: CommitPair): TsSweepSummary {
+export function parseTsSummary(text: string, sweep?: SweepIdentity): TsSweepSummary {
   const value: unknown = JSON.parse(text);
   if (!isObj(value)) return fail(SUMMARY_LABEL, 'the document', 'an object');
   if (ASSERTIONS_KEY in value)
@@ -180,8 +215,9 @@ export function parseTsSummary(text: string, oracle?: CommitPair): TsSweepSummar
     findings: parseOutcomes(value, 'findings'),
     cases: parseOutcomes(value, 'cases'),
   };
-  if (oracle !== undefined) assertSameCommits(summary, oracle);
-  return summary;
+  if (sweep !== undefined) assertSameCommits(summary, sweep);
+  const oracle = parseOracle(value, sweep?.oracle);
+  return oracle === undefined ? summary : { ...summary, oracle };
 }
 
 const FINDINGS_LABEL = 'ts-findings.json';
