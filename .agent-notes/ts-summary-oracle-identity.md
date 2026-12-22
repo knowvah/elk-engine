@@ -11,5 +11,6 @@
   of 2026-12-09. The oracle identity (`commit`, `patches`) does not change with the bundle list, so no check reports it.
 - **Impact**: "is stale" from `parity-report.ts` does not mean wall clock only. To see what differs without `--write`, render
   to a scratch file through the exported `renderReport` and diff. #209 regenerated the report on 2026-12-18 from the sweep of
-  2026-12-09; a new full oracle sweep would add the Graphviz cases, which all end as `oracle-error` (#256).
+  2026-12-09. Since #256 the sweep plans no retarget case for Graphviz, and no model or generated input names it, so a new
+  full oracle sweep leaves those rows empty too, and the report says why.
 - **Confidence**: High.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
-import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -11,7 +11,9 @@ import {
   parseArgs,
   parseResultLine,
   planCases,
+  retargetNotice,
   runShard,
+  runSweep,
   selectCases,
   shardCases,
   toOracleCase,
@@ -21,6 +23,7 @@ import {
 const LAYERED = 'org.eclipse.elk.layered';
 const STRESS = 'org.eclipse.elk.stress';
 const RANDOM = 'org.eclipse.elk.random';
+const GRAPHVIZ_DOT = 'org.eclipse.elk.graphviz.dot';
 const ALGORITHMS = [LAYERED, RANDOM, STRESS];
 const VARIANTS = ['default', 'direction-right'];
 
@@ -137,6 +140,48 @@ describe('planCases', () => {
     expect(() => planCases([], ALGORITHMS, VARIANTS, [{ name: 'bogus-x', input: '/x' }])).toThrow(
       'bogus',
     );
+  });
+  it('plans no retarget case for a listed Graphviz algorithm, and the same cases for the others (#256)', () => {
+    const withGraphviz = planCases(CENSUS, [GRAPHVIZ_DOT, ...ALGORITHMS], VARIANTS, GENERATED);
+    expect(withGraphviz.cases).toEqual(plan.cases);
+  });
+  it('keeps the native cases of a model whose root algorithm is a Graphviz one (#256)', () => {
+    const { cases } = planCases([model('examples/g', GRAPHVIZ_DOT)], [GRAPHVIZ_DOT, LAYERED], VARIANTS, []);
+    expect(cases.map((c) => c.caseId)).toEqual([
+      'native/graphviz.dot/default/examples/g',
+      'native/graphviz.dot/direction-right/examples/g',
+      'retarget/layered/default/examples/g',
+    ]);
+  });
+  it('keeps the generated cases of an input that names a Graphviz algorithm (#256)', () => {
+    const input = { name: 'graphviz.dot-small', input: '/g.json' };
+    expect(planCases([], [GRAPHVIZ_DOT], VARIANTS, [input]).cases.map((c) => c.caseId)).toEqual([
+      'generated/graphviz.dot/default/generated/graphviz.dot-small',
+      'generated/graphviz.dot/direction-right/generated/graphviz.dot-small',
+    ]);
+  });
+});
+
+describe('retargetNotice', () => {
+  it('names the listed algorithms that the retarget tier leaves out', () => {
+    expect(retargetNotice([LAYERED, GRAPHVIZ_DOT, 'org.eclipse.elk.graphviz.neato'])).toBe(
+      'sweep: no retarget case for graphviz.dot, graphviz.neato: the oracle harness cannot run them (#254)\n',
+    );
+  });
+  it('is empty when the harness can run every listed algorithm', () => {
+    expect(retargetNotice(ALGORITHMS)).toBe('');
+  });
+});
+
+describe('runSweep', () => {
+  it('refuses an empty selection and leaves the sweep directory as it is', async () => {
+    const sweepDir = mkdtempSync(path.join(tmpdir(), 'sweep-empty-'));
+    const results = path.join(sweepDir, 'results.jsonl');
+    writeFileSync(results, '{}\n');
+    const ctx = { script: '/x', modelsDir: '/m', sweepDir, total: 0, startedAt: 0, done: { count: 0 } };
+    await expect(runSweep(ctx, [], 1)).rejects.toThrow('the plan has no case; check --filter');
+    expect(existsSync(results)).toBe(true);
+    rmSync(sweepDir, { recursive: true, force: true });
   });
 });
 

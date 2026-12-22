@@ -156,12 +156,14 @@ and #84 are the maintainer's to decide; the annotations do not decide them.
 
 - the `TS conformant` column of the matrix: `<ok + both-throw> / <planned - excluded> (<pct>%)`, `— (not in TS sweep)` for an
   algorithm the summary lacks, `— (no compared cases)` when everything is excluded. The five `graphviz.*` rows are expected to
-  be empty: the oracle lists them since 2026-12-16, after the sweep of 2026-12-09, and a new full oracle sweep would end all
-  their cases as `oracle-error` (#256);
+  be empty: the oracle lists them, but the sweep's retarget tier leaves them out and no model names one (#256);
 - a header line `TS sweep: <node>, <shards> shards, <wall> min, timeout <s> s`;
 - `## TS sweep`: one row per algorithm with planned, every category, options-only mismatches, TS ms and oracle ms;
 - `## TS findings`: one line per reported case (`mismatch`, `ts-only-throw`, `oracle-only-throw`, `ts-aborted`), sorted by algorithm
   then case id: the id, the category, the first difference (at most 200 characters) and the annotation or `unannotated`.
+
+`## Algorithms without sweep cases`, after the matrix, does not depend on the TS summary. It names the listed algorithms that the
+oracle harness cannot run and that have no case in the sweep, with the reason, and is absent when there are none (#256).
 
 `docs-site/copy-reports.mjs` mirrors the report into `docs-site/parity.md` during `npm run docs:build` and rewrites its links. The
 copy is gitignored.

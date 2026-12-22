@@ -6281,3 +6281,32 @@ Filed: nothing. Gates 1-7 green (journal).
 does a shard number outside 1 to 4. The verdicts and the log line have unit tests over two recorded oracle lines and the vendored
 copies of their models, so they also run where the sweep is absent. The margins of point 3 are those of the final gate run;
 decision D1 quotes 4.4, from a prototype run. A checkout without the recording now skips four tests for this sweep, not one.
+
+## Revision 2026-12-22 (sweep-skip-graphviz)
+
+Appended; no earlier line is edited. Queue mission for #256, on `chore/issue-queue` (plan and journal in
+`plans/sweep-skip-graphviz/`). Tooling and prose only: no change in `src/`, a ref, a recorder, the oracle harness or the default
+sweep.
+
+**1. A full oracle sweep passes again.** The oracle lists the five `graphviz.*` algorithms since #177, but its harness cannot run
+them: it has no Eclipse runtime, and the oracle pins no Graphviz. `sweep.sh` planned 4,490 cases for them, all `oracle-error`. The
+retarget tier now leaves them out (`runsInHarness` in `tools/corpus/oracle-algorithms.ts`): 18,930 cases again, not 23,420.
+A native or generated case that names one would still be planned, so that it fails loudly.
+
+**2. Evidence.** A full sweep into a scratch directory exits 0, with the cases, verdicts and exceptions of the default sweep of
+2026-12-09. #248 can run its full sweep as planned.
+
+**3. The parity report says why the five rows are empty,** in the new section "Algorithms without sweep cases". No count moved.
+
+**4. No other consumer of `--list-algorithms` is affected.** The two parse-ref scripts read it in core mode, which lists `box`,
+`fixed` and `random` only.
+
+Filed: #259 (`follow-up`), the harness loses the id of a case that ends in an `Error`. #254 item 3, Graphviz in the oracle build,
+removes the exception. Gates 1-7 green (journal).
+
+**5. After the review.** Two claims of point 1 are too strong. The 4,490 cases are `oracle-error` where Graphviz's `dot` is
+installed, and `throws` where it is not; a sample showed it, not a full run. So a native or generated case that names one fails
+loudly only with `dot`; without it the sweep exits 0. `docs/conformance.md` § 5 now says how to notice such an algorithm.
+`sweep.sh` names on stderr what the retarget tier leaves out, and refuses a `--filter` that matches no case: it used to replace the
+sweep directory by an empty one. `listAlgorithms` has a time limit and reports why `run.sh` did not run.
+<!-- Code review: "all `oracle-error`" rests on a sample with `dot` on PATH. Revisit if Graphviz cases are swept (#254). -->

@@ -41,6 +41,12 @@ An empty cell names why it is empty: `—` for nothing planned, `n/a` for work t
 | `topdownpacking` | — (no model has it at the root) | 898 | 8 | 906 | 0 | 0 | 0 | 0 | 906 / 906 (100.0%) |
 | `vertiflex` | — (no model has it at the root) | 898 | 8 | 352 | 553 | 0 | 1 | 0 | 905 / 905 (100.0%) |
 
+## Algorithms without sweep cases
+
+`graphviz.circo`, `graphviz.dot`, `graphviz.fdp`, `graphviz.neato`, `graphviz.twopi`: the oracle lists them, but the sweep plans no case for them.
+ELK's Graphviz bridge needs the Eclipse runtime, which the oracle harness does not have,
+and a Graphviz program, which the oracle does not pin (#254).
+
 ## Native-tier models per elk-models folder
 
 | algorithm (native root) | examples | tests | tickets | realworld | total |
@@ -73,20 +79,20 @@ An empty cell names why it is empty: `—` for nothing planned, `n/a` for work t
 
 | algorithm (TS) | planned | ok | mismatch | both-throw | ts-only-throw | oracle-only-throw | ts-aborted | excluded | options-only mismatches | TS ms | oracle ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `box` | 898 | 898 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3233 | 3737 |
-| `disco` | 906 | 819 | 0 | 87 | 0 | 0 | 0 | 0 | 0 | 7131 | 12052 |
-| `fixed` | 898 | 869 | 0 | 29 | 0 | 0 | 0 | 0 | 0 | 3161 | 3193 |
-| `force` | 906 | 817 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 48073 | 19639 |
-| `layered` | 7163 | 7144 | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 137034 | 164191 |
-| `mrtree` | 906 | 817 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 8106 | 8579 |
-| `radial` | 906 | 540 | 1 | 365 | 0 | 0 | 0 | 0 | 1 | 3878 | 3228 |
-| `random` | 906 | 534 | 0 | 0 | 0 | 0 | 0 | 372 | 0 | 2192 | 3019 |
-| `rectpacking` | 919 | 830 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 5475 | 4710 |
-| `sporeCompaction` | 906 | 906 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6708 | 6839 |
-| `sporeOverlap` | 906 | 880 | 0 | 26 | 0 | 0 | 0 | 0 | 0 | 88839 | 20562 |
-| `stress` | 898 | 809 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 48020 | 15119 |
-| `topdownpacking` | 906 | 906 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3283 | 2091 |
-| `vertiflex` | 906 | 352 | 0 | 553 | 0 | 0 | 0 | 1 | 0 | 41050 | 35033 |
+| `box` | 898 | 898 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3846 | 3737 |
+| `disco` | 906 | 819 | 0 | 87 | 0 | 0 | 0 | 0 | 0 | 8738 | 12052 |
+| `fixed` | 898 | 869 | 0 | 29 | 0 | 0 | 0 | 0 | 0 | 4725 | 3193 |
+| `force` | 906 | 817 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 52316 | 19639 |
+| `layered` | 7163 | 7144 | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 146510 | 164191 |
+| `mrtree` | 906 | 817 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 9314 | 8579 |
+| `radial` | 906 | 540 | 1 | 365 | 0 | 0 | 0 | 0 | 1 | 4280 | 3228 |
+| `random` | 906 | 534 | 0 | 0 | 0 | 0 | 0 | 372 | 0 | 2457 | 3019 |
+| `rectpacking` | 919 | 830 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 6005 | 4710 |
+| `sporeCompaction` | 906 | 906 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7368 | 6839 |
+| `sporeOverlap` | 906 | 880 | 0 | 26 | 0 | 0 | 0 | 0 | 0 | 97104 | 20562 |
+| `stress` | 898 | 809 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 55614 | 15119 |
+| `topdownpacking` | 906 | 906 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3863 | 2091 |
+| `vertiflex` | 906 | 352 | 0 | 553 | 0 | 0 | 0 | 1 | 0 | 43535 | 35033 |
 
 ## TS findings
 
