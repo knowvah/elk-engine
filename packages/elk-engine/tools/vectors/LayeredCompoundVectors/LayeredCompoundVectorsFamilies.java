@@ -298,16 +298,25 @@ abstract class LayeredCompoundVectorsFamilies extends LayeredCompoundVectorsMode
         }
     }
 
-    // Evidence models (issues #60 and #165): inline graphs recorded as models runs, one row per stop, because what they show is gone at the
-    // last stop (see the header of LayeredCompoundVectors.java, "Group models"). Read right after modelSpecs, so the rows follow every
-    // earlier models row and precede the scenarios. EVIDENCE_MODEL_0 is SITE_3 (LayeredCompoundVectorsSiteRows.java, deepOutMerged) plus
-    // the two edge.thickness options: change the two together.
+    // Evidence models (issues #60, #165 and #237): inline graphs recorded as models runs, one row per stop (see the header of
+    // LayeredCompoundVectors.java, "Group models"). "thickness" shows a value that the postprocessor removes; the two resizer runs show
+    // the external port dummies right after the resizer, and every stop under a flat engine root. Read right after modelSpecs, so the
+    // rows follow every earlier models row and precede the scenarios. EVIDENCE_MODEL_0 is SITE_3 (LayeredCompoundVectorsSiteRows.java,
+    // deepOutMerged) plus the two edge.thickness options. EVIDENCE_MODEL_1 holds the compound node of EVIDENCE_13, and EVIDENCE_MODEL_2
+    // those of EVIDENCE_14 and EVIDENCE_15 (LayeredCompoundVectorsSites.java), without the crossing minimization options of their roots.
+    // Change each graph together with the one it repeats.
 
     static final String EVIDENCE_MODEL_0 = """
 {"id":"root","x":0,"y":0,"width":0,"height":0,"children":[{"id":"b1","x":0,"y":0,"width":30,"height":30},{"id":"b2","x":0,"y":0,"width":30,"height":30},{"id":"c","x":0,"y":0,"width":30,"height":30,"children":[{"id":"d","x":0,"y":0,"width":30,"height":30,"children":[{"id":"x","x":0,"y":0,"width":30,"height":30,"ports":[{"id":"xp","x":0,"y":0,"width":4,"height":4,"layoutOptions":{"port.side":"EAST"}}]}]}]}],"layoutOptions":{"elk.direction":"RIGHT","hierarchyHandling":"INCLUDE_CHILDREN"},"edges":[{"id":"e1","sources":["xp"],"targets":["b1"],"layoutOptions":{"elk.edge.thickness":"1"}},{"id":"e2","sources":["xp"],"targets":["b2"],"layoutOptions":{"elk.edge.thickness":"3"}}]}""";
+    static final String EVIDENCE_MODEL_1 = """
+{"id":"root","x":0,"y":0,"width":0,"height":0,"children":[{"id":"c","x":0,"y":0,"width":30,"height":30,"children":[{"id":"x","x":0,"y":0,"width":30,"height":30},{"id":"y","x":0,"y":0,"width":30,"height":30}],"layoutOptions":{"hierarchyHandling":"INCLUDE_CHILDREN","nodeSize.constraints":"[MINIMUM_SIZE, PORTS]","nodeSize.minimum":"(300, 250)","portConstraints":"FIXED_SIDE"},"ports":[{"id":"ce","x":0,"y":0,"width":4,"height":4,"layoutOptions":{"port.side":"EAST"}},{"id":"cs","x":0,"y":0,"width":4,"height":4,"layoutOptions":{"port.side":"SOUTH"}}],"edges":[{"id":"e1","sources":["x"],"targets":["y"]},{"id":"e2","sources":["y"],"targets":["ce"]},{"id":"e3","sources":["y"],"targets":["cs"]}]}],"layoutOptions":{"elk.direction":"RIGHT"},"edges":[]}""";
+    static final String EVIDENCE_MODEL_2 = """
+{"id":"root","x":0,"y":0,"width":0,"height":0,"children":[{"id":"cw","x":0,"y":0,"width":30,"height":30,"children":[{"id":"cwx","x":0,"y":0,"width":30,"height":30},{"id":"cwy","x":0,"y":0,"width":30,"height":30}],"layoutOptions":{"hierarchyHandling":"INCLUDE_CHILDREN","nodeSize.constraints":"[MINIMUM_SIZE, PORTS]","nodeSize.minimum":"(300, 1)","portConstraints":"FIXED_SIDE"},"ports":[{"id":"cwe","x":0,"y":0,"width":4,"height":4,"layoutOptions":{"port.side":"EAST"}}],"edges":[{"id":"cwe1","sources":["cwx"],"targets":["cwy"]},{"id":"cwe2","sources":["cwy"],"targets":["cwe"]}]},{"id":"ch","x":0,"y":0,"width":30,"height":30,"children":[{"id":"chx","x":0,"y":0,"width":30,"height":30},{"id":"chy","x":0,"y":0,"width":30,"height":30}],"layoutOptions":{"hierarchyHandling":"INCLUDE_CHILDREN","nodeSize.constraints":"[MINIMUM_SIZE, PORTS]","nodeSize.minimum":"(1, 250)","portConstraints":"FIXED_SIDE"},"ports":[{"id":"chs","x":0,"y":0,"width":4,"height":4,"layoutOptions":{"port.side":"SOUTH"}}],"edges":[{"id":"che1","sources":["chx"],"targets":["chy"]},{"id":"che2","sources":["chy"],"targets":["chs"]}]}],"layoutOptions":{"elk.direction":"RIGHT"},"edges":[]}""";
 
     static final String[][] EVIDENCE_MODEL_ROWS = {
-        {"thickness", EVIDENCE_MODEL_0}
+        {"thickness", EVIDENCE_MODEL_0},
+        {"resizerTopLevelChild", EVIDENCE_MODEL_1},
+        {"resizerTopLevelAxes", EVIDENCE_MODEL_2}
     };
 
     static final String EVIDENCE_MODEL = "evidence";

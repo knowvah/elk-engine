@@ -115,15 +115,17 @@
 //   hierarchical greedy switch arm) runs, and is notified, on the root only, after every nested graph has reached it and paused; then the
 //   nested graphs resume, deepest level first, and the root last. A stop is the state right AFTER such a "finished" notification, in
 //   run order, numbered from 0 (index). The stops are exactly:
-//     1. CompoundGraphPreprocessor on the root (always index 0: a TS replay finds this moment right after compoundGraphPreprocessor.process
-//        returns in doCompoundLayout, before hierarchicalLayout starts);
+//     1. CompoundGraphPreprocessor on the root (index 0 when the engine root is the compound graph; in the resizer runs of "Evidence models"
+//        the stops of a later compound node follow those of the earlier one). A TS replay finds this moment right after
+//        compoundGraphPreprocessor.process returns in doCompoundLayout, before hierarchicalLayout starts;
 //     2. every hierarchy aware processor on the root, in plan order: "P3_NODE_ORDERING/LAYER_SWEEP" (or MEDIAN_LAYER_SWEEP), then
 //        "ONE_SIDED_GREEDY_SWITCH" / "TWO_SIDED_GREEDY_SWITCH" when the root's plan has the hierarchical greedy switch (both are the class
 //        LayerSweepCrossingMinimizer: tell them apart by stop.processor);
 //     3. HIERARCHICAL_NODE_RESIZER on every graph, nested graphs deepest first, the ROOT's last (the root run is a superset of H2's "each
 //        nested graph" wording: the processor also resizes the root graph, and nothing else observes that);
-//     4. CompoundGraphPostprocessor on the root (the last stop: a TS replay finds it right after compoundGraphPostprocessor.process returns,
-//        at the end of doCompoundLayout).
+//     4. CompoundGraphPostprocessor on the root (the last stop of a compound run; in the resizer runs of "Evidence models" the stops of the
+//        next compound node and of the flat root follow). A TS replay finds it right after compoundGraphPostprocessor.process returns, at
+//        the end of doCompoundLayout.
 //   Nothing is selected from a plan: an engine run that makes no compound layout is a recorder bug (stops "skipped: 0" on stderr).
 //   expected = { stop, tree }.
 //     stop = { index: int, levelPath: <level path of the graph the processor ran on>, processor: <positional name as in plans: a member name,
@@ -163,13 +165,27 @@
 //       the TS twin reverses that order to show comparator ties). origEdge = the path of the original LEdge when it is in the tree, else
 //       "orig/<k>" (k = the key's position in the list); edge = the path of CrossHierarchyEdge.getEdge() when in the tree, else
 //       "seg/<k>/<i>" (i = position in the sorted values); graph = the path of CrossHierarchyEdge.getGraph(); type = PortType name
-//       (INPUT, OUTPUT, UNDEFINED). Null when the property is not set (never after the first stop).
+//       (INPUT, OUTPUT, UNDEFINED). Null when the property is not set: at every stop of a flat layered run
+//       (the root of the resizer runs, see "Evidence models"), and at no stop of a compound run.
 //   The row's input and options are those of a full row; the stops of one run share them.
-//   Evidence models (issues #60 and #165, EVIDENCE_MODEL_ROWS, model id "evidence", the variant names the graph; right after every models
-//   row above, so none of them changes or moves). Inline graphs (input = { elk }, options = {}), every stop of the run recorded as above:
+//   Evidence models (issues #60, #165 and #237, EVIDENCE_MODEL_ROWS, model id "evidence", the variant names the graph; right after every
+//   models row above, so none of them changes or moves). Inline graphs (input = { elk }, options = {}), every stop of the run recorded as above:
 //     thickness             deepOutMerged (sites) with elk.edge.thickness 1 on e1 and 3 on e2. The merged dummy edges carry the larger
 //                           thickness (CompoundGraphPreprocessor.java:792-794) at every stop before the postprocessor, which removes them:
 //                           the last stop and the export do not show it.
+//     resizerTopLevelChild  a root WITHOUT INCLUDE_CHILDREN holding one compound node c (hierarchyHandling INCLUDE_CHILDREN,
+//                           nodeSize.constraints [MINIMUM_SIZE, PORTS], nodeSize.minimum (300, 250), portConstraints FIXED_SIDE, an EAST
+//                           port ce and a SOUTH port cs, children x, y, edges x -> y, y -> ce, y -> cs). c's graph is the top-level graph
+//                           of its own compound run and has no parent LNode, so HierarchicalNodeResizingProcessor skips graphLayoutToNode
+//                           and the external port dummies keep the position resizeGraphNoReallyIMeanIt gave them (java:207-220): the
+//                           stops of the resizer and of the postprocessor on c show it; in a nested graph getExternalPortPosition
+//                           overwrites the same coordinate in the same call.
+//     resizerTopLevelAxes   the same with two compound nodes: cw (minimum (300, 1), one EAST port: only the width grows) and ch (minimum
+//                           (1, 250), one SOUTH port: only the height grows), for the two operands of the guard at java:205.
+//   The two resizer runs are the only models runs whose engine root is not the compound graph. Their stops are those of items 1-4 for
+//   each compound node, in the order the engine lays the nodes out (levelPath names the node), followed by the hierarchy aware
+//   processors of the FLAT layout of the root (item 2 on a graph that is the root of an ordinary run: "P3_NODE_ORDERING/LAYER_SWEEP" and
+//   the greedy switch, once per connected component). stopProcessor and StopRecorder are unchanged: they record these as they always did.
 //
 // Group scenarios, id scenarios/<Class>/<name>/<direction>: inline compound graphs of 3 to 12 nodes run as above (INCLUDE_CHILDREN set in the
 //   graph at the root; children inherit it), in all four directions RIGHT, LEFT, DOWN, UP for parent-to-child, child-to-parent, both,
@@ -279,8 +295,9 @@
 //                                                     resizeGraphNoReallyIMeanIt shifted (java:203-220, the guard at :205): the tree at
 //                                                     the last stop, the postprocessor on that node, shows it. In a nested graph
 //                                                     getExternalPortPosition overwrites the same coordinate in the same call, and the
-//                                                     export never shows it. These are the only rows whose engine root is not the
-//                                                     compound graph: levelPath and the plans name the compound node.
+//                                                     export never shows it. The engine root of these rows is not the compound
+//                                                     graph (as in the two resizer runs of "Evidence models", group models):
+//                                                     levelPath and the plans name the compound node.
 //     sites/ElkLayered/recursiveWork (kind worked)    the graph of fixedSideOut (two levels: root and c) under a WorkRecorder.
 //
 // ORACLE THROWS: a row whose oracle run throws inside ELK (the first frame outside this program is an org.eclipse.elk frame) is not

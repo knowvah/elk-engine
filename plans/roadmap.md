@@ -6310,3 +6310,23 @@ loudly only with `dot`; without it the sweep exits 0. `docs/conformance.md` § 5
 `sweep.sh` names on stderr what the retarget tier leaves out, and refuses a `--filter` that matches no case: it used to replace the
 sweep directory by an empty one. `listAlgorithms` has a time limit and reports why `run.sh` did not run.
 <!-- Code review: "all `oracle-error`" rests on a sample with `dot` on PATH. Revisit if Graphviz cases are swept (#254). -->
+
+## Revision 2026-12-22 (compound-resizer-rows)
+
+Appended; no earlier line is edited. Queue mission for #237, on `chore/issue-queue` (plan and journal in
+`plans/compound-resizer-rows/`). Recorder input, one ref, tests and prose only: no shipped code changes.
+
+**1. The 18 withheld `models` rows are in `layered-compound.json`:** `models/evidence/<stop>/resizerTopLevelChild` (6) and
+`…/resizerTopLevelAxes` (12). The ref goes from 567 to 585 rows and from 12,772,159 to 12,908,821 bytes; every earlier row is
+identical and in its order. The port equals the oracle on all 18. They show the shift of the EAST and SOUTH external port dummies
+right after the resizer. The landed `sites` rows catch the same mutants at the last stop.
+
+**2. Two ref checks changed, as the maintainer ruled on #237.** They assumed that the engine root is the compound graph. They now
+derive the expected levels and the expected `crossHierarchyMap` from the top level of the recorded tree. Altered copies of the ref (a
+level dropped, a map removed or added) still fail them. The inventory of preprocessor stops grew from 11 to 14, and only the stops
+whose engine root is the compound graph must be at index 0.
+
+**3. The withheld patch has been used:** `plans/compound-models-rows/withheld/resizer-models-rows.patch` stays as history and no
+longer applies. #248 records the ref again when the pin moves.
+
+Filed: nothing. Gates 1-7 green (journal).
