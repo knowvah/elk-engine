@@ -157,8 +157,8 @@ export class BKCompactor implements ICompactor {
         // further compact the drawing (the block's non-root nodes will be processed later by
         // this loop and will thus use the updated y position calculated here)
         if (v === bal.root[v.id]) {
-          // Unboxed (`:142`): a cycle in the class graph leaves the shift null. Blocks that cross give one; `BKAligner`
-          // was found to build none (a search, not a proof), so no layout run is known to get here with a null.
+          // Unboxed (`:142`): a cycle in the class graph can leave the shift null. Layer unzipping on a layer with an
+          // edge inside it can give such a cycle (knowvah/elk#55), so a layout can throw here, as in Java.
           const sinkShift = unboxDouble(bal.shift[bal.sink[v.id]!.id], '"bal.shift[bal.sink[v.id].id]"');
 
           if (

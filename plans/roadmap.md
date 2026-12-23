@@ -6330,3 +6330,22 @@ whose engine root is the compound graph must be at index 0.
 longer applies. #248 records the ref again when the pin moves.
 
 Filed: nothing. Gates 1-7 green (journal).
+
+## Revision 2026-12-22 (null-shift-comment)
+
+Appended; no earlier line is edited. Queue mission for #239, on `chore/issue-queue` (plan and journal in
+`plans/null-shift-comment/`). Two comments only: no code, assertion, test title or ref changes.
+
+**1. The comment over the unboxed class shift in `BKCompactor.ts` is corrected.** It said that no layout run is known to get there
+with a null. Layer unzipping on a layer with an edge inside it can give one (knowvah/elk#55, found under #148), so a layout can throw
+at `BKCompactor.java:142`, as in Java.
+
+**2. The comment over the null-shift test in `BKCompactor.test.ts` made the same claim** and now names
+`AlternatingLayerUnzipperSites.test.ts`, which pins the layouts that throw.
+
+Filed: nothing. Gates 1-7 green (journal).
+
+**3. After the review.** Two claims above are too strong. A cycle in the class graph can leave a class shift null, but does not always: a
+class on it gets a shift when a class off the cycle, already placed, has an edge to it. And `AlternatingLayerUnzipperSites.test.ts` pins two
+graphs that throw, not all of them: in the corpus runs of #148, 66 to 92 models throw there, by router. Both comments now say so. Filed:
+#261 (`follow-up`), `docs/conformance.md` has the same "always".
