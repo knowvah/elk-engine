@@ -2,14 +2,16 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-// The package name resolves to the entry module, as tsconfig.json `paths` does, so tests and examples import it the
-// way a consumer does.
+// The package name and its subpath resolve to the entry modules, as tsconfig.json `paths` does, so tests and examples
+// import them the way a consumer does. The subpath comes first: a string alias also matches `<name>/…`, and the first
+// match wins.
 const PACKAGE_ENTRY = fileURLToPath(new URL('./src/index.ts', import.meta.url));
+const GRAPHVIZ_ENTRY = fileURLToPath(new URL('./src/graphviz.ts', import.meta.url));
 
 // A project of the root vitest.config.ts (AD-18): coverage is configured there, as vitest allows it only at the root.
 export default defineConfig({
   resolve: {
-    alias: { '@knowvah/elk-engine': PACKAGE_ENTRY },
+    alias: { '@knowvah/elk-engine/graphviz': GRAPHVIZ_ENTRY, '@knowvah/elk-engine': PACKAGE_ENTRY },
   },
   test: {
     name: 'elk-engine',

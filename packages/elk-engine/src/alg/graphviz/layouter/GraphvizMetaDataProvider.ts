@@ -19,6 +19,8 @@ import { NeatoOptions } from './NeatoOptions.js';
 import { TwopiOptions } from './TwopiOptions.js';
 
 /**
+ * Registers the algorithms of this bundle, which work through the `runner`, and their options.
+ *
  * @see org.eclipse.elk.alg.graphviz.layouter/src-gen/org/eclipse/elk/alg/graphviz/layouter/GraphvizMetaDataProvider.java
  */
 export class GraphvizMetaDataProvider implements ILayoutMetaDataProvider {
@@ -185,6 +187,10 @@ export class GraphvizMetaDataProvider implements ILayoutMetaDataProvider {
     null,
   );
 
+  /**
+   * @param runner handed to the layout provider of each algorithm; see {@link GraphvizRunner}. It is not
+   * checked here: a value of another type fails in the first layout.
+   */
   constructor(private readonly runner: GraphvizRunner) {}
 
   apply(registry: ILayoutMetaDataProvider.Registry): void {

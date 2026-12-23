@@ -201,7 +201,8 @@ constructor parameter:
 For a bundle in the table, every generated class takes the parameter and passes it on. The emitted shape is a
 parameter property, port-local (the Java classes have no such constructor):
 
-- the metadata class, each `*Options` class and each `*Factory`: `constructor(private readonly runner: GraphvizRunner) {}`;
+- the metadata class, each `*Options` class and each `*Factory`: `constructor(private readonly runner: GraphvizRunner) {}`
+  (the metadata class, which a consumer constructs, also gets a description and a `@param`);
 - `GraphvizMetaDataProvider.apply`: `new DotOptions(this.runner).apply(registry);` and the same for `NeatoOptions`,
   `FdpOptions`, `TwopiOptions` and `CircoOptions`;
 - each `*Options.apply`: `.providerFactory(new DotFactory(this.runner))`;

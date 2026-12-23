@@ -2931,8 +2931,8 @@ Port: `src/alg/graphviz/layouter` (`alg.graphviz.layouter`, "ELK Layout Bridge f
 graphviz-layouter, #177 and #178 items 1-3; design and runbook in
 [graphviz-layouter.md](architecture/graphviz-layouter.md)). Graphviz runs behind a caller-supplied `GraphvizRunner`
 (AD-17 point 2), and the five `org.eclipse.elk.graphviz.*` algorithms are registered only through
-`LayoutMetaDataService.getInstance().registerLayoutMetaDataProviders(new GraphvizMetaDataProvider(runner))`. Nothing is
-exported: the public entry point is #247.
+`LayoutMetaDataService.getInstance().registerLayoutMetaDataProviders(new GraphvizMetaDataProvider(runner))`. The
+provider is exported from `@knowvah/elk-engine/graphviz`.
 
 **What is compared.** All refs were recorded before the code that replays them (AD-13); counts are recomputed from
 the refs, and each replay asserts its count.
@@ -2985,8 +2985,9 @@ citing the Java and an oracle probe. Re-recording with a full capture is #249.
 dot-engine's bar (AD-17, the one exemption from 1e-6) and pinning Graphviz in the oracle build; they wait for
 knowvah/dot-engine#220.
 
-**Upstream typos (CLAUDE.md carve-out).** None corrected: the journal records no prose typo in the bundle's strings.
-The Javadoc's doubled period in `GraphvizException` ("layout..") is a comment, noted in its TSDoc and not reproduced.
+**Upstream typos (CLAUDE.md carve-out).** None in the bundle's strings. Two in the Javadoc of `GraphvizException`, which is
+public reference text here, so both are corrected: "Represents errors that occurs while calling" (`GraphvizException.java`)
+is "errors that occur", and the doubled period ("layout..") is single. The port site has a comment naming the upstream text.
 
 **Regenerate.** `tools/vectors/graphviz-layouter-vectors.sh test/golden/refs/java` (`ELK_VECTORS_CACHE=off` for a cold
 run); a differing rerun is a defect to diagnose, never a ref to accept.

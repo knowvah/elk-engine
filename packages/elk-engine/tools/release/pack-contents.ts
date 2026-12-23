@@ -26,7 +26,7 @@ export interface PackResult {
   readonly files: readonly string[];
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
@@ -74,4 +74,30 @@ export function checkPackContents(files: readonly string[]): string[] {
   const present = new Set(files);
   const missing = REQUIRED_FILES.filter((file) => !present.has(file)).map((file) => `missing required file: ${file}`);
   return [...missing, ...files.flatMap(forbiddenProblems)];
+}
+
+/** The problems of one value of an `exports` map: a target, conditions (they nest), or `null` for a blocked subpath. */
+function targetProblems(value: unknown, where: string, present: ReadonlySet<string>): string[] {
+  if (value === null) return [];
+  if (typeof value === 'string') {
+    const file = value.replace(/^\.\//, '');
+    return present.has(file) ? [] : [`missing target of ${where}: ${file}`];
+  }
+  if (!isRecord(value)) return [`unsupported target of ${where}: ${JSON.stringify(value)}`];
+  return Object.entries(value).flatMap(([condition, nested]) =>
+    targetProblems(nested, `${where}.${condition}`, present),
+  );
+}
+
+/**
+ * The `exports` targets that a tarball lacks, in map order. Derived from the `exports` map of `package.json` (per
+ * subpath, a target or its conditions), so a new entry is checked without an edit here. An importer of a missing target
+ * gets `ERR_MODULE_NOT_FOUND`.
+ */
+export function missingExportTargets(exportsMap: unknown, files: readonly string[]): string[] {
+  if (!isRecord(exportsMap)) return ['package.json has no exports map'];
+  const present = new Set(files);
+  return Object.entries(exportsMap).flatMap(([subpath, value]) =>
+    targetProblems(value, `exports["${subpath}"]`, present),
+  );
 }

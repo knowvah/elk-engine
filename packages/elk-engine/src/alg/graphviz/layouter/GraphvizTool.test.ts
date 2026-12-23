@@ -212,6 +212,25 @@ describe('GraphvizTool.run', () => {
     );
   });
 
+  it('observes the promise of an async runner, so its rejection is not left unhandled', async () => {
+    const unhandled: unknown[] = [];
+    const listener = (reason: unknown): void => {
+      unhandled.push(reason);
+    };
+    process.on('unhandledRejection', listener);
+    try {
+      const runner = (() => Promise.reject(new Error('late'))) as unknown as GraphvizRunner;
+      expect(() => new GraphvizTool(Command.DOT, runner).run(REQUEST)).toThrow(
+        new GraphvizException('The Graphviz runner must return a string synchronously, but returned object.'),
+      );
+      // Node reports an unhandled rejection after the microtasks, before the next timer.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    } finally {
+      process.off('unhandledRejection', listener);
+    }
+    expect(unhandled).toEqual([]);
+  });
+
   it('returns the garbage and no-graph fixtures unchanged, for the caller to reject', () => {
     expect(filter(fixture('graphviz-layouter-output/hand-written/garbage.dot'))).toBe('this is not DOT output\n');
     expect(filter(fixture('graphviz-layouter-output/hand-written/no-graph.dot'))).toBe(

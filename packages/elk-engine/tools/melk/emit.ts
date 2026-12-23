@@ -30,7 +30,9 @@ import {
   contextOfOption,
   fileContext,
   heldComment,
+  documentedConstructor,
   injectedArgument,
+  injectedClassDoc,
   injectedConstructor,
   lazyConstant,
   quoted,
@@ -283,11 +285,11 @@ function bundleSource(bundle: ResolvedBundle, file: string, opts: EmitOptions): 
     ...algorithmStatements(bundle, held, context),
   ];
   const upstream = loadUpstreamPaths().get(bundle.file);
-  const doc = [seeTag(definingBundleId(upstream), bundle.bundleClass)];
+  const doc = [...injectedClassDoc(context.injected), seeTag(definingBundleId(upstream), bundle.bundleClass)];
   const members = [
     ...constants,
     ...dependencyConstants,
-    ...injectedConstructor(context.injected, context.imports),
+    ...documentedConstructor(context.injected, context.imports),
     applyMethod(statements, context),
   ];
   return assemble(bundle.file, context, [classDeclaration(localName(bundle.bundleClass), doc, members, context)]);

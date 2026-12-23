@@ -28,7 +28,7 @@ npm run format:check   # prettier --check .
 npm run typecheck      # native TypeScript, must be clean
 npm run coverage       # npm test + 90% line/branch/function/statement coverage, in total and per file
 npm run publish:check  # typecheck, build, npm pack --dry-run (publishes nothing)
-npm run pack:smoke     # pack, install the tarball in a clean project, import it
+npm run pack:smoke     # pack, install the tarball in a clean project, lay out through both entries, type-check
 npm run docs:build     # docs site: API reference, locale completeness, dead links, showcase and parity pages
 npm run docs:linkcheck # internal links and fragments of the built site
 ```
@@ -157,7 +157,7 @@ Before a release-relevant change, these show what would ship without publishing 
 
 ```bash
 npm run publish:check   # typecheck, build, npm pack --dry-run
-npm run pack:smoke      # pack, install the tarball in a clean project, import it
+npm run pack:smoke      # pack, install the tarball in a clean project, lay out through both entries, type-check
 ```
 
 ## Documentation

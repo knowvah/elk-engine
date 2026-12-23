@@ -65,8 +65,11 @@ jobs:
       # the file list of the tarball stay valid.
       - run: npm run publish:check
       # Packs the tarball, checks its file list (required files present, no
-      # tests, plans or docs), installs it offline into a clean project and
-      # imports it by package name.
+      # tests, plans or docs), installs it offline into a clean project,
+      # imports it by package name and lays out a graph. Then it registers a
+      # Graphviz runner through `/graphviz` and lays out through the root, in
+      # both import orders: a failure there means that the two entries no longer
+      # share one registry. Last, it type-checks the example of that entry.
       - run: npm run pack:smoke
       # PR gate for the docs site: locale completeness, dead links, and the
       # generated showcase and parity pages all fail the build. `docs:build`

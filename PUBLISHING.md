@@ -17,14 +17,14 @@ hand again.
 
 ## What is in place
 
-| Piece                                              | State                                                                                               |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `packages/elk-engine/.releaserc.json`              | Branch `main`, tags `v<version>`, plugins commit-analyzer, release-notes-generator, npm, github     |
-| `.github/workflows/release.yml`                    | Runs on every push to `main`, job limited to `main`, environment `release`                          |
-| `packages/elk-engine/package.json` `publishConfig` | `access: public`; `registry` and `@knowvah:registry` both `https://registry.npmjs.org/` (see below) |
-| `npm run publish:check`                            | Typecheck, build, `npm pack --dry-run`: shows exactly what would ship                               |
-| `npm run pack:smoke`                               | Packs the tarball, installs it in a clean project, imports it; with `--entry`, lays out a graph     |
-| `prepublishOnly`                                   | Typecheck and build before any publish, so a stale `dist/` cannot ship                              |
+| Piece                                              | State                                                                                                                                                                                      |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/elk-engine/.releaserc.json`              | Branch `main`, tags `v<version>`, plugins commit-analyzer, release-notes-generator, npm, github                                                                                            |
+| `.github/workflows/release.yml`                    | Runs on every push to `main`, job limited to `main`, environment `release`                                                                                                                 |
+| `packages/elk-engine/package.json` `publishConfig` | `access: public`; `registry` and `@knowvah:registry` both `https://registry.npmjs.org/` (see below)                                                                                        |
+| `npm run publish:check`                            | Typecheck, build, `npm pack --dry-run`: shows exactly what would ship                                                                                                                      |
+| `npm run pack:smoke`                               | Packs the tarball, installs it in a clean project, imports it, lays out a graph, lays out with a Graphviz runner registered through `/graphviz`, and type-checks the example of that entry |
+| `prepublishOnly`                                   | Typecheck and build before any publish, so a stale `dist/` cannot ship                                                                                                                     |
 
 **Why the two registry pins matter.** The repository's `.npmrc` maps the `@knowvah` scope to GitHub Packages, because
 the docs theme installs from there. npm prefers a scope registry over `registry`, so without
@@ -39,8 +39,7 @@ Done for 1.0.0, before the monorepo layout (AD-18). Run again today, its command
 ### 1. Rule on the export surface
 
 Accept, amend or reject `docs/architecture/public-api.md` ([#90](https://github.com/knowvah/elk-engine/issues/90)) and apply its "On acceptance" steps, so that `src/index.ts`
-exports the surface. Until then the package builds to an empty module. `npm run pack:smoke` and
-`npm run pack:smoke -- --entry test/public-api/candidate-index.ts` show the difference.
+exports the surface. Until then the package builds to an empty module.
 
 ### 2. Choose the first version
 
@@ -60,7 +59,7 @@ package's settings page, which exists only once the package does, so the first p
 ```sh
 git checkout main && git pull            # publish from the merged tree
 npm run publish:check                    # typecheck + build + the dry-run file list
-npm run pack:smoke                       # the tarball installs and imports in a clean project
+npm run pack:smoke                       # the tarball installs, lays out and type-checks in a clean project
 npm version <first-version> --no-git-tag-version   # sets package.json for this publish only
 npm login                                # once per machine
 npm publish                              # prompts for the 2FA one-time password
@@ -161,16 +160,22 @@ then publishes):
 
 ## What gets published
 
-`package.json` `files`: `dist/` (the esbuild ESM bundle `dist/index.js`, its source map, and the `.d.ts` tree),
-`src/` without tests, and `NOTICE.md`. npm always adds `package.json`, `README.md` and `LICENSE` (EPL-2.0). The 1.0.0
-tarball holds 4,221 files, 4.5 MB packed, 23.4 MB unpacked (the source map is 7.6 MB of that).
+`package.json` `files`: `dist/` (the esbuild ESM output, its source maps, and the `.d.ts` tree), `src/` without tests,
+and `NOTICE.md`. npm always adds `package.json`, `README.md` and `LICENSE` (EPL-2.0). On 2026-12-22 the tarball holds
+4,444 files, 4.9 MB packed, 25.8 MB unpacked (the three source maps of the bundles are 9.0 MB of that).
 
-| import                | bundle          | types             |
-| --------------------- | --------------- | ----------------- |
-| `@knowvah/elk-engine` | `dist/index.js` | `dist/index.d.ts` |
+| import                         | bundle                      | types                |
+| ------------------------------ | --------------------------- | -------------------- |
+| `@knowvah/elk-engine`          | `dist/index.js` (3.3 MB)    | `dist/index.d.ts`    |
+| `@knowvah/elk-engine/graphviz` | `dist/graphviz.js` (0.4 MB) | `dist/graphviz.d.ts` |
 
-There is one entry point and there are no runtime dependencies. The `exports` map blocks deep imports such as
-`@knowvah/elk-engine/src/...`, so only what `src/index.ts` exports is API.
+Both bundles import one shared `dist/chunk-<hash>.js` (0.6 MB), so they use the same algorithm registry. **`dist/index.js`
+does not work alone**: whoever copies the file out of the package must copy the chunk too. An import by package name, and
+a CDN that serves the whole package, need nothing. `npm run build` empties `dist/` first, because the chunk's name
+changes with its content and an old one would ship.
+
+There are no runtime dependencies. The `exports` map blocks deep imports such as `@knowvah/elk-engine/src/...`, so only
+what `src/index.ts` and `src/graphviz.ts` export is API.
 
 ## Removing a published version
 

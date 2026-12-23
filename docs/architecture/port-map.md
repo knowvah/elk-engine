@@ -615,7 +615,8 @@ There is no JUnit plugin; the evidence is six JVM vector files and a local expor
 | `util` (`ForkedOutputStream`, `ForwardingInputStream`)                               | none                                                                   | not ported: debug-mode tees only (D9)                                                                                          |
 
 Status: ported (mission graphviz-layouter, #95 step 3; #177 and #178 items 1-3); runner contract, registration,
-failure modes, evidence and runbook in [graphviz-layouter.md](graphviz-layouter.md). Nothing is exported (#247).
+failure modes, evidence and runbook in [graphviz-layouter.md](graphviz-layouter.md). Exported from
+`@knowvah/elk-engine/graphviz`: `GraphvizMetaDataProvider`, `GraphvizException` and `GraphvizRunner`.
 There is no JUnit plugin; the evidence is `graphviz-layouter.json` (47 rows), six provider keys of `metadata.json`
 and the 55 `layouter-*` rows of `graphviz-dot-export.json`. 11 TS source files (6 generated) and 6 colocated test
 files.

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   checkPackContents,
   FORBIDDEN_PREFIXES,
+  missingExportTargets,
   parsePackJson,
   REQUIRED_FILES,
 } from '../../tools/release/pack-contents.js';
@@ -68,6 +69,49 @@ describe('checkPackContents', () => {
       'forbidden test file: test/a.test.ts',
       'forbidden path (plans/): plans/x.md',
     ]);
+  });
+});
+
+describe('missingExportTargets', () => {
+  const EXPORTS = {
+    '.': { types: './dist/index.d.ts', default: './dist/index.js' },
+    './graphviz': { types: './dist/graphviz.d.ts', default: './dist/graphviz.js' },
+  };
+
+  it('accepts a tarball that holds every target', () => {
+    expect(missingExportTargets(EXPORTS, [...GOOD, 'dist/graphviz.js', 'dist/graphviz.d.ts'])).toEqual([]);
+  });
+
+  it('names each missing target with its subpath and condition, in map order', () => {
+    expect(missingExportTargets(EXPORTS, GOOD)).toEqual([
+      'missing target of exports["./graphviz"].types: dist/graphviz.d.ts',
+      'missing target of exports["./graphviz"].default: dist/graphviz.js',
+    ]);
+  });
+});
+
+describe('missingExportTargets over the other shapes of an exports map', () => {
+  it('reads a subpath whose value is the target itself', () => {
+    const map = { './package.json': './package.json', './x': './dist/x.js' };
+    expect(missingExportTargets(map, GOOD)).toEqual(['missing target of exports["./x"]: dist/x.js']);
+  });
+
+  it('reads nested conditions and names the whole path of a missing one', () => {
+    const map = {
+      '.': { import: { types: './dist/index.d.ts', default: './dist/no.js' }, default: './dist/index.js' },
+    };
+    expect(missingExportTargets(map, GOOD)).toEqual(['missing target of exports["."].import.default: dist/no.js']);
+  });
+
+  it('skips a subpath that is blocked with null', () => {
+    expect(missingExportTargets({ './internal': null }, GOOD)).toEqual([]);
+  });
+
+  it('names a value it cannot read, and a missing map', () => {
+    expect(missingExportTargets({ './x': ['./dist/x.js'] }, GOOD)).toEqual([
+      'unsupported target of exports["./x"]: ["./dist/x.js"]',
+    ]);
+    expect(missingExportTargets(undefined, GOOD)).toEqual(['package.json has no exports map']);
   });
 });
 

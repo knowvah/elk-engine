@@ -26,7 +26,7 @@
     "docs:brand": "node docs-site/copy-brand-assets.mjs",
     "docs:copy-goldens": "node docs-site/copy-goldens.mjs",
     "docs:copy-reports": "node docs-site/copy-reports.mjs",
-    "docs:api": "npm ci --prefix packages/elk-engine/tools/typedoc --no-audit --no-fund && packages/elk-engine/tools/typedoc/node_modules/.bin/typedoc --options packages/elk-engine/tools/typedoc/typedoc.json",
+    "docs:api": "bash packages/elk-engine/tools/typedoc/build.sh",
     "docs:dev": "npm run docs:brand && npm run docs:copy-goldens && npm run docs:copy-reports && npm run docs:i18n-hashes && npm run docs:api && vitepress dev docs-site",
     "docs:build": "npm run docs:brand && npm run docs:copy-goldens && npm run docs:copy-reports && npm run docs:i18n-hashes && npm run docs:api && vitepress build docs-site",
     "docs:linkcheck": "linkinator . guide/getting-started.html reference/ --config docs-site/linkinator.config.json",

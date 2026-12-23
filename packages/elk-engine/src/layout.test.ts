@@ -79,6 +79,22 @@ describe('layout(json, options?) (AD-14 amendment)', () => {
     expect(rightServer?.x).toBeGreaterThan(rightClient?.x ?? Number.POSITIVE_INFINITY);
   });
 
+  it('merges options.layoutOptions into JSON text: they win over its own root options, which are kept', async () => {
+    const own = {
+      'elk.algorithm': 'layered',
+      [DIRECTION_KEY]: 'RIGHT',
+      'elk.padding': '[top=0,left=50,bottom=0,right=0]',
+    };
+    const text = JSON.stringify({ ...input(), layoutOptions: own });
+    const rootOptions = { ...own, [DIRECTION_KEY]: DIRECTION_DOWN };
+    const merged = await layout(text, { layoutOptions: { [DIRECTION_KEY]: DIRECTION_DOWN } });
+    const compared = compareLayout(await layout({ ...input(), layoutOptions: rootOptions }), merged);
+    expect(formatDiffs(compared.diffs)).toBe('');
+    const [client, server] = childrenOf(merged);
+    expect(server?.y).toBeGreaterThan(client?.y ?? Number.POSITIVE_INFINITY);
+    expect(Math.min(...childrenOf(merged).map((node) => node.x))).toBe(50);
+  });
+
   it('rejects, rather than throws, for text that is not ELK JSON', async () => {
     const pending = layout('{');
     expect(pending).toBeInstanceOf(Promise);

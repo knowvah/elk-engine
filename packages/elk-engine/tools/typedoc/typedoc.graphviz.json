@@ -1,0 +1,9 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "extends": ["./typedoc.json"],
+  "name": "@knowvah/elk-engine/graphviz",
+  "entryPoints": ["../../src/graphviz.ts"],
+  "out": "../../../../docs-site/reference/graphviz",
+  "readme": "none",
+  "mergeReadme": false
+}

@@ -43,6 +43,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./graphviz": {
+      "types": "./dist/graphviz.d.ts",
+      "default": "./dist/graphviz.js"
     }
   },
   "scripts": {
@@ -51,8 +55,9 @@
     "codeql": "bash tools/codeql/scan.sh",
     "melk:generate": "tsx tools/melk/generate.ts",
     "test": "vitest run",
-    "build": "npm run build:js && npm run build:types",
-    "build:js": "esbuild src/index.ts --bundle --format=esm --sourcemap --outfile=dist/index.js",
+    "build": "npm run build:clean && npm run build:js && npm run build:types",
+    "build:clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build:js": "esbuild src/index.ts src/graphviz.ts --bundle --format=esm --sourcemap --splitting --outdir=dist",
     "build:types": "tsc -p tsconfig.build.json",
     "publish:check": "npm run typecheck && npm run build && npm pack --dry-run",
     "pack:smoke": "tsx tools/release/pack-smoke.ts",

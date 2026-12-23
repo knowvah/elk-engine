@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { repoRoot } from '../test/corpus/corpus.js';
+import { exportRows, exportStatements, KIND_VALUE, type ExportRow } from '../test/helpers/export-surface.js';
 import { REPO_ROOT } from '../tools/repo-root.js';
 import * as candidate from './index.js';
 import type { ElkJsonGraph } from './index.js';
@@ -16,57 +17,21 @@ const PROPOSAL_FILE = path.join(REPO_ROOT, 'docs', 'architecture', 'public-api.m
 const CANDIDATE_FILE = path.join(ROOT, 'src', 'index.ts');
 const PORT_LOCAL_TIER = '5';
 const PACKAGE_NAME = '@knowvah/elk-engine';
-const KIND_VALUE = 'value';
-const KIND_TYPE = 'type';
 const LAYERED_ID = 'org.eclipse.elk.layered';
 const NODE_SIZE = 30;
 const JAVA_SEE_PREFIX = 'org.eclipse.elk.';
 const JAVA_SEE_SUFFIX = '.java';
 const SRC_PREFIX = 'src/';
 
-interface ExportRow {
-  readonly name: string;
-  readonly kind: string;
-  readonly tier: string;
-  readonly module: string;
-  readonly see: string;
-  readonly why: string;
-}
-
-function unquote(cell: string): string {
-  return cell.replaceAll('`', '').trim();
-}
+/** The columns of the root's table. */
+const COLUMNS = ['name', 'kind', 'tier', 'module', 'see', 'why'] as const;
 
 /** The export rows of the proposal: table lines whose first cell is a code-quoted name and whose second is a kind. */
-function proposalRows(): readonly ExportRow[] {
-  const rows: ExportRow[] = [];
-  for (const line of readFileSync(PROPOSAL_FILE, 'utf8').split('\n')) {
-    const cells = line.split('|').map((cell) => cell.trim());
-    const [, name, kind, tier, module, see, why] = cells;
-    if (name === undefined || !name.startsWith('`') || (kind !== KIND_VALUE && kind !== KIND_TYPE)) continue;
-    rows.push({
-      name: unquote(name),
-      kind,
-      tier: tier ?? '',
-      module: unquote(module ?? ''),
-      see: unquote(see ?? ''),
-      why: why ?? '',
-    });
-  }
-  return rows;
-}
+const proposalRows = (): readonly ExportRow[] => exportRows(readFileSync(PROPOSAL_FILE, 'utf8').split('\n'), COLUMNS);
 
 /** The export statements of the candidate, from its source: `[name, kind, module]` in file order. */
-function candidateStatements(): readonly (readonly [string, string, string])[] {
-  const statement = new RegExp('^export (type )?\\{ (\\w+) \\} from \\x27\\./([^\\x27]+)\\.js\\x27;$');
-  const found: [string, string, string][] = [];
-  for (const line of readFileSync(CANDIDATE_FILE, 'utf8').split('\n')) {
-    const match = statement.exec(line);
-    if (match === null) continue;
-    found.push([match[2] ?? '', match[1] === undefined ? KIND_VALUE : KIND_TYPE, `${SRC_PREFIX}${match[3] ?? ''}.ts`]);
-  }
-  return found;
-}
+const candidateStatements = (): readonly (readonly [string, string, string])[] =>
+  exportStatements(readFileSync(CANDIDATE_FILE, 'utf8')).map(({ name, kind, module }) => [name, kind, module]);
 
 const rows = proposalRows();
 

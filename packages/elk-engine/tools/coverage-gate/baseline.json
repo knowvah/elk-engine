@@ -1462,18 +1462,6 @@
     "issue": 232
   },
   {
-    "file": "packages/elk-engine/src/layout.ts",
-    "coverage": {
-      "lines": 100,
-      "statements": 100,
-      "branches": 87.5,
-      "functions": 100
-    },
-    "reason": "needs-evidence",
-    "note": "Extra layout options together with a graph given as a JSON string (port-local API).",
-    "issue": 233
-  },
-  {
     "file": "packages/elk-engine/src/xtext/conversion/impl/INTValueConverter.ts",
     "coverage": {
       "lines": 92.3,

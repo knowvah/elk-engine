@@ -114,7 +114,8 @@ Graphviz layouter (`alg.graphviz.layouter`, `GraphvizLayoutProvider`): the five 
 algorithms serialize the graph to DOT through `LayoutDotExporter`, hand the text to a caller-supplied
 `GraphvizRunner` in place of ELK's Graphviz process, and read the laid-out DOT back. They are registered only by
 `LayoutMetaDataService.getInstance().registerLayoutMetaDataProviders(new GraphvizMetaDataProvider(runner))`; without
-it a Graphviz algorithm id fails with `Layout algorithm '…' not found`. Nothing is exported yet (#247); see
+it a Graphviz algorithm id fails with `Layout algorithm '…' not found`. The provider, the runner type and
+`GraphvizException` are exported from a second entry, `@knowvah/elk-engine/graphviz`; see
 [graphviz-layouter.md](graphviz-layouter.md).
 
 ## Tech stack
@@ -139,11 +140,11 @@ allowlist.
 Added by roadmap row 12; decisions DP1 to DP9 in
 [`plans/docs-publish-prep/decisions.md`](../../plans/docs-publish-prep/decisions.md). `1.0.0` was published on 2026-11-23.
 
-| Piece          | What it is                                                                                                                                                                          |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Export surface | Accepted (2026-11-23), listed in [public-api.md](public-api.md) and held equal to `src/index.ts` by `src/index.test.ts`; frozen at `1.0.0`, the first npm publish (AD-14)           |
-| API reference  | `npm run docs:api`: typedoc in the private package `tools/typedoc/` with TypeScript 6 of its own (typedoc has no TypeScript 7 release, AD-6), into the generated `/reference/`      |
-| Examples       | `test/docs/examples/*.ts`, shown on the site's getting-started page as snippets and compared with oracle refs (`test/golden/refs/elk-examples/`, `regen-goldens.sh --set examples`) |
-| Link check     | `npm run docs:linkcheck`: linkinator over the built site, internal links and fragments, in CI; external links weekly (`links.yml`)                                                  |
-| Pack rehearsal | `npm run pack:smoke`: pack, check the file list, install offline into a clean project, import, lay out an example there and compare it with its oracle ref                          |
-| Release        | semantic-release configuration and `release.yml`, run on every push to `main`; runbook in [`PUBLISHING.md`](../../PUBLISHING.md)                                                    |
+| Piece          | What it is                                                                                                                                                                                                                                                                                    |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Export surface | Accepted (2026-11-23), listed in [public-api.md](public-api.md) and held equal to `src/index.ts` by `src/index.test.ts`; frozen at `1.0.0`, the first npm publish (AD-14). `@knowvah/elk-engine/graphviz` (#247) has three exports, held equal to `src/graphviz.ts` by `src/graphviz.test.ts` |
+| API reference  | `npm run docs:api`: typedoc in the private package `tools/typedoc/` with TypeScript 6 of its own (typedoc has no TypeScript 7 release, AD-6), into the generated `/reference/`; a second run writes the Graphviz entry into `/reference/graphviz/`                                            |
+| Examples       | `test/docs/examples/*.ts`, shown on the site's getting-started page as snippets and compared with oracle refs (`test/golden/refs/elk-examples/`, `regen-goldens.sh --set examples`)                                                                                                           |
+| Link check     | `npm run docs:linkcheck`: linkinator over the built site, internal links and fragments, in CI; external links weekly (`links.yml`)                                                                                                                                                            |
+| Pack rehearsal | `npm run pack:smoke`: pack, check the file list, install offline into a clean project, import, lay out an example there and compare it with its oracle ref, then register a Graphviz runner through one entry and lay out through the other                                                   |
+| Release        | semantic-release configuration and `release.yml`, run on every push to `main`; runbook in [`PUBLISHING.md`](../../PUBLISHING.md)                                                                                                                                                              |

@@ -6349,3 +6349,31 @@ Filed: nothing. Gates 1-7 green (journal).
 class on it gets a shift when a class off the cycle, already placed, has an edge to it. And `AlternatingLayerUnzipperSites.test.ts` pins two
 graphs that throw, not all of them: in the corpus runs of #148, 66 to 92 models throw there, by router. Both comments now say so. Filed:
 #261 (`follow-up`), `docs/conformance.md` has the same "always".
+
+## Revision 2026-12-22 (graphviz-entry)
+
+Appended; no earlier line is edited. Queue mission for #247 (option 1, ruled on 2026-12-18), on `chore/issue-queue` (plan and
+journal in `plans/graphviz-entry/`).
+
+**1. A consumer can now register the Graphviz algorithms.** The new entry `@knowvah/elk-engine/graphviz` exports
+`GraphvizMetaDataProvider`, `GraphvizException` and the type `GraphvizRunner`. The root keeps its 72 exports, and its bundle holds no
+Graphviz code. The next release is a minor one and freezes the three names; `docs/architecture/public-api.md` lists them and
+`src/graphviz.test.ts` holds the list equal to the code.
+
+**2. The two entries share one chunk.** `esbuild --splitting` builds both, and `npm run build` empties `dist/` first. So `dist/index.js`
+is no longer one self-contained file: it imports `dist/chunk-<hash>.js`. Imports by package name do not notice.
+
+**3. The packed package is tested.** `npm run pack:smoke` registers a runner through `/graphviz`, lays out through the root in both
+import orders, and gets the positions of the JVM row `layout/flat-basic/layouter-dot`. Built without `--splitting`, the same check fails
+with "Layout algorithm … not found". The script's unused `--entry` mode is gone.
+
+**4. The reference of the entry is at `/reference/graphviz/`,** with the cause of that error and its fix. Every earlier `/reference/`
+page keeps its URL.
+
+**5. A second registration does not always change the runner.** Once a layout has used an algorithm, the service keeps it until
+`unload()`. ELK does the same on the JVM. `graphviz-layouter.md` said that the last runner wins; it is corrected, and a test pins the
+behaviour.
+
+Open: the dot-engine adapter, the end-to-end suite and Graphviz in the oracle (#254).
+
+Filed: knowvah/elk#71 (point 5, ruling R2). Gates 1-7 and the packaging gates green (journal).

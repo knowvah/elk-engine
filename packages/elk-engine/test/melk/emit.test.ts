@@ -468,6 +468,17 @@ describe('injected constructor parameter (D4)', () => {
     ]);
   });
 
+  it('describes the parameter and the class to the consumer who constructs the bundle class, and only there', async () => {
+    const { bundle, algorithm } = await emitInjected(new Map([[BUNDLE_CLASS, RUNNER]]));
+    const description = 'Registers the algorithms of this bundle, which work through the `runner`, and their options.';
+    const parameter = '@param runner handed to the layout provider of each algorithm; see {@link Runner}.';
+    expect(bundle).toContain(description);
+    expect(bundle).toContain(parameter);
+    expect(algorithm).not.toContain(parameter);
+    const plain = await emitInjected(new Map());
+    expect(plain.bundle).not.toContain('Registers the algorithms of this bundle');
+  });
+
   it('threads a table entry from the bundle class through the algorithm class and its factory to the provider', async () => {
     const { bundle, algorithm } = await emitInjected(new Map([[BUNDLE_CLASS, RUNNER]]));
     expect(bundle).toContain("import type { Runner } from '../Runner.js';");

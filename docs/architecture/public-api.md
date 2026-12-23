@@ -4,16 +4,17 @@
 
 **Status:** Accepted (2026-11-23) with one addition, the async `layout` (tier 5). Ruling: [#90](https://github.com/knowvah/elk-engine/issues/90), `plans/npm-1-0-release/decisions.md` N1 and N3
 
-This document lists what `src/index.ts` exports. **The first npm publish freezes this surface (AD-14) and cannot be
-undone.** The maintainer accepted it on 2026-11-23 ([#90](https://github.com/knowvah/elk-engine/issues/90)), with the
-async `layout` added as tier 5.
+This document lists what `src/index.ts` exports. The second entry, `src/graphviz.ts`, has
+[its own section](#the-graphviz-entry). **The first npm publish freezes this surface (AD-14) and cannot be undone.** The
+maintainer accepted it on 2026-11-23 ([#90](https://github.com/knowvah/elk-engine/issues/90)), with the async `layout`
+added as tier 5.
 
 The table is also under test. `src/index.test.ts` fails when the table below and `src/index.ts` differ, so the document
 is the code's specification and the code is the document's test.
 
 ## Summary
 
-72 exports: 57 values and 15 types, in five tiers.
+The root entry, `@knowvah/elk-engine`, has 72 exports: 57 values and 15 types, in five tiers.
 
 | Tier | Holds                                                                                               | Exports |
 | ---- | --------------------------------------------------------------------------------------------------- | ------- |
@@ -26,6 +27,9 @@ is the code's specification and the code is the document's test.
 With these a consumer can build a graph, configure it, lay it out with any of the 14 ported algorithms and serialize it.
 The examples in `test/docs/examples/` use nothing else, and CI compares their output with the oracle.
 
+The second entry, `@knowvah/elk-engine/graphviz`, has three exports: the five Graphviz algorithms need a runner from the
+consumer, so they are not part of the root.
+
 ```plantuml
 @startuml
 left to right direction
@@ -35,6 +39,9 @@ package "@knowvah/elk-engine" {
   component "Tier 2: engine\nRecursiveGraphLayoutEngine\nLayoutMetaDataService\nCoreOptions" as t2
   component "Tier 3: algorithms\n*MetaDataProvider\n*Options" as t3
   component "Tier 4: I/O\nElkGraphJson" as t4
+}
+package "@knowvah/elk-engine/graphviz" {
+  component "GraphvizMetaDataProvider\nGraphvizException\nGraphvizRunner" as gv
 }
 package "internal (not exported)" {
   component "algorithm internals\nsrc/alg/**" as alg
@@ -47,6 +54,9 @@ Consumer --> t4 : reads and writes ELK JSON
 t2 --> t1 : lays out
 t3 --> t2 : registers into
 t4 --> t1 : imports and exports
+Consumer --> gv : supplies a runner,\nregisters the provider
+gv --> t2 : registers into
+gv --> alg : creates the layout provider
 t3 --> alg : creates the layout provider
 t1 --> shims : implemented with
 @enduml
@@ -146,18 +156,45 @@ lives in; "Java" is its `@see`, relative to `plugins/` of the pinned ELK source.
 | `ElkJsonGraph`                   | type  | 5    | `src/layout.ts`                                                    | none (port-local, `plans/npm-1-0-release/decisions.md` N3)                                                                  | The plain-object shape `layout` takes and returns                                         |
 | `LayoutOptions`                  | type  | 5    | `src/layout.ts`                                                    | none (port-local, `plans/npm-1-0-release/decisions.md` N3)                                                                  | The options of `layout`: `layoutOptions` merged over the root's                           |
 
+## The Graphviz entry
+
+A second entry, `@knowvah/elk-engine/graphviz`, is `src/graphviz.ts`. The maintainer ruled on it on 2026-12-18
+([#247](https://github.com/knowvah/elk-engine/issues/247), option 1): it exports the three names below, the root keeps
+its exports as they are, and the root's bundle holds no Graphviz code. **The first release that ships this entry freezes
+these three names**, as 1.0.0 froze the table above.
+
+```ts
+import { GraphvizException, GraphvizMetaDataProvider } from '@knowvah/elk-engine/graphviz';
+import type { GraphvizRunner } from '@knowvah/elk-engine/graphviz';
+```
+
+`src/graphviz.test.ts` fails when this table and `src/graphviz.ts` differ. The kind comes first here, because
+`src/index.test.ts` reads every line of this file that starts with a name and a kind as an export of the root.
+
+The freeze covers what the class carries: the ten option constants of `GraphvizMetaDataProvider` (`NEATO_MODEL`,
+`OVERLAP_MODE`, ...) are part of it. Two things are left out on purpose, and each can join later. The options classes
+(`DotOptions` to `CircoOptions`) are not exported, unlike those of the root's algorithms. Nor are the enums `NeatoModel`
+and `OverlapMode`, so TypeScript code has no value to pass for those two constants: set them as text in ELK JSON, with
+the ids `org.eclipse.elk.graphviz.neatoModel` and `org.eclipse.elk.graphviz.overlapMode`.
+
+| Kind  | Export                     | Module                                                  | Java class                                                                                                          | Why                                                                  |
+| ----- | -------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| value | `GraphvizMetaDataProvider` | `src/alg/graphviz/layouter/GraphvizMetaDataProvider.ts` | `org.eclipse.elk.alg.graphviz.layouter/src-gen/org/eclipse/elk/alg/graphviz/layouter/GraphvizMetaDataProvider.java` | Registers the five Graphviz algorithms over a runner                 |
+| value | `GraphvizException`        | `src/alg/graphviz/layouter/GraphvizException.ts`        | `org.eclipse.elk.alg.graphviz.layouter/src/org/eclipse/elk/alg/graphviz/layouter/GraphvizException.java`            | What a Graphviz layout throws when the runner fails or answers badly |
+| type  | `GraphvizRunner`           | `src/alg/graphviz/layouter/GraphvizRunner.ts`           | none (port-local, AD-17 point 2)                                                                                    | The function that the consumer supplies to run Graphviz              |
+
 ## What stays internal
 
 | Family                                                                                                                     | Why it is not exported                                                                                       |
 | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `src/java`, `src/guava`, `src/emf`, `src/gson`, `src/xtext`, `src/equinox`                                                 | Runtime shims for the port, not ELK API; CLAUDE.md: "`src/java/*` is internal"                               |
-| Algorithm internals (`src/alg/**` apart from the tier 3 classes)                                                           | Phases, processors and intermediate graphs; exporting them would freeze thousands of implementation details  |
+| Algorithm internals (`src/alg/**` apart from the tier 3 classes and the Graphviz entry)                                    | Phases, processors and intermediate graphs; exporting them would freeze thousands of implementation details  |
 | Layout providers (`LayeredLayoutProvider`, ...)                                                                            | Created by the metadata providers; ELK itself warns against calling them directly                            |
 | `src/core` apart from tiers 1 and 2 (`ElkUtil`, `LayoutConfigurator`, `IGraphElementVisitor`, validation, testing support) | Not needed to build, configure, lay out or serialize; any of them can join later without breaking a consumer |
 | `ElkGraphFactory`, `ElkGraphPackage`, `src/graph/impl`                                                                     | The EMF-shaped plumbing behind `ElkGraphUtil`; AD-14 names the factories of `ElkGraphUtil` as the contract   |
 | `JsonImporter`, `JsonExporter`, `JsonAdapter`                                                                              | Reached through `ElkGraphJson`                                                                               |
 | Text formats (`ElkGraphText`, `ElkGraphJsonText`) and the random graph generator                                           | Marked internal by their own missions (G4, D5); open question 3                                              |
-| Exception classes                                                                                                          | AD-16c: the idiomatic error hierarchy belongs to the later wrapper layer; open question 5                    |
+| Exception classes, apart from `GraphvizException` in the Graphviz entry                                                    | AD-16c: the idiomatic error hierarchy belongs to the later wrapper layer; open question 5                    |
 | Every test helper and tool                                                                                                 | Not part of the package                                                                                      |
 
 Adding an export later is compatible; removing one is not. Where the proposal was unsure, it left the symbol out.
@@ -166,8 +203,11 @@ Adding an export later is compatible; removing one is not. Where the proposal wa
 
 `CoreOptions` and `TopdownSizeApproximator` import each other, and `CoreOptions` must be evaluated first
 (the `CoreOptions first` import at the head of `tools/corpus/ts-layout-pipeline.ts`). The first statement of `src/index.ts` is therefore
-`import './core/options/CoreOptions.js';`. The order survives bundling: `npm run pack:smoke` installs the built tarball
-in a clean project and lays out a graph there with `layout`.
+`import './core/options/CoreOptions.js';`. `src/graphviz.ts`
+starts with the same statement. The order survives bundling: `npm run pack:smoke` installs the built tarball in a clean
+project and lays out a graph there with `layout`. It then loads the two entries in both orders and, each time, lays out
+through the root with a runner registered through `/graphviz`. Last, it type-checks the example of the Graphviz entry
+against the installed declarations.
 
 ## What using it looks like
 
@@ -182,8 +222,21 @@ LayoutMetaDataService.getInstance().registerLayoutMetaDataProviders(new LayeredM
 
 Complete, tested programs are in `test/docs/examples/`; the docs site shows them on its getting-started page.
 
-One entry module means one bundle: esbuild turns the candidate into 3.6 MB of JavaScript (1.5 MB minified,
-355 KB minified and gzipped), all algorithms included (open question 2).
+One esbuild run with `--splitting` builds both entries, so the modules they share are in one chunk that both import.
+Without it, each entry would hold its own `LayoutMetaDataService`, and a runner registered through the Graphviz entry
+would not serve a layout through the root.
+
+<!-- Code review: esbuild documents `--splitting` as work in progress, with a known problem in the order in which shared
+chunks are evaluated. Today there is one shared chunk, and it imports nothing. Revisit if a third entry or an esbuild
+upgrade makes more than one `dist/chunk-*.js`: `CoreOptions` must still be evaluated first. -->
+
+| File               | Size   | Holds                                                    |
+| ------------------ | ------ | -------------------------------------------------------- |
+| `dist/index.js`    | 3.3 MB | the root entry, all its algorithms, no Graphviz code     |
+| `dist/graphviz.js` | 0.4 MB | the Graphviz entry                                       |
+| `dist/chunk-*.js`  | 0.6 MB | what both use: the model, the core options, the registry |
+
+The root entry with its chunk, bundled and minified by esbuild, is 1.5 MB, and 367 KB after `gzip` (open question 2).
 
 ## Open questions, as put to the maintainer
 
@@ -191,7 +244,13 @@ Resolved on 2026-11-23 by accepting the surface as listed: questions 1 to 6 keep
 algorithm value types, subpath exports, text formats, `EnumSet`, the Java-named errors and the internal signature types
 out; each can be added later without breaking anyone). Question 7: there is still no `registerAll`, but the async
 `layout` (tier 5) registers every algorithm for its caller. Question 8: the first version is `1.0.0`
-(`plans/npm-1-0-release/decisions.md` N2). The text below is the question as asked.
+(`plans/npm-1-0-release/decisions.md` N2).
+
+[#247](https://github.com/knowvah/elk-engine/issues/247) (2026-12-18) added to two of these answers, for Graphviz only.
+Question 2: `@knowvah/elk-engine/graphviz` is the first subpath export; the other algorithms stay in the root entry.
+Question 5: `GraphvizException` is public there, the first exported error; the errors of the core stay internal.
+
+The text below is the question as asked.
 
 1. **Value types of algorithm options.** The nine algorithm option classes and `PolyominoOptions` use 51 value types of
    their own (31 of them reachable from `LayeredOptions`: `LayeringStrategy`, `NodePlacementStrategy`, ...). The

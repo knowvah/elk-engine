@@ -128,6 +128,28 @@ export function injectedConstructor(parameter: InjectedParameter | null, imports
   return [`constructor(private readonly ${parameter.name}: ${type}) {}`];
 }
 
+/**
+ * {@link injectedConstructor} with a description of the parameter, for the metadata class: that class is what a consumer
+ * constructs, so its comments are public text.
+ */
+export function documentedConstructor(parameter: InjectedParameter | null, imports: ImportCollector): string[] {
+  if (parameter === null) {
+    return [];
+  }
+  const doc = docComment([
+    `@param ${parameter.name} handed to the layout provider of each algorithm; see {@link ${parameter.type}}. It is not`,
+    'checked here: a value of another type fails in the first layout.',
+  ]);
+  return injectedConstructor(parameter, imports).map((member) => `${doc}\n${member}`);
+}
+
+/** The description of a metadata class that takes the bundle's injected parameter; nothing for the others. */
+export function injectedClassDoc(parameter: InjectedParameter | null): string[] {
+  return parameter === null
+    ? []
+    : [`Registers the algorithms of this bundle, which work through the \`${parameter.name}\`, and their options.`, ''];
+}
+
 /** The argument list that passes the injected parameter on (`this.runner`); empty for a bundle without one. */
 export function injectedArgument(parameter: InjectedParameter | null): string {
   return parameter === null ? '' : `this.${parameter.name}`;
