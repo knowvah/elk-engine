@@ -6403,3 +6403,33 @@ old oracle's.
 140.00000000002217 to six digits, as the width beside it already was.
 
 Filed: #262 (the upstream commits after the pin), #263 (the Graphviz recorder waits 600 s), knowvah/elk#73 and knowvah/elk#74 (ruling R2). Gates 1-7 green (journal).
+
+## Revision 2026-12-24 (oracle-identity-reader)
+
+Appended; no earlier line is edited. Queue mission for #260 (with #199 and #257), on `chore/issue-queue` (plan and journal in
+`plans/oracle-identity-reader/`). Shell tools, three new tests and prose only: no shipped code, ref or existing assertion changes.
+
+**1. One file reads the oracle's identity:** `tools/lib/oracle-identity.sh`. `oracle_pin` replaces 45 inline reads of `ELK_COMMIT` in 44
+scripts; `oracle_manifest` prints the build manifest without `builtAt` for the vector cache salt and the 12 sweep stamps. A fitness test
+keeps out a second read of the pin and a sweep stamp with its own read of the manifest.
+
+**2. A `build.sh --record-only` no longer makes a sweep record again.** Shown live: after a run that changed only `builtAt`, 11 sweeps print
+`fresh`, `dot-export-sweep.sh` finds all 898 models done, and the 43 whole programs and 407 rows of the cached recorders all hit.
+
+**3. The vector cache salt covers the new file in `vc_run`, not in `vc_salt`.** `java-program.test.ts` pins the output of `vc_salt`, and
+AD-13 forbids a changed expected value. So any edit of the reader, a comment too, makes all cached recorders cold once. The sweep stamps
+hash only the text it prints.
+
+**4. A stamp is no longer computed without the manifest.** When the read failed, `cat` printed its error and the rest was hashed; now the
+sweep stops. This matters for `json-sweep.sh`, the one sweep that does not check first that the file exists, and for a file that exists
+but cannot be read.
+
+**5. The one-time cold cost was paid here.** All 37 recorder scripts give output byte-equal to their refs, and all 13 sweeps give their
+earlier results (`json` apart from its `ms` field). The `elkj` recorder took 4 h 22 min.
+The `elkj` sweep took about 10 h 40 min of running time (11 h 30 min with 49 minutes of machine sleep): a machine reboot interrupted it,
+and its second half ran with one job. It resumed without losing a finished chunk.
+
+Still copied in the scripts: `oracle_field`, `newest_jar` and `build_classpath`. What the cache key leaves out is still #215.
+
+Filed: #265 (`build.sh` can record the `JAVA_TOOL_OPTIONS` banner as the JDK). Evidence added to #263 (the Graphviz recorder can hang for
+good). Gates 1-7 green (journal).

@@ -19,3 +19,5 @@
   `tools/oracle/*-sweep.sh` scripts hashes the whole manifest; the vector cache leaves `builtAt` out (#183).
 - **Impact**: Expect every sweep to record again after `build.sh`, until #257 is fixed.
 - **Confidence**: High for the compound sweep (run); Medium for the other 11 (read, not run)
+- Superseded 2026-12 by oracle-identity-reader (#260): the stamps hash the manifest without `builtAt`, so a record-only
+  run keeps the sweeps fresh.

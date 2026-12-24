@@ -16,6 +16,8 @@
   Superseded 2026-12-18: the TS summary records the oracle too, and `parity-report.ts` requires it to equal the
   sweep's (#208, `plans/ts-summary-oracle-identity/`).
 - **Confidence**: High.
+- Superseded 2026-12 by oracle-identity-reader (#260): the listed sweeps hash the manifest without `builtAt`
+  (`oracle_manifest` of `tools/lib/oracle-identity.sh`), not `cat oracle-build.json`.
 
 ## Observation: the oracle directory is still resolved in several places
 

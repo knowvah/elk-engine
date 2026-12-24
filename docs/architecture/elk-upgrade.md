@@ -210,11 +210,14 @@ Hazards:
   file (181 s measured) before it asks Central. The rehearsal's build took 15 minutes for four such files. A Maven JVM
   that uses no CPU for minutes is waiting there: look for `*.lastUpdated` files newer than the build's start under
   `org/eclipse/tycho/` in the local repository. It is not a failure; let it finish.
-- **Every cached recorder is cold after a build that changes the commit, patches, JDK or jars.** The cache salt of
-  `tools/vectors/vector-cache.sh` includes `oracle-build.json` without its `builtAt`; an upgrade changes `commit`. The
+- **Every cached recorder is cold, and every sweep stale, after a build that changes the commit, patches, JDK or jars.**
+  The cache salt of `tools/vectors/vector-cache.sh` and the stamp of every `tools/oracle/*-sweep.sh` include
+  `oracle-build.json` without its `builtAt`, as `oracle_manifest` of `tools/lib/oracle-identity.sh` prints it; an upgrade
+  changes `commit`, and a `build.sh --record-only` that changes nothing else keeps both. The
   manifest names each patch by its file name and each jar by its path, not by content: after a patch is edited in place
   under the same name, or the jars are rebuilt at the same paths from other sources, run the recorders with
-  `ELK_VECTORS_CACHE=off` or clear `$ELK_ORACLE_DIR/vector-cache`, or a warm hit returns the old outputs.
+  `ELK_VECTORS_CACHE=off` or clear `$ELK_ORACLE_DIR/vector-cache`, and run the sweeps with `--force`, or a warm hit or a
+  fresh sweep returns the old outputs.
 
 ## 6. Metadata (`.melk`) diff {#elk-upgrade-melk}
 
@@ -342,7 +345,9 @@ cannot be cut by moves alone.
   script passes `--plan-dump`; `tools/oracle/*-sweep.sh` and `tools/arm-search/instrument.sh` start the programs
   through `jp_run`, and `tools/oracle/routing-sweep.sh` compiles every source of the routing recorder with
   `LayeredRoutingSweep.java`.
-- The cache salt and every sweep's stamp cover every source of the program and `java-program.sh`.
+- The cache salt and every sweep's stamp cover every source of the program and `java-program.sh`. The salt also covers
+  `tools/lib/oracle-identity.sh`; a stamp covers only the manifest text that file prints, so a comment edit there costs
+  no sweep.
 - Before splitting another recorder, check these. Every launch site must start it through `jp_run` (a script that
   calls `java` itself still names one file), including the second programs and tools that compile it (the routing
   sweep, arm-search's `instrument.sh` and its patches of scratch copies). If its script does not pin
@@ -452,9 +457,14 @@ leaves the old refs. After each: `git diff --stat test/golden/refs test/corpus`.
 
 ## 9. Sweeps {#elk-upgrade-sweeps}
 
-Sweep outputs are local (AD-5): nothing here is committed except the parity report. Every sweep is skipped when its
-output is fresh for the same oracle build, sources and models commit, so a rebuilt oracle reruns all of them; `--force`
-reruns one anyway.
+Sweep outputs are local (AD-5): nothing here is committed except the parity report. The `tools/oracle/*-sweep.sh`
+scripts keep a stamp: each is skipped when its output is fresh for the same oracle build, sources and models commit,
+so an oracle built at another commit, patch set or JDK, or with other jars, reruns all of them, and one that differs
+in `builtAt` alone reruns none (issue #257); `--force` reruns one anyway. `dot-export-sweep.sh` prints no "fresh" line
+and does not rerun by itself: it resumes a current directory, and refuses a stale one until `--force`. The corpus
+sweep (`tools/oracle/sweep.sh`) and the `--corpus` row of section 7.1 have no stamp: they run in full whenever they
+are started, and only then. The readers of the corpus sweep compare the commit and the patch list alone, so run it
+again by hand after a build with another JDK or other jars.
 
 **Corpus sweep, TS sweep and parity report.** Follow
 [parity-dashboard.md § 7](parity-dashboard.md#parity-dashboard-runbook) steps 1 to 8: `tools/oracle/sweep.sh` under

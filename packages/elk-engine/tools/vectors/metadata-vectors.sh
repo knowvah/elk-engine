@@ -12,6 +12,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=tools/lib/repo-root.sh
 . "$ROOT/tools/lib/repo-root.sh"
+# shellcheck source=tools/lib/oracle-identity.sh
+. "$ROOT/tools/lib/oracle-identity.sh"
 VECTORS_DIR="$ROOT/tools/vectors"
 ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
 P2_BUNDLES="${P2_BUNDLES:-$HOME/.m2/repository/p2/osgi/bundle}"
@@ -62,7 +64,7 @@ main() {
   [ -f "$ELK_ORACLE_DIR/oracle-build.json" ] ||
     die "$ELK_ORACLE_DIR/oracle-build.json missing; run tools/oracle/build.sh"
   local pinned built
-  pinned="$(tr -d '[:space:]' <"$ROOT/tools/oracle/ELK_COMMIT")"
+  pinned="$(oracle_pin)"
   built="$(oracle_field commit)"
   [ "$pinned" = "$built" ] || die "oracle built from $built, pinned commit is $pinned"
   java -Delk.commit="$pinned" -cp "$(build_classpath)" "$VECTORS_DIR/MetaDataVectors.java" "$1"

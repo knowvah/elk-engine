@@ -9,12 +9,14 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 VECTORS_DIR="$ROOT/tools/vectors"
+# shellcheck source=tools/lib/oracle-identity.sh
+. "$ROOT/tools/lib/oracle-identity.sh"
 
 [ "$#" -eq 1 ] || {
   echo "usage: layered-label-metrics-vectors.sh <outDir>" >&2
   exit 1
 }
-pinned="$(tr -d '[:space:]' <"$ROOT/tools/oracle/ELK_COMMIT")"
+pinned="$(oracle_pin)"
 [[ "$pinned" =~ ^[0-9a-f]{40}$ ]] || {
   echo "error: tools/oracle/ELK_COMMIT holds '$pinned', not a 40-digit sha" >&2
   exit 1

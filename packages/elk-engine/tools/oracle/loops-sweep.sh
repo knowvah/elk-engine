@@ -9,7 +9,8 @@
 #      LEFT_RIGHT_CONNECTION_LOCKING) over the self loop, compaction and components models and every ptolemy model
 # test/corpus/loops-sweep.test.ts replays the cases through the port. Line format and case ids: see the header of
 # tools/vectors/LayeredLoopsVectors.java, whose --sweep and --dump modes this runs (through jp_run of tools/vectors/java-program.sh,
-# from the repo root). Skipped when the sweep dir is fresh: same oracle build, same recorder sources (every file jp_sources lists) and
+# from the repo root). Skipped when the sweep dir is fresh: same oracle manifest without builtAt (oracle_manifest),
+# same recorder sources (every file jp_sources lists) and
 # java-program.sh, which decides how they are built, same models commit, same input hash. The stamp does
 # not cover diagnosis-aid environment variables (LOOPS_FILTER, ...): run --force after a run that set one.
 # Uses the classpath and JVM flags of tools/vectors/layered-loops-vectors.sh (constant identity hash).
@@ -20,6 +21,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=tools/lib/repo-root.sh
 . "$ROOT/tools/lib/repo-root.sh"
+# shellcheck source=tools/lib/oracle-identity.sh
+. "$ROOT/tools/lib/oracle-identity.sh"
 ELK_MODELS_DIR="${ELK_MODELS_DIR:-$REPO_ROOT/../../eclipse-elk/elk-models}"
 ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
 P2_BUNDLES="${P2_BUNDLES:-$HOME/.m2/repository/p2/osgi/bundle}"
@@ -98,7 +101,7 @@ models_present() { # every directory a part reads exists
 
 compute_stamp() { # oracle build + recorder sources + the build helper + models commit + hash of every input
   {
-    cat "$ELK_ORACLE_DIR/oracle-build.json"
+    oracle_manifest || exit
     jp_cat_sources "$PROGRAM"
     cat "$VC_JAVA_PROGRAM"
     git -C "$ELK_MODELS_DIR" rev-parse HEAD

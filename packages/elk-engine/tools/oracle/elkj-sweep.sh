@@ -41,6 +41,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=tools/lib/repo-root.sh
 . "$ROOT/tools/lib/repo-root.sh"
+# shellcheck source=tools/lib/oracle-identity.sh
+. "$ROOT/tools/lib/oracle-identity.sh"
 ELK_MODELS_DIR="${ELK_MODELS_DIR:-$REPO_ROOT/../../eclipse-elk/elk-models}"
 ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
 P2_BUNDLES="${P2_BUNDLES:-$HOME/.m2/repository/p2/osgi/bundle}"
@@ -362,7 +364,7 @@ stage_validate() {
 
 compute_stamp() { # oracle build + harness + tool sources + models commit + parameters + the selected and tier-2 inputs
   {
-    cat "$ELK_ORACLE_DIR/oracle-build.json"
+    oracle_manifest || exit
     cat "$TOOLS"/harness/*.java "$TOOLS"/patches/*.patch "$SWEEP_PROGRAM" "$TOOLS/run.sh" "${BASH_SOURCE[0]}"
     git -C "$ELK_MODELS_DIR" rev-parse HEAD
     echo "cap=$CAP sample=$SAMPLE sample-max=$SAMPLE_MAX determinism=$DETERMINISM"
@@ -432,7 +434,7 @@ main() {
   [ -d "$ELK_MODELS_DIR" ] || die "$ELK_MODELS_DIR missing; run test/corpus/fetch.sh"
   [ -f "$ELK_ORACLE_DIR/oracle-build.json" ] || die "$ELK_ORACLE_DIR/oracle-build.json missing; run tools/oracle/build.sh"
   ELK_COMMIT="$(oracle_field commit)"
-  [ "$(tr -d '[:space:]' <"$TOOLS/ELK_COMMIT")" = "$ELK_COMMIT" ] || die "oracle built from $ELK_COMMIT, not the pinned commit"
+  [ "$(oracle_pin)" = "$ELK_COMMIT" ] || die "oracle built from $ELK_COMMIT, not the pinned commit"
   check_xtext_version
   require_seed_patch
   MODELS_COMMIT="$(git -C "$ELK_MODELS_DIR" rev-parse HEAD)"

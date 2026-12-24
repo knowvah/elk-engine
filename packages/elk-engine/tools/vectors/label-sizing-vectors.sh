@@ -18,6 +18,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=tools/lib/repo-root.sh
 . "$ROOT/tools/lib/repo-root.sh"
+# shellcheck source=tools/lib/oracle-identity.sh
+. "$ROOT/tools/lib/oracle-identity.sh"
 VECTORS_DIR="$ROOT/tools/vectors"
 ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
 P2_BUNDLES="${P2_BUNDLES:-$HOME/.m2/repository/p2/osgi/bundle}"
@@ -77,7 +79,7 @@ check_platform() {
 check_oracle() {
   [ -f "$ELK_ORACLE_DIR/oracle-build.json" ] || die "$ELK_ORACLE_DIR/oracle-build.json missing; run tools/oracle/build.sh"
   local pinned built
-  pinned="$(tr -d '[:space:]' <"$ROOT/tools/oracle/ELK_COMMIT")"
+  pinned="$(oracle_pin)"
   built="$(oracle_field commit)"
   [ "$pinned" = "$built" ] || die "oracle built from $built, pinned commit is $pinned"
   oracle_field patches | grep -qx "$PATCH_0003" || die "oracle was built without $PATCH_0003"
@@ -111,7 +113,7 @@ run_program() {
   [ "$measurer" = "-" ] || props+=("-D$MEASURER_PROPERTY=$measurer")
   [ -z "$models" ] || extra+=("$models")
   cp="$(build_classpath)"
-  pinned="$(tr -d '[:space:]' <"$ROOT/tools/oracle/ELK_COMMIT")"
+  pinned="$(oracle_pin)"
   # Constant identity hashes (AD-10), as tools/oracle/java-tests.sh does.
   export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-XX:+UnlockExperimentalVMOptions -XX:hashCode=2"
   java -Delk.commit="$pinned" -cp "$cp" "${props[@]}" "$VECTORS_DIR/LabelSizingVectors.java" "$mode" "$ROOT" "$out" ${extra[@]+"${extra[@]}"}

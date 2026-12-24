@@ -6,7 +6,8 @@
 # timeout status. The shards test/corpus/phase-sweep-<n>.test.ts replay the cases through the port. Line format: see the
 # "Sweep and dump modes" comment of tools/vectors/LayeredPhaseVectors/LayeredPhaseVectorsSweep.java. The program is a
 # multi-file one since issue #143: this script starts it through jp_run of tools/vectors/java-program.sh.
-# Skipped when the sweep dir is fresh: same oracle build, same recorder sources (every file jp_sources lists) and
+# Skipped when the sweep dir is fresh: same oracle manifest without builtAt (oracle_manifest),
+# same recorder sources (every file jp_sources lists) and
 # java-program.sh, which decides how they are built, same models commit, same input hash.
 # Uses the classpath and JVM flags of tools/vectors/layered-phase-vectors.sh (constant identity hash, see its header).
 # Usage: phase-sweep.sh [--force] | --dump <case id> <outDir>
@@ -17,6 +18,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=tools/lib/repo-root.sh
 . "$ROOT/tools/lib/repo-root.sh"
+# shellcheck source=tools/lib/oracle-identity.sh
+. "$ROOT/tools/lib/oracle-identity.sh"
 ELK_MODELS_DIR="${ELK_MODELS_DIR:-$REPO_ROOT/../../eclipse-elk/elk-models}"
 ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
 P2_BUNDLES="${P2_BUNDLES:-$HOME/.m2/repository/p2/osgi/bundle}"
@@ -80,7 +83,7 @@ model_files() { # one model path (relative to the models dir) per line, C-locale
 
 compute_stamp() { # oracle build + recorder sources + the build helper + models commit + hash of every input
   {
-    cat "$ELK_ORACLE_DIR/oracle-build.json"
+    oracle_manifest || exit
     jp_cat_sources "$PROGRAM"
     cat "$VC_JAVA_PROGRAM"
     git -C "$ELK_MODELS_DIR" rev-parse HEAD

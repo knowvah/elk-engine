@@ -42,14 +42,19 @@ check) and only rewrites `oracle-build.json` from the jars already built in
 the worktree; use it after adding a bundle to `BUNDLES`.
 
 The vector cache (`tools/vectors/vector-cache.sh`) salts `oracle-build.json`
-without `builtAt`. Adopting a bundle for recorders (a new `BUNDLES` entry, so a
-new `jars` entry) costs a cold run of every recorder, which is accepted. A
-`--record-only`, or a rebuild that leaves the commit, the patches, the JDK and
-the jars as they were, keeps the vector cache warm. The manifest names each
+without `builtAt`, and the stamp of every `*-sweep.sh` hashes the same text.
+Both get it from `oracle_manifest` of `tools/lib/oracle-identity.sh`, the one
+shell file that reads the manifest for a cache key and, in `oracle_pin`, the
+pinned commit; an edit of that file turns the vector cache cold. Adopting a
+bundle for recorders (a new `BUNDLES` entry, so a new `jars` entry) costs a cold
+run of every recorder and every sweep, which is accepted. A `--record-only`, or
+a rebuild that leaves the commit, the patches, the JDK and the jars as they
+were, keeps the vector cache warm and the sweeps fresh. The manifest names each
 patch by its file name and each jar by its path, not by content: after a patch
 is edited in place under the same name, or the jars are rebuilt at the same
 paths from other sources, run the recorders with `ELK_VECTORS_CACHE=off` or
-clear `$ELK_ORACLE_DIR/vector-cache`, or a warm hit returns the old outputs.
+clear `$ELK_ORACLE_DIR/vector-cache`, and run the sweeps with `--force`, or a
+warm hit or a fresh sweep returns the old outputs.
 
 Exit codes: `0` ok, `1` missing precondition (tool, Maven version, source
 repo), `2` existing worktree out of date or dirty (left untouched), `3` an

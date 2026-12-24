@@ -17,6 +17,7 @@
   `oracle-build.json` is of 2026-12-19, and the sweep stamps hash its `builtAt` (#257).
 - **Impact**: expect reruns on the old oracle, `elkj` (5.8 h) among them, before the worktree may go.
 - **Confidence**: High for the dates; the scripts were not run at planning.
+- Superseded 2026-12 by oracle-identity-reader (#260): the sweep stamps leave `builtAt` out.
 
 ## Observation: four test files hold expectations the new Java contradicts
 

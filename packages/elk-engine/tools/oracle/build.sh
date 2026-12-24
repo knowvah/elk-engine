@@ -9,6 +9,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=tools/lib/repo-root.sh
 . "$ROOT/tools/lib/repo-root.sh"
+# shellcheck source=tools/lib/oracle-identity.sh
+. "$ROOT/tools/lib/oracle-identity.sh"
 ORACLE_TOOLS="$ROOT/tools/oracle"
 ELK_SOURCE_DIR="${ELK_SOURCE_DIR:-$REPO_ROOT/../elk}"
 ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
@@ -167,7 +169,7 @@ main() {
   esac
   ELK_SOURCE_DIR="$(abs_path "$ELK_SOURCE_DIR")"
   ELK_ORACLE_DIR="$(abs_path "$ELK_ORACLE_DIR")"
-  COMMIT="$(tr -d '[:space:]' <"$ORACLE_TOOLS/ELK_COMMIT")"
+  COMMIT="$(oracle_pin)"
   echo "repo root:   $ROOT"
   echo "ELK source:  $ELK_SOURCE_DIR"
   echo "ELK oracle:  $ELK_ORACLE_DIR"
