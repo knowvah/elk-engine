@@ -15,7 +15,7 @@ import type { EdgeLabelPlacement } from '../../../core/options/EdgeLabelPlacemen
 import { EdgeRouting } from '../../../core/options/EdgeRouting.js';
 import type { HierarchyHandling } from '../../../core/options/HierarchyHandling.js';
 import type { NodeLabelPlacement } from '../../../core/options/NodeLabelPlacement.js';
-import { PortAlignment } from '../../../core/options/PortAlignment.js';
+import type { PortAlignment } from '../../../core/options/PortAlignment.js';
 import type { PortConstraints } from '../../../core/options/PortConstraints.js';
 import type { PortLabelPlacement } from '../../../core/options/PortLabelPlacement.js';
 import type { PortSide } from '../../../core/options/PortSide.js';
@@ -905,21 +905,13 @@ export class LayeredOptions implements ILayoutMetaDataProvider {
     return (LayeredOptions.#PORT_LABELS_TREAT_AS_GROUP ??= CoreOptions.PORT_LABELS_TREAT_AS_GROUP);
   }
 
-  /**
-   * Default value for {@link PORT_ALIGNMENT_DEFAULT} with algorithm "ELK Layered".
-   */
-  private static readonly PORT_ALIGNMENT_DEFAULT_DEFAULT: PortAlignment = PortAlignment.JUSTIFIED;
-
   static #PORT_ALIGNMENT_DEFAULT: IProperty<PortAlignment> | undefined;
 
   /**
    * Defines the default port distribution for a node. May be overridden for each side individually.
    */
   static get PORT_ALIGNMENT_DEFAULT(): IProperty<PortAlignment> {
-    return (LayeredOptions.#PORT_ALIGNMENT_DEFAULT ??= Property.withDefault(
-      CoreOptions.PORT_ALIGNMENT_DEFAULT,
-      LayeredOptions.PORT_ALIGNMENT_DEFAULT_DEFAULT,
-    ));
+    return (LayeredOptions.#PORT_ALIGNMENT_DEFAULT ??= CoreOptions.PORT_ALIGNMENT_DEFAULT);
   }
 
   static #PORT_ALIGNMENT_NORTH: IProperty<PortAlignment> | undefined;
@@ -2198,7 +2190,7 @@ export class LayeredOptions implements ILayoutMetaDataProvider {
     registry.addOptionSupport(
       'org.eclipse.elk.layered',
       'org.eclipse.elk.portAlignment.default',
-      LayeredOptions.PORT_ALIGNMENT_DEFAULT_DEFAULT,
+      LayeredOptions.PORT_ALIGNMENT_DEFAULT.getDefault(),
     );
     registry.addOptionSupport(
       'org.eclipse.elk.layered',

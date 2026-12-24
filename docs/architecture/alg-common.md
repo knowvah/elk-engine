@@ -105,9 +105,8 @@ generator), and an import-first test for the TDZ failure below.
   accumulation order, proven by `NetworkSimplexTree.test.ts` against a verbatim recursive reference on 16 seeded graphs
   and a 50,000-node path. Both call `checkStackDepth` after each frame push (issue #167); so do the spore walks of
   `DepthFirstCompaction`: `compactTree` since issue #167, the other walks since mission 8c and issue #76.
-- **`TreeSet` stand-ins.** `src/java/util` has no live `TreeSet`, so three task-local sorted-array sets exist
-  (`ScanlineConstraintCalculatorTreeSet.ts`, a file-private set in `RectangleStripOverlapRemover.ts`, and
-  `SortedNodeSet` in `ScanlineOverlapCheckHandler.ts`). Each keeps `TreeSet.add`'s rejection of a comparator-equal
+- **`TreeSet` stand-ins.** `src/java/util` has no live `TreeSet`, so two task-local sorted-array sets exist
+  (`ScanlineConstraintCalculatorTreeSet.ts` and `SortedNodeSet` in `ScanlineOverlapCheckHandler.ts`). Each keeps `TreeSet.add`'s rejection of a comparator-equal
   element. One is to be promoted to `src/java/util/TreeSet.ts` before layered.
 - **No debug files (AC4).** `SVGImage.save`/`isave`, `DebugUtil` and `NGraph.writeDebugGraph` keep their logic up to the
   file write and write nothing, because `src/` is browser-safe. Every `/*d*/` call stays, since some compute values.

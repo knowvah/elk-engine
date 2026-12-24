@@ -1,6 +1,6 @@
 {
   "jdk": "21.0.1",
-  "oracle": "8bca22f4afa3371562d2f702d59929818f7f7b71",
+  "oracle": "6949e704e37c770ea3c08a9769451562286bf88b",
   "seed": 8111,
   "rowCounts": {"full": 3, "stops": 1, "throws": 0},
   "optionCoverage": {"considerNodeModelOrder": {"true": {"full": 3, "stops": 1, "throws": 0}}, "edgeLabelsInline": {"false": {"full": 3, "stops": 1, "throws": 0}}, "interactive": {"false": {"full": 3, "stops": 1, "throws": 0}}, "layerDistance": {"50.0": {"full": 3, "stops": 1, "throws": 0}}, "layoutStrategy": {"BEND": {"full": 3, "stops": 1, "throws": 0}}, "omitNodeMicroLayout": {"false": {"full": 1, "stops": 1, "throws": 0}, "true": {"full": 2, "stops": 0, "throws": 0}}, "padding": {"default": {"full": 3, "stops": 1, "throws": 0}}, "portConstraints": {"UNDEFINED": {"full": 3, "stops": 1, "throws": 0}}, "spacingNodeNode": {"0.0": {"full": 1, "stops": 1, "throws": 0}, "20.0": {"full": 2, "stops": 0, "throws": 0}}, "verticalConstraint": {"set on some node": {"full": 1, "stops": 1, "throws": 0}, "unset": {"full": 2, "stops": 0, "throws": 0}}},

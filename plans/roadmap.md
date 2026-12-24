@@ -6377,3 +6377,29 @@ behaviour.
 Open: the dot-engine adapter, the end-to-end suite and Graphviz in the oracle (#254).
 
 Filed: knowvah/elk#71 (point 5, ruling R2). Gates 1-7 and the packaging gates green (journal).
+
+## Revision 2026-12-23 (elk-pin-move-6949e704)
+
+Appended; no earlier line is edited. Queue mission for #248, on `chore/issue-queue` (plan and journal in
+`plans/elk-pin-move-6949e704/`).
+
+**1. The pin is `6949e704e37c770ea3c08a9769451562286bf88b`** (upstream PRs #1231 to #1280), three commits behind upstream `master` as of
+2026-12-21. Oracle patch `0004` is gone, because upstream merged it (#1247). The series is 0001 to 0003, all seam patches.
+
+**2. The port follows the net Java diff:** 21 Java files, 3 changed options and 19 JUnit files. What a user sees: mrtree edges end with a
+segment along the layout direction (#1279); layered label order and minimum sizes are right for `UP` and `DOWN` (#1280); wrapping no longer
+cuts next to an edge label (#1245); components compaction and post-compaction give no `NaN` for the known graphs (#1253, #1271); ports
+are placed `DISTRIBUTED` unless an option says otherwise, as the engine did before the option's default was corrected (#1274).
+
+**3. The oracle and the port agree on the whole corpus** apart from the accepted case of #68. One of 18,930 verdicts changed: an inside
+self loop on one side under `INCLUDE_CHILDREN` throws since #1231. It is an upstream regression (knowvah/elk#73). The 2,192 results of the `elkj` sweep are byte-equal to the
+old oracle's.
+
+**4. #235 shrinks to nine mechanisms.** M1, M2 and M5 are fixed by this pin. M6 shows in 31 sweep cases instead of 23 until the next move
+(#262).
+
+**5. Twelve hand-written expectations contradicted the new Java.** They were listed on #248 with old and new values, the maintainer ruled
+"apply 1-12" on 2026-12-23, and the patch is applied as it is. No case was deleted. In row 10 the graph height, once an exact `140`, is now compared with the oracle's
+140.00000000002217 to six digits, as the width beside it already was.
+
+Filed: #262 (the upstream commits after the pin), #263 (the Graphviz recorder waits 600 s), knowvah/elk#73 and knowvah/elk#74 (ruling R2). Gates 1-7 green (journal).

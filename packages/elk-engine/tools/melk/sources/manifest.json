@@ -1,5 +1,5 @@
 {
-  "elkCommit": "8bca22f4afa3371562d2f702d59929818f7f7b71",
+  "elkCommit": "6949e704e37c770ea3c08a9769451562286bf88b",
   "files": [
     {
       "name": "Core.melk",
@@ -34,12 +34,12 @@
     {
       "name": "Layered.melk",
       "upstreamPath": "plugins/org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/Layered.melk",
-      "blobSha": "5fa096e56a51de1f4c30bc0c14c207b394b3128d"
+      "blobSha": "c21d20adc8fc57b16d46032abcb2e5e0597ad7dd"
     },
     {
       "name": "Tree.melk",
       "upstreamPath": "plugins/org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/Tree.melk",
-      "blobSha": "dbdec759f52e65a7818a8bf587618383569e9744"
+      "blobSha": "ccc8441c5114a47d6595a1893f5ef912a4aa1adc"
     },
     {
       "name": "Radial.melk",

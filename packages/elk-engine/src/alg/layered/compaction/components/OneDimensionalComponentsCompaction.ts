@@ -7,6 +7,7 @@ import type { CGraph } from '../oned/CGraph.js';
 import type { CGroup } from '../oned/CGroup.js';
 import type { CNode } from '../oned/CNode.js';
 import { OneDimensionalCompactor } from '../oned/OneDimensionalCompactor.js';
+import { compactAxis, type AxisContext } from './OneDimensionalComponentsCompactionAxis.js';
 import { ComponentsToCGraphTransformer } from './ComponentsToCGraphTransformer.js';
 import type { IComponent } from './IComponent.js';
 import type { IConnectedComponents } from './IConnectedComponents.js';
@@ -28,7 +29,7 @@ const EPSILON = 0.0001;
  * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/compaction/components/OneDimensionalComponentsCompaction.java
  */
 export class OneDimensionalComponentsCompaction<N, E> {
-  // Java :65-66 `Sets.newHashSet(Direction.LEFT, Direction.RIGHT)` / `(UP, DOWN)`: identity-hashed enum
+  // Java :68-69 `Sets.newHashSet(Direction.LEFT, Direction.RIGHT)` / `(UP, DOWN)`: identity-hashed enum
   // keys iterated by addPlaceholders & co; every identity hash is 1 under -XX:hashCode=2, so the
   // iteration is insertion order (LEFT, RIGHT / UP, DOWN). Built on first use: a module-level read of
   // `Direction` would run too early (mission 7b decision E1).
@@ -42,6 +43,9 @@ export class OneDimensionalComponentsCompaction<N, E> {
   private static get UP_DOWN(): Set<Direction> {
     return (OneDimensionalComponentsCompaction.#UP_DOWN ??= new Set([Direction.UP, Direction.DOWN]));
   }
+
+  /** The spacing to be preserved between any pair of components. */
+  private spacing = 0;
 
   private compactionGraph: CGraph = null as never;
 
@@ -67,6 +71,7 @@ export class OneDimensionalComponentsCompaction<N, E> {
    */
   static init<N, E>(ccs: IConnectedComponents<N, E>, spacing: number): OneDimensionalComponentsCompaction<N, E> {
     const compaction = new OneDimensionalComponentsCompaction<N, E>();
+    compaction.spacing = spacing;
     compaction.transformer = new ComponentsToCGraphTransformer<N, E>(spacing);
     compaction.compactionGraph = compaction.transformer.transform(ccs);
 
@@ -75,8 +80,7 @@ export class OneDimensionalComponentsCompaction<N, E> {
 
   /**
    * Executes the compaction. (The Java body is split at its comment blocks into `prepareCompactor` and
-   * `determineDrawingDimensions` for the complexity limits; Java's private `compact(int)` is
-   * `compactRun`, TypeScript cannot overload by type.)
+   * `determineDrawingDimensions` for the complexity limits.)
    *
    * @param monitor a progress monitor (unused, as in Java).
    */
@@ -90,11 +94,14 @@ export class OneDimensionalComponentsCompaction<N, E> {
     // in #compact() first, though
     this.compactor.setLockingStrategy((pair) => ((pair.getFirst() as CNode).cGroup as CGroup).outDegree !== 0);
 
+    // Track the real component hulls for spacing checks. The axis passes also add temporary hitboxes.
+    const hulls = [...this.compactionGraph.cNodes];
+
     // now execute compaction until no improvement is made or we hit the maximum number of iterations
     let run = 0;
     let delta: number;
     do {
-      delta = this.compactRun(run);
+      delta = this.compactBothAxes(hulls);
       run++;
     } while ((run < 2 || delta > EPSILON) && run < MAX_ITERATION);
 
@@ -105,7 +112,7 @@ export class OneDimensionalComponentsCompaction<N, E> {
         (((pair.getFirst() as CNode).cGroup as CGroup).outDegree !== 0 &&
           (pair.getFirst() as CNode).lock.get(pair.getSecond() as Direction)),
     );
-    this.compactRun(0);
+    this.compactBothAxes(hulls);
 
     // finish it!
     // make sure that the external edge representations have been removed from the
@@ -117,7 +124,7 @@ export class OneDimensionalComponentsCompaction<N, E> {
   }
 
   /**
-   * First part of Java's `compact(IElkProgressMonitor)` (:104-132): separate the extensions, create the
+   * First part of Java's `compact(IElkProgressMonitor)` (:108-136): separate the extensions, create the
    * compactor with the external edge representations added once.
    *
    * @returns `allNodes` of the Java method
@@ -154,7 +161,7 @@ export class OneDimensionalComponentsCompaction<N, E> {
     return allNodes;
   }
 
-  /** Second part of Java's `compact(IElkProgressMonitor)` (:134-144): the current drawing's dimensions. */
+  /** Second part of Java's `compact(IElkProgressMonitor)` (:138-148): the current drawing's dimensions. */
   private determineDrawingDimensions(allNodes: CNode[]): void {
     // calculating new graph size and offset
     this.topLeft = new KVector(Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY);
@@ -170,12 +177,13 @@ export class OneDimensionalComponentsCompaction<N, E> {
   }
 
   /**
-   * Internal compaction method, performs 3 compactions into each direction (horizontal first,
-   * then vertical). The first compaction is unconstrained, the latter two consider the node locks.
-   * (Java's `compact(int)`, split into `compactHorizontally`, `prepareVertical` and
-   * `compactVertically` for the complexity limits; `delta` stays one running sum.)
+   * Runs one horizontal and one vertical compaction, then returns the total absolute movement. After each axis,
+   * removes its temporary hitboxes and shifts the excluded extensions and placeholders into position for the
+   * next axis. At the end, invalidates the constraints so the next iteration starts from the new geometry.
+   * (Split into `compactHorizontally`, `prepareVertical` and `compactVertically` for the complexity limits; `delta`
+   * stays one running sum.)
    */
-  private compactRun(run: number): number {
+  private compactBothAxes(hulls: CNode[]): number {
     let delta = 0;
 
     // reset all groups' deltas
@@ -184,9 +192,9 @@ export class OneDimensionalComponentsCompaction<N, E> {
       g.deltaNormalized = 0;
     }
 
-    this.compactHorizontally();
+    this.compactHorizontally(hulls);
     delta = this.prepareVertical(delta);
-    this.compactVertically();
+    this.compactVertically(hulls);
 
     // ... and the delta from vertical compaction
     for (const g of this.compactionGraph.cGroups) {
@@ -196,8 +204,13 @@ export class OneDimensionalComponentsCompaction<N, E> {
     return delta;
   }
 
-  /** Java `compact(int)` block `#1` (:190-226): horizontal compaction. */
-  private compactHorizontally(): void {
+  /** The fields the per-axis methods read (`OneDimensionalComponentsCompactionAxis.ts`). */
+  private axisContext(): AxisContext {
+    return { compactor: this.compactor, compactionGraph: this.compactionGraph, spacing: this.spacing };
+  }
+
+  /** Java `compactBothAxes` block `#1` (:198-216): horizontal compaction. */
+  private compactHorizontally(hulls: CNode[]): void {
     // ----------------------------------------------------
     // #1 We want to perform horizontal compaction first.
     //    For this we have to add the vertical external
@@ -207,25 +220,7 @@ export class OneDimensionalComponentsCompaction<N, E> {
     this.addPlaceholders(Dir.HORZ);
     this.addExternalEdgeRepresentations(this.verticalExternalExtensions);
     this.compactor.calculateGroupOffsets();
-    // there are new nodes in the compaction graph, we have to update the constraints
-    this.compactor.forceConstraintsRecalculation();
-
-    const direction = Direction.LEFT;
-    // compact horizontally
-    this.compactor
-      .changeDirection(direction)
-      .compact()
-      .changeDirection(direction.opposite())
-      .applyLockingStrategy()
-      .compact()
-      .changeDirection(direction)
-      .applyLockingStrategy()
-      .compact();
-
-    // very important to transform back to LEFT
-    // because the hitboxes representing external edges
-    // that will be added in a second have not been transformed yet
-    this.compactor.changeDirection(Direction.LEFT);
+    compactAxis(this.axisContext(), Direction.LEFT, hulls);
 
     // remove the vertical external edges again
     this.removeExternalEdgeRepresentations(this.verticalExternalExtensions);
@@ -238,8 +233,8 @@ export class OneDimensionalComponentsCompaction<N, E> {
   }
 
   /**
-   * Java `compact(int)` start of block `#2` (:229-244): add the horizontal extensions and fold the
-   * horizontal delta into the running sum.
+   * Java `compactBothAxes` start of block `#2` (:218-234): add the horizontal extensions and fold the horizontal
+   * delta into the running sum.
    *
    * @returns the running `delta`
    */
@@ -266,23 +261,9 @@ export class OneDimensionalComponentsCompaction<N, E> {
     return delta;
   }
 
-  /** Java `compact(int)` rest of block `#2` (:246-271): vertical compaction. */
-  private compactVertically(): void {
-    const direction = Direction.UP;
-    // compact vertically
-    this.compactor
-      .changeDirection(direction)
-      .forceConstraintsRecalculation()
-      .compact()
-      .changeDirection(direction.opposite())
-      .applyLockingStrategy()
-      .compact()
-      .changeDirection(direction)
-      .applyLockingStrategy()
-      .compact();
-
-    // transform back to LEFT
-    this.compactor.changeDirection(Direction.LEFT);
+  /** Java `compactBothAxes` rest of block `#2` (:236-247): vertical compaction. */
+  private compactVertically(hulls: CNode[]): void {
+    compactAxis(this.axisContext(), Direction.UP, hulls);
 
     // remove the horizontal external edges
     this.removeExternalEdgeRepresentations(this.horizontalExternalExtensions);
@@ -411,7 +392,7 @@ export class OneDimensionalComponentsCompaction<N, E> {
     }
   }
 
-  /** The tail of the Java loop body of `updateExternalExtensionDimensions` (:398-425). */
+  /** The tail of the Java loop body of `updateExternalExtensionDimensions` (:459-486). */
   private updateExternalExtensionDimension(ee: IExternalExtension<E>, pair: Pair<CGroup, CNode>): void {
     const cNode = pair.getSecond() as CNode;
     // the node may not be associated with the group atm, thus cNode.group may be null

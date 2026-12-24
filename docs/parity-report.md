@@ -9,9 +9,9 @@ identity-hash tokens (`@[0-9a-f]+`) are normalized (D5, D5a), else the verdict i
 The tier columns count cases; the verdict columns count the same cases and sum to them.
 An empty cell names why it is empty: `—` for nothing planned, `n/a` for work that cannot exist yet.
 
-- ELK commit: `8bca22f4afa3371562d2f702d59929818f7f7b71`
+- ELK commit: `6949e704e37c770ea3c08a9769451562286bf88b`
 - Models commit: `ac5af2ba511c0037e4f347e8bd91f013950951c7`
-- Oracle patches: `0001-graph.json-seedable-JsonExporter-id-collision-random.patch`, `0002-graph-seedable-GraphIdentifierGenerator-random.patch`, `0003-alg.test-pluggable-label-text-measurer.patch`, `0004-Report-all-overlaps-of-a-node-inserted-into-the-over.patch`
+- Oracle patches: `0001-graph.json-seedable-JsonExporter-id-collision-random.patch`, `0002-graph-seedable-GraphIdentifierGenerator-random.patch`, `0003-alg.test-pluggable-label-text-measurer.patch`
 - Cases: 18930
 - Sweep wall time: 2 min
 - Parse errors: none
@@ -30,7 +30,7 @@ An empty cell names why it is empty: `—` for nothing planned, `n/a` for work t
 | `graphviz.fdp` | — (no model has it at the root) | — (no retarget cases) | — (no generated inputs) | — (no cases) | — (no cases) | — (no cases) | — (no cases) | — (no cases) | — (not in TS sweep) |
 | `graphviz.neato` | — (no model has it at the root) | — (no retarget cases) | — (no generated inputs) | — (no cases) | — (no cases) | — (no cases) | — (no cases) | — (no cases) | — (not in TS sweep) |
 | `graphviz.twopi` | — (no model has it at the root) | — (no retarget cases) | — (no generated inputs) | — (no cases) | — (no cases) | — (no cases) | — (no cases) | — (no cases) | — (not in TS sweep) |
-| `layered` | 7160 | 3 | — (no generated inputs) | 7144 | 19 | 0 | 0 | 0 | 7163 / 7163 (100.0%) |
+| `layered` | 7160 | 3 | — (no generated inputs) | 7143 | 20 | 0 | 0 | 0 | 7163 / 7163 (100.0%) |
 | `mrtree` | — (no model has it at the root) | 898 | 8 | 817 | 89 | 0 | 0 | 0 | 906 / 906 (100.0%) |
 | `radial` | — (no model has it at the root) | 898 | 8 | 541 | 365 | 0 | 0 | 0 | 905 / 906 (99.9%) |
 | `random` | — (no model has it at the root) | 898 | 8 | 534 | 0 | 372 | 0 | 0 | 534 / 534 (100.0%) |
@@ -79,20 +79,20 @@ and a Graphviz program, which the oracle does not pin (#254).
 
 | algorithm (TS) | planned | ok | mismatch | both-throw | ts-only-throw | oracle-only-throw | ts-aborted | excluded | options-only mismatches | TS ms | oracle ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `box` | 898 | 898 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3846 | 3737 |
-| `disco` | 906 | 819 | 0 | 87 | 0 | 0 | 0 | 0 | 0 | 8738 | 12052 |
-| `fixed` | 898 | 869 | 0 | 29 | 0 | 0 | 0 | 0 | 0 | 4725 | 3193 |
-| `force` | 906 | 817 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 52316 | 19639 |
-| `layered` | 7163 | 7144 | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 146510 | 164191 |
-| `mrtree` | 906 | 817 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 9314 | 8579 |
-| `radial` | 906 | 540 | 1 | 365 | 0 | 0 | 0 | 0 | 1 | 4280 | 3228 |
-| `random` | 906 | 534 | 0 | 0 | 0 | 0 | 0 | 372 | 0 | 2457 | 3019 |
-| `rectpacking` | 919 | 830 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 6005 | 4710 |
-| `sporeCompaction` | 906 | 906 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7368 | 6839 |
-| `sporeOverlap` | 906 | 880 | 0 | 26 | 0 | 0 | 0 | 0 | 0 | 97104 | 20562 |
-| `stress` | 898 | 809 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 55614 | 15119 |
-| `topdownpacking` | 906 | 906 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3863 | 2091 |
-| `vertiflex` | 906 | 352 | 0 | 553 | 0 | 0 | 0 | 1 | 0 | 43535 | 35033 |
+| `box` | 898 | 898 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3642 | 4950 |
+| `disco` | 906 | 819 | 0 | 87 | 0 | 0 | 0 | 0 | 0 | 7840 | 11241 |
+| `fixed` | 898 | 869 | 0 | 29 | 0 | 0 | 0 | 0 | 0 | 3530 | 3871 |
+| `force` | 906 | 817 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 51312 | 19585 |
+| `layered` | 7163 | 7143 | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 150546 | 181383 |
+| `mrtree` | 906 | 817 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 9124 | 9510 |
+| `radial` | 906 | 540 | 1 | 365 | 0 | 0 | 0 | 0 | 1 | 4369 | 4620 |
+| `random` | 906 | 534 | 0 | 0 | 0 | 0 | 0 | 372 | 0 | 2422 | 4609 |
+| `rectpacking` | 919 | 830 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 6044 | 6558 |
+| `sporeCompaction` | 906 | 906 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7603 | 7575 |
+| `sporeOverlap` | 906 | 880 | 0 | 26 | 0 | 0 | 0 | 0 | 0 | 96991 | 21573 |
+| `stress` | 898 | 809 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 52066 | 16125 |
+| `topdownpacking` | 906 | 906 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3823 | 3162 |
+| `vertiflex` | 906 | 352 | 0 | 553 | 0 | 0 | 0 | 1 | 0 | 44433 | 36904 |
 
 ## TS findings
 

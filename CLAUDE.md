@@ -5,7 +5,7 @@
 ## Mission
 
 A faithful TypeScript port of [Eclipse ELK](https://github.com/eclipse-elk/elk) (package `@knowvah/elk-engine`). The
-Java at `$ELK_SOURCE_DIR` (default `../elk`), pinned to commit `8bca22f4afa3371562d2f702d59929818f7f7b71` (AD-2), is
+Java at `$ELK_SOURCE_DIR` (default `../elk`), pinned to commit `6949e704e37c770ea3c08a9769451562286bf88b` (AD-2), is
 the **canonical specification**. The port is consumed as a library and must run in a browser.
 
 The repository is an npm-workspaces monorepo (AD-18): the engine is the package `packages/elk-engine/`, and the private

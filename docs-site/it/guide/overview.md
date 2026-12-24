@@ -1,6 +1,6 @@
 ---
 title: Panoramica
-sourceHash: a7927ee742347e04a529a2939dfbcb685d8b1e32ba94b375d45da70747fd90f2
+sourceHash: 64112d2b56197298b3d681b333d3aaec3a48b09f18972c95cf7440a445509dfa
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -21,7 +21,7 @@ tracciate come issue. L'API pubblica, 72 export, è congelata alla 1.0.0 e le ve
 
 ## Il Java è la specifica
 
-Il sorgente Java al commit ELK fissato `8bca22f4afa3371562d2f702d59929818f7f7b71` è la specifica
+Il sorgente Java al commit ELK fissato `6949e704e37c770ea3c08a9769451562286bf88b` è la specifica
 canonica. Il porting la segue da vicino:
 
 - Gli algoritmi non vengono ottimizzati né semplificati. Se il Java sembra ridondante, la ridondanza viene mantenuta.

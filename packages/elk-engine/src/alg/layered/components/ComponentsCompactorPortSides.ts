@@ -6,7 +6,7 @@ import { PortSide } from '../../../core/options/PortSide.js';
  * Java's private `ComponentsCompactor.portSideToDirection`, shared with the nested types (the Java inner
  * classes call the outer instance method; it uses no state).
  *
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:571
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:592
  */
 export function portSideToDirection(side: PortSide): Direction {
   if (side === PortSide.NORTH) {

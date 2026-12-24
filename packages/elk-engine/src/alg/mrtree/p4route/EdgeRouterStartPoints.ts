@@ -8,7 +8,7 @@ import { InternalProperties } from '../options/InternalProperties.js';
 import { TreeUtil } from '../TreeUtil.js';
 import { labelEquals, ONE_HALF, SUPER_ROOT_LABEL } from './EdgeRouterShared.js';
 
-/** The label of the debugging probe at `EdgeRouter.java:411` (its body is a no-op `getClass()`). */
+/** The label of the debugging probe at `EdgeRouter.java:413` (its body is a no-op `getClass()`). */
 const DEBUG_PROBE_LABEL = 'n11';
 
 /**
@@ -17,7 +17,7 @@ const DEBUG_PROBE_LABEL = 'n11';
  * @param tGraph the graph to work on
  * @param d the current layout direction
  * @param nodeBendpointPadding the Node BendPoint Padding
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:389
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:391
  */
 export function avoidOverlapSetStartPoints(tGraph: TGraph, d: Direction, nodeBendpointPadding: number): void {
   for (const n of tGraph.getNodes()) {
@@ -55,7 +55,7 @@ export function avoidOverlapSetStartPoints(tGraph: TGraph, d: Direction, nodeBen
 /**
  * The direction chain of the inner loop: prepends the two start bend points of `out`.
  *
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:420
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:422
  */
 function setStartPoint(d: Direction, n: TNode, out: TEdge, interpolation: number, pad: number): void {
   if (d === Direction.LEFT) {

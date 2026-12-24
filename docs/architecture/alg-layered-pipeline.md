@@ -68,10 +68,10 @@ from 7e's; since issue #143 a multi-file program, the entry file plus eight help
   stops at `LABEL_AND_NODE_SIZE_PROCESSOR`, where the geometry holds every port position, and `…/end` runs the whole
   plan, whose dump shows ports only through bend points and margins. Layered sizes nodes through
   `NodeDimensionCalculation` (`LabelAndNodeSizeProcessor`), never through `NodeMicroLayout`; both share
-  `PortPlacementCalculator`. A side with no alignment set is placed DISTRIBUTED, because
-  `NodeContext.getPortAlignment` reads the `CoreOptions` default and not the JUSTIFIED default of `LayeredOptions`,
-  which has had no effect since `3982275e` (2017): an upstream defect sent to the fork queue (ruling R2,
-  knowvah/elk#33).
+  `PortPlacementCalculator`. A side with no alignment set is placed DISTRIBUTED:
+  `NodeContext.getPortAlignment` reads the `CoreOptions` default. `LayeredOptions` declared JUSTIFIED, without effect
+  since `3982275e` (2017), until [eclipse-elk/elk#1274](https://github.com/eclipse-elk/elk/pull/1274) declared the core
+  default there too (`6949e704` pin, #248; found as knowvah/elk#33); no layout changed.
 
 **The F4 hash check.** The four manifest goldens (`refs/elk/ptolemy-*`) were recorded without `-XX:hashCode=2`; the
 flagged recorder reproduces them byte for byte, so the flagged rows are trustworthy against them.

@@ -410,7 +410,7 @@ abstract class LayeredCompoundVectorsEncoding {
         return LayeredCompoundVectorsModels.levelPath(n);
     }
 
-    /** CrossHierarchyEdgeComparator (package-private, CompoundGraphPreprocessor.java:258 and CompoundGraphPostprocessor.java:93) for the root. */
+    /** CrossHierarchyEdgeComparator (package-private, CompoundGraphPreprocessor.java:260 and CompoundGraphPostprocessor.java:93) for the root. */
     @SuppressWarnings("unchecked")
     static Comparator<CrossHierarchyEdge> crossHierarchyComparator(LGraph root) {
         try {

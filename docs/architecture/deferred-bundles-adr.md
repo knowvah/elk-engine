@@ -87,10 +87,10 @@ new API, to settle with the maintainer under #95.
 exactly. Only an end-to-end suite (pinned Graphviz 16.1.0 against the dot-engine adapter) uses dot-engine's bar, as a stated
 AD-4 exception for that suite." The bar's numbers are in #95: ±0.01 pt for `dot`, ±0.5 pt for `neato` and `fdp`.
 
-**The evidence still holds at the current pin.** It was gathered at `8aaa3c14`; the pin is now `8bca22f4`.
-`git -C "$ELK_SOURCE_DIR" log --oneline 8aaa3c14..8bca22f4 -- plugins/org.eclipse.elk.alg.libavoid
+**The evidence still holds at the current pin.** It was gathered at `8aaa3c14`; the pin is now `6949e704`.
+`git -C "$ELK_SOURCE_DIR" log --oneline 8aaa3c14..6949e704 -- plugins/org.eclipse.elk.alg.libavoid
 plugins/org.eclipse.elk.alg.graphviz.dot plugins/org.eclipse.elk.alg.graphviz.layouter` prints nothing, and `git diff --quiet`
-over the same commits and paths exits 0 (2026-11-24): the three bundles are identical at both commits, so every line citation
+over the same commits and paths exits 0 (2026-12-23): the three bundles are identical at both commits, so every line citation
 into them is valid at the pin.
 
 The ruling is recorded as AD-17 in `plans/elk-engine-skeleton/decisions.md`.

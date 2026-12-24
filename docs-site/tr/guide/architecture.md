@@ -35,7 +35,7 @@ sourceHash: b99383dd9a8a68eee12177e972d0c132703ed0c9b6ccd149f559582d45d4c85c
 ## elk-engine nedir
 
 `@knowvah/elk-engine`, Eclipse Layout Kernel'in (ELK) aslına sadık bir TypeScript taşımasıdır. Sabitlenmiş
-`8bca22f4afa3371562d2f702d59929818f7f7b71` commit'indeki Java belirtimdir (AD-1, AD-2). Bir kütüphanedir:
+`6949e704e37c770ea3c08a9769451562286bf88b` commit'indeki Java belirtimdir (AD-1, AD-2). Bir kütüphanedir:
 tarayıcıda güvenle çalışır, sıfır çalışma zamanı bağımlılığı vardır, Java veya WASM içermez. Herkese açık sözleşmesi
 ElkGraph nesne modeli ile `ElkGraphUtil` fabrikalarıdır; ELK JSON bir G/Ç bağdaştırıcısıdır (AD-14). Toplam yaklaşık
 134.600 elle yazılmış satırlık on üç bundle kapsamdadır (envantere bakın). Mevcut durum:

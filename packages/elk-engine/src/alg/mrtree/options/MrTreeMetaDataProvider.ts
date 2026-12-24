@@ -39,8 +39,9 @@ export class MrTreeMetaDataProvider implements ILayoutMetaDataProvider {
   private static readonly EDGE_END_TEXTURE_LENGTH_DEFAULT: number = 7;
 
   /**
-   * Should be set to the length of the texture at the end of an edge.
-   * This value can be used to improve the Edge Routing.
+   * Desired length of the final segment parallel to the layout direction for edges between adjacent
+   * tree levels. The segment is shortened if there is insufficient space without changing node placement.
+   * This value also influences the routing of other edges.
    */
   static readonly EDGE_END_TEXTURE_LENGTH: IProperty<number> = new Property<number>(
     'org.eclipse.elk.mrtree.edgeEndTextureLength',
@@ -152,7 +153,7 @@ export class MrTreeMetaDataProvider implements ILayoutMetaDataProvider {
         .group('')
         .name('Edge End Texture Length')
         .description(
-          'Should be set to the length of the texture at the end of an edge. This value can be used to improve the Edge Routing.',
+          'Desired length of the final segment parallel to the layout direction for edges between adjacent tree levels. The segment is shortened if there is insufficient space without changing node placement. This value also influences the routing of other edges.',
         )
         .defaultValue(MrTreeMetaDataProvider.EDGE_END_TEXTURE_LENGTH_DEFAULT)
         .type(LayoutOptionData.Type.DOUBLE)

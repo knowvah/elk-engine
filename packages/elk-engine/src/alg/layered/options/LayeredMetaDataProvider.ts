@@ -3692,7 +3692,7 @@ export class LayeredMetaDataProvider implements ILayoutMetaDataProvider {
         .type(LayoutOptionData.Type.OBJECT)
         .optionClass(javaInterface('List'))
         .targets(EnumSet.of(LayoutOptionData.Target.PARENTS))
-        .visibility(LayoutOptionData.Visibility.VISIBLE)
+        .visibility(LayoutOptionData.Visibility.ADVANCED)
         .create(),
     );
     new LayeredOptions().apply(registry);

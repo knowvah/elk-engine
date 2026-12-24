@@ -27,7 +27,7 @@
   {
     "file": "src/alg/layered/intermediate/wrapping/BreakingPointInserter.ts",
     "fn": "pow",
-    "javaSite": "org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/wrapping/BreakingPointInserter.java:329"
+    "javaSite": "org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/wrapping/BreakingPointInserter.java:345"
   },
   {
     "file": "src/alg/layered/p5edges/splines/SplinesMath.ts",

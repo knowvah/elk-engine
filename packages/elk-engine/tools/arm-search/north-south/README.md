@@ -48,7 +48,7 @@ tools/arm-search/instrument.sh probe "$scratch/classes" "$scratch/LayoutProbe.ja
   segment that is a straight line or a plain two-bend route: no dependency, no split, no straight edge inside a routed
   segment. Each arm needs a port connected to nodes in **several layers**.
 - In a compound layout the nested graph's port constraints are reduced to `FIXED_SIDE` or `FREE`
-  (`CompoundGraphPreprocessor.java:941-945`), so `FIXED_POS` and `FIXED_RATIO` positions never reach the router there:
+  (`CompoundGraphPreprocessor.java:951-955`), so `FIXED_POS` and `FIXED_RATIO` positions never reach the router there:
   the port dummy sits at the mean x of its layer dummies. The position is set through the connections, not the port.
 - With `SEPARATE_CHILDREN` a `FIXED_POS` compound node does reach the router with its positions (two ports with
   swapped anchors and two children reach the same arms), but a `run` row cannot hold that graph: the row's replay

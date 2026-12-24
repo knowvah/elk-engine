@@ -51,9 +51,9 @@ function limits of the complexity gate, so its logic lives in section modules an
 | File                                       | Lines | Holds                                                                                                          |
 | ------------------------------------------ | ----: | -------------------------------------------------------------------------------------------------------------- |
 | `CompoundGraphPreprocessor.ts`             |    56 | the Java fields `crossHierarchyMap`, `dummyNodeMap`; `process` delegates to `processCompoundGraphPreprocessor` |
-| `CompoundGraphPreprocessorSections.ts`     |   235 | the entry `processCompoundGraphPreprocessor(self, graph, monitor, order)` and its top-level steps              |
-| `CompoundGraphPreprocessorSegments.ts`     |   476 | the segment building (`processInner…`, `processOuter…`, label moves)                                           |
-| `CompoundGraphPreprocessorDummies.ts`      |   479 | external port dummies, net flow, inside self loops                                                             |
+| `CompoundGraphPreprocessorSections.ts`     |   236 | the entry `processCompoundGraphPreprocessor(self, graph, monitor, order)` and its top-level steps              |
+| `CompoundGraphPreprocessorSegments.ts`     |   477 | the segment building (`processInner…`, `processOuter…`, label moves)                                           |
+| `CompoundGraphPreprocessorDummies.ts`      |   498 | external port dummies, net flow, inside self loops                                                             |
 | `CompoundGraphPreprocessorExternalPort.ts` |    62 | the nested `ExternalPort` class                                                                                |
 
 The split stays after the mission. Its history, staging, is over: H11 kept each facade's `process` throwing and its
@@ -72,8 +72,8 @@ have no arm.
 
 `HierarchicalNodeResizingProcessor` keeps its own copy of `resizeGraph` and `resizeGraphNoReallyIMeanIt`, as the Java does,
 without importing `ElkLayeredResize.ts`. The two copies are textually identical except the `NODE_SIZE_FIXED_GRAPH_SIZE`
-guard (`ElkLayered.java:702`, absent at `HierarchicalNodeResizingProcessor.java:163`). The only structural deviation is the
-Java `for` loop of `resizeGraphNoReallyIMeanIt` (`:207-220`), which is the private `moveExternalPorts` for the NLOC limit.
+guard (`ElkLayered.java:702`, absent at `HierarchicalNodeResizingProcessor.java:169`). The only structural deviation is the
+Java `for` loop of `resizeGraphNoReallyIMeanIt` (`:213-226`), which is the private `moveExternalPorts` for the NLOC limit.
 
 ## 2. The hierarchical driver {#part-i-driver}
 
@@ -128,7 +128,7 @@ One recorder, `tools/vectors/LayeredCompoundVectors.java` (written as a JDK 21 s
 5,000; since issue #143 a multi-file program, the entry file plus eight helper sources in
 `tools/vectors/LayeredCompoundVectors/`, built by `tools/vectors/java-program.sh`; core copied from 7g's
 `LayeredLoopsVectors.java`, origin cited in its header; run by `tools/vectors/layered-compound-vectors.sh` under
-`-XX:hashCode=2`), writes one ref, `test/golden/refs/java/layered-compound.json` (12,908,821 bytes, limit 16 MiB), with four
+`-XX:hashCode=2`), writes one ref, `test/golden/refs/java/layered-compound.json` (12,907,320 bytes, limit 16 MiB), with four
 groups; the counts equal the header's `rowCounts`, 585 rows in all:
 
 | Group       | Rows | What                                                                                                                                                                                                                                                               |
@@ -196,13 +196,13 @@ byte-identical and in its order. The rows were chosen with one-token mutants of 
 
 | Rows (`sites/…`)                                                                                          | What the row makes visible                                                                                                                                                                   |
 | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CompoundGraphPreprocessor/mergeInDeep`                                                                   | a reused external input port is not added to the created ports again (`CompoundGraphPreprocessor.java:433`)                                                                                  |
-| `…/mergeOffOut`                                                                                           | `mergeHierarchyEdges=false` gives one external port per edge (`:750`)                                                                                                                        |
-| `…/outThenParent`, `parentThenOut`, `inThenParent`, `parentThenIn`                                        | an edge that ends at the parent's own port gets a port of its own although an exported one exists (`:750`)                                                                                   |
-| `…/mergedThickness`                                                                                       | a merged dummy edge takes the larger `edge.thickness` (`:792-794`): the edge is long, and its long-edge dummy is as high as the edge is thick                                                |
-| `…/flowInside`, `flowPlain`, `flowYoInactive`, `flowInsideRev`, `flowPlainRev`                            | the vote of a self loop in `calculateNetFlow` (`:829`): the side of a free port's dummy follows the sign of the net flow                                                                     |
+| `CompoundGraphPreprocessor/mergeInDeep`                                                                   | a reused external input port is not added to the created ports again (`CompoundGraphPreprocessor.java:435`)                                                                                  |
+| `…/mergeOffOut`                                                                                           | `mergeHierarchyEdges=false` gives one external port per edge (`:754`)                                                                                                                        |
+| `…/outThenParent`, `parentThenOut`, `inThenParent`, `parentThenIn`                                        | an edge that ends at the parent's own port gets a port of its own although an exported one exists (`:754`)                                                                                   |
+| `…/mergedThickness`                                                                                       | a merged dummy edge takes the larger `edge.thickness` (`:802-804`): the edge is long, and its long-edge dummy is as high as the edge is thick                                                |
+| `…/flowInside`, `flowPlain`, `flowYoInactive`, `flowInsideRev`, `flowPlainRev`                            | the vote of a self loop in `calculateNetFlow` (`:839`): the side of a free port's dummy follows the sign of the net flow                                                                     |
 | `HierarchicalNodeResizingProcessor/nonSquarePort`                                                         | `graphLayoutToNode` passes the port's width and height in that order (`HierarchicalNodeResizingProcessor.java:86`)                                                                           |
-| `HierarchicalNodeResizingProcessor/resizerTopLevelChild`, `resizerTopLevelWidth`, `resizerTopLevelHeight` | the shift of EAST and SOUTH external port dummies after a resize (`:203-220`), which only a compound graph without a parent `LNode` keeps: EAST `(288, 18)`, SOUTH `(98, 238)` on the oracle |
+| `HierarchicalNodeResizingProcessor/resizerTopLevelChild`, `resizerTopLevelWidth`, `resizerTopLevelHeight` | the shift of EAST and SOUTH external port dummies after a resize (`:209-226`), which only a compound graph without a parent `LNode` keeps: EAST `(288, 18)`, SOUTH `(98, 238)` on the oracle |
 | `ElkLayered/recursiveWork`                                                                                | the total work `ElkLayered.hierarchicalLayout` announces (`ElkLayered.java:225-235`): 43 on this graph                                                                                       |
 
 In the three `resizerTopLevel*` rows the engine root is not the compound graph: the root is a flat layered graph with
@@ -217,7 +217,7 @@ compares it exactly (`replayWorkedSite`, `test/helpers/layered-compound-replay-s
 
 **The thickness run (issue #165).** Six `models` rows, `models/evidence/<stop>/thickness`, record every stop of one inline graph
 in which two edges of thickness 1 and 3 leave the same port of a nested node. At stops 0 to 4 the merged dummy edges `g1/e0`
-and `g2/e0` carry `edge.thickness` 3.0 (`CompoundGraphPreprocessor.java:792-794`); the postprocessor removes them, so stop 5 and
+and `g2/e0` carry `edge.thickness` 3.0 (`CompoundGraphPreprocessor.java:802-804`); the postprocessor removes them, so stop 5 and
 the export do not show the value. `sites/…/mergedThickness` above shows the same merge through the layout instead. Both have
 the larger value on the second edge, so a merge that keeps the last edge's value passes them; an anchored case
 (`CompoundGraphPreprocessorAnchored.test.ts`) exchanges the two values and expects the same merged edges.
@@ -295,8 +295,8 @@ that `full`, `models` and `scenarios` held at the end of mission 7h (the 24 `evi
 | Site                                                                     | Rows reached | Rows that differ reversed | Verdict                                                                                   |
 | ------------------------------------------------------------------------ | -----------: | ------------------------: | ----------------------------------------------------------------------------------------- |
 | pre `dummyNodeMap.entrySet()` (`CompoundGraphPreprocessor.java:129`)     |          369 |                         0 | order-independent: each entry writes its own port and dummy, shared writes are idempotent |
-| pre `crossHierarchyMap.keySet()` (`:252`)                                |          297 |                         0 | observed, not proved (see below)                                                          |
-| pre values before sort (`:258-259`)                                      |           67 |                         0 | order-independent: stable sort, no comparator tie                                         |
+| pre `crossHierarchyMap.keySet()` (`:254`)                                |          297 |                         0 | observed, not proved (see below)                                                          |
+| pre values before sort (`:259-260`)                                      |           67 |                         0 | order-independent: stable sort, no comparator tie                                         |
 | post `crossHierarchyMap.keySet()` (`CompoundGraphPostprocessor.java:89`) |          238 |                         7 | **observable in the intermediate tree only**                                              |
 | post values (`:93`)                                                      |          197 |                         0 | order-independent: stable sort, no comparator tie                                         |
 | post `dummyEdges` (`:86`, `:191`)                                        |          321 |                         0 | order-independent: each edge is detached on its own                                       |
@@ -315,7 +315,7 @@ rows of the arm search (issue #59) join them as well (under the ruling on #156),
 run (issue #165): 27 ids. The test asserts that the Java order matches the oracle on each and the reversed order does not.
 Insertion order is the oracle's order (G3a).
 
-**Preprocessor `keySet()` (`:252`).** Removals commute (`:301-302`). The only order-dependent write is the label append onto
+**Preprocessor `keySet()` (`:254`).** Removals commute (`:303-304`). The only order-dependent write is the label append onto
 a segment edge shared by two original edges that both have labels. That is not proved impossible in general and not
 observed (297 rows reach, 0 differ), so the twin is an asserted observation, not a proof.
 
@@ -414,7 +414,7 @@ The mutation survivors are of two kinds. Equivalent mutants (G1, G21, G22, D23, 
 only C6, Q5, Q20) change nothing observable; for example the importer orders edges by container depth, outside edge first, so
 a non-exported inner port never precedes another edge of its loop (G21, G22). The rest are reached but not observed by any
 row (G18, D10, D14, D15, D32 D33 D36 D39 D40 D44, the resizer group, K9, R1 R4 R5 R8 R10-R12), each with a
-probe-verified oracle graph in follow-up issue #60. `moveExternalPorts` (R29, R30, R34-R38; Java `:207-220`) is the largest
+probe-verified oracle graph in follow-up issue #60. `moveExternalPorts` (R29, R30, R34-R38; Java `:213-226`) is the largest
 group and is diagnosed: it shifts the one coordinate of each EAST (x) and SOUTH (y) external port dummy that
 `LGraphUtil.getExternalPortPosition` then overwrites. For a nested graph, `graphLayoutToNode` runs in the same `process` call
 over the same layerless list, so the dummy ends at the same place with and without the shift (49 variants, trees and export
@@ -438,8 +438,12 @@ The arms stay ported verbatim. `CrossHierarchyEdge.toString`, the 26th open item
 `SplineSegment.java:247` (inputs `040`, `160`, `701`; the port: `TypeError` from `SplineSegment.anchorY` in `SplineSegment.ts`);
 (U2) `425_selfLoopInCompoundNode.elkt` throws `NullPointerException` at `ElkGraphImporter.java:1205` (`lgraph` is null; the
 recorder's inline export of the same model completes); (U3) `FIXED_RATIO` with a hierarchical port throws
-`NullPointerException` at `LGraphUtil.java:944` because `CompoundGraphPreprocessor.java:182-185` passes `null` for
-`portNodeSize`. Also drafted: (U4) `LayerSweepCrossingMinimizer.java:193-194` tests the node influence twice (the port,
+`NullPointerException` at `LGraphUtil.java:944` because `createExternalPortDummy` passes `null` for `portNodeSize`
+(`CompoundGraphPreprocessor.java:915-920`, `:933-938`). Since the `6949e704` pin there is one more, reported as knowvah/elk#73 and not
+part of U3: an inside self loop whose external port dummies (`CompoundGraphPreprocessor.java:641`, `:659`) take fixed sides that the
+nested graph cannot hold. Two WEST ports throw `IllegalStateException` ("Expected 2 hierarchical ports, but found only 0.") at
+`LayerSweepCrossingMinimizer.java:539`; two NORTH ports, or NORTH and SOUTH, leave an empty layer and throw at
+`LayerSweepTypeDecider.java:226`. Also drafted: (U4) `LayerSweepCrossingMinimizer.java:193-194` tests the node influence twice (the port,
 landed in 7c, collapses the operand under the CodeQL rule; behaviour equal; fixed upstream by
 [#1210](https://github.com/eclipse-elk/elk/pull/1210) and ported with the `e7eaea57` pin, #99) and (U5) the `moveExternalPorts` redundancy above.
 The drafts are issue #61; nothing is filed upstream. The oracle's throw for `child-strategy-median` (`UnsupportedGraphException`,

@@ -26,7 +26,7 @@ import { MSDCutIndexHeuristic } from './MSDCutIndexHeuristic.js';
 import { SingleEdgeGraphWrapper } from './SingleEdgeGraphWrapper.js';
 
 /**
- * Java's `Math.abs(a - b)` on two `int`s (`BreakingPointInserter.java:280-281`): the difference wraps to the low 32
+ * Java's `Math.abs(a - b)` on two `int`s (`BreakingPointInserter.java:296-297`): the difference wraps to the low 32
  * bits and the abs is `Int32.abs`, so a wrapped difference of `Integer.MIN_VALUE` stays `MIN_VALUE` as in Java
  * (#192; loops row `sites/BreakingPointInserter/absMinValueCut`).
  */
@@ -62,8 +62,8 @@ interface Marker {
  *
  * Splits for the complexity limits: the cut handling of `applyCuts` is `insertBreakingPoints` with the loop body
  * `splitEdge` (and `createMarker`), the open-edge bookkeeping is `updateOpenEdges`, the strategy `switch` of `process` is
- * `createCutIndexCalculator`, and the `idx` scan of `improveCuts` is `findBestCut`; statement order is the
- * Java's. The nested `BPInfo` and `Cut` live in `BreakingPointInserterBPInfo.ts` and `BreakingPointInserterCut.ts`.
+ * `createCutIndexCalculator`, and the `idx` scan of `improveCuts` is `findBestCut` (with `closerCut`); statement
+ * order is the Java's. The nested `BPInfo` and `Cut` live in `BreakingPointInserter{BPInfo,Cut}.ts`.
  *
  * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/wrapping/BreakingPointInserter.java
  */
@@ -79,7 +79,7 @@ export class BreakingPointInserter implements ILayoutProcessor<LGraph> {
 
     // #2 improve cuts
     if (graph.getProperty(LayeredOptions.WRAPPING_MULTI_EDGE_IMPROVE_CUTS)) {
-      cuts = this.improveCuts(graph, cuts);
+      cuts = this.improveCuts(graph, gs, cuts);
     }
 
     // #3 if they are not guaranteed to be valid, make them valid
@@ -92,6 +92,9 @@ export class BreakingPointInserter implements ILayoutProcessor<LGraph> {
       }
       // otherwise: leave the cuts as they are
     }
+
+    // Label-adjacent cuts are invalid for multi-edge wrapping, even when cut validification is disabled.
+    cuts = this.removeLabelAdjacentCuts(gs, cuts);
 
     if (cuts.length === 0) {
       progressMonitor.done();
@@ -251,7 +254,18 @@ export class BreakingPointInserter implements ILayoutProcessor<LGraph> {
     return { node, inPort, outPort };
   }
 
-  private improveCuts(graph: LGraph, cuts: CutIndexes): number[] {
+  private removeLabelAdjacentCuts(graphStats: GraphStats, cuts: CutIndexes): number[] {
+    const legalCuts: number[] = [];
+    for (const element of cuts) {
+      const cut = unboxInteger(element, ITERATOR_NEXT);
+      if (graphStats.isCutAllowedForMultiEdge(cut)) {
+        legalCuts.push(cut);
+      }
+    }
+    return legalCuts;
+  }
+
+  private improveCuts(graph: LGraph, graphStats: GraphStats, cuts: CutIndexes): number[] {
     const improvedCuts: number[] = [];
 
     // convert to cut object
@@ -272,7 +286,7 @@ export class BreakingPointInserter implements ILayoutProcessor<LGraph> {
 
     // iteratively find the best cuts
     for (let i = 0; i < ccuts.length; ++i) {
-      const bestCut = this.findBestCut(graph, ccuts, spans);
+      const bestCut = this.findBestCut(graph, graphStats, ccuts, spans);
 
       // record
       if (bestCut !== null) {
@@ -291,7 +305,12 @@ export class BreakingPointInserter implements ILayoutProcessor<LGraph> {
   }
 
   /** The scan over the layer indexes of one iteration of the `improveCuts` loop; returns `bestCut`. */
-  private findBestCut(graph: LGraph, ccuts: readonly Cut[], spans: readonly number[]): Cut | null {
+  private findBestCut(
+    graph: LGraph,
+    graphStats: GraphStats,
+    ccuts: readonly Cut[],
+    spans: readonly number[],
+  ): Cut | null {
     let lCut: Cut | null = null;
     let rCut: Cut | null = ccuts[0]!.selfOrNext();
 
@@ -299,17 +318,11 @@ export class BreakingPointInserter implements ILayoutProcessor<LGraph> {
     let bestScore = Number.POSITIVE_INFINITY;
 
     for (let idx = 1; idx < graph.getLayers().length; ++idx) {
-      let hit: Cut | null;
-      const rDist = rCut !== null ? absDiff(rCut.index, idx) : Int32.add(absDiff(idx, lCut!.index), 1);
-      const lDist = lCut !== null ? absDiff(idx, lCut.index) : Int32.add(rDist, 1);
-      let dist: number;
-      if (lDist < rDist) {
-        hit = lCut;
-        dist = lDist;
-      } else {
-        hit = rCut;
-        dist = rDist;
+      if (!graphStats.isCutAllowedForMultiEdge(idx)) {
+        continue;
       }
+
+      const { hit, dist } = this.closerCut(lCut, rCut, idx);
 
       const score = this.computeScore(graph, idx, spans[idx]!, dist);
       if (score < bestScore) {
@@ -327,6 +340,16 @@ export class BreakingPointInserter implements ILayoutProcessor<LGraph> {
       }
     }
     return bestCut;
+  }
+
+  /** `hit` and `dist` of the `idx` scan: the nearer one of the cuts left and right of `idx`. */
+  private closerCut(lCut: Cut | null, rCut: Cut | null, idx: number): { hit: Cut | null; dist: number } {
+    const rDist = rCut !== null ? absDiff(rCut.index, idx) : Int32.add(absDiff(idx, lCut!.index), 1);
+    const lDist = lCut !== null ? absDiff(idx, lCut.index) : Int32.add(rDist, 1);
+    if (lDist < rDist) {
+      return { hit: lCut, dist: lDist };
+    }
+    return { hit: rCut, dist: rDist };
   }
 
   /**

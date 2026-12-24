@@ -10,10 +10,10 @@ import { MrTreeOptions } from '../options/MrTreeOptions.js';
 import { TreeUtil } from '../TreeUtil.js';
 import { labelEquals, labelOf, middleToMiddleEdgeRoute } from './EdgeRouterShared.js';
 
-/** The `i += 2 * 2 * 2 * 2 * 2` jump after a clipped segment (`EdgeRouter.java:698`). */
+/** The `i += 2 * 2 * 2 * 2 * 2` jump after a clipped segment (`EdgeRouter.java:795`). */
 const SEGMENT_JUMP = 2 * 2 * 2 * 2 * 2;
 
-/** Labels of the debugging probe at `EdgeRouter.java:643` (its body is a no-op `getClass()`). */
+/** Labels of the debugging probe at `EdgeRouter.java:740` (its body is a no-op `getClass()`). */
 const PROBE_SOURCE_LABEL = 'n8';
 const PROBE_NODE_LABEL = 'n6';
 
@@ -29,7 +29,7 @@ function listGet<T>(list: readonly T[], index: number): T {
  * Handles CyrusBeck Edge Routing. Private and called by nothing in the Java (`process` never selects it); ported whole.
  *
  * @param tGraph the graph to work on
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:603
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:700
  */
 export function cyrusBeck(tGraph: TGraph): void {
   // Both locals are unused by the Java; the root lookup can throw, so it stays.
@@ -63,7 +63,7 @@ export function cyrusBeck(tGraph: TGraph): void {
  * the start of the bend points, then leaves the loop (the Java `break`).
  *
  * @return whether the Java reached its `break`
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:622
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:719
  */
 function clipSegmentAgainstNodes(tGraph: TGraph, edge: TEdge, start: KVector, end: KVector, delta: KVector): boolean {
   for (const node of tGraph.getNodes()) {
@@ -103,7 +103,7 @@ function sameLabel(node: TNode, other: TNode): boolean {
  * The Cohen-Sutherland test and the clip of one segment against one node.
  *
  * @return the clip points, or `null` when the test rules the node out (the Java does not enter its block)
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:629
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:726
  */
 function clipAgainstNode(node: TNode, start: KVector, end: KVector, delta: KVector): KVector[] | null {
   const clip: KVector[] = [];
@@ -135,12 +135,12 @@ function clipAgainstNode(node: TNode, start: KVector, end: KVector, delta: KVect
   return clip;
 }
 
-/** `!(so & eo) & !(su & eu) & !(sr & er) & !(sl & el)` (`EdgeRouter.java:648`). */
+/** `!(so & eo) & !(su & eu) & !(sr & er) & !(sl & el)` (`EdgeRouter.java:745`). */
 function mayOverlap(codes: OutCodes): boolean {
   return !(codes.so && codes.eo) && !(codes.su && codes.eu) && !(codes.sr && codes.er) && !(codes.sl && codes.el);
 }
 
-/** The eight outcodes of the Cohen-Sutherland test (`EdgeRouter.java:634-641`). */
+/** The eight outcodes of the Cohen-Sutherland test (`EdgeRouter.java:731-738`). */
 function outCodes(bounds: NodeBounds, start: KVector, end: KVector): OutCodes {
   return {
     so: start.y < bounds.ymin,
@@ -185,7 +185,7 @@ interface OutCodes {
  * The general (neither vertical nor horizontal) clip: `pclips` of the up to four border crossings, sorted by their third
  * component; the first positive one and its predecessor are the clip points.
  *
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:657
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:754
  */
 function clipDiagonal(clip: KVector[], segment: Segment, bounds: NodeBounds, codes: OutCodes): void {
   const pclips = borderCrossings(segment, bounds, codes);
@@ -208,7 +208,7 @@ function crossing(t: number, segment: Segment, third: number): Triple<number, KV
 /**
  * The up to four border crossings (over, under, left, right) the Java collects in `pclips`.
  *
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:657
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:754
  */
 function borderCrossings(
   segment: Segment,

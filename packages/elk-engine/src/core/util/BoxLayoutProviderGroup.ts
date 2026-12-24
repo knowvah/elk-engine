@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 import type { ElkNode } from '../../graph/ElkNode.js';
 import { isElkNode } from '../../graph/ElkNode.js';
+import { devAssert } from '../../java/lang/DevAssert.js';
 import { KVector } from '../math/KVector.js';
 import { ElkUtil } from './ElkUtil.js';
 
@@ -63,8 +64,7 @@ export class Group {
    * `right` collection as to fit their parent group's width.
    */
   setWidth(w: number): void {
-    // Java: `assert w > getWidth();` (BoxLayoutProvider.java:738). Not a devAssert yet: `placeInnerBoxes` passes the
-    // last box of a row a width it may already have (:455), so the Java assert fires under -ea too (issue #112).
+    devAssert(() => w >= this.getWidth());
     if (this.node !== null) {
       this.node.setWidth(w);
     } else {
@@ -78,8 +78,7 @@ export class Group {
 
   /** Sets (increases) the height of this group. See {@link Group.setWidth} for further details. */
   setHeight(h: number): void {
-    // Java: `assert h > getHeight();` (BoxLayoutProvider.java:754). Not a devAssert yet: `placeInnerBoxes` passes the
-    // row height to the tallest box of the row as well (:451), so the Java assert fires under -ea too (issue #112).
+    devAssert(() => h >= this.getHeight());
     if (this.node !== null) {
       this.node.setHeight(h);
     } else {

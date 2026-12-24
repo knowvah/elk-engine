@@ -180,7 +180,8 @@ twice: `rectpacking.json` 1,343 to 1,356 rows (seven arms no row reached, found 
 `spore-layout.json` 274 to 276; T13 then appended the 63-row `objects` group after every other spore row (276 to 339). The
 `8bca22f4` pin turned one spore throws row into a full row and its stops row (340), and issue #106 added the 4-row `shift` group
 between the `jitter` and `objects` rows (344, 3,196,430 B): all 340 earlier rows byte-identical and in the same order, the header
-changed by `"shift": 4` in `rowCounts` alone. The table above keeps the counts of mission 8c. The proof that an extension is
+changed by `"shift": 4` in `rowCounts` alone. The `6949e704` pin (#248) added one `minst` row and changed 30 rows (345,
+3,204,888 B): eclipse-elk/elk#1269 gives touching rectangles another distance, which are the tree weights. The table above keeps the counts of mission 8c. The proof that an extension is
 additive, run against the revision before it:
 
 ```bash
@@ -246,7 +247,7 @@ not compared, PK4).
 | topdownpacking  |     906 |   906 |        0 |          0 |             0 |                 0 |                           0 |
 
 The sporeOverlap ranges are four cases (section 5, issue #79). The table is the sweep of mission 8c; since the `8bca22f4` pin
-(#104) and oracle patch `0004` the spore rows are sporeOverlap 880 `ok` and 26 `both-throw` (879 and 27 before the patch),
+(#104) and eclipse-elk/elk#1247 (oracle patch `0004` until the `6949e704` pin) the spore rows are sporeOverlap 880 `ok` and 26 `both-throw` (879 and 27 before #1247),
 sporeCompaction 906 `ok`, with no excluded case
 (section 3.2). No timeout and no hang (no corpus case reaches issue #73). The
 8b residuals closed by registering rectpacking: the 6 force, stress and disco cases over
@@ -526,7 +527,7 @@ modules passes except for that one.
   checked against `TriangulationVectors` first.
 - **NaN centres.** Some ptolemy models have a NaN centre component; `KVector.equals` is false against itself, so the shim
   `JavaObjects.equals` needs the identity test (section 5, landed shim). The same models include the 26 sporeOverlap cases (27
-  before oracle patch `0004`) that throw "Invalid hitboxes for scanline overlap calculation." on both sides: the scanline
+  before eclipse-elk/elk#1247, which was oracle patch `0004` until the `6949e704` pin) that throw "Invalid hitboxes for scanline overlap calculation." on both sides: the scanline
   `TreeSet` compares two `NaN` rectangles as equal (`ScanlineOverlapCheck.java:131-141`), and `shiftUntilUnique` cannot see a
   `NaN` centre as taken (issue #108; ruling R2, knowvah/elk#44).
 

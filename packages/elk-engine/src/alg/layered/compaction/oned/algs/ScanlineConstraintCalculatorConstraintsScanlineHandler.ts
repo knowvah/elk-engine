@@ -16,9 +16,16 @@ import type { Timestamp } from './ScanlineConstraintCalculatorTimestamp.js';
 export class ConstraintsScanlineHandler implements EventHandler<Timestamp> {
   private readonly outer: ScanlineConstraintCalculator;
 
-  private readonly intervals: TreeSet<CNode> = new TreeSet<CNode>((c1, c2) =>
-    doubleCompare(c1.hitbox.x + c1.hitbox.width / 2, c2.hitbox.x + c2.hitbox.width / 2),
-  );
+  /**
+   * Sorted set of intervals that allows to query for the left and right neighbor of an interval. Sorted by the
+   * horizontal center of each {@link CNode}'s hitbox, then by node ID.
+   */
+  private readonly intervals: TreeSet<CNode> = new TreeSet<CNode>((c1, c2) => {
+    const byHorizontalCenter = doubleCompare(c1.hitbox.x + c1.hitbox.width / 2, c2.hitbox.x + c2.hitbox.width / 2);
+    // Two vertically overlapping hitboxes spanning x = 0 to x = 10 both have center x = 5.
+    // The ID keeps the set from dropping one as a duplicate.
+    return byHorizontalCenter !== 0 ? byHorizontalCenter : c1.id - c2.id;
+  });
   private cand: (CNode | null)[] = [];
 
   constructor(outer: ScanlineConstraintCalculator) {

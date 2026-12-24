@@ -24,7 +24,7 @@ const Y_OF_OTHER_ROOT = '"this.bal.y[otherRoot.id]"';
 const Y_OF_OTHER_BLOCK = '"this.bal.y[this.bal.root[org.eclipse.elk.alg.layered.graph.LPort.getNode().id].id]"';
 
 // Java `ThresholdStrategy.EPSILON` (`0.0001d`) is only read by the two `assert` lines of `process`, which stay comments
-// until the upstream defect that trips `:395` is fixed (knowvah/elk#29; issues #112, #128).
+// until the upstream defect that trips them is fixed (knowvah/elk#55; issues #112, #128, #248).
 
 /**
  * - Only calculates threshold for the first and last node of a block.
@@ -241,9 +241,8 @@ export class ThresholdStrategySimpleThresholdStrategy extends ThresholdStrategy 
       // target y larger than source y --> shift upwards?
       const availableSpace = this.bal.checkSpaceAbove(block.getNode()!, delta, this.ni);
       // Java: `assert DoubleMath.fuzzyEquals(availableSpace, 0, EPSILON) || availableSpace >= 0;`
-      // (ThresholdStrategy.java:395). Not a devAssert yet: post-compaction in a child graph can leave a NaN port
-      // position (an infinite spacing in EdgeAwareScanlineConstraintCalculation), `checkSpaceAbove` then returns NaN
-      // for a block next to that node, and the Java assert fires under -ea too (knowvah/elk#29; issues #112, #128).
+      // (ThresholdStrategy.java:395). Not a devAssert yet: the layer unzipper can split an edge inside a layer, which
+      // leaves a negative space here, and the Java assert fires under -ea (knowvah/elk#55; issues #112, #128, #248).
       this.bal.shiftBlock(block.getNode()!, -availableSpace);
       return availableSpace > 0;
     } else if (delta < 0 && -delta < THRESHOLD) {
@@ -251,8 +250,8 @@ export class ThresholdStrategySimpleThresholdStrategy extends ThresholdStrategy 
       // for an edge to be straight, so check if we can shift down again
       const availableSpace = this.bal.checkSpaceBelow(block.getNode()!, -delta, this.ni);
       // Java: `assert DoubleMath.fuzzyEquals(availableSpace, 0, EPSILON) || availableSpace >= 0;`
-      // (ThresholdStrategy.java:403). Not a devAssert yet: the twin of the :395 assert above, on the space below. No
-      // sweep case fails it; it waits on the same upstream fix (knowvah/elk#29; issues #112, #128).
+      // (ThresholdStrategy.java:403). Not a devAssert yet: the twin of the :395 assert above, on the space below. It
+      // fires under -ea for the same upstream defect (knowvah/elk#55).
       this.bal.shiftBlock(block.getNode()!, availableSpace);
       return availableSpace > 0;
     }

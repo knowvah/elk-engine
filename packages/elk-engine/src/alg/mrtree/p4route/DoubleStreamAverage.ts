@@ -2,7 +2,7 @@
 import { NoSuchElementException } from '../../../java/util/NoSuchElementException.js';
 
 /**
- * `values.stream().mapToDouble(Double::doubleValue).average().getAsDouble()`, the call of `EdgeRouter.java:313-315, 328-330`.
+ * `values.stream().mapToDouble(Double::doubleValue).average().getAsDouble()`, the call of `EdgeRouter.java:315-317, 330-332`.
  *
  * The Javadoc of `DoubleStream.sum()`/`average()` allows compensated summation and discusses non-finite values; the algorithm is
  * not read from the JDK (AD-9) but matched against the JVM vectors of `test/golden/refs/java/mrtree-units.json` (group

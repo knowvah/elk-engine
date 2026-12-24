@@ -105,7 +105,7 @@ export class HierarchicalNodeResizingProcessor implements ILayoutProcessor<LGrap
 
     // calculate the new size
     if (sizeConstraint.contains(SizeConstraint.MINIMUM_SIZE)) {
-      const minSize = lgraph.getProperty(LayeredOptions.NODE_SIZE_MINIMUM);
+      let minSize = new KVector(lgraph.getProperty(LayeredOptions.NODE_SIZE_MINIMUM));
 
       // if minimum width or height are not set, maybe default to default values
       if (sizeOptions.contains(SizeOptions.DEFAULT_MINIMUM_SIZE)) {
@@ -116,6 +116,12 @@ export class HierarchicalNodeResizingProcessor implements ILayoutProcessor<LGrap
         if (minSize.y <= 0) {
           minSize.y = DEFAULT_MIN_HEIGHT;
         }
+      }
+
+      // This processor runs before GraphTransformer restores the input direction. The graph's
+      // minimum size is still in input coordinates, while calculatedSize uses internal LTR axes.
+      if (lgraph.getProperty(LayeredOptions.DIRECTION).isVertical()) {
+        minSize = new KVector(minSize.y, minSize.x);
       }
 
       // apply new size including border spacing
@@ -131,7 +137,7 @@ export class HierarchicalNodeResizingProcessor implements ILayoutProcessor<LGrap
    * method takes care of adjusting content alignments as well as external ports that would be misplaced if the new
    * size is larger than the old one.
    *
-   * @see HierarchicalNodeResizingProcessor.java:178
+   * @see HierarchicalNodeResizingProcessor.java:184
    */
   private resizeGraphNoReallyIMeanIt(lgraph: LGraph, oldSize: KVector, newSize: KVector): void {
     // obey to specified alignment constraints
@@ -170,7 +176,7 @@ export class HierarchicalNodeResizingProcessor implements ILayoutProcessor<LGrap
   }
 
   /**
-   * The `for` loop of {@link resizeGraphNoReallyIMeanIt} (`:207-220`), split out only for the 30 NLOC function limit.
+   * The `for` loop of {@link resizeGraphNoReallyIMeanIt} (`:213-226`), split out only for the 30 NLOC function limit.
    */
   private moveExternalPorts(lgraph: LGraph, oldSize: KVector, newSize: KVector): void {
     // iterate over the graph's nodes, looking for eastern / southern external ports

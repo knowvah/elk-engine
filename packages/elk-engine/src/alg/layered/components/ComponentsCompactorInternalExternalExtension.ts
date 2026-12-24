@@ -15,7 +15,7 @@ import { portSideToDirection } from './ComponentsCompactorPortSides.js';
  * represents the external edge alongside which of the two ports is the external port and on which side of
  * the parent node the port is located.
  *
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:715
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:736
  */
 export class ComponentsCompactorInternalExternalExtension implements IExternalExtension<LEdge> {
   edge: LEdge;

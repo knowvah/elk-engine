@@ -23,10 +23,28 @@ function twinCuts(gs: GraphStats): number[] {
   const rows = twinChunkCount(gs);
   const cuts: number[] = [];
   const step = gs.longestPath / rows;
+  const usable = (index: number): boolean => gs.isCutAllowedForWrapping(index) && !cuts.includes(index);
   for (let idx = 1; idx < rows; ++idx) {
-    cuts.push(Math.round(idx * step));
+    const desired = Math.round(idx * step);
+    const inner = Array.from({ length: gs.longestPath - 1 }, (_, i) => i + 1).filter(usable);
+    // the nearest legal, unused index on each side; the left one wins a tie, `desired` itself counts as right
+    const lower = inner.filter((index) => index < desired).pop();
+    const upper = inner.find((index) => index >= desired);
+    if (lower !== undefined && (upper === undefined || desired - lower <= upper - desired)) {
+      cuts.push(lower);
+    } else if (upper !== undefined) {
+      cuts.push(upper);
+    }
+    cuts.sort((a, b) => a - b);
   }
   return cuts;
+}
+
+/** Every index between two layers at which the graph may be cut. */
+function legalCuts(gs: GraphStats): number[] {
+  return Array.from({ length: gs.longestPath - 1 }, (_, i) => i + 1).filter((index) =>
+    gs.isCutAllowedForWrapping(index),
+  );
 }
 
 describe('ARDCutIndexHeuristic', () => {
@@ -40,14 +58,15 @@ describe('ARDCutIndexHeuristic', () => {
     expect(cuts.length).toBe(Math.max(ARDCutIndexHeuristic.getChunkCount(gs) - 1, 0));
   });
 
-  it.each(SEEDS)('seed %i with a tiny aspect ratio cuts between every pair of layers like the twin', (seed) => {
+  it.each(SEEDS)('seed %i with a tiny aspect ratio cuts at every index that allows a cut, like the twin', (seed) => {
     const g = randomLayeredGraph(seed);
     g.setProperty(LayeredOptions.ASPECT_RATIO, TINY_ASPECT_RATIO);
     const gs = new GraphStats(g);
     const cuts = new ARDCutIndexHeuristic().getCutIndexes(g, gs);
     expect(cuts).toEqual(twinCuts(gs));
-    // rows is clamped to longestPath, so there is one cut per layer boundary
-    expect(cuts.length).toBe(gs.longestPath - 1);
+    // rows is clamped to longestPath, so there is one search per layer boundary, and each takes a legal index that is
+    // left
+    expect(cuts).toEqual(legalCuts(gs));
   });
 
   it('never asks for more chunks than there are layers', () => {

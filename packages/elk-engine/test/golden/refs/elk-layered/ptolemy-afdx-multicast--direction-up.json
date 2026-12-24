@@ -205,7 +205,7 @@
       ],
       "layoutOptions": {
         "portLabels.placement": "[OUTSIDE]",
-        "nodeLabels.placement": "[H_LEFT, V_BOTTOM, OUTSIDE]",
+        "nodeLabels.placement": "[H_LEFT, V_TOP, OUTSIDE]",
         "nodeSize.constraints": "[]",
         "layering.layerId": "-1",
         "crossingMinimization.positionId": "-1",
@@ -365,7 +365,7 @@
       ],
       "layoutOptions": {
         "portLabels.placement": "[OUTSIDE]",
-        "nodeLabels.placement": "[H_LEFT, V_BOTTOM, OUTSIDE]",
+        "nodeLabels.placement": "[H_LEFT, V_TOP, OUTSIDE]",
         "nodeSize.constraints": "[]",
         "layering.layerId": "-1",
         "crossingMinimization.positionId": "-1",
@@ -462,7 +462,7 @@
       ],
       "layoutOptions": {
         "nodeSize.constraints": "[]",
-        "nodeLabels.placement": "[H_LEFT, V_BOTTOM, OUTSIDE]",
+        "nodeLabels.placement": "[H_LEFT, V_TOP, OUTSIDE]",
         "crossingMinimization.positionId": "-1",
         "portConstraints": "FIXED_ORDER",
         "layering.layerId": "-1"
@@ -499,7 +499,7 @@
       ],
       "layoutOptions": {
         "nodeSize.constraints": "[]",
-        "nodeLabels.placement": "[H_LEFT, V_BOTTOM, OUTSIDE]",
+        "nodeLabels.placement": "[H_LEFT, V_TOP, OUTSIDE]",
         "crossingMinimization.positionId": "-1",
         "portConstraints": "FIXED_ORDER",
         "layering.layerId": "-1"
@@ -547,7 +547,7 @@
       ],
       "layoutOptions": {
         "nodeSize.constraints": "[]",
-        "nodeLabels.placement": "[H_LEFT, V_BOTTOM, OUTSIDE]",
+        "nodeLabels.placement": "[H_LEFT, V_TOP, OUTSIDE]",
         "crossingMinimization.positionId": "-1",
         "portConstraints": "FIXED_ORDER",
         "layering.layerId": "-1"
@@ -584,7 +584,7 @@
       ],
       "layoutOptions": {
         "nodeSize.constraints": "[]",
-        "nodeLabels.placement": "[H_LEFT, V_BOTTOM, OUTSIDE]",
+        "nodeLabels.placement": "[H_LEFT, V_TOP, OUTSIDE]",
         "crossingMinimization.positionId": "-1",
         "portConstraints": "FIXED_ORDER",
         "layering.layerId": "-1"
@@ -684,7 +684,7 @@
       ],
       "layoutOptions": {
         "portLabels.placement": "[OUTSIDE]",
-        "nodeLabels.placement": "[H_LEFT, V_BOTTOM, OUTSIDE]",
+        "nodeLabels.placement": "[H_LEFT, V_TOP, OUTSIDE]",
         "nodeSize.constraints": "[]",
         "layering.layerId": "-1",
         "crossingMinimization.positionId": "-1",
@@ -792,7 +792,7 @@
       ],
       "layoutOptions": {
         "nodeSize.constraints": "[]",
-        "nodeLabels.placement": "[H_LEFT, V_BOTTOM, OUTSIDE]",
+        "nodeLabels.placement": "[H_LEFT, V_TOP, OUTSIDE]",
         "crossingMinimization.positionId": "-1",
         "portConstraints": "FIXED_ORDER",
         "layering.layerId": "-1"
@@ -829,7 +829,7 @@
       ],
       "layoutOptions": {
         "nodeSize.constraints": "[]",
-        "nodeLabels.placement": "[H_LEFT, V_BOTTOM, OUTSIDE]",
+        "nodeLabels.placement": "[H_LEFT, V_TOP, OUTSIDE]",
         "crossingMinimization.positionId": "-1",
         "portConstraints": "FIXED_ORDER",
         "layering.layerId": "-1"
@@ -877,7 +877,7 @@
       ],
       "layoutOptions": {
         "nodeSize.constraints": "[]",
-        "nodeLabels.placement": "[H_LEFT, V_BOTTOM, OUTSIDE]",
+        "nodeLabels.placement": "[H_LEFT, V_TOP, OUTSIDE]",
         "crossingMinimization.positionId": "-1",
         "portConstraints": "FIXED_ORDER",
         "layering.layerId": "-1"

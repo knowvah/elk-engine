@@ -150,8 +150,8 @@ function callOf(row: MinstRow): MinstCall {
 describe('spore providers: minst rows (the edge sequence handed to NaiveMinST and the tree)', () => {
   const rows = loadSporeRows('minst');
 
-  it('the ref has 95 minst rows', () => {
-    expect(rows).toHaveLength(95);
+  it('the ref has 96 minst rows', () => {
+    expect(rows).toHaveLength(96);
   });
 
   it.each(rows.map((row) => row.id))(
@@ -165,9 +165,9 @@ describe('spore providers: minst rows (the edge sequence handed to NaiveMinST an
     },
   );
 
-  it('all 76 order-sensitive rows build another tree from the reversed edges, in the recorded order', TIMEOUT, () => {
+  it('all 77 order-sensitive rows build another tree from the reversed edges, in the recorded order', TIMEOUT, () => {
     const sensitive = rows.filter((r) => r.expected.orderSensitive);
-    expect(sensitive).toHaveLength(76);
+    expect(sensitive).toHaveLength(77);
     for (const row of sensitive) {
       const call = callOf(row);
       expect(call.orderSensitive).toBe(true);

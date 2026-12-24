@@ -7,7 +7,7 @@
 //     of the class's stop so that the class is proven by its own rows);
 //   - every `scenarios` and `full` row runs the preprocessor stage alone (abort after stop 0) without throwing, and the
 //     facts the Java text states hold after the entry returns: the facade's two containers are cleared (`:117-118`),
-//     `CROSS_HIERARCHY_MAP` is set on the root (`:116`), every original edge is disconnected (`:301-302`) and every
+//     `CROSS_HIERARY_MAP` is set on the root (`:116`), every original edge is disconnected (`:303-304`) and every
 //     segment's edge connects two nodes of the segment's graph (every `crossHierarchyMap.put` site). The state is observed
 //     by a call-through spy on the facade (it runs the real `process`, then records the state).
 // The H3 twins (reversed iterations) are LayeredCompoundTwins.test.ts.
@@ -108,7 +108,7 @@ function mapViolations(map: Multimap<LEdge, CrossHierarchyEdge>): string[] {
     .flatMap((origEdge) => [
       ...(origEdge.getSource() === null && origEdge.getTarget() === null
         ? []
-        : [`original edge ${origEdge.toString()} is still connected (:301-302)`]),
+        : [`original edge ${origEdge.toString()} is still connected (:303-304)`]),
       ...[...map.get(origEdge)]
         .filter((segment) => !connectsInItsGraph(segment))
         .map((segment) => `segment ${segment.toString()} does not connect two nodes of its graph`),

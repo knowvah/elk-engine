@@ -361,7 +361,7 @@ abstract class LayeredFrameworkVectorsModel {
         try {
             LGraph lgraph = new ElkGraphTransformer().importGraph(importTarget(root, target));
             LayeredFrameworkVectorsDump.Dump dump = new LayeredFrameworkVectorsDump.Dump(lgraph, false);
-            // X4: LGraphAdapter.getNodes() walks layers only (LGraphAdapters.java:278-280) and every imported node is
+            // X4: LGraphAdapter.getNodes() walks layers only (LGraphAdapters.java:280-282) and every imported node is
             // layerless, so each graph's nodes go into one layer first (paths and node order were fixed above).
             for (LGraph g : dump.graphs) {
                 layerAll(g);

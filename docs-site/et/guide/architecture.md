@@ -35,7 +35,7 @@ sourceHash: b99383dd9a8a68eee12177e972d0c132703ed0c9b6ccd149f559582d45d4c85c
 ## Mis on elk-engine
 
 `@knowvah/elk-engine` on Eclipse Layout Kernel'i (ELK) truu TypeScripti portimine. Java fikseeritud commit'il
-`8bca22f4afa3371562d2f702d59929818f7f7b71` on spetsifikatsioon (AD-1, AD-2). See on teek: brauseriohutu, ilma
+`6949e704e37c770ea3c08a9769451562286bf88b` on spetsifikatsioon (AD-1, AD-2). See on teek: brauseriohutu, ilma
 käitusaja sõltuvusteta, ilma Javata ja WASM-ita. Selle avalik leping on ElkGraphi objektimudel pluss
 `ElkGraphUtil`i fabrikud; ELK JSON on I/O adapter (AD-14). Ulatusse kuulub kolmteist bundle'it kokku umbes
 134 600 käsitsi kirjutatud reaga (vt inventuuri). Praegune seis: paigutusmootor (`RecursiveGraphLayoutEngine`,

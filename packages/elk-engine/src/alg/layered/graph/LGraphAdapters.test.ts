@@ -401,7 +401,7 @@ describe('LPortAdapter', () => {
   });
 
   /**
-   * The self loop holder branch (Java LGraphAdapters.java:515-552), exercised with structural stand-ins for the holder
+   * The self loop holder branch (Java LGraphAdapters.java:525-562), exercised with structural stand-ins for the holder
    * and its ports, so each case fixes the port map directly.
    */
   describe('self loop holder branch (structural stand-ins)', () => {

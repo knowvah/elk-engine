@@ -154,7 +154,7 @@ export class RecursiveGraphLayoutEngine implements IGraphLayoutEngine {
     }
   }
 
-  /** The body of `layoutRecursively` for a node with children or inside self loops (Java `:152-439`). */
+  /** The body of `layoutRecursively` for a node with children or inside self loops (Java `:152-443`). */
   private layoutContent(
     layoutNode: ElkNode,
     testController: TestController | null,
@@ -246,7 +246,7 @@ export class RecursiveGraphLayoutEngine implements IGraphLayoutEngine {
     return nodeCount;
   }
 
-  /** The separate-children branch of `layoutRecursively` (Java `:219-414`); returns `nodeCount`. */
+  /** The separate-children branch of `layoutRecursively` (Java `:219-418`); returns `nodeCount`. */
   private layoutSeparateChildren(level: RecursionLevel): number {
     const { layoutNode, testController, progressMonitor, childrenInsideSelfLoops } = level;
     const nodeCount = layoutNode.getChildren().size();
@@ -267,7 +267,7 @@ export class RecursiveGraphLayoutEngine implements IGraphLayoutEngine {
     return nodeCount;
   }
 
-  /** The topdown layout of `layoutRecursively` (Java `:224-404`), in `RecursiveGraphLayoutEngineTopdown.ts` (M17). */
+  /** The topdown layout of `layoutRecursively` (Java `:224-408`), in `RecursiveGraphLayoutEngineTopdown.ts` (M17). */
   private layoutTopdown(level: RecursionLevel, nodeCount: number): void {
     const { layoutNode, algorithmData, testController, progressMonitor } = level;
     layoutTopdown(layoutNode, progressMonitor, nodeCount, (monitor) =>
@@ -275,7 +275,7 @@ export class RecursiveGraphLayoutEngine implements IGraphLayoutEngine {
     );
   }
 
-  /** The end of `layoutRecursively`: layout of the node itself and self loop handling (Java `:417-439`). */
+  /** The end of `layoutRecursively`: layout of the node itself and self loop handling (Java `:421-443`). */
   private layoutOwnContent(
     level: RecursionLevel,
     nodeCount: number,

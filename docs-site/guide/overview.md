@@ -20,7 +20,7 @@ as issues. The public API, 72 exports, is frozen at 1.0.0 and versions follow se
 
 ## The Java is the specification
 
-The Java source at the pinned ELK commit `8bca22f4afa3371562d2f702d59929818f7f7b71` is the canonical
+The Java source at the pinned ELK commit `6949e704e37c770ea3c08a9769451562286bf88b` is the canonical
 specification. The port follows it closely:
 
 - Algorithms are not optimized or simplified. If the Java looks redundant, the redundancy is kept.

@@ -398,7 +398,7 @@ describe('executeSharded with --assertions (#137, D1, D3)', () => {
 
   it('runs the live pipeline in the worker under the flag, with the end-label rule (D1, D4)', async () => {
     const { dirs } = fixture();
-    // knowvah/elk#32's repro: LGraphUtil.java:907's `assert false` under -ea, IllegalArgumentException without it.
+    // knowvah/elk#32's repro: until eclipse-elk/elk#1277 it tripped LGraphUtil.java:907's `assert false` under -ea.
     const externalPort = [
       'hierarchyHandling: INCLUDE_CHILDREN',
       'node n {',
@@ -410,23 +410,41 @@ describe('executeSharded with --assertions (#137, D1, D3)', () => {
     ].join('\n');
     // ts-layout-compare.test.ts's #127 graph: EndLabelPreprocessor.java:377 fires under -ea without the rule.
     const endLabel = ['elk.direction: DOWN', 'node N1', 'node N2', 'edge N1 -> N2 { label "t" { edgeLabels.placement: TAIL } }'].join('\n');
+    // knowvah/elk#74's repro: LGraphUtil.java:907's `assert false` under -ea, IllegalArgumentException without it.
+    const unconnectedPort = [
+      'hierarchyHandling: INCLUDE_CHILDREN',
+      'node n {',
+      '  portConstraints: FIXED_SIDE',
+      '  port a',
+      '  port b',
+      '  node c',
+      '  edge n.b -> c',
+      '}',
+    ].join('\n');
     const layered = (name: string): SweepRow =>
       row(`retarget/layered/default/tests/${name}`, { algorithm: 'org.eclipse.elk.layered', modelId: `tests/${name}` });
-    const [portRow, labelRow] = [layered('port'), layered('label')] as [SweepRow, SweepRow];
+    const [portRow, labelRow, unconnectedRow] = [layered('port'), layered('label'), layered('unconnected')] as [
+      SweepRow,
+      SweepRow,
+      SweepRow,
+    ];
     writeFileSync(path.join(dirs.modelsDir, 'tests', 'port.elkt'), externalPort);
     writeFileSync(path.join(dirs.modelsDir, 'tests', 'label.elkt'), endLabel);
+    writeFileSync(path.join(dirs.modelsDir, 'tests', 'unconnected.elkt'), unconnectedPort);
     writeFileSync(
       path.join(dirs.root, 'test', 'corpus', 'census.json'),
-      JSON.stringify({ models: [{ id: 'tests/port', source: 'elkt' }, { id: 'tests/label', source: 'elkt' }] }),
+      JSON.stringify({ models: ['port', 'label', 'unconnected'].map((name) => ({ id: `tests/${name}`, source: 'elkt' })) }),
     );
-    // The oracle laid both out without -ea; only the end-label graph's output is compared, the other case throws.
+    // The oracle laid the first two out without -ea; the third case throws, so its output is never compared.
     const oracleLabel = withAssertions(false, () => layoutToJson(endLabel, 'elkt', labelRow));
+    const oraclePort = withAssertions(false, () => layoutToJson(externalPort, 'elkt', portRow));
     writeSweep(
       dirs,
-      [portRow, labelRow],
+      [portRow, labelRow, unconnectedRow],
       new Map([
-        [caseOutputName(portRow.caseId), oracleLabel],
+        [caseOutputName(portRow.caseId), oraclePort],
         [caseOutputName(labelRow.caseId), oracleLabel],
+        [caseOutputName(unconnectedRow.caseId), oracleLabel],
       ]),
     );
     const run = async (flags: readonly string[]): Promise<string[][]> => {
@@ -444,11 +462,13 @@ describe('executeSharded with --assertions (#137, D1, D3)', () => {
     };
     expect(await run(['--assertions', 'on'])).toEqual([
       [labelRow.caseId, 'ok', ''],
-      [portRow.caseId, 'ts-only-throw', 'TS threw AssertionError'],
+      [portRow.caseId, 'ok', ''],
+      [unconnectedRow.caseId, 'ts-only-throw', 'TS threw AssertionError'],
     ]);
     expect(await run(['--assertions', 'off'])).toEqual([
       [labelRow.caseId, 'ok', ''],
-      [portRow.caseId, 'ts-only-throw', 'TS threw IllegalArgumentException'],
+      [portRow.caseId, 'ok', ''],
+      [unconnectedRow.caseId, 'ts-only-throw', 'TS threw IllegalArgumentException'],
     ]);
     expect(liveForkedPids()).toEqual([]);
   }, SLOW_TEST_MS);

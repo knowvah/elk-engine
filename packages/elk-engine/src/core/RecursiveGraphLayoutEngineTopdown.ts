@@ -16,7 +16,7 @@ import { ElkUtil } from './util/ElkUtil.js';
 import type { IElkProgressMonitor } from './util/IElkProgressMonitor.js';
 
 /*
- * The topdown section of `RecursiveGraphLayoutEngine.layoutRecursively` (Java `:224-404`), split out of the engine
+ * The topdown section of `RecursiveGraphLayoutEngine.layoutRecursively` (Java `:224-408`), split out of the engine
  * because the port exceeds the 500-line file cap (M17). Module functions in Java order; the engine keeps a private
  * `layoutTopdown` delegate so the Java method boundary stays visible.
  *
@@ -70,7 +70,7 @@ interface ScaleFactors {
 }
 
 /**
- * The topdown layout of `layoutRecursively` (Java `:224-404`): layout of this node first, then scale factors.
+ * The topdown layout of `layoutRecursively` (Java `:224-408`): layout of this node first, then scale factors.
  * `execute` is the engine's `executeAlgorithm` bound to this node, so an overriding engine is still called.
  */
 export function layoutTopdown(
@@ -109,7 +109,7 @@ export function layoutTopdown(
   topdownLayoutMonitor.done();
 }
 
-/** The child size pre-computation of the topdown layout (Java `:227-277`). */
+/** The child size pre-computation of the topdown layout (Java `:227-281`). */
 function precomputeChildSizes(layoutNode: ElkNode): void {
   // If we are currently in a hierarchical node and about to produce a child layout,
   // then we need to step through the chidren and set their sizes
@@ -129,7 +129,7 @@ function precomputeChildSizes(layoutNode: ElkNode): void {
   }
 }
 
-/** One iteration of the child loop of the size pre-computation (Java `:239-275`). */
+/** One iteration of the child loop of the size pre-computation (Java `:239-279`). */
 function precomputeChildSize(childNode: ElkNode): void {
   // check if child has children and whether it will be laid out with a topdown layout
   // provider if yes its size needs to be pre-computed before computing the layout
@@ -142,9 +142,7 @@ function precomputeChildSize(childNode: ElkNode): void {
     childNode.getChildren() !== null &&
     childNode.getChildren().size() > 0
   ) {
-    const approximator = childNode.getProperty(CoreOptions.TOPDOWN_SIZE_APPROXIMATOR);
-    const size = approximator.getSize(childNode);
-    setPaddedSize(childNode, size, padding);
+    applySizeApproximator(childNode, padding);
   } else {
     // If no approximator is set, use the set sizes for atomic nodes and use the properties
     // that have been set for nodes containing further children
@@ -154,7 +152,10 @@ function precomputeChildSize(childNode: ElkNode): void {
         childNode.getProperty(CoreOptions.TOPDOWN_HIERARCHICAL_NODE_WIDTH) /
           childNode.getProperty(CoreOptions.TOPDOWN_HIERARCHICAL_NODE_ASPECT_RATIO),
       );
-      setPaddedSize(childNode, size, padding);
+      childNode.setDimensions(
+        Math.max(childNode.getWidth(), size.x + padding.left + padding.right),
+        Math.max(childNode.getHeight(), size.y + padding.top + padding.bottom),
+      );
     }
   }
 }
@@ -176,15 +177,21 @@ function applyPredictedGraphSize(childNode: ElkNode, localAlgorithmData: LayoutA
   );
 }
 
-/** The `setDimensions` call the approximator and default branches share (Java `:263-264`, `:272-273`). */
-function setPaddedSize(childNode: ElkNode, size: KVector, padding: ElkPadding): void {
+/** The size approximator branch of the size pre-computation (Java `:260-268`). */
+function applySizeApproximator(childNode: ElkNode, padding: ElkPadding): void {
+  const approximator = childNode.getProperty(CoreOptions.TOPDOWN_SIZE_APPROXIMATOR);
+  const size = approximator.getSize(childNode);
+  let sizeMinimum = new KVector(0, 0);
+  if (childNode.hasProperty(CoreOptions.NODE_SIZE_MINIMUM)) {
+    sizeMinimum = childNode.getProperty(CoreOptions.NODE_SIZE_MINIMUM);
+  }
   childNode.setDimensions(
-    Math.max(childNode.getWidth(), size.x + padding.left + padding.right),
-    Math.max(childNode.getHeight(), size.y + padding.top + padding.bottom),
+    Math.max(Math.max(childNode.getWidth(), sizeMinimum.x), size.x + padding.left + padding.right),
+    Math.max(Math.max(childNode.getHeight(), sizeMinimum.y), size.y + padding.top + padding.bottom),
   );
 }
 
-/** "root node needs its size to be set manually" (Java `:291-299`). */
+/** "root node needs its size to be set manually" (Java `:295-303`). */
 function setRootNodeSize(layoutNode: ElkNode, padding: ElkPadding): void {
   if (nodeTypeEquals(layoutNode.getProperty(CoreOptions.TOPDOWN_NODE_TYPE), TopdownNodeTypes.ROOT_NODE)) {
     ElkUtil.computeChildAreaDimensions(layoutNode);
@@ -195,7 +202,7 @@ function setRootNodeSize(layoutNode: ElkNode, padding: ElkPadding): void {
   }
 }
 
-/** Scales the layout of a hierarchical node into the space its parent provides (Java `:307-402`). */
+/** Scales the layout of a hierarchical node into the space its parent provides (Java `:311-406`). */
 function scaleHierarchicalNode(
   layoutNode: ElkNode,
   padding: ElkPadding,
@@ -223,7 +230,7 @@ function scaleHierarchicalNode(
   alignAndShiftContent(layoutNode, padding, area, scale, topdownLayoutMonitor);
 }
 
-/** "check whether child area has been set" and the desired child area (Java `:316-325`). */
+/** "check whether child area has been set" and the desired child area (Java `:320-329`). */
 function determineChildArea(
   layoutNode: ElkNode,
   childAreaAvailableWidth: number,
@@ -246,7 +253,7 @@ function determineChildArea(
   };
 }
 
-/** "compute scaleFactor" (Java `:330-339`). */
+/** "compute scaleFactor" (Java `:334-343`). */
 function computeScaleFactor(
   layoutNode: ElkNode,
   area: ChildArea,
@@ -268,7 +275,7 @@ function computeScaleFactor(
   return { scaleFactorX, scaleFactorY, scaleFactor };
 }
 
-/** "content alignment" and the shift of the content (Java `:341-402`). */
+/** "content alignment" and the shift of the content (Java `:345-406`). */
 function alignAndShiftContent(
   layoutNode: ElkNode,
   padding: ElkPadding,
@@ -291,7 +298,7 @@ function alignAndShiftContent(
   shiftContent(layoutNode, xShift, yShift);
 }
 
-/** "horizontal alignment" (Java `:347-358`). */
+/** "horizontal alignment" (Java `:351-362`). */
 function horizontalAlignmentShift(
   contentAlignment: EnumSet<ContentAlignment>,
   { childAreaAvailableWidth, childAreaDesiredWidth }: ChildArea,
@@ -308,7 +315,7 @@ function horizontalAlignmentShift(
   return alignmentShiftX;
 }
 
-/** "vertical alignment" (Java `:360-371`). */
+/** "vertical alignment" (Java `:364-375`). */
 function verticalAlignmentShift(
   contentAlignment: EnumSet<ContentAlignment>,
   { childAreaAvailableHeight, childAreaDesiredHeight }: ChildArea,
@@ -325,7 +332,7 @@ function verticalAlignmentShift(
   return alignmentShiftY;
 }
 
-/** Shifts the children and the contained edges of a scaled hierarchical node (Java `:376-402`). */
+/** Shifts the children and the contained edges of a scaled hierarchical node (Java `:380-406`). */
 function shiftContent(layoutNode: ElkNode, xShift: number, yShift: number): void {
   // shift all nodes in layout
   for (const node of layoutNode.getChildren()) {

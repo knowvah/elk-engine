@@ -14,7 +14,7 @@ import { portSideToDirection } from './ComponentsCompactorPortSides.js';
  * and the components transformer): a JS `Set`, whose insertion order is the order a `-XX:hashCode=2` JVM
  * yields below the treeify threshold.
  *
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:668
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:689
  */
 export class ComponentsCompactorInternalUnionExternalExtension implements IExternalExtension<Set<LEdge>> {
   edges: Set<LEdge> = new Set<LEdge>();

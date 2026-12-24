@@ -4,10 +4,11 @@
 //               (`resizeNode` is stubbed to observe the call, `getExternalPortPosition` returns a stub vector).
 //   twin        `ElkLayeredResize.resizeGraph` is the other Java copy (`ElkLayered.java:675-772`). The two copies are textually
 //               identical except for the `NODE_SIZE_FIXED_GRAPH_SIZE` guard (`ElkLayered.java:702`, absent at
-//               `HierarchicalNodeResizingProcessor.java:163`) and comments. So on a graph with that flag false they must leave
+//               `HierarchicalNodeResizingProcessor.java:169`) and comments. So on a graph with that flag false they must leave
 //               the same size, offset and external-port positions; with the flag true the processor must equal the twin run
 //               on the unflagged graph, while the twin leaves the flagged graph untouched. Every input is a builder value; the
 //               only expectations are the other copy's outputs (L4, twin comparison).
+//   minimum     the size of a graph smaller than its minimum size, from the oracle (#1280).
 //   rows        the T1 `models` stops after the resizer, replayed through the real driver with no spy (T8 wired the enum arm).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -20,12 +21,12 @@ import { runToStop } from '../../../../test/helpers/layered-compound-replay-stop
 import type { ILayoutProcessor } from '../../../core/alg/ILayoutProcessor.js';
 import { KVector } from '../../../core/math/KVector.js';
 import { ContentAlignment } from '../../../core/options/ContentAlignment.js';
+import { Direction } from '../../../core/options/Direction.js';
 import { PortConstraints } from '../../../core/options/PortConstraints.js';
 import { PortSide } from '../../../core/options/PortSide.js';
 import { SizeConstraint } from '../../../core/options/SizeConstraint.js';
 import { SizeOptions } from '../../../core/options/SizeOptions.js';
 import { BasicProgressMonitor } from '../../../core/util/BasicProgressMonitor.js';
-import { DEFAULT_MIN_HEIGHT, DEFAULT_MIN_WIDTH } from '../../../core/util/ElkUtil.js';
 import { EnumSet } from '../../../java/util/EnumSet.js';
 import { resizeGraph as twinResizeGraph } from '../ElkLayeredResize.js';
 import { LGraph } from '../graph/LGraph.js';
@@ -326,19 +327,37 @@ describe('HierarchicalNodeResizingProcessor (twin of ElkLayeredResize.resizeGrap
     expect(after.plain.getPosition().x).toBe(before.plain.getPosition().x);
   });
 
-  it('defaults an unset minimum to the ElkUtil default only under DEFAULT_MINIMUM_SIZE', () => {
+  it('leaves an unset minimum unset, with and without DEFAULT_MINIMUM_SIZE', () => {
     const withDefault = build({
       layered: true,
       constraints: [SizeConstraint.MINIMUM_SIZE],
       options: [SizeOptions.DEFAULT_MINIMUM_SIZE],
     });
     run(withDefault.graph);
+    // the default is applied to a copy, so the option keeps its value (#1280); the next test has the resulting sizes
     const minimum = withDefault.graph.getProperty(LayeredOptions.NODE_SIZE_MINIMUM);
-    expect([minimum.x, minimum.y]).toEqual([DEFAULT_MIN_WIDTH, DEFAULT_MIN_HEIGHT]);
+    expect([minimum.x, minimum.y]).toEqual([0, 0]);
     const without = build({ layered: true, constraints: [SizeConstraint.MINIMUM_SIZE] });
     run(without.graph);
     const unset = without.graph.getProperty(LayeredOptions.NODE_SIZE_MINIMUM);
     expect([unset.x, unset.y]).toEqual([0, 0]);
+  });
+
+  // the oracle's sizes (`6949e704`) for a graph of 4 x 3 with the padding of `configure`, 16 x 17 in all
+  it.each([
+    ['the default for both sides', [SizeOptions.DEFAULT_MINIMUM_SIZE], [0, 0], Direction.RIGHT, [20, 20]],
+    ['no default without the option', [], [0, 0], Direction.RIGHT, [16, 17]],
+    ['the default for the height only', [SizeOptions.DEFAULT_MINIMUM_SIZE], [30, 0], Direction.RIGHT, [30, 20]],
+    ['the default for the width only', [SizeOptions.DEFAULT_MINIMUM_SIZE], [0, 40], Direction.RIGHT, [20, 40]],
+    ['the sides swapped for DOWN', [SizeOptions.DEFAULT_MINIMUM_SIZE], [30, 0], Direction.DOWN, [20, 30]],
+  ] as const)('gives a small graph its minimum size: %s', (_name, options, minimum, direction, expected) => {
+    const { graph } = build({ layered: true, constraints: [SizeConstraint.MINIMUM_SIZE], options, minimum });
+    graph.getSize().x = 4;
+    graph.getSize().y = 3;
+    graph.setProperty(LayeredOptions.DIRECTION, direction);
+    run(graph);
+    const actual = graph.getActualSize();
+    expect([actual.x, actual.y]).toEqual(expected);
   });
 });
 

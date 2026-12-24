@@ -70,7 +70,7 @@ interface Captured {
   readonly globalOffset: Xy[];
   readonly offsets: Xy[];
   readonly directions: string[];
-  readonly runs: { run: number; delta: number }[];
+  readonly runs: { delta: number }[];
   readonly extensions: { direction: string; spacing: number; placeholderSpacing: number | null }[];
   readonly placeholders: Map<string, number>;
   readonly constraintGraphs: ConstraintNode[][];
@@ -194,11 +194,11 @@ const offsetPatch = (captured: Captured): Patch => ({
 
 const runPatch = (captured: Captured): Patch => ({
   target: componentsCompactionProto,
-  name: 'compactRun',
+  name: 'compactBothAxes',
   wrap: (original) =>
     function (this: unknown, ...args: unknown[]) {
       const delta = original.apply(this, args) as number;
-      captured.runs.push({ run: args[0] as number, delta });
+      captured.runs.push({ delta });
       return delta;
     },
 });
@@ -373,7 +373,7 @@ describe('ComponentsToCGraphTransformer: extensions, placeholders, size and offs
   );
 
   // oracle: full/components-compaction/connected_components-flat01/{on,off}; ComponentsToCGraphTransformer.java:93 (getOffset),
-  // OneDimensionalComponentsCompaction.java:299-301 (getOffset negates and adds the global offset)
+  // OneDimensionalComponentsCompaction.java:360-362 (getOffset negates and adds the global offset)
   it('offsets each component by the difference between its recorded positions with and without compaction', () => {
     const { offsets, components } = capture(ID_FLAT01_ON);
     const off = new Map(descendants(layoutOf(ID_FLAT01_OFF)).map((node) => [node.id, node] as const));
@@ -423,7 +423,7 @@ describe('OneDimensionalComponentsCompaction: the compaction loop', () => {
 
   // oracle: sites/ComponentsCompactor/loneExternalPorts/northSouth, sites/ComponentsCompactor/threeSideExtension/ESW,
   // scenarios/ComponentsCompactor/flat-components/ORTHOGONAL, full/components-compaction/connected_components-flat01/on;
-  // OneDimensionalComponentsCompaction.java:155-170 (loop, finish) and compact(int) below it
+  // OneDimensionalComponentsCompaction.java:162-177 (loop, finish) and compact(int) below it
   it.each([ID_LONE_NS, ID_ESW, ID_FLAT_SCENARIO, ID_FLAT01_ON])(
     'runs the direction sequence LEFT, RIGHT, LEFT, then UP, DOWN, UP once per run and finishes at LEFT (%s)',
     (id) => {
@@ -433,15 +433,12 @@ describe('OneDimensionalComponentsCompaction: the compaction loop', () => {
     },
   );
 
-  // oracle: the four rows above; OneDimensionalComponentsCompaction.java:155-158 (loop until no improvement, at least two runs)
+  // oracle: the four rows above; OneDimensionalComponentsCompaction.java:162-165 (loop until no improvement, at least two runs)
   it.each([ID_LONE_NS, ID_ESW, ID_FLAT_SCENARIO, ID_FLAT01_ON])(
     'stops at the first run past the second without improvement (%s)',
     (id) => {
       const { runs } = capture(id);
       const loop = runs.slice(0, -1);
-      const final = runs[runs.length - 1]!;
-      expect(loop.map((entry) => entry.run)).toEqual(loop.map((_, index) => index));
-      expect(final.run).toBe(0);
       expect(loop.length).toBeGreaterThanOrEqual(MIN_ITERATIONS);
       expect(loop.length).toBeLessThan(MAX_ITERATION);
       expect(loop[loop.length - 1]!.delta).toBeLessThanOrEqual(EPSILON);
@@ -530,27 +527,40 @@ describe('Quadrant pair predicates', () => {
 });
 
 describe('OneDimensionalComponentsCompaction: the run delta', () => {
-  // structural: OneDimensionalComponentsCompaction.java:158 (loop delta) and compact(int): the delta of a run is the sum of the groups' normalized
+  // structural: OneDimensionalComponentsCompaction.java:165 (loop delta) and compact(int): the delta of a run is the sum of the groups' normalized
   // deltas after the horizontal compaction plus the sum after the vertical one; rows from the oracle
   function runDeltas(id: string): { returned: number; horizontal: number; vertical: number }[] {
     const log: { returned: number; horizontal: number; vertical: number }[] = [];
     const sums: number[] = [];
+    let inPrepareVertical = false;
     const sumOf = (graph: { cGroups: { deltaNormalized: number }[] }): number =>
       graph.cGroups.reduce((sum, group) => sum + Math.abs(group.deltaNormalized), 0);
     const patches: Patch[] = [
       {
-        // the last explicit call of a run precedes the horizontal delta sum of `prepareVertical` (Java :240)
+        // the call in `prepareVertical` precedes the horizontal delta sum (Java :225); a restored axis calls it too
         target: compactorProto,
         name: 'calculateGroupOffsets',
         wrap: (original) =>
           function (this: unknown, ...args: unknown[]) {
-            sums.push(sumOf((this as { cGraph: { cGroups: { deltaNormalized: number }[] } }).cGraph));
+            if (inPrepareVertical)
+              sums.push(sumOf((this as { cGraph: { cGroups: { deltaNormalized: number }[] } }).cGraph));
             return original.apply(this, args);
           },
       },
       {
         target: componentsCompactionProto,
-        name: 'compactRun',
+        name: 'prepareVertical',
+        wrap: (original) =>
+          function (this: unknown, ...args: unknown[]) {
+            inPrepareVertical = true;
+            const returned = original.apply(this, args);
+            inPrepareVertical = false;
+            return returned;
+          },
+      },
+      {
+        target: componentsCompactionProto,
+        name: 'compactBothAxes',
         wrap: (original) =>
           function (this: unknown, ...args: unknown[]) {
             sums.length = 0;
@@ -565,9 +575,14 @@ describe('OneDimensionalComponentsCompaction: the run delta', () => {
     return log;
   }
 
-  it.each([ID_ESW, ID_FLAT01_ON])('adds the horizontal and the vertical movement of a run (%s)', (id) => {
+  // flat01/on: `hasRequiredSpacing` rejects the horizontal axis of every run, so only the vertical movement is left
+  // (#1253)
+  it.each([
+    [ID_ESW, true],
+    [ID_FLAT01_ON, false],
+  ])('adds the horizontal and the vertical movement of a run (%s)', (id, movesHorizontally) => {
     const log = runDeltas(id);
-    expect(log.some((entry) => entry.horizontal > 0)).toBe(true);
+    expect(log.some((entry) => entry.horizontal > 0)).toBe(movesHorizontally);
     for (const entry of log) {
       expect(entry.returned).toBeCloseTo(entry.horizontal + entry.vertical, 6);
     }
@@ -611,7 +626,7 @@ describe('OneDimensionalComponentsCompaction: the extension dimensions', () => {
     return steps;
   }
 
-  // structural: OneDimensionalComponentsCompaction.java:381-425 (updateExternalExtensionDimensions): LEFT/UP extensions stick to the top left of the drawing and
+  // structural: OneDimensionalComponentsCompaction.java:442-486 (updateExternalExtensionDimensions): LEFT/UP extensions stick to the top left of the drawing and
   // grow by the group's delta, RIGHT/DOWN extensions move by it and shrink, none below the extent 1; rows from the oracle
   it.each([ID_LONE_FOUR, ID_ESW, ID_NSW])('sticks, moves and resizes the extensions by the group delta (%s)', (id) => {
     const steps = extensionSteps(id);

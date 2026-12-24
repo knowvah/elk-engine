@@ -4,7 +4,7 @@ import { PortSide } from '../../../core/options/PortSide.js';
 /**
  * Internal collector for extreme points of unions of outer segments.
  *
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:810
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:831
  */
 export class ComponentsCompactorOuterSegments {
   min: number[] = new Array<number>(PortSide.values().length);

@@ -22,10 +22,37 @@ export class ARDCutIndexHeuristic implements ICutIndexCalculator {
     const step = gs.longestPath / rows;
     // plain number loop counter: idx < rows <= longestPath (a layer count)
     for (let idx = 1; idx < rows; ++idx) {
-      cuts.push(l2i(roundToLong(idx * step)));
+      // Compute ARD's ideal evenly spaced cut. The search below moves it to the nearest legal,
+      // unused index when this target would split an edge label or violate another cut constraint.
+      const desiredCut = l2i(roundToLong(idx * step));
+      const cut = ARDCutIndexHeuristic.#nearestLegalCut(gs, cuts, desiredCut);
+      if (cut > 0 && cut < gs.longestPath && gs.isCutAllowedForWrapping(cut) && !cuts.includes(cut)) {
+        cuts.push(cut);
+        // Collections.sort(cuts) on Integers
+        cuts.sort((a, b) => a - b);
+      }
     }
 
     return cuts;
+  }
+
+  /** The search of the Java loop body: the legal, unused index next to `desiredCut` (`:41-55`). */
+  static #nearestLegalCut(gs: GraphStats, cuts: readonly number[], desiredCut: number): number {
+    // plain numbers: both walk between 0 and longestPath (a layer count)
+    let lower = desiredCut - 1;
+    while (lower > 0 && (!gs.isCutAllowedForWrapping(lower) || cuts.includes(lower))) {
+      lower--;
+    }
+    let upper = desiredCut;
+    while (upper < gs.longestPath && (!gs.isCutAllowedForWrapping(upper) || cuts.includes(upper))) {
+      upper++;
+    }
+    if (lower === 0) {
+      return upper;
+    } else if (upper >= gs.longestPath || desiredCut - lower <= upper - desiredCut) {
+      return lower;
+    }
+    return upper;
   }
 
   /**

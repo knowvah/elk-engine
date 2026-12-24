@@ -8,12 +8,12 @@ import { BasicProgressMonitor } from '../../../core/util/BasicProgressMonitor.js
 import { fuzzyEquals } from '../../../guava/DoubleMath.js';
 import { LinkedHashMultimap } from '../../../guava/LinkedHashMultimap.js';
 import type { Multimap } from '../../../guava/Multimap.js';
-import { devAssert } from '../../../java/lang/DevAssert.js';
 import { identity } from '../../../java/util/HashStrategy.js';
 import type { IComponent } from '../compaction/components/IComponent.js';
 import type { IConnectedComponents } from '../compaction/components/IConnectedComponents.js';
 import type { IExternalExtension } from '../compaction/components/IExternalExtension.js';
 import { OneDimensionalComponentsCompaction } from '../compaction/components/OneDimensionalComponentsCompaction.js';
+import { LongestPathCompactionCyclicConstraintsException } from '../compaction/oned/algs/LongestPathCompactionCyclicConstraintsException.js';
 import { Point } from '../compaction/recthull/Point.js';
 import { RectilinearConvexHull } from '../compaction/recthull/RectilinearConvexHull.js';
 import { LEdge } from '../graph/LEdge.js';
@@ -22,8 +22,8 @@ import { LGraphUtil } from '../graph/LGraphUtil.js';
 import type { LMargin } from '../graph/LMargin.js';
 import { LNode } from '../graph/LNode.js';
 import { NodeType } from '../graph/LNodeNodeType.js';
-import { LPort } from '../graph/LPort.js';
 import { InternalProperties } from '../options/InternalProperties.js';
+import { createDummyNode, removeDummyNodes } from './ComponentsCompactorDummyNodes.js';
 import { ComponentsCompactorEdgeTransformer } from './ComponentsCompactorEdgeTransformer.js';
 import { ComponentsCompactorHullpoints } from './ComponentsCompactorHullpoints.js';
 import { ComponentsCompactorInternalComponent } from './ComponentsCompactorInternalComponent.js';
@@ -40,15 +40,12 @@ const EPSILON = 0.0001;
  * {@link LGraph}s. As a consequence allows to compact a set of components using one dimensional compaction.
  *
  * Nested Java types live in `ComponentsCompactor<Name>.ts` (M15). `Hullpoints` composes an array instead of
- * extending `ArrayList`. `compact` and `transformLGraph` are split at their comment blocks for the
- * complexity limits (Java order kept).
+ * extending `ArrayList`; the temporary nodes live in `ComponentsCompactorDummyNodes.ts`. `compact` and
+ * `transformLGraph` are split at their comment blocks for the complexity limits (Java order kept).
  *
  * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java
  */
 export class ComponentsCompactor {
-  /** Instance of the compactor we use. */
-  private compactor!: OneDimensionalComponentsCompaction<LNode, Set<LEdge>>;
-
   /** The offset after compaction has been applied. */
   private yetAnotherOffset!: KVector;
   /** The graph size after compaciton. */
@@ -64,44 +61,69 @@ export class ComponentsCompactor {
   // ------------------------------------------------------------------------------------------------
 
   /**
+   * Compacts components whose placement has already been applied to their geometry.
+   * If their separation constraints form a cycle, keeps the placement and original graph size.
+   *
    * @param graphs the components to be compacted
-   * @param _originalGraphsSize the size of the overall graph as it is currently (unused, as in Java)
+   * @param originalGraphsSize the size of the overall graph as it is currently
    * @param spacing the desired spacing to be preserved between any pair of components
    */
-  compact(graphs: readonly LGraph[], _originalGraphsSize: KVector, spacing: number): void {
+  compact(graphs: readonly LGraph[], originalGraphsSize: KVector, spacing: number): void {
     this.determineGraphFrame(graphs);
     this.edgeTransformer = new ComponentsCompactorEdgeTransformer(this.graphTopLeft, this.graphBottomRight);
 
-    // from the lgraphs, create connected components
-    const ccs: IConnectedComponents<LNode, Set<LEdge>> = new ComponentsCompactorInternalConnectedComponents();
-    for (const graph of graphs) {
-      const c = this.transformLGraph(graph);
-      ccs.getComponents().push(c);
-      (c as ComponentsCompactorInternalComponent).containsRegularNodes =
-        (c as ComponentsCompactorInternalComponent).containsRegularNodes || !c.getExternalExtensionSides().isEmpty();
+    const dummyNodes: LNode[] = [];
+    const ccs = this.createConnectedComponents(graphs, dummyNodes);
+
+    // The compactor holds the temporary geometry for this call and supplies offsets only on success.
+    const compactor: OneDimensionalComponentsCompaction<LNode, Set<LEdge>> = OneDimensionalComponentsCompaction.init(
+      ccs,
+      spacing,
+    );
+
+    try {
+      compactor.compact(new BasicProgressMonitor());
+    } catch (e) {
+      if (!(e instanceof LongestPathCompactionCyclicConstraintsException)) {
+        throw e;
+      }
+      removeDummyNodes(dummyNodes);
+      // The placers have already applied their offsets to the original geometry.
+      this.yetAnotherOffset = new KVector();
+      this.compactedGraphSize = originalGraphsSize.clone();
+      return;
     }
 
-    // for every component we create an element in the compactor
-    this.compactor = OneDimensionalComponentsCompaction.init(ccs, spacing);
-
-    // execute compaction
-    this.compactor.compact(new BasicProgressMonitor());
-
     this.yetAnotherOffset = new KVector();
-    this.compactedGraphSize = this.compactor.getGraphSize();
+    this.compactedGraphSize = compactor.getGraphSize();
 
-    this.applyPositions(ccs);
+    this.applyPositions(ccs, compactor);
     this.includeExternalEdgesInSize(ccs);
 
     this.yetAnotherOffset.negate();
     this.compactedGraphSize.add(this.yetAnotherOffset);
   }
 
+  /** From the lgraphs, create connected components (split from `compact` for the complexity limit). */
+  private createConnectedComponents(
+    graphs: readonly LGraph[],
+    dummyNodes: LNode[],
+  ): IConnectedComponents<LNode, Set<LEdge>> {
+    const ccs: IConnectedComponents<LNode, Set<LEdge>> = new ComponentsCompactorInternalConnectedComponents();
+    for (const graph of graphs) {
+      const c = this.transformLGraph(graph, dummyNodes);
+      ccs.getComponents().push(c);
+      (c as ComponentsCompactorInternalComponent).containsRegularNodes =
+        (c as ComponentsCompactorInternalComponent).containsRegularNodes || !c.getExternalExtensionSides().isEmpty();
+    }
+    return ccs;
+  }
+
   /**
    * Determines the extreme points of the current diagram, we will reuse this 'frame' to cut external
    * extensions at appropriate lengths.
    *
-   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:93
+   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:94
    */
   private determineGraphFrame(graphs: readonly LGraph[]): void {
     this.graphTopLeft = new KVector(Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY);
@@ -125,12 +147,15 @@ export class ComponentsCompactor {
   /**
    * Applies the positions.
    *
-   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:126
+   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:143
    */
-  private applyPositions(ccs: IConnectedComponents<LNode, Set<LEdge>>): void {
+  private applyPositions(
+    ccs: IConnectedComponents<LNode, Set<LEdge>>,
+    compactor: OneDimensionalComponentsCompaction<LNode, Set<LEdge>>,
+  ): void {
     for (const cc of ccs.getComponents()) {
       // retrieve the common offset for the currently handled connected component
-      const offset = this.compactor.getOffset(cc);
+      const offset = compactor.getOffset(cc);
 
       // move it
       LGraphUtil.offsetGraph((cc as ComponentsCompactorInternalComponent).graph, offset.x, offset.y);
@@ -149,7 +174,7 @@ export class ComponentsCompactor {
   /**
    * External edges contribute to the graph's size ... however, only certain segments do.
    *
-   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:148
+   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:165
    */
   private includeExternalEdgesInSize(ccs: IConnectedComponents<LNode, Set<LEdge>>): void {
     for (const cc of ccs.getComponents()) {
@@ -195,16 +220,19 @@ export class ComponentsCompactor {
   // ------------------------------------------------------------------------------------------------
 
   /**
-   * Converts a {@link LGraph} into an component, i.e. a set of rectangles describing the space occupied by
-   * the component and a set of external extensions.
+   * Converts an {@link LGraph} into a component described by occupied rectangles and external extensions.
    *
-   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:201
+   * @param graph the component to transform
+   * @param dummyNodes collects temporary nodes for cleanup in {@link compact}
+   * @returns the transformed component
+   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:221
    */
-  private transformLGraph(graph: LGraph): IComponent<LNode, Set<LEdge>> {
+  private transformLGraph(graph: LGraph, dummyNodes: LNode[]): IComponent<LNode, Set<LEdge>> {
     const component = new ComponentsCompactorInternalComponent(graph);
 
     if (!component.containsRegularNodes) {
-      this.createDummyNode(graph);
+      // A component containing only external ports needs a temporary node to form its compaction hull.
+      dummyNodes.push(this.createDummyNode(graph));
     }
 
     // #1 convert the nodes to hull points
@@ -243,7 +271,7 @@ export class ComponentsCompactor {
    * `Direction`/`LEdge`; the oracle's constant identity hash yields insertion order, hence `LinkedHashMultimap`;
    * W6/AD-10.)
    *
-   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:212
+   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:233
    */
   private convertExternalEdges(
     graph: LGraph,
@@ -270,7 +298,7 @@ export class ComponentsCompactor {
    * The `switch (ps)` of step #3: the extension and placeholder rectangles of one side, or null for a
    * side without a case (`UNDEFINED`).
    *
-   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:231
+   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:252
    */
   private createExtensionRectangles(
     ps: PortSide,
@@ -294,7 +322,7 @@ export class ComponentsCompactor {
     return null;
   }
 
-  /** The `case WEST` of the `switch (ps)` of step #3 (Java :238). */
+  /** The `case WEST` of the `switch (ps)` of step #3 (Java :259). */
   private westRectangles(
     hullPoints: ComponentsCompactorHullpoints,
     min: number,
@@ -309,7 +337,7 @@ export class ComponentsCompactor {
     return [extension, placeholder];
   }
 
-  /** The `case EAST` of the `switch (ps)` of step #3 (Java :251). */
+  /** The `case EAST` of the `switch (ps)` of step #3 (Java :272). */
   private eastRectangles(
     hullPoints: ComponentsCompactorHullpoints,
     min: number,
@@ -324,7 +352,7 @@ export class ComponentsCompactor {
     return [extension, placeholder];
   }
 
-  /** The `case NORTH` of the `switch (ps)` of step #3 (Java :264). */
+  /** The `case NORTH` of the `switch (ps)` of step #3 (Java :285). */
   private northRectangles(
     hullPoints: ComponentsCompactorHullpoints,
     min: number,
@@ -339,7 +367,7 @@ export class ComponentsCompactor {
     return [extension, placeholder];
   }
 
-  /** The `case SOUTH` of the `switch (ps)` of step #3 (Java :277). */
+  /** The `case SOUTH` of the `switch (ps)` of step #3 (Java :298). */
   private southRectangles(
     hullPoints: ComponentsCompactorHullpoints,
     min: number,
@@ -354,54 +382,12 @@ export class ComponentsCompactor {
     return [extension, placeholder];
   }
 
-  /** @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:310 */
+  /** @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:331 */
   private createDummyNode(graph: LGraph): LNode {
-    // this can only be the case if there's a single external port
-    //  to handle it properly, we give it a tiny little dummy rectangle
-    devAssert(() => graph.getLayerlessNodes().length === 1);
-
-    const extPortDummy = graph.getLayerlessNodes()[0];
-
-    // create a small dummy node for the external port dummy
-    const dummy = new LNode(graph);
-    graph.getLayerlessNodes().push(dummy);
-    // reassemble the size of the external dummy but assure
-    //  that no dimension is zero. Otherwise we may end up
-    //  with dimension-less hull rectangles which causes
-    //  the scanline to fail
-    dummy.getSize().x = Math.max(1, extPortDummy.getSize().x);
-    dummy.getSize().y = Math.max(1, extPortDummy.getSize().y);
-
-    // set the position such that it is on the proper side
-    // with respect to the dummy port
-    dummy.getPosition().x = extPortDummy.getPosition().x;
-    dummy.getPosition().y = extPortDummy.getPosition().y;
-    const side = extPortDummy.getProperty(InternalProperties.EXT_PORT_SIDE);
-    if (side === PortSide.WEST) {
-      dummy.getPosition().x += 2;
-    } else if (side === PortSide.NORTH) {
-      dummy.getPosition().y += 2;
-    } else if (side === PortSide.EAST) {
-      dummy.getPosition().x -= 2;
-    } else if (side === PortSide.SOUTH) {
-      dummy.getPosition().y -= 2;
-    }
-
-    // give the dummy a port and create an edge for it
-    const dummyPort = new LPort();
-    dummyPort.setNode(dummy);
-    const dummyEdge = new LEdge();
-    const extPortDummyPort = extPortDummy.getPorts()[0];
-    dummyEdge.setSource(extPortDummyPort);
-    dummyEdge.setTarget(dummyPort);
-    // position the dummy port such that the edge will be straight
-    dummyPort.getPosition().reset().add(extPortDummyPort.getPosition());
-    dummyPort.getAnchor().reset().add(extPortDummyPort.getAnchor());
-
-    return dummy;
+    return createDummyNode(graph);
   }
 
-  /** @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:361 */
+  /** @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:382 */
   private componentHullPoints(graph: LGraph): ComponentsCompactorHullpoints {
     const pts = new ComponentsCompactorHullpoints();
 
@@ -434,7 +420,7 @@ export class ComponentsCompactor {
    * (Java accepts any `LShape`; the only caller passes an `LNode`, so the `LPort`/`LLabel` margin arms are
    * unreachable and the `LNode` arm remains.)
    *
-   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:391
+   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:412
    */
   private addLGraphElementBounds(pts: ComponentsCompactorHullpoints, element: LNode, offset: KVector): void {
     // extract the relevant margins object.
@@ -465,7 +451,7 @@ export class ComponentsCompactor {
     );
   }
 
-  /** @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:418 */
+  /** @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:439 */
   private isExternalEdge(edge: LEdge): boolean {
     return (
       edge.getSource()!.getNode()!.getType() === NodeType.EXTERNAL_PORT ||
@@ -473,7 +459,7 @@ export class ComponentsCompactor {
     );
   }
 
-  /** @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:427 */
+  /** @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:448 */
   private transformLEdge(
     externalEdge: LEdge,
     hullPoints: ComponentsCompactorHullpoints,
@@ -482,7 +468,7 @@ export class ComponentsCompactor {
     return this.edgeTransformer.transformLEdge(externalEdge, hullPoints, outerSegments);
   }
 
-  /** @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:536 */
+  /** @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:557 */
   private getExternalPortPosition(pos: KVector, ps: PortSide): KVector {
     return this.edgeTransformer.getExternalPortPosition(pos, ps);
   }

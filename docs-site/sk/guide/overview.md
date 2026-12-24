@@ -1,6 +1,6 @@
 ---
 title: Prehľad
-sourceHash: a7927ee742347e04a529a2939dfbcb685d8b1e32ba94b375d45da70747fd90f2
+sourceHash: 64112d2b56197298b3d681b333d3aaec3a48b09f18972c95cf7440a445509dfa
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -21,7 +21,7 @@ issues. Verejné API, 72 exportov, je zmrazené vo verzii 1.0.0 a verzie sa riad
 
 ## Java je špecifikácia
 
-Zdrojový kód Javy na pripnutom commite ELK `8bca22f4afa3371562d2f702d59929818f7f7b71` je kanonická
+Zdrojový kód Javy na pripnutom commite ELK `6949e704e37c770ea3c08a9769451562286bf88b` je kanonická
 špecifikácia. Port ju dôsledne sleduje:
 
 - Algoritmy sa neoptimalizujú ani nezjednodušujú. Ak sa Java javí ako redundantná, redundancia sa zachová.

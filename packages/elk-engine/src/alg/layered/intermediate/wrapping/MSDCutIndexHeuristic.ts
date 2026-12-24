@@ -119,7 +119,7 @@ export class MSDCutIndexHeuristic implements ICutIndexCalculator {
     let rowHeightMax = heights[0]!;
 
     while (index < gs.longestPath) {
-      if (widthAtIndex[index - 1]! - sumSoFar >= rowSum) {
+      if (widthAtIndex[index - 1]! - sumSoFar >= rowSum && gs.isCutAllowedForWrapping(index)) {
         // cut _before_ index
         cuts.push(index);
 

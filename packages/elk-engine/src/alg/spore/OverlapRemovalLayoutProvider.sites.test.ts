@@ -76,7 +76,7 @@ describe('OverlapRemovalLayoutProvider: compound nodes that start at size 0', ()
     const actual = [...graph.getChildren()].map((n) => [n.getX(), n.getY(), n.getWidth(), n.getHeight()]);
     const expected = [
       [23.99935841245296, 16.00000000002215, 16, 16],
-      [16, 116, 16, 16],
+      [23.99935841245296, 116.00000000002215, 16, 16],
       [8, 8, 0, 0],
       [16, 8.00000000002215, 0, 0],
     ];
@@ -89,7 +89,7 @@ describe('OverlapRemovalLayoutProvider: compound nodes that start at size 0', ()
     // the two plain nodes start on one point; the second one is shifted by less than COORDINATE_DIGITS can show
     expect(actual[3][1]).toBeGreaterThan(8);
     expect(graph.getWidth()).toBeCloseTo(47.99935841245296, COORDINATE_DIGITS);
-    expect(graph.getHeight()).toBe(140);
+    expect(graph.getHeight()).toBeCloseTo(140.00000000002217, COORDINATE_DIGITS);
     const port = graph.getChildren().get(0).getPorts().get(0);
     expect([port.getX(), port.getY()]).toEqual([0, 0]);
   });

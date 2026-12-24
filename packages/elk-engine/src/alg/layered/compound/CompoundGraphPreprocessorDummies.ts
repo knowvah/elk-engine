@@ -21,7 +21,7 @@ import { ExternalPort } from './CompoundGraphPreprocessorExternalPort.js';
 
 /*
  * The inside self loop and dummy creation methods of `CompoundGraphPreprocessor` (mission 7h, T6, H11): Java
- * `:616-684` and `:690-993`. Each function is the Java method of the same name; `self` is the processor whose two
+ * `:618-688` and `:694-1003`. Each function is the Java method of the same name; `self` is the processor whose two
  * fields (`crossHierarchyMap`, `dummyNodeMap`) the Java reads as `this`. Where a Java method exceeds a complexity limit
  * it is split into file-local helpers that keep the statement order (each helper names its Java lines). Java methods
  * with more than four parameters besides `self` take one args object with the Java names (the `ExternalPortDummyArgs`
@@ -29,12 +29,12 @@ import { ExternalPort } from './CompoundGraphPreprocessorExternalPort.js';
  */
 
 /**
- * Java passes `null` for `portNodeSize` and `portPosition` of `LGraphUtil.createExternalPortDummy` at `:182-185`,
- * `:637-646`, `:655-664`, `:905-915` and `:923-933`. The landed `ExternalPortDummyArgs` types them as non-null `KVector`
- * (they are only read under fixed-ratio or fixed-position constraints, where Java would throw a NullPointerException
- * and TypeScript throws a TypeError); the Java `null` is passed through unchanged.
+ * Java passes `null` for `portNodeSize` of `LGraphUtil.createExternalPortDummy` at `:915-925` and `:933-943`. The
+ * landed `ExternalPortDummyArgs` types it as a non-null `KVector` (it is only read under fixed-ratio or fixed-position
+ * constraints, where Java would throw a NullPointerException and TypeScript throws a TypeError); the Java `null` is
+ * passed through unchanged.
  */
-export const JAVA_NULL_VECTOR = null as unknown as KVector;
+const JAVA_NULL_VECTOR = null as unknown as KVector;
 
 ////////////////////////////////////////////////////////////////////////////////////////////
 // Inside Self Loop Processing
@@ -46,6 +46,8 @@ export function processInsideSelfLoops(self: CompoundGraphPreprocessor, nestedGr
     return;
   }
 
+  const portConstraints = node.getProperty(LayeredOptions.PORT_CONSTRAINTS);
+
   // Iterate over the edges and look for an inside self loop
   for (const lport of node.getPorts()) {
     // Avoid ConcurrentModificationExceptions
@@ -56,20 +58,28 @@ export function processInsideSelfLoops(self: CompoundGraphPreprocessor, nestedGr
       const isInsideSelfLoop = isSelfLoop && outEdge.getProperty(LayeredOptions.INSIDE_SELF_LOOPS_YO);
 
       if (isInsideSelfLoop) {
-        transformInsideSelfLoop(self, nestedGraph, outEdge);
+        transformInsideSelfLoop(self, { nestedGraph, node, portConstraints }, outEdge);
       }
     }
   }
 }
 
-/** The body of `if (isInsideSelfLoop)` in `processInsideSelfLoops` (Java `:633-680`), split for the NLOC limit. */
-function transformInsideSelfLoop(self: CompoundGraphPreprocessor, nestedGraph: LGraph, outEdge: LEdge): void {
+/** What both ends of an inside self loop share: the locals of `processInsideSelfLoops`. */
+interface InsideSelfLoopArgs {
+  readonly nestedGraph: LGraph;
+  readonly node: LNode;
+  readonly portConstraints: PortConstraints;
+}
+
+/** The body of `if (isInsideSelfLoop)` in `processInsideSelfLoops` (Java `:637-684`), split for the NLOC limit. */
+function transformInsideSelfLoop(self: CompoundGraphPreprocessor, args: InsideSelfLoopArgs, outEdge: LEdge): void {
+  const { nestedGraph } = args;
   // Check if the ports have already been transformed into external port dummies
   const sourcePort = outEdge.getSource()!;
-  const sourceExtPortDummy = insideSelfLoopPortDummy(self, nestedGraph, sourcePort, -1);
+  const sourceExtPortDummy = insideSelfLoopPortDummy(self, args, sourcePort, -1);
 
   const targetPort = outEdge.getTarget()!;
-  const targetExtPortDummy = insideSelfLoopPortDummy(self, nestedGraph, targetPort, 1);
+  const targetExtPortDummy = insideSelfLoopPortDummy(self, args, targetPort, 1);
 
   // Create a new dummy edge
   const dummyEdge = createDummyEdge(nestedGraph, outEdge);
@@ -83,25 +93,26 @@ function transformInsideSelfLoop(self: CompoundGraphPreprocessor, nestedGraph: L
 }
 
 /**
- * The external port dummy of one end of an inside self loop: Java `:635-650` (source, net flow -1) and `:653-668`
+ * The external port dummy of one end of an inside self loop: Java `:639-654` (source, net flow -1) and `:657-672`
  * (target, net flow 1), two copies of one block that differ only in the port and the net flow; called once per end in
  * the Java's order.
  */
 function insideSelfLoopPortDummy(
   self: CompoundGraphPreprocessor,
-  nestedGraph: LGraph,
+  args: InsideSelfLoopArgs,
   port: LPort,
   netFlow: number,
 ): LNode {
+  const { nestedGraph, node, portConstraints } = args;
   let extPortDummy = self.dummyNodeMap.get(port) ?? null;
   if (extPortDummy === null) {
     extPortDummy = LGraphUtil.createExternalPortDummy({
       propertyHolder: port,
-      portConstraints: PortConstraints.FREE,
+      portConstraints,
       portSide: port.getSide(),
       netFlow,
-      portNodeSize: JAVA_NULL_VECTOR,
-      portPosition: JAVA_NULL_VECTOR,
+      portNodeSize: node.getSize(),
+      portPosition: port.getPosition(),
       portSize: port.getSize(),
       layoutDirection: nestedGraph.getProperty(LayeredOptions.DIRECTION),
       layeredGraph: nestedGraph,
@@ -181,26 +192,34 @@ export function introduceHierarchicalEdgeSegment(
 }
 
 /**
- * The side of a new external port in `introduceHierarchicalEdgeSegment` (Java `:752-762`), split from
+ * The side of a new external port in `introduceHierarchicalEdgeSegment` (Java `:756-772`), split from
  * {@link createNewExternalPort} for the NLOC limit.
  */
 function externalPortSideOf(args: HierarchicalEdgeSegmentArgs, parentEndPort: LPort | null): PortSide {
   let externalPortSide = PortSide.UNDEFINED;
   if (parentEndPort !== null) {
     externalPortSide = parentEndPort.getSide();
-  } else {
-    // We try to infer the port side from the port type if its node has its port constraints
-    // set to at least FIXED_SIDE; this may produce strange effects, so the safest thing is
-    // for people to set compound node port constraints to FREE
-    if (args.parentNode.getProperty(LayeredOptions.PORT_CONSTRAINTS).isSideFixed()) {
-      externalPortSide = args.portType === PortType.INPUT ? PortSide.WEST : PortSide.EAST;
+  }
+
+  // We try to infer the port side from the port type if its node has its port constraints
+  // set to at least FIXED_SIDE; this may produce strange effects, so the safest thing is
+  // for people to set compound node port constraints to FREE
+  if (
+    externalPortSide === PortSide.UNDEFINED &&
+    args.parentNode.getProperty(LayeredOptions.PORT_CONSTRAINTS).isSideFixed()
+  ) {
+    externalPortSide = args.portType === PortType.INPUT ? PortSide.WEST : PortSide.EAST;
+
+    // a parent's port without a side gets the dummy's side, so that both graphs place it there
+    if (parentEndPort !== null) {
+      parentEndPort.setSide(externalPortSide);
     }
   }
   return externalPortSide;
 }
 
 /**
- * The new-external-port arm of `introduceHierarchicalEdgeSegment` (Java `:751-785`), split for the NLOC and CCN
+ * The new-external-port arm of `introduceHierarchicalEdgeSegment` (Java `:755-795`), split for the NLOC and CCN
  * limits; statement order unchanged.
  */
 function createNewExternalPort(
@@ -235,7 +254,7 @@ function createNewExternalPort(
   });
 }
 
-/** The connection of the new dummy edge in `introduceHierarchicalEdgeSegment` (Java `:769-779`), split for the NLOC limit. */
+/** The connection of the new dummy edge in `introduceHierarchicalEdgeSegment` (Java `:779-789`), split for the NLOC limit. */
 function connectNewDummyEdge(dummyEdge: LEdge, dummyNode: LNode, oppositePort: LPort, portType: PortType): void {
   if (portType === PortType.INPUT) {
     // if the external port is an input port, the source of the edge must be connected to
@@ -299,7 +318,7 @@ export function calculateNetFlow(port: LPort): number {
 }
 
 /**
- * The branch chain of the outgoing loop of `calculateNetFlow` (Java `:837-850`), split for the CCN limit: true where
+ * The branch chain of the outgoing loop of `calculateNetFlow` (Java `:847-860`), split for the CCN limit: true where
  * the Java increments `inputPortVote`, false where it increments `outputPortVote`.
  */
 function outgoingEdgeVotesInput(outgoingEdge: LEdge, node: LNode, insideSelfLoopsEnabled: boolean): boolean {
@@ -320,7 +339,7 @@ function outgoingEdgeVotesInput(outgoingEdge: LEdge, node: LNode, insideSelfLoop
 }
 
 /**
- * The branch chain of the incoming loop of `calculateNetFlow` (Java `:855-868`), split for the CCN limit: true where
+ * The branch chain of the incoming loop of `calculateNetFlow` (Java `:865-878`), split for the CCN limit: true where
  * the Java increments `outputPortVote`, false where it increments `inputPortVote`.
  */
 function incomingEdgeVotesOutput(incomingEdge: LEdge, node: LNode, insideSelfLoopsEnabled: boolean): boolean {
@@ -386,7 +405,7 @@ export function createExternalPortDummy(self: CompoundGraphPreprocessor, request
   return dummyNode;
 }
 
-/** The parent-node arm of `createExternalPortDummy` (Java `:900-918`), split for the NLOC limit. */
+/** The parent-node arm of `createExternalPortDummy` (Java `:910-928`), split for the NLOC limit. */
 function parentPortDummy(
   self: CompoundGraphPreprocessor,
   request: ExternalPortDummyRequest,
@@ -416,7 +435,7 @@ function parentPortDummy(
   return dummyNode;
 }
 
-/** The way-outside arm of `createExternalPortDummy` (Java `:920-936`), split for the NLOC limit. */
+/** The way-outside arm of `createExternalPortDummy` (Java `:930-946`), split for the NLOC limit. */
 function outsideDummy(
   self: CompoundGraphPreprocessor,
   request: ExternalPortDummyRequest,

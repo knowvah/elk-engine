@@ -177,9 +177,6 @@ export class SingleEdgeGraphWrapper implements ILayoutProcessor<LGraph> {
         iIdx++;
       }
 
-      // Java: `assert validCuts.get(iIdx) <= current;` (SingleEdgeGraphWrapper.java:193). Not a devAssert yet: the
-      // int arithmetic on the -inf sentinel below wraps, and the Java assert fires on the recorded MANUAL / LOOK_BACK
-      // rows under -ea too (issue #112).
       devAssert(() => current <= listGet(validCuts, iIdx + 1));
 
       const select = SingleEdgeGraphWrapper.selectHigherCut(validCuts, iIdx, current);
@@ -200,15 +197,20 @@ export class SingleEdgeGraphWrapper implements ILayoutProcessor<LGraph> {
   }
 
   /**
-   * The `select` block of `validifyIndexesLookingBackIn` (`:196-200`): 1 when `current` is nearer to the valid cut at
+   * The `select` block of `validifyIndexesLookingBackIn` (`:195-205`): 1 when `current` is nearer to the valid cut at
    * `iIdx + 1` than to the one at `iIdx`, else 0.
    */
   private static selectHigherCut(validCuts: readonly number[], iIdx: number, current: number): number {
+    // if the target lies below validCuts.get(iIdx), that is the first cut not used yet (the offset of an
+    // earlier cut moved the target there), and it is the closest cut that may still be selected
     let select = 0;
-    const distLower = Int32.sub(current, listGet(validCuts, iIdx));
-    const distHigher = Int32.sub(listGet(validCuts, iIdx + 1), current);
-    if (distLower > distHigher) {
-      select++;
+    if (listGet(validCuts, iIdx) <= current) {
+      // Java `long`: plain subtraction, so that the distances to the -inf and +inf sentinels do not overflow
+      const distLower = current - listGet(validCuts, iIdx);
+      const distHigher = listGet(validCuts, iIdx + 1) - current;
+      if (distLower > distHigher) {
+        select++;
+      }
     }
     return select;
   }

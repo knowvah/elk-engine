@@ -309,17 +309,17 @@ describe('LOOKAHEAD_LAYOUT with one of the two child area options (#220)', () =>
 
   describe.each(ASSERTION_MODES)('%s', (_mode, assertions) => {
     it.each([
-      ['TopdownSizeApproximator.java:110, no width', topdownGraph('HIERARCHICAL_NODE', 'childAreaHeight: 100')],
+      ['TopdownSizeApproximator.java:112, no width', topdownGraph('HIERARCHICAL_NODE', 'childAreaHeight: 100')],
       [
-        'TopdownSizeApproximator.java:110, no width of a parallel node',
+        'TopdownSizeApproximator.java:112, no width of a parallel node',
         topdownGraph('PARALLEL_NODE', 'childAreaHeight: 100'),
       ],
-      ['TopdownSizeApproximator.java:111, no height', topdownGraph('HIERARCHICAL_NODE', 'childAreaWidth: 100')],
+      ['TopdownSizeApproximator.java:113, no height', topdownGraph('HIERARCHICAL_NODE', 'childAreaWidth: 100')],
     ])('throws the NullPointerException of %s', (_site, text) => {
       const thrown = errorOf(() => layoutOf(text, assertions, lookahead));
       expect(thrown).toBeInstanceOf(TypeError);
       expect((thrown as TypeError).message).toBe(nullPropertyMessage(DOUBLE_VALUE, ELK_NODE));
-      // `RecursiveGraphLayoutEngine.java:324` gives the same message for the same option
+      // `RecursiveGraphLayoutEngine.java:328` gives the same message for the same option
       expect((thrown as TypeError).stack).toContain('lookaheadLayoutSize');
     });
   });

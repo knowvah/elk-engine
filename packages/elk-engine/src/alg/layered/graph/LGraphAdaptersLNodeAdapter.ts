@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: EPL-2.0
 import { ElkMargin } from '../../../core/math/ElkMargin.js';
 import { ElkPadding } from '../../../core/math/ElkPadding.js';
+import { Direction } from '../../../core/options/Direction.js';
 import type { GraphAdapters } from '../../../core/util/adapters/GraphAdapters.js';
+import { DirectionCongruency } from '../options/DirectionCongruency.js';
 import { InternalProperties } from '../options/InternalProperties.js';
 import { LayeredOptions } from '../options/LayeredOptions.js';
 import { AbstractLShapeAdapter } from './LGraphAdaptersAbstractLShapeAdapter.js';
@@ -50,7 +52,16 @@ export class LNodeAdapter extends AbstractLShapeAdapter<LNode> implements GraphA
   getLabels(): Iterable<GraphAdapters.LabelAdapter<unknown>> {
     if (this.labelAdapters === null) {
       this.labelAdapters = [];
-      for (const l of this.element.getLabels()) {
+      // Node label cells are stacked in internal coordinates. Compensate for the final
+      // vertical mirror so their reading order is independent of the edge direction.
+      const graph = this.element.getGraph();
+      const direction = graph === null ? Direction.UNDEFINED : graph.getProperty(LayeredOptions.DIRECTION);
+      const reverseOrder =
+        direction === Direction.UP ||
+        (direction === Direction.LEFT &&
+          graph!.getProperty(LayeredOptions.DIRECTION_CONGRUENCY) === DirectionCongruency.ROTATION);
+      const labels = reverseOrder ? [...this.element.getLabels()].reverse() : this.element.getLabels();
+      for (const l of labels) {
         this.labelAdapters.push(new LLabelAdapter(l));
       }
     }

@@ -134,7 +134,7 @@
 // Revisit if any of them rests on an interpolation or sum of doubles.
 // Not reached by any row (argued dead by the invariant named; random search over several thousand seeded graphs and options found no
 // counter-example, a proof is not claimed for CompactionProcessor.java:108 and 166): NodePlacer.java:202,285,292,320; NodeOrderer.java:177-184 (the ascending sort puts
-//   leaves first, so `leaves` is empty whenever `inners` is not), 223.1T, 235.2T, 242.1T, 263.2T; EdgeRouter.java:604-704 (private
+//   leaves first, so `leaves` is empty whenever `inners` is not), 223.1T, 235.2T, 242.1T, 263.2T; EdgeRouter.java:701-801 (private
 //   cyrusBeck, never called);
 //   CompactionProcessor.java:78,110,315 (UNDEFINED direction), 108, 166, 291-292, 308; MultiLevelEdgeNodeNodeGap.java:150.2T;
 //   ElkGraphImporter.toNodeBorder and most of TreeUtil (no caller); OrderBalance (no caller); MrTree.java:175-176 and 193-194 (the
@@ -149,17 +149,17 @@
 // tree-recorder-gaps, issue #66), and stops rows for two EdgeRouter arms that had none (mission edge-router-arms, issue #163). The #66
 // shapes and leftEnd5 were found by a TS screen, minX5 and minY5 were derived by hand; all are recorded from the oracle like every other row.
 // Families: gaps66 (stops rows, AVOID_OVERLAP: gapUp7 under UP with compaction, a multi-level edge after the last node of a level
-//   (MultiLevelEdgeNodeNodeGap.java:123, the UP arm), the vertical end-of-level side counter (EdgeRouter.java:270-274) and the vertical
-//   skip-level-side test with an empty bend list (EdgeRouter.java:230); gapDown4 under DOWN, a multi-level edge before the first node
+//   (MultiLevelEdgeNodeNodeGap.java:123, the UP arm), the vertical end-of-level side counter (EdgeRouter.java:272-276) and the vertical
+//   skip-level-side test with an empty bend list (EdgeRouter.java:232); gapDown4 under DOWN, a multi-level edge before the first node
 //   of a level (MultiLevelEdgeNodeNodeGap.java:180, the final else) and the vertical side counter), compact66 (a stops row with
 //   compaction under DOWN and spacing.nodeNode=-20, which RecursiveGraphLayoutEngine does not validate: the child fits inside the
 //   root's level, so CompactionProcessor.java:165 finds index 0 and the `newIndex > 0` guard of :166 keeps its TREE_LEVEL),
 //   side163 (AVOID_OVERLAP: the first-side counter sideOneEdges++ of multi-level edges; minX5 under DOWN takes the vertical copy,
-//   EdgeRouter.java:266-269, and minY5 under LEFT the horizontal one, :276-279. Nodes 0, 1 and 3 sit at the graph's minimum
-//   m = -15, and the interpolation m * (1 - t) + m * t of :224-225 and :197-198 rounds below m for t = 1/3, so edge 0>3 passes before
+//   EdgeRouter.java:268-271, and minY5 under LEFT the horizontal one, :278-281. Nodes 0, 1 and 3 sit at the graph's minimum
+//   m = -15, and the interpolation m * (1 - t) + m * t of :226-227 and :199-200 rounds below m for t = 1/3, so edge 0>3 passes before
 //   node 1. The back edge 3>1 comes later and is routed at m - 3 * sideOneEdges: -21 shows the count, it would be -18 without it),
 //   end163 (leftEnd5 under LEFT with compaction, AVOID_OVERLAP: compaction moves node 2 up a level, so edge 2>3 gets no start bend
-//   point and takes neither arm of the LEFT end point, EdgeRouter.java:481 and :485: no level bend point and an empty bend list).
+//   point and takes neither arm of the LEFT end point, EdgeRouter.java:485 and :489: no level bend point and an empty bend list).
 //
 // =================================================== SCENARIO GENERATOR ===================================================
 // Seeds: shapes use java.util.Random(8101) consumed in the fixed order of buildShapes(); the `rand` batch uses Random(8102) consumed

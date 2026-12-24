@@ -1,5 +1,5 @@
 {
-  "elkCommit": "8bca22f4afa3371562d2f702d59929818f7f7b71",
+  "elkCommit": "6949e704e37c770ea3c08a9769451562286bf88b",
   "providers": {
     "org.eclipse.elk.alg.common.compaction.options.PolyominoOptions": [
       {
@@ -6143,7 +6143,7 @@
           ],
           "type": "OBJECT",
           "upperBound": null,
-          "visibility": "VISIBLE"
+          "visibility": "ADVANCED"
         }
       },
       {
@@ -6843,7 +6843,7 @@
         "call": "addOptionSupport",
         "default": {
           "c": "PortAlignment",
-          "n": "JUSTIFIED",
+          "n": "DISTRIBUTED",
           "t": "enum"
         },
         "option": "org.eclipse.elk.portAlignment.default"
@@ -8342,7 +8342,7 @@
         "call": "addOptionSupport",
         "default": {
           "c": "PortAlignment",
-          "n": "JUSTIFIED",
+          "n": "DISTRIBUTED",
           "t": "enum"
         },
         "option": "org.eclipse.elk.portAlignment.default"
@@ -9173,7 +9173,7 @@
             "t": "double",
             "v": "7.0"
           },
-          "description": "Should be set to the length of the texture at the end of an edge. This value can be used to improve the Edge Routing.",
+          "description": "Desired length of the final segment parallel to the layout direction for edges between adjacent tree levels. The segment is shortened if there is insufficient space without changing node placement. This value also influences the routing of other edges.",
           "group": "",
           "id": "org.eclipse.elk.mrtree.edgeEndTextureLength",
           "legacyIds": null,

@@ -1,6 +1,6 @@
 ---
 title: 개요
-sourceHash: a7927ee742347e04a529a2939dfbcb685d8b1e32ba94b375d45da70747fd90f2
+sourceHash: 64112d2b56197298b3d681b333d3aaec3a48b09f18972c95cf7440a445509dfa
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -20,7 +20,7 @@ Kernel](https://www.eclipse.org/elk)(ELK)을 충실하게 포팅한 TypeScript �
 
 ## Java가 곧 명세입니다
 
-고정된 ELK 커밋 `8bca22f4afa3371562d2f702d59929818f7f7b71`의 Java 소스가 정본 명세입니다. 포팅은 이를 면밀히 따릅니다.
+고정된 ELK 커밋 `6949e704e37c770ea3c08a9769451562286bf88b`의 Java 소스가 정본 명세입니다. 포팅은 이를 면밀히 따릅니다.
 
 - 알고리즘을 최적화하거나 단순화하지 않습니다. Java가 중복처럼 보여도 그 중복을 그대로 유지합니다.
 - 모든 분기를 포팅하며, TypeScript 때문에 불가피한 경우가 아니면 메서드 경계를 유지합니다.

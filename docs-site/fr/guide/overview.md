@@ -1,6 +1,6 @@
 ---
 title: Vue d’ensemble
-sourceHash: a7927ee742347e04a529a2939dfbcb685d8b1e32ba94b375d45da70747fd90f2
+sourceHash: 64112d2b56197298b3d681b333d3aaec3a48b09f18972c95cf7440a445509dfa
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -22,7 +22,7 @@ suivent semver. Commencez par [Prise en main](/fr/guide/getting-started) et cons
 
 ## Le Java est la spécification
 
-Le code source Java au commit ELK épinglé `8bca22f4afa3371562d2f702d59929818f7f7b71` est la
+Le code source Java au commit ELK épinglé `6949e704e37c770ea3c08a9769451562286bf88b` est la
 spécification canonique. Le portage la suit de près :
 
 - Les algorithmes ne sont ni optimisés ni simplifiés. Si le Java semble redondant, la redondance est conservée.

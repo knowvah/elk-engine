@@ -92,6 +92,8 @@ const RECT_SIZE = 20;
 const BEZIER_TOLERANCE = 0.000000001;
 const DISTANCE_TOLERANCE = 0.01;
 const APPROXIMATION_POINTS = 20;
+/** The Java's own `DISTANCE_TOLERANCE`; that name is taken by the spline tests' literal here. */
+const SHORTEST_DISTANCE_TOLERANCE = 1e-9;
 
 const rect = (): ElkRectangle => new ElkRectangle(RECT_X, RECT_Y, RECT_SIZE, RECT_SIZE);
 
@@ -222,5 +224,45 @@ describe('ElkMathTest (geometry and Bezier)', () => {
       const result = ElkMath.distanceFromBezierSegment(kvector1, kvector2, kvector3, kvector4, needle);
       expect(Math.abs(result)).toBeLessThanOrEqual(DISTANCE_TOLERANCE);
     }
+  });
+});
+
+/** JUnit's `assertEquals(expected, ElkMath.shortestDistance(r1, r2), DISTANCE_TOLERANCE)`. */
+function assertShortestDistance(expected: number, r1: ElkRectangle, r2: ElkRectangle): void {
+  expect(Math.abs(ElkMath.shortestDistance(r1, r2) - expected)).toBeLessThanOrEqual(SHORTEST_DISTANCE_TOLERANCE);
+}
+
+describe('ElkMathTest (shortest distance)', () => {
+  it('testShortestDistanceTouchingOnOneAxis', () => {
+    const r1 = new ElkRectangle(0, 0, 10, 10);
+
+    // touching in x (r2's left side on r1's right side), 10 apart in y
+    const below = new ElkRectangle(10, 20, 10, 10);
+    assertShortestDistance(10, r1, below);
+    assertShortestDistance(10, below, r1);
+
+    // the same within the fuzzy epsilon
+    const almostBelow = new ElkRectangle(10 + 1e-12, 20, 10, 10);
+    assertShortestDistance(10, r1, almostBelow);
+
+    // touching in y, 10 apart in x
+    const right = new ElkRectangle(20, 10, 10, 10);
+    assertShortestDistance(10, r1, right);
+    assertShortestDistance(10, right, r1);
+
+    // touching corners
+    const corner = new ElkRectangle(10, 10, 10, 10);
+    assertShortestDistance(0, r1, corner);
+  });
+
+  it('testShortestDistanceOtherCases', () => {
+    const r1 = new ElkRectangle(0, 0, 10, 10);
+
+    // apart in x only
+    assertShortestDistance(5, r1, new ElkRectangle(15, 5, 10, 10));
+    // apart in both axes: distance of the closest corners
+    assertShortestDistance(5, r1, new ElkRectangle(13, 14, 10, 10));
+    // overlapping: negative
+    assertShortestDistance(-Math.sqrt(8), r1, new ElkRectangle(8, 8, 10, 10));
   });
 });

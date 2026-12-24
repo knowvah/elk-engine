@@ -404,11 +404,11 @@ abstract class LayeredLoopsVectorsSites extends LayeredLoopsVectorsScenarios {
             stopSite("PortRestorer/freeDistribution/" + c[0] + "-" + c[1], freeLoops(ro, loops[i], PORT_CONS, "FREE", SELF_DIST, c[0], SELF_ORDER, c[1]),
                     stop, false);
         }
-        // M2 (BreakingPointInserter.java:283, lDist < rDist in improveCuts): five edges n0>n3 and four n4>n7 make the indices 1, 4 and 7
+        // M2 (BreakingPointInserter.java:299, lDist < rDist in improveCuts): five edges n0>n3 and four n4>n7 make the indices 1, 4 and 7
         // cheaper than the manual cuts 2 and 6, and index 4 is as far from the cut 2 as from the cut 6: the tie goes to the right cut
         stopSite("BreakingPointInserter/improveCutsTie", gChain(lo("DIRECTION", RT, WRAP, "MULTI_EDGE", CUTTING, "MANUAL"), 8, "n0>n3", "n0>n3",
                 "n0>n3", "n0>n3", "n0>n3", "n4>n7", "n4>n7", "n4>n7", "n4>n7"), "BREAKING_POINT_INSERTER", false, cuts(2, 6));
-        // #192 (BreakingPointInserter.java:280, Math.abs(int) in improveCuts): the manual cut MIN_VALUE + 1 makes rDist at index 1
+        // #192 (BreakingPointInserter.java:296, Math.abs(int) in improveCuts): the manual cut MIN_VALUE + 1 makes rDist at index 1
         // Math.abs(MIN_VALUE) = MIN_VALUE, which is not above lDist = rDist + 1, so the right cut wins with the new index 1
         // Code review: at idx 2 hit is null again; the JVM does not throw only because score spans + 2^62 ties bestScore
         // (double spacing 1024). See .agent-notes/int32-abs.md and knowvah/elk#63. Revisit if the row's graph or spans change.
@@ -443,12 +443,12 @@ abstract class LayeredLoopsVectorsSites extends LayeredLoopsVectorsScenarios {
 
     static void componentEvidenceSites() {
         String tight = "SPACING_COMPONENT_COMPONENT";
-        // M7, M8 (ComponentsCompactor.java:173, :174): a left padding of 4e-5 puts the west external port 4e-5 left of the anchor of y, inside
+        // M7, M8 (ComponentsCompactor.java:190, :191): a left padding of 4e-5 puts the west external port 4e-5 left of the anchor of y, inside
         // the EPSILON (1e-4) of the x test, so the segment counts as vertical at x = -4e-5 and the offset is not zero
         layoutSite("ComponentsCompactor/externalEdgeOffset/west", gCompPorts(compactionInner("PADDING", "[top=12,left=0.00004,bottom=12,right=12]",
                 tight, "0"), join(pj("c", 0, WEST, null), pj("c", 1, WEST, null)), join(pnode("x", FS, null, WEST), kn("y", 20, 60, null)),
                 "c.p0>x.p0", "c.p1>y"), "c");
-        // M9 (ComponentsCompactor.java:164-166, the y arm; also M7, M8): direction DOWN makes the north external port a first layer dummy,
+        // M9 (ComponentsCompactor.java:181-183, the y arm; also M7, M8): direction DOWN makes the north external port a first layer dummy,
         // SIMPLE placement centres the layers, so the port of k at x 15.0005 leaves the edge 5e-4 off straight: no bend point (the orthogonal
         // router's tolerance is 1e-3), not vertical for the x test, and with a top padding of 4e-5 horizontal for the y test at y < 0.
         // flush: a port of size 0 on the border of k; above: a 4 x 4 port above k, the anchor 4 above the node

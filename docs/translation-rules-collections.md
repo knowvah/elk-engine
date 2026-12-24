@@ -138,8 +138,8 @@ Notation: `L:` = `alg.layered/src/...`; a bare `:N` is a line in the same file; 
 Enum-keyed (identity hash):
 
 - E1, E2 `LEFT_RIGHT/UP_DOWN`
-  `L:.../compaction/components/OneDimensionalComponentsCompaction.java:65-66` -> `:326`, `:336`,
-  `:346` (order of `cNodes.add` for placeholders).
+  `L:.../compaction/components/OneDimensionalComponentsCompaction.java:68-69` -> `:387`, `:397`,
+  `:407` (order of `cNodes.add` for placeholders).
 
 Identity-hashed:
 
@@ -153,11 +153,11 @@ Identity-hashed:
 - I6 `Tarjan.sCC` `L:.../graph/Tarjan.java:87` -> `:97`
 - I7 `flexibleWhereSpacePermitsEdges` `L:.../p4nodes/NetworkSimplexPlacer.java:190` -> `:273`
 - I8 `BKCompactor.sinkNodes` `L:.../p4nodes/bk/BKCompactor.java:55` -> `:341`, `:378`
-- I9 `IUEE.edges` `L:.../components/ComponentsCompactor.java:670` (filled `:296` from a
-  `HashMultimap`) -> `:659`
+- I9 `IUEE.edges` `L:.../components/ComponentsCompactor.java:691` (filled `:317` from a
+  `HashMultimap`) -> `:680`
 - I10 `ComponentsToCGraphTransformer.externalExtensions`
   `L:.../compaction/components/ComponentsToCGraphTransformer.java:78` ->
-  `L:.../compaction/components/OneDimensionalComponentsCompaction.java:110`, `:384`
+  `L:.../compaction/components/OneDimensionalComponentsCompaction.java:114`, `:445`
 - I11, I12 `upEdges/downEdges` (`Pair<SideToProcess,LEdge>`: enum + identity hash)
   `L:.../p5edges/splines/SplineEdgeRouter.java:588-589` -> `:633`, `:635`, `:641`, `:643`
 - I13, I14 `SplineSegment.leftPorts/rightPorts` `L:.../p5edges/splines/SplineSegment.java:64`, `:66` ->
@@ -222,11 +222,11 @@ sized and tested for membership (T12). Linked sites keep insertion order with a 
 Guava `HashMultimap` (12 `create()` calls; counted separately from the 142/42 above) adds
 identity-ordered iteration at:
 
-- `L:.../compound/CompoundGraphPreprocessor.java:107` -> `:252` (`keySet`), `crossHierarchyMap`
+- `L:.../compound/CompoundGraphPreprocessor.java:107` -> `:254` (`keySet`), `crossHierarchyMap`
 - `graph.json/src/.../JsonImporter.xtend:313` -> `:360`, `:372` (`ElkEdgeSection` keys)
 - `L:.../intermediate/compaction/NetworkSimplexCompaction.java:208` -> `:256`, `:275` (`lEdgeMap`)
 - `L:.../compaction/components/ComponentsToCGraphTransformer.java:79` (`externalPlaceholder`) ->
-  `L:.../compaction/components/OneDimensionalComponentsCompaction.java:326`, `:336`, `:346`
+  `L:.../compaction/components/OneDimensionalComponentsCompaction.java:387`, `:397`, `:407`
   (`Pair` hash is identity-derived)
 
 Keys of type `Set<PortSide>` (`L:.../components/ComponentGroup.java:96`) need value equality
@@ -251,7 +251,7 @@ Keys of type `Set<PortSide>` (`L:.../components/ComponentGroup.java:96`) need va
 | fail-fast iterators                | mutation during iteration throws `ConcurrentModificationException`; JS `Map`/`Array` iterators tolerate it               | no emulation; port code that avoids it                                                                                                                                                                          | Javadoc `HashMap` (no ELK site depends on the exception)                                                                                                                                                     |
 
 `Sets.newHashSet(x)` / `new HashSet<>(coll)` copy semantics: element order of the copy is the
-copy's own hash order, not the source order (relevant for I9, `ComponentsCompactor.java:296`).
+copy's own hash order, not the source order (relevant for I9, `ComponentsCompactor.java:317`).
 
 ## 2.4 Vector gaps (closed)
 

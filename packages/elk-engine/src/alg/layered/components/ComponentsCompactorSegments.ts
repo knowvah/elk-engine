@@ -5,7 +5,7 @@ import type { Pair } from '../../../core/util/Pair.js';
 /**
  * Internal collector for inner and outer segments.
  *
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:804
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:825
  */
 export class ComponentsCompactorSegments {
   innerSegments: Pair<KVector, KVector>[] = [];

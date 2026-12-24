@@ -7,7 +7,7 @@ import { Point } from '../compaction/recthull/Point.js';
  * Java's `ArrayList<Point>` extension, keeping track of minimal and maximal values. Composition instead
  * of inheritance (no other `ArrayList` member is used); iterable for `RectilinearConvexHull.of`.
  *
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:770
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:791
  */
 export class ComponentsCompactorHullpoints implements Iterable<Point> {
   private readonly points: Point[] = [];

@@ -51,6 +51,15 @@ merged upstream PRs of this project (eclipse-elk/elk#1237, #1239, #1241,
 the move followed `docs/architecture/elk-upgrade.md` and is journaled in
 `plans/elk-pin-move-8bca22f4/decision-journal.md`.
 
+**Amended 2026-12-23 (maintainer ruling on #248, 2026-12-16):** the pin moves to
+`6949e704e37c770ea3c08a9769451562286bf88b`, 24 commits later. The net diff
+changes 21 in-scope Java files and 2 `.melk` files (eclipse-elk/elk#1231, #1245,
+#1247, #1252 to #1255, #1260, #1265, #1267, #1269, #1271, #1274, #1277, #1279 and
+#1280). It holds the pull request that oracle patch `0004` carried (#1247), so the
+patch is dropped (AD-3) and the series is `0001`-`0003`. The text above is kept;
+the move followed `docs/architecture/elk-upgrade.md` and is journaled in
+`plans/elk-pin-move-6949e704/decision-journal.md`.
+
 ## AD-3: Oracle built from source with a patch series
 - `tools/oracle/build.sh` creates a **detached git worktree** of
   `$ELK_SOURCE_DIR` at `$ELK_ORACLE_DIR` (default `../elk-oracle`) at the

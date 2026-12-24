@@ -171,7 +171,7 @@
 //   Evidence models (issues #60, #165 and #237, EVIDENCE_MODEL_ROWS, model id "evidence", the variant names the graph; right after every
 //   models row above, so none of them changes or moves). Inline graphs (input = { elk }, options = {}), every stop of the run recorded as above:
 //     thickness             deepOutMerged (sites) with elk.edge.thickness 1 on e1 and 3 on e2. The merged dummy edges carry the larger
-//                           thickness (CompoundGraphPreprocessor.java:792-794) at every stop before the postprocessor, which removes them:
+//                           thickness (CompoundGraphPreprocessor.java:802-804) at every stop before the postprocessor, which removes them:
 //                           the last stop and the export do not show it.
 //     resizerTopLevelChild  a root WITHOUT INCLUDE_CHILDREN holding one compound node c (hierarchyHandling INCLUDE_CHILDREN,
 //                           nodeSize.constraints [MINIMUM_SIZE, PORTS], nodeSize.minimum (300, 250), portConstraints FIXED_SIDE, an EAST

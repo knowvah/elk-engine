@@ -13,7 +13,7 @@
 // - HierarchicalPortOrthogonalEdgeRouter restores the port dummy and routes one hyperedge segment per port: the
 //   incoming coordinates are the x of those layer dummies, the outgoing coordinate is the x of the port dummy
 //   (HierarchicalPortOrthogonalEdgeRouter.java:160-199, 511-585). In a compound layout the nested graph is never
-//   FIXED_POS (CompoundGraphPreprocessor.java:941-945), so the port dummy's x is the mean of its layer dummies' x
+//   FIXED_POS (CompoundGraphPreprocessor.java:951-955), so the port dummy's x is the mean of its layer dummies' x
 //   (calculateNorthSouthDummyPositions, :357-380). Port positions therefore cannot be set; the connections are.
 //
 // Split segment (arms 1, 2, 5, 6; NorthToSouthRoutingStrategy.java:47 and :72, the south-to-north twin alike): two

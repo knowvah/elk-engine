@@ -35,7 +35,7 @@ sourceHash: b99383dd9a8a68eee12177e972d0c132703ed0c9b6ccd149f559582d45d4c85c
 ## Hvad elk-engine er
 
 `@knowvah/elk-engine` er en tro TypeScript-portering af Eclipse Layout Kernel (ELK). Java-koden ved den
-fastlåste commit `8bca22f4afa3371562d2f702d59929818f7f7b71` er specifikationen (AD-1, AD-2). Det er et
+fastlåste commit `6949e704e37c770ea3c08a9769451562286bf88b` er specifikationen (AD-1, AD-2). Det er et
 bibliotek: browsersikkert, uden runtime-afhængigheder, uden Java eller WASM. Dets offentlige kontrakt er
 ElkGraph-objektmodellen plus `ElkGraphUtil`-factories; ELK JSON er en I/O-adapter (AD-14). Tretten
 bundles med i alt omkring 134.600 håndskrevne linjer er omfattet (se inventaret). Nuværende tilstand:

@@ -5,6 +5,8 @@
 ## Observation: an algorithm's declared option default reaches only code that reads its `*Options` property
 
 - **Context**: proving why layered's `portAlignment.default = JUSTIFIED` (`Layered.melk:144`) has no effect.
+  Superseded example: eclipse-elk/elk#1274 removed that default, and the port follows it since the `6949e704` pin (#248).
+  The finding below still holds for any other declared default.
 - **Finding**: a `supports X = Y` line generates a `Property` in `LayeredOptions` with default `Y` and registers `Y`
   in the option registry, but `getProperty(CoreOptions.X)` on an unset holder returns the core default. Shared sizing
   code in `alg.common` (`NodeContext.getPortAlignment`) reads `CoreOptions`, so layered's declared default never

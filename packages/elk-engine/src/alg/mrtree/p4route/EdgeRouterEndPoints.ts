@@ -6,6 +6,7 @@ import type { TGraph } from '../graph/TGraph.js';
 import type { TNode } from '../graph/TNode.js';
 import { InternalProperties } from '../options/InternalProperties.js';
 import { TreeUtil } from '../TreeUtil.js';
+import { routeEdgeBetweenAdjacentLevels } from './EdgeRouterAdjacentLevels.js';
 import {
   labelEquals,
   ONE_HALF,
@@ -29,7 +30,7 @@ interface EndPointContext {
  * @param d the current layout direction
  * @param nodeBendpointPadding the Node BendPoint Padding
  * @param edgeEndTexturePadding the length of the texture at the end of edges set in the MrTreeOptions
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:455
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:457
  */
 export function avoidOverlapSetEndPoints(
   tGraph: TGraph,
@@ -56,15 +57,35 @@ export function avoidOverlapSetEndPoints(
     const num = ins.length;
     for (let i = 0; i < num; i++) {
       const interpolation = num === 1 ? ONE_HALF : (1 + i) / (num + 1);
-      setEndPoint(ctx, d, n, ins[i]!, interpolation);
+      routeEndPoint(ctx, d, n, ins[i]!, interpolation);
     }
+  }
+}
+
+/**
+ * The inner loop body but for the interpolation: the direction chain runs where the adjacent-level route does not.
+ *
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:480
+ */
+function routeEndPoint(ctx: EndPointContext, d: Direction, n: TNode, edge: TEdge, interpolation: number): void {
+  const routed = routeEdgeBetweenAdjacentLevels({
+    graph: ctx.tGraph,
+    edge,
+    target: n,
+    direction: d,
+    interpolation,
+    requestedLength: ctx.edgeEndTexturePadding,
+    nodeBendpointPadding: ctx.nodeBendpointPadding,
+  });
+  if (!routed) {
+    setEndPoint(ctx, d, n, edge, interpolation);
   }
 }
 
 /**
  * The direction chain of the inner loop.
  *
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:478
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:482
  */
 function setEndPoint(ctx: EndPointContext, d: Direction, n: TNode, edge: TEdge, interpolation: number): void {
   if (d === Direction.LEFT) {
@@ -78,7 +99,7 @@ function setEndPoint(ctx: EndPointContext, d: Direction, n: TNode, edge: TEdge, 
   }
 }
 
-/** @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:478 */
+/** @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:482 */
 function setEndPointLeft(ctx: EndPointContext, n: TNode, edge: TEdge, interpolation: number): void {
   const { nodeBendpointPadding, edgeEndTexturePadding } = ctx;
   const levelStartCoord = n.getProperty(InternalProperties.LEVELMAX);
@@ -92,7 +113,7 @@ function setEndPointLeft(ctx: EndPointContext, n: TNode, edge: TEdge, interpolat
   edge.getBendPoints().add(n.getPosition().x + n.getSize().x, n.getPosition().y + n.getSize().y * interpolation);
 }
 
-/** The steep end piece block of the LEFT arm. @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:486 */
+/** The steep end piece block of the LEFT arm. @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:490 */
 function steepEndLeft(ctx: EndPointContext, n: TNode, edge: TEdge, interpolation: number): void {
   const texture = ctx.edgeEndTexturePadding;
   const lastX = edge.getBendPoints().getLast().x;
@@ -124,7 +145,7 @@ function steepEndLeft(ctx: EndPointContext, n: TNode, edge: TEdge, interpolation
   }
 }
 
-/** @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:507 */
+/** @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:511 */
 function setEndPointRight(ctx: EndPointContext, n: TNode, edge: TEdge, interpolation: number): void {
   const { nodeBendpointPadding, edgeEndTexturePadding } = ctx;
   const levelStartCoord = n.getProperty(InternalProperties.LEVELMIN);
@@ -138,7 +159,7 @@ function setEndPointRight(ctx: EndPointContext, n: TNode, edge: TEdge, interpola
   edge.getBendPoints().add(n.getPosition().x, n.getPosition().y + n.getSize().y * interpolation);
 }
 
-/** The steep end piece block of the RIGHT arm. @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:515 */
+/** The steep end piece block of the RIGHT arm. @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:519 */
 function steepEndRight(ctx: EndPointContext, n: TNode, edge: TEdge, interpolation: number): void {
   const texture = ctx.edgeEndTexturePadding;
   const lastX = edge.getBendPoints().getLast().x;
@@ -168,7 +189,7 @@ function steepEndRight(ctx: EndPointContext, n: TNode, edge: TEdge, interpolatio
   }
 }
 
-/** @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:534 */
+/** @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:538 */
 function setEndPointUp(ctx: EndPointContext, n: TNode, edge: TEdge, interpolation: number): void {
   const { nodeBendpointPadding, edgeEndTexturePadding } = ctx;
   const levelStartCoord = n.getProperty(InternalProperties.LEVELMAX);
@@ -182,7 +203,7 @@ function setEndPointUp(ctx: EndPointContext, n: TNode, edge: TEdge, interpolatio
   edge.getBendPoints().add(n.getPosition().x + n.getSize().x * interpolation, n.getPosition().y + n.getSize().y);
 }
 
-/** The steep end piece block of the UP arm. @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:542 */
+/** The steep end piece block of the UP arm. @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:546 */
 function steepEndUp(ctx: EndPointContext, n: TNode, edge: TEdge, interpolation: number): void {
   const texture = ctx.edgeEndTexturePadding;
   const lastX = edge.getBendPoints().getLast().x;
@@ -212,7 +233,7 @@ function steepEndUp(ctx: EndPointContext, n: TNode, edge: TEdge, interpolation: 
   }
 }
 
-/** The final `else` (DOWN, and UNDEFINED). @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:561 */
+/** The final `else` (DOWN, and UNDEFINED). @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:565 */
 function setEndPointDown(ctx: EndPointContext, n: TNode, edge: TEdge, interpolation: number): void {
   const { nodeBendpointPadding, edgeEndTexturePadding } = ctx;
   const levelStartCoord = n.getProperty(InternalProperties.LEVELMIN);
@@ -230,7 +251,7 @@ function setEndPointDown(ctx: EndPointContext, n: TNode, edge: TEdge, interpolat
   edge.getBendPoints().add(n.getPosition().x + n.getSize().x * interpolation, n.getPosition().y);
 }
 
-/** The steep end piece block of the final arm. @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:573 */
+/** The steep end piece block of the final arm. @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:577 */
 function steepEndDown(ctx: EndPointContext, n: TNode, edge: TEdge, interpolation: number): void {
   const texture = ctx.edgeEndTexturePadding;
   const lastX = edge.getBendPoints().getLast().x;

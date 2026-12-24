@@ -12,6 +12,7 @@ import { LayoutAlgorithmData } from '../data/LayoutAlgorithmData.js';
 import { LayoutAlgorithmResolver } from '../data/LayoutAlgorithmResolver.js';
 import { LayoutMetaDataService } from '../data/LayoutMetaDataService.js';
 import { ElkPadding } from '../math/ElkPadding.js';
+import { KVector } from '../math/KVector.js';
 import { NullElkProgressMonitor } from '../util/NullElkProgressMonitor.js';
 import type { IElkProgressMonitor } from '../util/IElkProgressMonitor.js';
 import type { IFactory } from '../util/IFactory.js';
@@ -218,6 +219,26 @@ describe('LOOKAHEAD_LAYOUT', () => {
     expect(root.hasProperty(CoreOptions.CHILD_AREA_WIDTH)).toBe(false);
   });
 
+  // eclipse-elk/elk#1252; the values are the oracle's (`6949e704`)
+  it('gives each copied child at least its minimum size, in width and in height', () => {
+    const { root, c1, c2 } = lookaheadRoot();
+    root.setProperty(CoreOptions.PADDING, new ElkPadding(DEFAULT_PADDING));
+    c1.setProperty(CoreOptions.NODE_SIZE_MINIMUM, new KVector(500, 1));
+    c2.setProperty(CoreOptions.NODE_SIZE_MINIMUM, new KVector(1, 400));
+    const size = TopdownSizeApproximator.LOOKAHEAD_LAYOUT.getSize(root);
+    const [snapshot] = StubProvider.snapshots;
+    expect(snapshot?.childSizes[0]).toEqual([500, 20]);
+    expect(snapshot?.childSizes[1]?.[0]).toBeCloseTo(SQRT2_WIDTH, PRECISION);
+    expect(snapshot?.childSizes[1]?.[1]).toBe(400);
+    expect(size.x).toBeCloseTo(SQRT2_WIDTH, PRECISION);
+    expect(size.y).toBeCloseTo(169.7056274847714, PRECISION);
+    // the originals keep their size
+    expect([c1, c2].map((c) => [c.getWidth(), c.getHeight()])).toEqual([
+      [30, 20],
+      [5, 5],
+    ]);
+  });
+
   it('computes the child area itself when the provider reported none', () => {
     const { root } = lookaheadRoot();
     const size = TopdownSizeApproximator.LOOKAHEAD_LAYOUT.getSize(root);
@@ -236,7 +257,7 @@ describe('LOOKAHEAD_LAYOUT', () => {
     expect([size.x, size.y]).toEqual([401, 401]);
   });
 
-  // JVM runs of `tl-width.elkt` (`:111`) and `tl-height.elkt` (`:110`) in
+  // JVM runs of `tl-width.elkt` (`:113`) and `tl-height.elkt` (`:112`) in
   // `plans/layered-null-unboxing/probes/graphs-bundles/`
   it.each([
     ['width', CoreOptions.CHILD_AREA_WIDTH, CoreOptions.CHILD_AREA_HEIGHT],
@@ -255,7 +276,7 @@ describe('LOOKAHEAD_LAYOUT', () => {
     expect(() => TopdownSizeApproximator.LOOKAHEAD_LAYOUT.getSize(root)).toThrow(
       new TypeError(nullPropertyMessage(DOUBLE_VALUE, ELK_NODE)),
     );
-    // both messages are one text, so the last read tells `:110` from `:111`
+    // both messages are one text, so the last read tells `:112` from `:113`
     expect(read.at(-1)).toBe(missing);
   });
 
@@ -316,6 +337,48 @@ describe('LAYOUT_NEXT_LEVEL', () => {
     expect(root.getProperty(CoreOptions.RESOLVED_ALGORITHM).getId()).toBe(FixedLayouterOptions.ALGORITHM_ID);
     expect(root.getProperty(CoreOptions.CHILD_AREA_WIDTH)).toBe(450);
     expect(root.getProperty(CoreOptions.CHILD_AREA_HEIGHT)).toBe(420);
+  });
+
+  // eclipse-elk/elk#1252; the values are the oracle's (`6949e704`)
+  it('gives the node and each child with children at least its minimum size', () => {
+    const root = resolvedRoot();
+    root.setDimensions(10, 650);
+    root.setProperty(CoreOptions.NODE_SIZE_MINIMUM, new KVector(700, 600));
+    const [wide, high, wideBase, highBase, leaf] = withChildren(root, 5) as [
+      ElkNode,
+      ElkNode,
+      ElkNode,
+      ElkNode,
+      ElkNode,
+    ];
+    for (const approximated of [wide, high]) {
+      withChildren(approximated, 2);
+      approximated.setProperty(CoreOptions.TOPDOWN_SIZE_APPROXIMATOR, TopdownSizeApproximator.COUNT_CHILDREN);
+    }
+    withChildren(wideBase, 1);
+    withChildren(highBase, 1);
+    leaf.setDimensions(20, 20);
+    wide.setProperty(CoreOptions.NODE_SIZE_MINIMUM, new KVector(400, 1));
+    high.setProperty(CoreOptions.NODE_SIZE_MINIMUM, new KVector(1, 500));
+    wideBase.setProperty(CoreOptions.NODE_SIZE_MINIMUM, new KVector(300, 1));
+    highBase.setProperty(CoreOptions.NODE_SIZE_MINIMUM, new KVector(1, 200));
+    leaf.setProperty(CoreOptions.NODE_SIZE_MINIMUM, new KVector(90, 90));
+
+    const size = TopdownSizeApproximator.LAYOUT_NEXT_LEVEL.getSize(root);
+
+    const close = (value: number): unknown => expect.closeTo(value, PRECISION) as unknown;
+    expect(StubProvider.snapshots.map((snapshot) => snapshot.childSizes)).toEqual([
+      [
+        [400, close(SQRT2_HEIGHT + 2 * DEFAULT_PADDING)],
+        [close(SQRT2_WIDTH + 2 * DEFAULT_PADDING), 500],
+        [300, close(BASE_HEIGHT)],
+        [BASE_WIDTH, 200],
+        // no children: the minimum is not applied
+        [20, 20],
+      ],
+    ]);
+    expect([size.x, size.y]).toEqual([400, 500]);
+    expect([root.getWidth(), root.getHeight()]).toEqual([700, 650]);
   });
 
   it('never reuses an old larger size of an approximated child but keeps it when larger', () => {

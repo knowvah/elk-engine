@@ -2,6 +2,7 @@
 import { ElkRectangle } from '../../../core/math/ElkRectangle.js';
 import { devAssert } from '../../../java/lang/DevAssert.js';
 import { compare } from '../../../java/lang/DoubleCompare.js';
+import { PriorityQueue } from '../../../java/util/PriorityQueue.js';
 import { GreedyRectangleStripOverlapRemover } from './GreedyRectangleStripOverlapRemover.js';
 import type { IRectangleStripOverlapRemovalStrategy } from './IRectangleStripOverlapRemovalStrategy.js';
 import { OverlapRemovalDirection } from './RectangleStripOverlapRemoverOverlapRemovalDirection.js';
@@ -193,24 +194,25 @@ export class RectangleStripOverlapRemover {
    * that do not intersect the scanline anymore and then adds overlaps between all currently intersecting rectangles.
    */
   #computeOverlaps(): void {
-    // Java: `Sets.newTreeSet(compareRightRectangleBorders)`. Kept as an array sorted by right border; like a TreeSet,
-    // an element that compares 0 against a present one is not added (pinned by the oracle's tie-* rows).
-    const intersectingNodes: RectangleNode[] = [];
+    // Keep all rectangles that share a right border so each can contribute overlaps.
+    const intersectingNodes = new PriorityQueue<RectangleNode>(
+      RectangleStripOverlapRemover.#compareRightRectangleBorders,
+    );
 
     // We iterate over the nodes according to their x coordinate
     for (const currNode of this.#rectangleNodes) {
       // Move the scanline to the new node's left border
       const scanlinePos = currNode.rectangle.x;
 
-      // Remove intersecting node which do not intersect the scanline anymore
-      while (intersectingNodes.length > 0) {
-        const intersectingRectangle = intersectingNodes[0]!;
+      // Remove rectangles that no longer intersect the scanline
+      while (!intersectingNodes.isEmpty()) {
+        const intersectingRectangle = intersectingNodes.peek()!;
 
         if (intersectingRectangle.rectangle.x + intersectingRectangle.rectangle.width < scanlinePos) {
-          intersectingNodes.shift();
+          intersectingNodes.poll();
         } else {
-          // Since we iterate over intersecting nodes by the coordinate of their right border, once we have found a
-          // node the scanline has not moved past, we can stop looking
+          // The queue head has the smallest right border. If the scanline has not passed it, every other queued
+          // rectangle still intersects the scanline too.
           break;
         }
       }
@@ -222,30 +224,11 @@ export class RectangleStripOverlapRemover {
       }
 
       // The new node is now part of the set of rectangles that intersect the scanline
-      RectangleStripOverlapRemover.#addSorted(intersectingNodes, currNode);
+      intersectingNodes.add(currNode);
     }
   }
 
   // Utility Methods
-
-  /** TreeSet.add semantics over a sorted array: no insertion when an element compares equal. */
-  static #addSorted(sorted: RectangleNode[], node: RectangleNode): void {
-    let low = 0;
-    let high = sorted.length;
-    while (low < high) {
-      const mid = (low + high) >>> 1;
-      const cmp = RectangleStripOverlapRemover.#compareRightRectangleBorders(sorted[mid]!, node);
-      if (cmp === 0) {
-        return;
-      }
-      if (cmp < 0) {
-        low = mid + 1;
-      } else {
-        high = mid;
-      }
-    }
-    sorted.splice(low, 0, node);
-  }
 
   /** Compares two rectangles by the coordinates of their left borders. */
   static #compareLeftRectangleBorders(rn1: RectangleNode, rn2: RectangleNode): number {

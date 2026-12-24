@@ -35,7 +35,7 @@ sourceHash: b99383dd9a8a68eee12177e972d0c132703ed0c9b6ccd149f559582d45d4c85c
 ## Hvað elk-engine er
 
 `@knowvah/elk-engine` er trú yfirfærsla Eclipse Layout Kernel (ELK) yfir í TypeScript. Java-kóðinn
-á fasta commitinu `8bca22f4afa3371562d2f702d59929818f7f7b71` er skilgreiningin (AD-1, AD-2). Þetta er
+á fasta commitinu `6949e704e37c770ea3c08a9769451562286bf88b` er skilgreiningin (AD-1, AD-2). Þetta er
 safn: öruggt í vafra, án keyrsluháðinda, án Java eða WASM. Opinber samningur þess er
 ElkGraph-hlutalíkanið ásamt `ElkGraphUtil`-smiðjum; ELK JSON er I/O-millistykki (AD-14). Þrettán
 búntar með alls um 134.600 handskrifuðum línum eru innan umfangs (sjá yfirlitsskrána). Núverandi

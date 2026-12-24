@@ -163,10 +163,14 @@ export class EdgeAwareScanlineConstraintCalculation extends ScanlineConstraintCa
 
   /**
    * The "find the minimum spacing" stream of Java's `calculateForSpline` and `calculateForOrthogonal` (the two copies
-   * are identical): `mapToDouble(...).min().orElseGet(() -> 0.0)`; `DoubleStream.min` reduces with `Math.min`.
+   * are identical): `mapToDouble(...).filter(...).min().orElseGet(() -> 0.0)`; `DoubleStream.min` reduces with
+   * `Math.min`.
    */
   private findMinimumSpacing(): number {
-    const values = this.compactor.cGraph.cNodes.map((n) => this.minSpacingOf(n));
+    const values = this.compactor.cGraph.cNodes
+      .map((n) => this.minSpacingOf(n))
+      // leave the ignored nodes out, so that a graph of only such nodes gets the spacing 0, not infinity
+      .filter((spacing) => spacing !== Number.POSITIVE_INFINITY);
     return values.length === 0 ? 0.0 : values.reduce((a, b) => Math.min(a, b));
   }
 
