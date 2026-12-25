@@ -11,7 +11,7 @@ public class Lookups {
   static LGraph g; static List<LNode> all;
   static void graph() { g = new LGraph(); g.setProperty(InternalProperties.SPACINGS, new Spacings(g)); all = new ArrayList<>(); }
   static Layer layer() { Layer l = new Layer(g); g.getLayers().add(l); return l; }
-  static LNode node(Layer l) { LNode n = new LNode(g); n.id = all.size(); n.getSize().y = 10; if (l != null) n.setLayer(l); all.add(n); return n; }
+  static LNode node(Layer l) { LNode n = new LNode(g); n.id = all.size(); n.getSize().y = 10; if (l != null) { n.setLayer(l); } all.add(n); return n; }
   static LPort port(LNode n, PortSide s) { LPort p = new LPort(); p.setSide(s); p.setNode(n); return p; }
   static LEdge edge(LNode a, LNode b) { LEdge e = new LEdge(); e.setSource(port(a, PortSide.EAST)); e.setTarget(port(b, PortSide.WEST)); return e; }
   static LNode[][] order() { return g.getLayers().stream().map(l -> l.getNodes().toArray(new LNode[0])).toArray(LNode[][]::new); }
@@ -21,7 +21,7 @@ public class Lookups {
     for (int free : new int[]{0, 2}) { graph(); Layer[] l = {layer(), layer(), layer()}; LNode a = node(l[0]), b = node(l[0]), m = node(l[1]), c = node(l[2]), d = node(l[2]);
       if (adjacent) { edge(a, m); edge(b, m); edge(m, c); edge(m, d); } else { edge(a, c); edge(b, d); } cache();
       int f = free; run("K1 free layer " + free + (adjacent ? " adjacent" : " over two layers"), () -> { var k = new BetweenLayerEdgeTwoNodeCrossingsCounter(order(), f);
-        if (f == 0) k.countEasternEdgeCrossings(a, b); else k.countWesternEdgeCrossings(c, d); return k.getUpperLowerCrossings() + " " + k.getLowerUpperCrossings(); }); } }
+        if (f == 0) { k.countEasternEdgeCrossings(a, b); } else { k.countWesternEdgeCrossings(c, d); } return k.getUpperLowerCrossings() + " " + k.getLowerUpperCrossings(); }); } }
   /** K2: two north-south dummies of one node, the origin ports on the sides s1 and s2. */
   static void northSouth(PortSide s1, PortSide s2) { graph(); Layer l = layer(); LNode n = node(l); LPort[] o = {port(n, s1), port(n, s2)}; LNode[] d = {node(l), node(l)};
     for (int i = 0; i < 2; i++) { d[i].setType(NodeType.NORTH_SOUTH_PORT); d[i].setProperty(InternalProperties.ORIGIN, n); port(d[i], PortSide.EAST).setProperty(InternalProperties.ORIGIN, o[i]); } cache();
@@ -29,7 +29,7 @@ public class Lookups {
   /** K3, K4: a -> b -> c, one node per layer, b -> c marked, so the blocks are {a, b} and {c}; x is in no layer. The stages run before the call. */
   static BKAlignedLayout aligned(int stages) { graph(); LNode a = node(layer()), b = node(layer()), c = node(layer()); node(null); edge(a, b); LEdge bc = edge(b, c); edge(c, all.get(3));
     NeighborhoodInformation ni = NeighborhoodInformation.buildFor(g); nis = ni; BKAlignedLayout bal = new BKAlignedLayout(g, 4, VDirection.DOWN, HDirection.RIGHT); BKAligner al = new BKAligner(g, ni);
-    if ((stages & 1) != 0) al.verticalAlignment(bal, new HashSet<>(List.of(bc))); if ((stages & 2) != 0) al.insideBlockShift(bal); if ((stages & 4) != 0) new BKCompactor(g, ni).horizontalCompaction(bal); return bal; }
+    if ((stages & 1) != 0) { al.verticalAlignment(bal, new HashSet<>(List.of(bc))); } if ((stages & 2) != 0) { al.insideBlockShift(bal); } if ((stages & 4) != 0) { new BKCompactor(g, ni).horizontalCompaction(bal); } return bal; }
   static NeighborhoodInformation nis;
   static void bk() { String[] names = {"fresh", "aligned", "", "aligned+shifted", "", "aligned+compacted", "", "all stages"};
     for (int st : new int[]{0, 1, 3, 5, 7}) { String n = names[st];
@@ -47,7 +47,7 @@ public class Lookups {
     Layer[] l = {layer(), layer(), layer(), layer()}; LNode a = node(ltr ? l[0] : l[3]); a.setProperty(InternalProperties.MODEL_ORDER, 1); LNode lab = node(ltr ? l[1] : l[2]); lab.setType(NodeType.LABEL); LNode p = node(ltr ? l[2] : l[1]); LNode q = node(ltr ? l[3] : l[0]); LNode x = layered ? q : node(null);
     if (viaLabel) { if (ltr) { edge(a, lab); edge(lab, x); } else { edge(x, lab); edge(lab, a); } }
     else { if (ltr) { edge(a, x); edge(p, lab); edge(lab, q); } else { edge(x, a); edge(lab, p); edge(q, lab); } }
-    run("K5 " + (ltr ? "left to right " : "right to left ") + (viaLabel ? "label " : "own edge ") + (layered ? "in a layer" : "in no layer"), () -> { new NodePromotion().process(g, new NullElkProgressMonitor()); StringBuilder s = new StringBuilder(); for (Layer y : g.getLayers()) { s.append('['); for (LNode n : y.getNodes()) s.append(all.indexOf(n)); s.append(']'); } return s; }); }
+    run("K5 " + (ltr ? "left to right " : "right to left ") + (viaLabel ? "label " : "own edge ") + (layered ? "in a layer" : "in no layer"), () -> { new NodePromotion().process(g, new NullElkProgressMonitor()); StringBuilder s = new StringBuilder(); for (Layer y : g.getLayers()) { s.append('['); for (LNode n : y.getNodes()) { s.append(all.indexOf(n)); } s.append(']'); } return s; }); }
   public static void main(String[] args) {
     LayoutMetaDataService.getInstance().registerLayoutMetaDataProviders(new LayeredMetaDataProvider());
     between(true); between(false);
