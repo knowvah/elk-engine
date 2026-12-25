@@ -10,6 +10,8 @@
   longer hold and the next script run re-records, even though nothing the sweep reads changed.
 - **Impact**: budget a cold re-record (about a minute each for loops and compound) after any oracle rebuild.
 - **Confidence**: High (read in source; the re-record itself is T2's evidence)
+- Superseded 2026-12 by oracle-identity-reader (#260): the stamps leave `builtAt` out, so a rebuild with the same commit,
+  patches, JDK and jars keeps the sweeps fresh.
 
 ## Observation: no other sweep accepts any class on a throws case
 

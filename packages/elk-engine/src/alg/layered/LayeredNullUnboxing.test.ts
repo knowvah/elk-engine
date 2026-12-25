@@ -8,17 +8,21 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { registerLayered } from '../../../test/helpers/layered-framework-replay.js';
 import {
   DOUBLE_VALUE,
+  ELK_NODE,
   errorOf,
   INT_VALUE,
   LGRAPH,
   LNODE,
   nullPropertyMessage,
+  PORT_ADAPTER,
   PROPERTY_HOLDER,
   rootOf,
 } from '../../../test/helpers/null-unboxing.js';
 import { withAssertions } from '../../../test/helpers/with-assertions.js';
 import { RecursiveGraphLayoutEngine } from '../../core/RecursiveGraphLayoutEngine.js';
 import { NullElkProgressMonitor } from '../../core/util/NullElkProgressMonitor.js';
+import { CoreOptions } from '../../core/options/CoreOptions.js';
+import { TopdownSizeApproximator } from '../../core/options/TopdownSizeApproximator.js';
 import type { ElkNode } from '../../graph/ElkNode.js';
 
 beforeAll(() => {
@@ -30,8 +34,9 @@ const ASSERTION_MODES = [
   ['under -ea', true],
 ] as const;
 
-function layoutOf(text: string, assertions = false): ElkNode {
+function layoutOf(text: string, assertions = false, configure: (root: ElkNode) => void = () => {}): ElkNode {
   const root = rootOf(text);
+  configure(root);
   withAssertions(assertions, () => new RecursiveGraphLayoutEngine().layout(root, new NullElkProgressMonitor()));
   return root;
 }
@@ -238,5 +243,90 @@ describe('an option whose value is null in the graph text (#190)', () => {
     ['two partitions without a null', separatePartitions(partitioned('n0', 1), partitioned('n1', 2)), [104, 54]],
   ])('lays out %s as the oracle does', (_name, text, size) => {
     expect(sizeOf(layoutOf(text))).toEqual(size);
+  });
+});
+
+/** `port-*.elkt`: a 30 x 30 node `a` with a port on `side` whose border offset is null, connected to `b`. */
+const borderOffsetPort = (algorithm: string, portConstraints: string, side: string): string => `algorithm: ${algorithm}
+node a { layout [ size: 30, 30 ]
+  portConstraints: ${portConstraints}
+  nodeSize.constraints: "PORTS"
+  port p { layout [ size: 5, 5 ] ^port.side: ${side} ^port.borderOffset: null }
+}
+${node('b')}
+edge a.p -> b`;
+
+/** `port-hier.elkt`: the port belongs to a compound node under `INCLUDE_CHILDREN`. */
+const HIERARCHICAL_BORDER_OFFSET = `${LAYERED}
+hierarchyHandling: INCLUDE_CHILDREN
+node a { layout [ size: 60, 60 ]
+  portConstraints: FIXED_ORDER
+  port p { layout [ size: 5, 5 ] ^port.side: EAST ^port.borderOffset: null }
+  node a1 { layout [ size: 20, 20 ] }
+  edge a1 -> a.p
+}
+${node('b')}
+edge a.p -> b`;
+
+// Graphs and runners: `plans/layered-null-unboxing/probes/` (`Bundles.java`, `graphs-bundles/port-*.elkt`).
+describe('a port border offset whose value is null (#220)', () => {
+  describe.each(ASSERTION_MODES)('%s', (_mode, assertions) => {
+    it.each([
+      ['a free port', borderOffsetPort('layered', 'FREE', 'NORTH')],
+      ['a port of fixed order on the north side', borderOffsetPort('layered', 'FIXED_ORDER', 'NORTH')],
+      ['a port of fixed order on the east side', borderOffsetPort('layered', 'FIXED_ORDER', 'EAST')],
+      ['a port of a compound node', HIERARCHICAL_BORDER_OFFSET],
+    ])('throws the NullPointerException of NodeLabelAndSizeUtilities.java:69 for %s', (_name, text) => {
+      expectNullPointerException(text, assertions, nullPropertyMessage(DOUBLE_VALUE, PORT_ADAPTER));
+    });
+  });
+});
+
+/** `tl-*.elkt`: a top-down node of two children, with one child area option set or none. */
+const topdownGraph = (nodeType: string, childArea: string): string => `topdownLayout: true
+topdown.nodeType: ROOT_NODE
+${LAYERED}
+node p {
+  ${LAYERED}
+  topdownLayout: true
+  topdown.nodeType: ${nodeType}
+  topdown.hierarchicalNodeWidth: 100
+  topdown.hierarchicalNodeAspectRatio: 1.5
+  ${childArea}
+  node x { layout [ size: 20, 20 ] }
+  node y { layout [ size: 20, 20 ] }
+}`;
+
+// Graphs and runners: `plans/layered-null-unboxing/probes/` (`Bundles.java`, `graphs-bundles/tl-*.elkt`).
+describe('LOOKAHEAD_LAYOUT with one of the two child area options (#220)', () => {
+  /** The text format rejects the option, so it is set on the model, as `Bundles.java` does. */
+  const lookahead = (root: ElkNode): void => {
+    root
+      .getChildren()
+      .get(0)!
+      .setProperty(CoreOptions.TOPDOWN_SIZE_APPROXIMATOR, TopdownSizeApproximator.LOOKAHEAD_LAYOUT);
+  };
+
+  describe.each(ASSERTION_MODES)('%s', (_mode, assertions) => {
+    it.each([
+      ['TopdownSizeApproximator.java:112, no width', topdownGraph('HIERARCHICAL_NODE', 'childAreaHeight: 100')],
+      [
+        'TopdownSizeApproximator.java:112, no width of a parallel node',
+        topdownGraph('PARALLEL_NODE', 'childAreaHeight: 100'),
+      ],
+      ['TopdownSizeApproximator.java:113, no height', topdownGraph('HIERARCHICAL_NODE', 'childAreaWidth: 100')],
+    ])('throws the NullPointerException of %s', (_site, text) => {
+      const thrown = errorOf(() => layoutOf(text, assertions, lookahead));
+      expect(thrown).toBeInstanceOf(TypeError);
+      expect((thrown as TypeError).message).toBe(nullPropertyMessage(DOUBLE_VALUE, ELK_NODE));
+      // `RecursiveGraphLayoutEngine.java:328` gives the same message for the same option
+      expect((thrown as TypeError).stack).toContain('lookaheadLayoutSize');
+    });
+  });
+
+  it('lays out the node with neither option as the oracle does', () => {
+    expect(sizeOf(layoutOf(topdownGraph('HIERARCHICAL_NODE', ''), false, lookahead))).toEqual([
+      189.4213562373095, 472.26406871192853,
+    ]);
   });
 });

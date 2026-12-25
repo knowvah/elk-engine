@@ -7,7 +7,9 @@ import { PortSide } from '../../../../../core/options/PortSide.js';
 import { SizeConstraint } from '../../../../../core/options/SizeConstraint.js';
 import { SizeOptions } from '../../../../../core/options/SizeOptions.js';
 import { DEFAULT_MIN_HEIGHT, DEFAULT_MIN_WIDTH, computeInsidePart } from '../../../../../core/util/ElkUtil.js';
+import { unboxDouble } from '../../../../../java/lang/Unbox.js';
 import { EnumSet } from '../../../../../java/util/EnumSet.js';
+import { PORT_ADAPTER_PROPERTY } from '../../../CommonUnboxSources.js';
 import type { NodeContext } from '../NodeContext.js';
 import type { PortContext } from '../PortContext.js';
 
@@ -51,7 +53,10 @@ export class NodeLabelAndSizeUtilities {
       // If the port extends into the node, ensure the inside port space is enough
       let portBorderOffset = 0;
       if (portContext.port.hasProperty(CoreOptions.PORT_BORDER_OFFSET)) {
-        portBorderOffset = portContext.port.getProperty(CoreOptions.PORT_BORDER_OFFSET);
+        portBorderOffset = unboxDouble(
+          portContext.port.getProperty(CoreOptions.PORT_BORDER_OFFSET),
+          PORT_ADAPTER_PROPERTY,
+        );
 
         if (portBorderOffset < 0) {
           // The port does extend into the node, by -portBorderOffset

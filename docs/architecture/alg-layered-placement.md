@@ -110,9 +110,9 @@ Java activation.
   `NeighborComparator` through `d2i(Math.sign(…))` with the stable `Array.prototype.sort`; `Math.round` through the
   JVM shim; `Double.isInfinite` as an explicit ±Infinity test; `Int32.mul` for `THOROUGHNESS * nodes`; the Java
   `assert` lines (`NetworkSimplexPlacer.java:592,1131`, `ThresholdStrategy.java:373`) are `devAssert` calls
-  (translation rules 6.8); `ThresholdStrategy.java:395,403` stay comments, because `:395` fires under `-ea` on a
-  corpus model: post-compaction in a child graph leaves a NaN port position, and `checkSpaceAbove` returns NaN for a
-  block next to that node (issues #112, #128; knowvah/elk#29). No boxed `==` exists in the 7d Java (C6 audit per task).
+  (translation rules 6.8); `ThresholdStrategy.java:395,403` stay comments, because both fire under `-ea` when the layer
+  unzipper splits an edge inside a layer: the blocks overlap and the space above or below is negative (knowvah/elk#55; issues
+  #112, #128, #248). No boxed `==` exists in the 7d Java (C6 audit per task).
 - **Hashed containers (N7, AD-10).** `BKCompactor.sinkNodes` (a `HashMap<LNode,…>` iterated at `:341` and `:378`) is an
   insertion-ordered `Map`; the recorder's `-XX:hashCode=2` makes the Java iterate it in insertion order too (up to 10
   entries, 7b). `markedEdges`, `blockFinished`, `portMap`, `flexibleWhereSpacePermitsEdges` are membership-only;

@@ -3,6 +3,7 @@
 // neutralisation, summaries and the report. No engine import, so the sharded parent process stays light.
 import { compareLayout, formatDiffs } from '../../test/golden/compare-json.js';
 import { ELK_ALGORITHM_PREFIX } from './census.js';
+import type { OracleIdentity } from './sweep-oracle.js';
 
 export type Category =
   'ok' | 'mismatch' | 'both-throw' | 'ts-only-throw' | 'oracle-only-throw' | 'ts-aborted' | 'excluded';
@@ -331,6 +332,11 @@ export function report<C extends Category>(summary: Summary<C>): string {
 export interface TsSweepSummary extends Summary<Category> {
   readonly elkCommit: string;
   readonly modelsCommit: string;
+  /**
+   * The oracle of the sweep this run was compared with (#208). Every CLI run records it; it is absent only when a
+   * caller of `executeSharded` names no oracle, and the parity report refuses such a summary.
+   */
+  readonly oracle?: OracleIdentity;
   readonly sweepDir: string;
   readonly node: string;
   readonly shards: number;

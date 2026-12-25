@@ -5,6 +5,9 @@ import { compareExpected, compareFullDump } from './layered-phase-replay-compare
 import { dumpLGraph, type LGraphDump } from './layered-framework-replay.js';
 import type { ChangedEntry, Expected } from './layered-phase-replay-dump.js';
 import { importRow, loadRows } from './layered-phase-replay-rows.js';
+import { recordedPhaseDump } from './layered-phase-replay-rows.js';
+import type { GraphDump, Properties } from './layered-framework-replay.js';
+import type { Diff } from './layered-phase-replay-compare.js';
 
 const EDGE = { path: 'g0/e0', src: 'g0/n0/p0', tgt: 'g0/n1/p0', reversed: false };
 const double = (v: string): ChangedEntry['props'][string] => ({ t: 'double', v });
@@ -129,5 +132,67 @@ describe('compareFullDump element collections', () => {
     expect(
       compareFullDump(withHidden(recorded(pre), tagged([{ class: 'LNode' }, { class: 'LPort' }])), preExpected),
     ).not.toEqual([]);
+  });
+});
+
+describe('compareFullDump runtime properties of the graph', () => {
+  const recorded = recordedPhaseDump('scenarios/GreedyCycleBreaker/cycle');
+  const [graph] = recorded.graphs as readonly [GraphDump];
+  const recordedProperties = graph.properties;
+  const expected: Expected = { ...BASE, dump: recorded };
+  const replayed = (properties: Properties): Expected => ({ ...BASE, dump: { graphs: [{ ...graph, properties }] } });
+  const without = (id: string): Properties =>
+    Object.fromEntries(Object.entries(recordedProperties).filter(([key]) => key !== id));
+  const dumpDiff = (message: string): Diff[] => [{ where: 'dump', message }];
+  const keysDiff = (actual: Properties, index = 0): Diff[] => {
+    const keys = (properties: Properties): string => JSON.stringify(Object.keys(properties).sort());
+    const where = `graphs[${String(index)}].properties.keys`;
+    return dumpDiff(`${where}: expected ${keys(recordedProperties)}, actual ${keys(actual)}`);
+  };
+
+  it('reports no difference for the recorded properties, which hold random and spacings', () => {
+    expect(recorded.graphs.length).toBe(1);
+    expect(recordedProperties).toMatchObject({
+      random: { class: 'java.util.Random' },
+      spacings: { fields: { graph: { ref: 'g0' } } },
+    });
+    expect(compareFullDump(replayed({ ...recordedProperties }), expected)).toEqual([]);
+  });
+
+  it.each(['random', 'spacings'])('reports a replayed graph without %s', (id) => {
+    expect(compareFullDump(replayed(without(id)), expected)).toEqual(keysDiff(without(id)));
+  });
+
+  it('reports a second graph without random', () => {
+    const two = (properties: Properties): Expected => ({
+      ...BASE,
+      dump: { graphs: [graph, { ...graph, properties }] },
+    });
+    expect(compareFullDump(two(without('random')), two(recordedProperties))).toEqual(keysDiff(without('random'), 1));
+  });
+
+  it('reports processors on the replayed graph only', () => {
+    const extra: Properties = { ...recordedProperties, processors: { t: 'list', c: 'ArrayList', items: [] } };
+    expect(compareFullDump(replayed(extra), expected)).toEqual(keysDiff(extra));
+  });
+
+  // Code review: this compares by simple name, so a wrong package or a missing JAVA_CLASS_TWINS entry passes. Revisit if a
+  // full dump must prove the Java package.
+  it('reports a random of another class', () => {
+    const other: Properties = { ...recordedProperties, random: { class: 'java.lang.Object' } };
+    expect(compareFullDump(replayed(other), expected)).toEqual(
+      dumpDiff('graphs[0].properties[random]: expected {"class":"Random"}, actual {"class":"Object"}'),
+    );
+  });
+
+  it('reports spacings bound to another graph', () => {
+    const { spacings } = recordedProperties;
+    if (!spacings || !('t' in spacings) || spacings.t !== 'obj') {
+      throw new Error(`the recorded spacings is no object encoding: ${JSON.stringify(spacings)}`);
+    }
+    const moved = { ...spacings, fields: { ...spacings.fields, graph: { ref: 'g1' } } };
+    expect(compareFullDump(replayed({ ...recordedProperties, spacings: moved }), expected)).toEqual(
+      dumpDiff('graphs[0].properties[spacings].fields[graph]: expected {"ref":"g0"}, actual {"ref":"g1"}'),
+    );
   });
 });

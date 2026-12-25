@@ -5,8 +5,8 @@
 // section entries; the facades and every production call site keep the Java order) and replays, through the real driver, the rows that
 // reach that iteration with more than one element (reversing zero or one element proves nothing):
 //   preprocessor   dummyNodeMap.entrySet()                      CompoundGraphPreprocessor.java:129
-//                  crossHierarchyMap.keySet()                   :252
-//                  each key's values before the sort            :258-259
+//                  crossHierarchyMap.keySet()                   :254
+//                  each key's values before the sort            :260-261
 //   postprocessor  crossHierarchyMap.keySet()                   CompoundGraphPostprocessor.java:89
 //                  each key's values before the sort            :93
 //                  dummyEdges (the removal loop)                :86 / :191
@@ -86,15 +86,15 @@ const SITES: readonly Site[] = [
     affects: always,
   },
   {
-    id: 'pre crossHierarchyMap.keySet() (:252)',
-    java: 'CompoundGraphPreprocessor.java:252',
+    id: 'pre crossHierarchyMap.keySet() (:254)',
+    java: 'CompoundGraphPreprocessor.java:254',
     orders: { pre: { keys: true } },
     sizeOf: (s) => s.pre.map((c) => c.keys),
     affects: always,
   },
   {
-    id: 'pre key values before the sort (:258-259)',
-    java: 'CompoundGraphPreprocessor.java:258-259',
+    id: 'pre key values before the sort (:260-261)',
+    java: 'CompoundGraphPreprocessor.java:260-261',
     orders: { pre: { values: true } },
     sizeOf: (s) => s.pre.map((c) => maxOf(c.sorts)),
     affects: always,
@@ -176,7 +176,7 @@ function callStats(graph: LGraph, sorts: readonly number[], dummyNodeMap: number
   return { dummyNodeMap, keys: keys.length, keyValues, sorts, dummyEdges: edges.size };
 }
 
-/** Runs `body` while recording the length of every array of CrossHierarchyEdge that is sorted (the key's values, `:259` / `:93`). */
+/** Runs `body` while recording the length of every array of CrossHierarchyEdge that is sorted (the key's values, `:261` / `:93`). */
 function recordingSorts<T>(body: () => T): { result: T; sorts: number[] } {
   const original = Array.prototype.sort;
   const sorts: number[] = [];

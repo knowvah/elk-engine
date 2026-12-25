@@ -49,6 +49,9 @@ export class InternalNodeModelUtils {
    * Where Java would throw `StringIndexOutOfBoundsException` (`text.charAt(offset)` for an offset at the end of a
    * text ending in `\r`), the character is treated as not being `\n`.
    *
+   * @throws RangeError for an `offset` that is not an integer in `0..text.length`. Java throws
+   *     `IndexOutOfBoundsException` (Guava's `checkPositionIndex`) outside that range and cannot hold a fraction. Pass the
+   *     offset of a token of the same text.
    * @see org.eclipse.xtext/src/org/eclipse/xtext/nodemodel/impl/InternalNodeModelUtils.java:161-241
    */
   static getLine(text: string, lineBreaks: readonly number[], offset: number): number {

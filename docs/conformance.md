@@ -35,6 +35,7 @@ this document describes what it implements. Port rules live in
 | -   | [alg.layered compound graphs](#alg-layered-compound)          | How are compound graphs (7h) proven?             |
 | -   | [Graphviz DOT language](#graphviz-dot)                        | How is `alg.graphviz.dot` proven?                |
 | -   | [Graphviz layouter](#graphviz-layouter)                       | How is `alg.graphviz.layouter` proven?           |
+| -   | [Port RangeErrors](#port-range-errors)                        | Why did I get a `RangeError`, and what helps?    |
 | -   | [Temporary gaps](#temporary-gaps)                             | What differs from the Java for now?              |
 
 ## 1. Oracle
@@ -45,7 +46,7 @@ worktree of `$ELK_SOURCE_DIR`, created at `$ELK_ORACLE_DIR` by
 
 | Item              | Where                                                                                |
 | ----------------- | ------------------------------------------------------------------------------------ |
-| Pinned ELK commit | `tools/oracle/ELK_COMMIT` (currently `8bca22f4afa3371562d2f702d59929818f7f7b71`)     |
+| Pinned ELK commit | `tools/oracle/ELK_COMMIT` (currently `6949e704e37c770ea3c08a9769451562286bf88b`)     |
 | Patch series      | `tools/oracle/patches/*.patch`, applied in lexical order with `git am --3way`        |
 | Build             | `tools/oracle/build.sh` (Maven 3.9.x + JDK 21; Tycho downloads p2 artifacts)         |
 | Batch runner      | `tools/oracle/run.sh <outDir> <input>...` or `run.sh --cases <cases.jsonl> <outDir>` |
@@ -73,19 +74,19 @@ options omitted. A failing input prints `ERROR <input>: <message>`; the
 JVM exits `1` if any input failed. Input basenames must be unique within one
 run, since the output name is the basename.
 
-**Patch series semantics.** The series holds four patches:
+**Patch series semantics.** The series holds three patches:
 
-| Patch                                                                                                          | Effect                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Paired TS seam                                                                                                                                                                                                                                              |
-| -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0001-graph.json-seedable-JsonExporter-id-collision-random.patch` (D5b)                                        | `JsonExporter` resolves id collisions with `"_g" + Random.nextInt(1000000)`; the patch seeds that `Random` from the system property `org.eclipse.elk.graph.json.exportSeed` (unset = ELK behavior). `run.sh` passes `EXPORT_SEED=1`                                                                                                                                                                                                                                                                                                                         | Optional `random` parameter of the `JsonExporter` constructor (J4, [elk-json.md](architecture/elk-json.md#exporter-random)); tests pass `new Random(1)` (the TS `Random` shim reproduces the stream: seed 1 gives 548985, 764588)                           |
-| `0002-graph-seedable-GraphIdentifierGenerator-random.patch` (added with the `.elkj` harness modes, `9ec3d1d5`) | `GraphIdentifierGenerator` resolves id collisions with an unseeded `Random`; the patch seeds it from the system property `org.eclipse.elk.graph.util.identifierSeed` (unset = ELK behavior). Only the harness convert mode sets it                                                                                                                                                                                                                                                                                                                          | None: the TS port parses the converted files and needs no paired seam (D12, stated in the patch message)                                                                                                                                                    |
-| `0003-alg.test-pluggable-label-text-measurer.patch` (row 10, TX1, TX2)                                         | In the test bundle `org.eclipse.elk.alg.test` only, `TestConfiguration.computeLabelSize` takes a label's size from `TextMeasurer.fromSystemProperty()`. The property `org.eclipse.elk.alg.test.textMeasurer` selects the measurer: unset or `awt` keeps the AWT font metrics (the default, unchanged), `fixed` gives `[length × 6, 12]`, any other value throws `IllegalArgumentException` naming it                                                                                                                                                        | `test/helpers/layout-test-text-measurer.ts` (`TextMeasurer`, `AWT_SNAPSHOT_TEXT_MEASURER`, `FIXED_ADVANCE_TEXT_MEASURER`, `textMeasurerFrom`); env `ELK_TEST_TEXT_MEASURER` with the same values and the same throw ([text-sizing-seam](#text-sizing-seam)) |
-| `0004-Report-all-overlaps-of-a-node-inserted-into-the-over.patch` (issue #111)                                 | In `org.eclipse.elk.alg.common`, `ScanlineOverlapCheck`'s handler `insert` no longer ends its walk over the scanline at the first node that does not overlap the inserted node once an overlap was found. It ends at the first node whose left side is at or right of the inserted node's right side (`DoubleMath.fuzzyCompare(…, InternalProperties.FUZZINESS) >= 0`), so the scanline reports every overlapping pair. Only `sporeOverlap` (`OverlapRemovalLayoutProvider`) runs that check. The patch also adds two tests to `ScanlineOverlapRemovalTest` | None: a carried upstream fix (eclipse-elk/elk#1247), not a seam. It is ported at its site, `src/alg/common/spore/ScanlineOverlapCheckHandler.ts` ([carried upstream patches](#carried-upstream-patches))                                                    |
+| Patch                                                                                                          | Effect                                                                                                                                                                                                                                                                                                                                                                                               | Paired TS seam                                                                                                                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0001-graph.json-seedable-JsonExporter-id-collision-random.patch` (D5b)                                        | `JsonExporter` resolves id collisions with `"_g" + Random.nextInt(1000000)`; the patch seeds that `Random` from the system property `org.eclipse.elk.graph.json.exportSeed` (unset = ELK behavior). `run.sh` passes `EXPORT_SEED=1`                                                                                                                                                                  | Optional `random` parameter of the `JsonExporter` constructor (J4, [elk-json.md](architecture/elk-json.md#exporter-random)); tests pass `new Random(1)` (the TS `Random` shim reproduces the stream: seed 1 gives 548985, 764588)                           |
+| `0002-graph-seedable-GraphIdentifierGenerator-random.patch` (added with the `.elkj` harness modes, `9ec3d1d5`) | `GraphIdentifierGenerator` resolves id collisions with an unseeded `Random`; the patch seeds it from the system property `org.eclipse.elk.graph.util.identifierSeed` (unset = ELK behavior). Only the harness convert mode sets it                                                                                                                                                                   | None: the TS port parses the converted files and needs no paired seam (D12, stated in the patch message)                                                                                                                                                    |
+| `0003-alg.test-pluggable-label-text-measurer.patch` (row 10, TX1, TX2)                                         | In the test bundle `org.eclipse.elk.alg.test` only, `TestConfiguration.computeLabelSize` takes a label's size from `TextMeasurer.fromSystemProperty()`. The property `org.eclipse.elk.alg.test.textMeasurer` selects the measurer: unset or `awt` keeps the AWT font metrics (the default, unchanged), `fixed` gives `[length × 6, 12]`, any other value throws `IllegalArgumentException` naming it | `test/helpers/layout-test-text-measurer.ts` (`TextMeasurer`, `AWT_SNAPSHOT_TEXT_MEASURER`, `FIXED_ADVANCE_TEXT_MEASURER`, `textMeasurerFrom`); env `ELK_TEST_TEXT_MEASURER` with the same values and the same throw ([text-sizing-seam](#text-sizing-seam)) |
 
 Patches are of two kinds. A **seam patch** (`0001`-`0003`) adds a narrowly scoped seam that makes JVM and JS behavior
 comparable; each is paired with a TS-side seam (section 4). Patch `0002` is the one exception: it needs no TS seam, as its row
-says. A **carried upstream patch** (`0004`) is a fix filed upstream as a pull request that the pin does not hold yet; it changes
-what ELK computes, and the port follows the patched Java ([carried upstream patches](#carried-upstream-patches)).
+says. A **carried upstream patch** is a fix filed upstream as a pull request that the pin does not hold yet; it changes
+what ELK computes, and the port follows the patched Java. The series holds none since the `6949e704` pin
+([carried upstream patches](#carried-upstream-patches)).
 
 **Why not elkjs?** elkjs is ELK compiled by GWT. It cannot carry our patch
 series, and GWT emulation of the JRE differs from the JVM we are porting from.
@@ -100,9 +101,14 @@ pull request adds are ported like any other JUnit test. A carried patch is dropp
 the pull request's merge ([elk-upgrade.md](architecture/elk-upgrade.md#elk-upgrade-patches)). If the pull request's head
 moves or it is closed without a merge, the patch is neither refreshed nor dropped without a ruling.
 
-| Patch  | Upstream                                                                                                                                                                                  | Head commit                                                             | What changes                                                                                                                                                                                                                                                                                                | Port site                                                                                                                                                         |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0004` | [eclipse-elk/elk#1247](https://github.com/eclipse-elk/elk/pull/1247), fixes [eclipse-elk/elk#1246](https://github.com/eclipse-elk/elk/issues/1246) (fork: knowvah/elk#19, knowvah/elk#26) | `1bf1da95561140eb78d70d5dd747dd46803ead2a`, parent `8bca22f4` (the pin) | `ScanlineOverlapCheck.java` (+5 −6): the walk in `OverlapsScanlineHandler.insert` ends at the first node that starts at or right of the inserted node's right side, where it used to end at the first node without an overlap after one with an overlap. `ScanlineOverlapRemovalTest.java` (+62): two tests | `ScanlineOverlapCheckHandler.insert` (`src/alg/common/spore/ScanlineOverlapCheckHandler.ts`); the two tests in `src/alg/spore/ScanlineOverlapRemovalTest.test.ts` |
+No patch is carried now. The only one so far was `0004`
+([eclipse-elk/elk#1247](https://github.com/eclipse-elk/elk/pull/1247), the walk of `ScanlineOverlapCheck`'s handler; issue
+#111): carried from 2026-11-20 and dropped with the `6949e704` pin (#248), which holds the merged pull request with the same
+code. The record of its time as a patch:
+
+| Patch  | Upstream                                                                                                                                                                                  | Head commit                                                                  | What changes                                                                                                                                                                                                                                                                                                | Port site                                                                                                                                                         |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0004` | [eclipse-elk/elk#1247](https://github.com/eclipse-elk/elk/pull/1247), fixes [eclipse-elk/elk#1246](https://github.com/eclipse-elk/elk/issues/1246) (fork: knowvah/elk#19, knowvah/elk#26) | `1bf1da95561140eb78d70d5dd747dd46803ead2a`, parent `8bca22f4` (the pin then) | `ScanlineOverlapCheck.java` (+5 −6): the walk in `OverlapsScanlineHandler.insert` ends at the first node that starts at or right of the inserted node's right side, where it used to end at the first node without an overlap after one with an overlap. `ScanlineOverlapRemovalTest.java` (+62): two tests | `ScanlineOverlapCheckHandler.insert` (`src/alg/common/spore/ScanlineOverlapCheckHandler.ts`); the two tests in `src/alg/spore/ScanlineOverlapRemovalTest.test.ts` |
 
 **Refs that moved with `0004`** (regenerated by script on the patched oracle, 2026-11-20; every other ref is byte-identical):
 
@@ -130,7 +136,11 @@ centres tied, and the second insertion threw "Invalid hitboxes for scanline over
 own layouts find more overlaps and end 643.34 and 442.99 wide, so the centres differ. The other 26 throws are unchanged.
 The full sweep cache and `docs/parity-report.md` were regenerated on the patched oracle on 2026-12-09 (#139): 18,930
 cases, and that case is the only verdict that changed from the sweep before the patch, so `sporeOverlap` reads 880 `ok`
-and 26 `throws`, and the TS sweep 880 `ok` and 26 `both-throw`.
+and 26 `throws`, and the TS sweep 880 `ok` and 26 `both-throw`. The report was regenerated again on 2026-12-18 (#209) from
+the same oracle sweep: the verdicts are unchanged, and each of the five Graphviz algorithms that the oracle lists since
+2026-12-16 gains a row without cases in the matrix and in the folder table. On 2026-12-22 (#256) it was regenerated once
+more from that sweep, with the same verdicts, and gained the section "Algorithms without sweep cases", which says why
+those rows are empty. Its `TS ms` cells come from a new TS sweep on a busy machine; they are no baseline for speed.
 
 ## 1a. Conformance unit
 
@@ -148,14 +158,19 @@ A case reads the `.json` when one exists, else the `.elkt`; `.elkg` (EMF XMI) is
 `default` (none), `direction-right`, `direction-left`, `direction-down`, `direction-up`,
 `hierarchy-separate` (`SEPARATE_CHILDREN`), `hierarchy-include` (`INCLUDE_CHILDREN`).
 
-| Tier         | Algorithm                                     | Models                         | Variants              |
-| ------------ | --------------------------------------------- | ------------------------------ | --------------------- |
-| native       | the model's own `rootAlgorithm`               | every census model             | all seven             |
-| retarget     | every listed algorithm except the model's own | every census model             | `default` only (OR-1) |
-| generated    | the algorithm named by the file prefix        | `test/corpus/generated/*.json` | all seven             |
-| ported JUnit | per algorithm mission                         | upstream JUnit cases (AD-13)   | as ported             |
+| Tier         | Algorithm                                       | Models                         | Variants              |
+| ------------ | ----------------------------------------------- | ------------------------------ | --------------------- |
+| native       | the model's own `rootAlgorithm`                 | every census model             | all seven             |
+| retarget     | every runnable algorithm except the model's own | every census model             | `default` only (OR-1) |
+| generated    | the algorithm named by the file prefix          | `test/corpus/generated/*.json` | all seven             |
+| ported JUnit | per algorithm mission                           | upstream JUnit cases (AD-13)   | as ported             |
 
-`tools/oracle/run.sh --list-algorithms` is the list of algorithm ids (14 today).
+`tools/oracle/run.sh --list-algorithms` is the list of algorithm ids: 19, of which the retarget tier takes the 14 that the
+oracle harness can run (`runsInHarness` in `tools/corpus/oracle-algorithms.ts`). It leaves out the five `graphviz.*`
+algorithms (#256): ELK's Graphviz bridge needs the Eclipse runtime, which the harness does not have, and it starts the
+machine's own `dot`, which the oracle does not pin. #254 (Graphviz in the oracle build) would bring them in. The native
+and generated tiers are not filtered, so a model or a generated input that names one would be planned and would fail;
+none does today.
 
 **Retarget (D2).** The harness sets `org.eclipse.elk.algorithm` on **every node that has
 children**, replacing any declared value, and `org.eclipse.elk.randomSeed = 1` on the root. ELK
@@ -290,7 +305,7 @@ this file.
 | `src/alg/disco/transform/ElkGraphTransformerGeometry.ts:56`          | `org.eclipse.elk.alg.disco/src/org/eclipse/elk/alg/disco/transform/ElkGraphTransformer.java:637`                   | `cos`    | `Math`     | disco: `test/golden/force-disco-goldens.test.ts`, `DiscoVectors.test.ts`; the 8b sweep rows named in the entry                                      | last-ulp, 32 numeric fields: [8b `getOrthogonalPoints`](#alg-force-disco-divergences) |
 | `src/alg/disco/transform/ElkGraphTransformerGeometry.ts:57`          | `org.eclipse.elk.alg.disco/src/org/eclipse/elk/alg/disco/transform/ElkGraphTransformer.java:638`                   | `sin`    | `Math`     | disco: `test/golden/force-disco-goldens.test.ts`, `DiscoVectors.test.ts`; the 8b sweep rows named in the entry                                      | last-ulp, 32 numeric fields: [8b `getOrthogonalPoints`](#alg-force-disco-divergences) |
 | `src/alg/disco/transform/ElkGraphTransformerGeometry.ts:58`          | `org.eclipse.elk.alg.disco/src/org/eclipse/elk/alg/disco/transform/ElkGraphTransformer.java:639`                   | `cos`    | `Math`     | disco: `test/golden/force-disco-goldens.test.ts`, `DiscoVectors.test.ts`; the 8b sweep rows named in the entry                                      | last-ulp, 32 numeric fields: [8b `getOrthogonalPoints`](#alg-force-disco-divergences) |
-| `src/alg/layered/intermediate/wrapping/BreakingPointInserter.ts:337` | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/wrapping/BreakingPointInserter.java:329` | `pow`    | `Math`     | layered wrapping: `test/corpus/loops-sweep.test.ts`, `test/helpers/layered-loops-sweep.test.ts`, `LayeredLoopsVectors.test.ts`                      | none observed                                                                         |
+| `src/alg/layered/intermediate/wrapping/BreakingPointInserter.ts:360` | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/wrapping/BreakingPointInserter.java:345` | `pow`    | `Math`     | layered wrapping: `test/corpus/loops-sweep.test.ts`, `test/helpers/layered-loops-sweep.test.ts`, `LayeredLoopsVectors.test.ts`                      | none observed                                                                         |
 | `src/alg/layered/p5edges/splines/SplinesMath.ts:150`                 | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/p5edges/splines/SplinesMath.java:116`                 | `acos`   | `Math`     | layered splines: `SplinesMath.test.ts`, `LayeredRoutingVectors.test.ts` (JVM vectors `layered-routing-steps.json`)                                  | none observed                                                                         |
 | `src/alg/layered/p5edges/splines/SplinesMath.ts:229`                 | `org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/p5edges/splines/SplinesMath.java:207`                 | `cos`    | `Math`     | layered splines: `SplinesMath.test.ts`, `LayeredRoutingVectors.test.ts` (JVM vectors `layered-routing-steps.json`)                                  | none observed                                                                         |
 | `src/alg/mrtree/intermediate/FanProcessor.ts:95`                     | `org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/intermediate/FanProcessor.java:96`                      | `log10`  | `Math`     | mrtree: `test/golden/tree-goldens.test.ts`, `FanProcessor.test.ts`                                                                                  | none observed                                                                         |
@@ -443,6 +458,10 @@ sides (remedy: rerun `tools/oracle/sweep.sh`). The other fields of `oracle-build
 compared, so a `build.sh --record-only` rewrite does not make a sweep stale. Each refusal names the files it compared,
 and a missing or corrupt `summary.json` or `oracle-build.json` names its path and the same remedy. Every sweep made
 before #139 is refused this way until it is rerun (about 2 min for the full corpus); recovery is in the § 5 runbook.
+The TS sweep summary (`ts-layout-compare.ts --out`) records the same identity as its own `oracle` field, taken from the
+check above. `parity-report.ts` exits `2` when that field is missing, malformed, or names another commit or ordered patch
+list than the oracle sweep (#208; remedy: rerun `tools/corpus/ts-layout-compare.ts` with
+`--out`), and names the `--ts-summary` file it refused.
 
 **Parity report (D9).** `docs/parity-report.md` is generated from the sweep cache and committed:
 counts per algorithm and verdict, with the ELK and models commits and no timestamps. It describes
@@ -502,8 +521,10 @@ Never leave an uncommitted edit in the worktree: `build.sh` treats it as stale
 | Golden drift after a patch or commit bump                                           | `tools/oracle/regen-goldens.sh` followed by `git diff --exit-code test/golden/refs` is non-empty; `test/golden/oracle-refs.test.ts` fails on a stale `_meta.json` (`elkCommit`, `modelsCommit`); a TS conformance test, once present, fails with a `formatDiffs` report                                                                                                                                                                                                                                      | Rebuild (`build.sh`), run `regen-goldens.sh`, review the diff, journal the patch id. Never hand-edit a ref or loosen `tol`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Xtext/ANTLR jar missing from the p2 cache (`.elkt`, `.elkr`, or any `run.sh` start) | `run.sh` exits non-zero with `bundle <name> not in p2 cache <dir>` (e.g. `org.eclipse.xtext`, `org.antlr.runtime`, `org.eclipse.xtext.xbase`)                                                                                                                                                                                                                                                                                                                                                                | Set `P2_BUNDLES` to the Tycho p2 cache that holds it, or run `build.sh` with network access so Tycho fetches it; rerun `run.sh`. Do not substitute jars from elsewhere                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Sweep hang or OOM                                                                   | A case runs to the timeout and reports `timeout` (a stderr line names it); a run with no result line gives `oracle-error` and `sweep: shard <n> run <A or B> exited <code>` on stderr; the machine swaps under 8 concurrent JVMs                                                                                                                                                                                                                                                                             | Lower concurrency and batch size: `sweep.sh --shards 2`, narrow with `--filter` or `--limit`. Raise `ELK_SWEEP_TIMEOUT_MS` only for a model that is slow but correct. A reproducible `timeout` is a finding: journal the case id, do not widen the limit to hide it                                                                                                                                                                                                                                                                                                                                                           |
+| Oracle lists an algorithm the harness cannot run (#256)                             | Every retarget case of one algorithm fails: `oracle-error` and exit `1` when it ends in a Java `Error` (a class missing from the class path), but `throws` and exit `0` when it ends in an exception, so compare the verdict counts with the previous sweep                                                                                                                                                                                                                                                  | Reproduce one case with `run.sh --cases` and read its result line (it keeps the class and message of an `Error` but not the case id, #259). Complete the harness, or extend `runsInHarness` in `tools/corpus/oracle-algorithms.ts` and the reason in `parity-report.ts`                                                                                                                                                                                                                                                                                                                                                       |
 | Census drift after a pin bump (`ELK_COMMIT` or models `commit`)                     | `npx tsx tools/corpus/census.ts` exits `1` and lists the differing models; `test/corpus/census.test.ts` fails                                                                                                                                                                                                                                                                                                                                                                                                | Confirm the clone and oracle are at the new pins, rerun `census.ts --write`, review `git diff test/corpus/census.json`, journal the cause, then rerun `sweep.sh` and regenerate the parity report. Never hand-edit the census                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Sweep from another oracle (#139)                                                    | `parity-report.ts` or `ts-layout-compare.ts` exits `2` with `summary.json records no oracle (a sweep from before #139)` or `summary.json: the sweep's oracle is <commit> + [<patches>] but oracle-build.json has …`, followed by `(checked <summary path> against <oracle-build path>)`; `sweep.ts` exits `2` with `oracle-build.json names commit <c> but the pin is <pin>` and the path it read; a missing or corrupt file gives `cannot read <path>` or `<file> is not valid JSON` with the same remedies | The sweep cache predates the live patch series (or #139), or the oracle lags the pin. After a patch change, rerun `tools/oracle/sweep.sh` (about 2 min for the full corpus); for a scratch sweep, rerun it with the same `--out` (and `--filter`/`--limit`) and pass that directory as `--sweep-dir`. After a pin bump, rebuild with `tools/oracle/build.sh` first (exit `2`: see the rows above). Never edit `summary.json` or `oracle-build.json` by hand: the check exists so a report cannot describe another oracle                                                                                                      |
+| TS summary from another oracle (#208)                                               | `parity-report.ts` exits `2` with `TS summary: oracle must be present (a TS sweep from before #208)`, `TS summary: oracle must be { commit: string, patches: string[] }` or `TS summary: the oracle <commit> + [<patches>] differs from the oracle sweep's <commit> + [<patches>]`, each followed by the remedy and `(checked <ts-summary path>)`                                                                                                                                                            | The TS summary was made against an earlier oracle sweep (or before #208). Rerun `npx tsx tools/corpus/ts-layout-compare.ts --out <file>` with the flags of the run it replaces (the full corpus takes about a minute on a quiet machine, up to two under load) and pass the new file as `--ts-summary`. Never edit the summary's `oracle` by hand                                                                                                                                                                                                                                                                             |
 | elk-models missing or wrong sha                                                     | Corpus tests skip with a message naming the expected sha; `regen-goldens.sh` exits `1` (`elk-models at <sha>, expected pinned <sha>`)                                                                                                                                                                                                                                                                                                                                                                        | Run `test/corpus/fetch.sh` (clones and checks out the pinned commit). It exits `2` if an existing clone is at another commit and does not touch it: fix that clone yourself or point `ELK_MODELS_DIR` at a fresh path. Never move an existing clone's HEAD from a script                                                                                                                                                                                                                                                                                                                                                      |
 
 Other `run.sh` failures: `oracle-build.json missing` or `oracle jar missing`
@@ -821,7 +842,7 @@ are not run on the TS side. The 526 settled retarget cases and the 7 generated `
 
 **Reproduce.**
 
-- `tools/oracle/sweep.sh` — the oracle sweep (all algorithms, about 2 minutes, needs the oracle build).
+- `tools/oracle/sweep.sh` — the oracle sweep (every algorithm the harness can run, about 2 minutes, needs the oracle build).
 - `npx tsx tools/corpus/ts-layout-compare.ts --out /tmp/core-layouts.json` — the comparison.
 - `npx tsx tools/corpus/ts-layout-compare.ts --algorithms box --filter examples/ --out /tmp/box-examples.json` — a
   subset.
@@ -1010,8 +1031,9 @@ Each is read from the Java and reproduced; all are "kept: upstream behaviour".
 
 - `PlanarGrid.weaklyIntersectsArea` is not bounds tolerant, so `PolyominoCompactor.packPolyominoes` throws
   `IndexOutOfBoundsException` when an extension leaves the grid (3 of 108 recorded rows, aspect ratio 2.5; T4, T12).
-- `RectangleStripOverlapRemover.computeOverlaps` keeps a `TreeSet` ordered by right border, so a rectangle with an equal
-  right border is dropped from the scanline set; `exportRectangle` for `DOWN` adds `startCoordinate` to a `y` the
+- `RectangleStripOverlapRemover.computeOverlaps` keeps a `PriorityQueue` ordered by right border since
+  [eclipse-elk/elk#1254](https://github.com/eclipse-elk/elk/pull/1254) (`6949e704` pin, #248); until then it was a `TreeSet`,
+  which dropped a rectangle with an equal right border. `exportRectangle` for `DOWN` adds `startCoordinate` to a `y` the
   strategy already wrote on the same rectangle. The `tie-*` rows pin both (T10).
 - `exportRectangle(node, stripSize)` keeps its unused `stripSize` parameter (T10).
 - `QuadraticConstraintCalculation` clears every node's constraints first (`QuadraticConstraintCalculation.java:30-32`),
@@ -1169,7 +1191,7 @@ naming the mission that completes them (state at 7a; every staged class is porte
 
 **Evidence.**
 
-- `test/golden/refs/java/layered-framework.json` (2,654,156 bytes; JDK 21.0.1; oracle `8aaa3c14`; recorder
+- `test/golden/refs/java/layered-framework.json` (2,654,239 bytes; JDK 21.0.1; oracle `6949e704`; recorder
   `tools/vectors/layered-framework-vectors.sh`): 272 rows, recorded twice byte-identical, every row built twice inside
   one recording, every ELK JSON `input` re-imported and compared with the directly built scenario. Replayed at the AD-4
   bar on the first run (numbers within 1e-6; ids, counts, enums, properties, exception class and message exact).
@@ -1287,7 +1309,7 @@ Decisions: `plans/layered-crossing-min/decisions.md` (C1–C13).
 
 **Evidence.**
 
-- `test/golden/refs/java/layered-order.json` (3,918,912 bytes; JDK 21.0.1; oracle `8bca22f4`; recorder
+- `test/golden/refs/java/layered-order.json` (3,918,912 bytes; JDK 21.0.1; oracle `6949e704`; recorder
   `tools/vectors/layered-order-vectors.sh`, JVM flag `-XX:hashCode=2`): 826 rows, byte-stable; `models` 669 (the nine
   vendored ptolemy models at every hierarchy level plus the flat `ptango_cookies_Cookies`, and 24 `.elkt` models
   vendored from elk-models — `north_south_ports`, `preserve_order`, ticket 528 — run through the real Java pipeline to a
@@ -1551,7 +1573,7 @@ Decisions: `plans/layered-pipeline/decisions.md` (F1–F16, FX1–FX8).
 
 **Evidence.**
 
-- `test/golden/refs/java/layered-pipeline.json` (10,156,153 bytes; JDK 21.0.1; oracle `8aaa3c14`; recorder
+- `test/golden/refs/java/layered-pipeline.json` (10,155,856 bytes; JDK 21.0.1; oracle `6949e704`; recorder
   `tools/vectors/layered-pipeline-vectors.sh`, `-XX:hashCode=2`): 1,311 rows, byte-stable; `full` 199 (whole layouts
   through `RecursiveGraphLayoutEngine` with every level's plan: the 4 goldens, 79 vendored models, routing × direction,
   components, options and 20 issue rows), `models` 905 (stops at the six new arms through `ElkLayered`'s test API),
@@ -1567,9 +1589,8 @@ Decisions: `plans/layered-pipeline/decisions.md` (F1–F16, FX1–FX8).
   every port position is compared) and at the end of the plan (`…/end`). Layered sizes nodes through
   `NodeDimensionCalculation`, never `NodeMicroLayout`, so this evidence belongs here and not in
   `node-micro-layout.json`. An unset side is placed DISTRIBUTED (`NodeContext.getPortAlignment` reads the `CoreOptions`
-  default, not the JUSTIFIED default `LayeredOptions` declares, which has had no effect since `3982275e` (2017): an
-  upstream defect sent to the fork queue, ruling R2, knowvah/elk#33, a case of the open upstream class
-  eclipse-elk/elk#104 and a regression of eclipse-elk/elk#232); the rows record it.
+  default; until eclipse-elk/elk#1274, `6949e704` pin, `LayeredOptions` declared JUSTIFIED without any effect,
+  knowvah/elk#33); the rows record it.
 - SC4: the `models` rows of the 7b–7e refs (2,351 at 7f, of which 2 were pinned, FX6; 2,318 now, none pinned) replay
   through the real driver with plan equality; at 7f `normalise` and the real configurator were state-equal on the 2,349
   that replayed.
@@ -1679,8 +1700,8 @@ and is compared as a multiset (G3); identity hashes in debug strings are normali
 
 **Reference platform (#52 ruling, row 10).** macOS on Apple Silicon (arm64) with JDK 21.0.1 is the reference platform for
 JVM measurements. `layered-label-metrics.json` (the FX8 snapshot) was recorded there and is never re-recorded on another OS,
-JDK or CPU; CI uses it as stored. Its file records only `jdk`, so this paragraph is where the platform is recorded. The
-text-sizing seam leaves it unchanged ([Text-sizing seam](#text-sizing-seam)).
+JDK or CPU; CI uses it as stored. Its file records `jdk` and the ELK pin, not the platform, so this paragraph is
+where the platform is recorded. The text-sizing seam leaves it unchanged ([Text-sizing seam](#text-sizing-seam)).
 
 ## alg.layered, part h: self loops, wrapping and compaction (mission 7g) {#alg-layered-loops}
 
@@ -1696,13 +1717,14 @@ section states the state after 7g.
 
 **Evidence.**
 
-- `test/golden/refs/java/layered-loops.json` (16,517,335 bytes; JDK 21.0.1; oracle `8bca22f4`; recorder
-  `tools/vectors/layered-loops-vectors.sh`, `-XX:hashCode=2`): byte-stable; `rowCounts` `full` 731 (self-loops 227,
-  wrapping 156, compaction 184, compaction-splines 80, components-compaction 79, converted 1, issues 4), `models` 307,
-  `scenarios` 525, `sites` 80 (1,643 rows). `LayeredLoopsVectors.test.ts` replays every row of the four groups through
-  the real provider and enum at the AD-4 bar with 0 mismatches and no row skipped or pinned (1,651 tests, about 8 s
+- `test/golden/refs/java/layered-loops.json` (16,569,464 bytes; JDK 21.0.1; oracle `6949e704`; recorder
+  `tools/vectors/layered-loops-vectors.sh`, `-XX:hashCode=2`): byte-stable; `rowCounts` `full` 733 (self-loops 227,
+  wrapping 158, compaction 184, compaction-splines 80, components-compaction 79, converted 1, issues 4), `models` 307,
+  `scenarios` 525, `sites` 80 (1,645 rows). `LayeredLoopsVectors.test.ts` replays every row of the four groups through
+  the real provider and enum at the AD-4 bar with 0 mismatches and no row skipped or pinned (1,653 tests, about 8 s
   alone); `LayeredLoopsSites.test.ts` replays the 80 `sites` rows again under their scenario titles (81 tests). Accepted 7h refusals in
-  the ref: 0. The 51 rows where the oracle throws inside ELK are not recorded.
+  the ref: 0. The 49 rows where the oracle throws inside ELK
+  (51 until the `6949e704` pin) are not recorded.
 - Evidence rows of mission layered-loops-evidence (issue #55), 15 `sites` rows appended to the 64 of 7g (112,037 bytes,
   every earlier row byte-equal): `PortSideAssigner/oddCornerSplit/EQUALLY`, `PortRestorer/freeDistribution/*` (4),
   `BreakingPointInserter/improveCutsTie`, `NetworkSimplexCompaction/{negativeSeparationDelta,westInvertedPortEdge}`,
@@ -1728,10 +1750,11 @@ section states the state after 7g.
     node with the other routers.
   - It leaves a sub-layer of dummies only (knowvah/elk#57): a `POLYLINE` edge can run through a node.
   - `AlternatingLayerUnzipperSites.test.ts` pins these with the oracle's values, one or two graphs per item.
-- `NaN` from components compaction when `spacing.componentComponent` is below 1 and an external edge leaves on the WEST side, or
-  with direction `DOWN` on the NORTH side (issue #148, knowvah/elk#58; `plans/unzip-in-layer-edges/components-nan.md`); with 0.5 an
-  edge can run through a node instead. The port gives the same, pinned by `ComponentsCompactorAnchored.test.ts` with a control at a
-  spacing of 1.
+- Fixed by the `6949e704` pin (#248): until `8bca22f4`, components compaction gave `NaN` when `spacing.componentComponent` was
+  below 1 and an external edge left on the WEST side, or with direction `DOWN` on the NORTH side (issue #148, knowvah/elk#58;
+  `plans/unzip-in-layer-edges/components-nan.md`), and with 0.5 an edge could run through a node.
+  [eclipse-elk/elk#1253](https://github.com/eclipse-elk/elk/pull/1253) undoes an axis that does not keep the spacing or is not
+  finite. `ComponentsCompactorAnchored.test.ts` holds the oracle's values for these inputs.
 - The row pinned by 7f, `models/ptolemy-sinewaveoptimization/N1/DIRECTION_PREPROCESSOR/DOWN`, is unpinned: the fresh row
   equals the landed `layered-pipeline.json` row, which replays its recorded expectation (W4).
   `full/labels/ticket-213_componentsCompaction`, refused by `layered-labels.json`, is the row
@@ -1797,20 +1820,20 @@ a dated note; this section states the state after 7h: the enum tally is **59 por
 
 **Evidence.**
 
-- `test/golden/refs/java/layered-compound.json` (12,772,159 bytes; JDK 21.0.1; oracle `8bca22f4`; recorder
-  `tools/vectors/layered-compound-vectors.sh`, `-XX:hashCode=2`): byte-stable; 567 rows. Row counts per group and family:
+- `test/golden/refs/java/layered-compound.json` (12,907,320 bytes; JDK 21.0.1; oracle `6949e704`; recorder
+  `tools/vectors/layered-compound-vectors.sh`, `-XX:hashCode=2`): byte-stable; 585 rows. Row counts per group and family:
 
-  | Group       | Rows | Families                                                                                                                                                                                                                                                                                                                                       |
-  | ----------- | ---: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | `full`      |  355 | issues 17, include-children 253, ptolemy-include 48, hierarchy-aware 16, resizer 21                                                                                                                                                                                                                                                            |
-  | `models`    |   79 | `edge_label_placement-hierarchy01` 30, `ticket-455_longHierarchicalEdges` 27, `ptolemy-clockdrifthierarchy` 6, `ticket-160` 5, `ticket-552` 5, the inline graph `evidence` 6 (issue #165); by processor: resizer 44, preprocessor 11, postprocessor 11, `LAYER_SWEEP` 10, `MEDIAN_LAYER_SWEEP` 1, one-sided and two-sided greedy switch 1 each |
-  | `scenarios` |   88 | `CompoundGraphPreprocessor` 48, `CompoundGraphPostprocessor` 28, `ElkLayered` 12                                                                                                                                                                                                                                                               |
-  | `sites`     |   45 | 19 run rows (one logged: `sites/JsonDebugUtil/loggedCompound`, 89 DOT and JSON pairs) and 5 throw rows; the 4 run rows of the arm search (issue #59); the 17 evidence rows of issue #60 (16 run rows, one worked: `sites/ElkLayered/recursiveWork`)                                                                                            |
+  | Group       | Rows | Families                                                                                                                                                                                                                                                                                                                                                                 |
+  | ----------- | ---: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | `full`      |  355 | issues 17, include-children 253, ptolemy-include 48, hierarchy-aware 16, resizer 21                                                                                                                                                                                                                                                                                      |
+  | `models`    |   97 | `edge_label_placement-hierarchy01` 30, `ticket-455_longHierarchicalEdges` 27, `ptolemy-clockdrifthierarchy` 6, `ticket-160` 5, `ticket-552` 5, the inline graphs `evidence` 24 (issues #165 and #237); by processor: resizer 47, `LAYER_SWEEP` 16, preprocessor 14, postprocessor 14, two-sided greedy switch 4, one-sided greedy switch and `MEDIAN_LAYER_SWEEP` 1 each |
+  | `scenarios` |   88 | `CompoundGraphPreprocessor` 48, `CompoundGraphPostprocessor` 28, `ElkLayered` 12                                                                                                                                                                                                                                                                                         |
+  | `sites`     |   45 | 19 run rows (one logged: `sites/JsonDebugUtil/loggedCompound`, 89 DOT and JSON pairs) and 5 throw rows; the 4 run rows of the arm search (issue #59); the 17 evidence rows of issue #60 (16 run rows, one worked: `sites/ElkLayered/recursiveWork`)                                                                                                                      |
 
   `LayeredCompoundVectors.test.ts` replays every row of the four groups through the real driver and enum at the AD-4 bar
-  with 0 mismatches (569 tests; 5.3 s alone at batch 7, when it had 542; budget 30 s); `LayeredCompoundSites.test.ts` replays
-  the 45 `sites` rows again under their scenario titles (50 tests). A `models` row is a stop of the hierarchical run with the whole `LGraph`
-  tree dumped from the root (the preprocessor, each hierarchy-aware processor on the root, the resizer on every graph, the
+  with 0 mismatches (587 tests; 5.3 s alone at batch 7, when it had 542; budget 30 s); `LayeredCompoundSites.test.ts` replays
+  the 45 `sites` rows again under their scenario titles (50 tests). A `models` row is a stop of a layered run with the whole `LGraph`
+  tree of that run dumped from its root (the preprocessor, each hierarchy-aware processor on the root, the resizer on every graph, the
   postprocessor). The dump carries `layerNodes` (the node objects of layer-only nodes), added by T1 before any TS existed;
   with it removed the second recording equals the first on all 516 rows. The five throw rows pin `ElkLayered.java:344`,
   `SplineSegment.java:247` (`DOWN`, `UP`), `ElkGraphImporter.java:1205` and `LGraphUtil.java:944`; the three older groups
@@ -1902,10 +1925,17 @@ layout divergence.
 throws `NullPointerException` at `SplineSegment.java:247` (inputs `040`, `160`, `701`; the port throws a `TypeError` in
 `SplineSegment.anchorY`). U2: `425_selfLoopInCompoundNode.elkt` throws `NullPointerException` at `ElkGraphImporter.java:1205`.
 U3: `FIXED_RATIO` with a hierarchical port throws `NullPointerException` at `LGraphUtil.java:944`, because
-`CompoundGraphPreprocessor.java:182-185` passes `null` for `portNodeSize`. Each is pinned by a `sites` throw row. U4
+`createExternalPortDummy` passes `null` for `portNodeSize` (`CompoundGraphPreprocessor.java:915-920`, `:933-938`; the other calls pass
+the node's size since [#1231](https://github.com/eclipse-elk/elk/pull/1231)). Each is pinned by a `sites` throw row. U4
 (`LayerSweepCrossingMinimizer.java:193-194` tests one option twice; fixed upstream by
-[#1210](https://github.com/eclipse-elk/elk/pull/1210), followed since the `e7eaea57` pin, #99) and U5 (`moveExternalPorts`, `HierarchicalNodeResizingProcessor.java:207-220`,
+[#1210](https://github.com/eclipse-elk/elk/pull/1210), followed since the `e7eaea57` pin, #99) and U5 (`moveExternalPorts`, `HierarchicalNodeResizingProcessor.java:213-226`,
 is overwritten for every nested graph) are oddities the port keeps. Nothing is filed upstream.
+
+Two more came up with the `6949e704` pin (#248), both under `INCLUDE_CHILDREN` and both reported on the fork. An inside self loop whose
+two ports are fixed to WEST, or to NORTH or SOUTH, throws since #1231 (knowvah/elk#73; corpus case
+`tickets/layered/297_sameSideInsideSelfLoop`). A side-fixed port with neither a side nor an edge throws in the size calculator
+(knowvah/elk#74; corpus case `port_labels/variants`), as it did before: [#1277](https://github.com/eclipse-elk/elk/pull/1277) infers the
+side only for a port with an edge. The corpus sweep compares both; no committed row holds them.
 
 **The 25 handed-over arms (issue #59), settled by mission layered-arm-search (2026-11-23).** The six arms of
 `NorthToSouthRoutingStrategy`/`SouthToNorthRoutingStrategy` and the 19 arms of 7c's list were searched constructively: each
@@ -1966,12 +1996,12 @@ changes (`plans/compound-mutant-rows/items.md`), and 17 `sites` rows were append
 at the AD-4 bar and kills its mutants in the row suites. Every earlier row of the ref is byte-identical and in its order.
 Outcomes per group: `plans/layered-compound/unreached.md` § "Mutant rows (issue #60, compound-mutant-rows)".
 
-- **Merging of external ports** (`CompoundGraphPreprocessor.java:433`, `:750`, `:792-794`): `mergeInDeep`, `mergeOffOut`,
+- **Merging of external ports** (`CompoundGraphPreprocessor.java:435`, `:754`, `:802-804`): `mergeInDeep`, `mergeOffOut`,
   the four edge-order rows `outThenParent`, `parentThenOut`, `inThenParent`, `parentThenIn`, and `mergedThickness`.
-- **Net flow of a free hierarchical port** (`:829`): `flowInside`, `flowPlain`, `flowYoInactive`, `flowInsideRev`,
+- **Net flow of a free hierarchical port** (`:839`): `flowInside`, `flowPlain`, `flowYoInactive`, `flowInsideRev`,
   `flowPlainRev`.
 - **`HierarchicalNodeResizingProcessor`**: `nonSquarePort` (the port's width and height, `:86`), and `resizerTopLevelChild`,
-  `resizerTopLevelWidth`, `resizerTopLevelHeight` (the shift of EAST and SOUTH external port dummies, `:203-220`). The shift
+  `resizerTopLevelWidth`, `resizerTopLevelHeight` (the shift of EAST and SOUTH external port dummies, `:209-226`). The shift
   is visible only in a compound graph that has no parent `LNode`; in a nested graph `getExternalPortPosition` overwrites the
   same coordinate in the same call. It never reaches the export, so the redundancy is ELK's and the port keeps it.
 - **Monitor work** (`ElkLayered.java:225-235`): `sites/ElkLayered/recursiveWork`, a row of the new kind `worked`. It runs
@@ -1981,9 +2011,8 @@ Outcomes per group: `plans/layered-compound/unreached.md` § "Mutant rows (issue
 - **The `models` form.** The six `models/evidence/<stop>/thickness` rows (issue #165) show the merged thickness on the dummy
   edges at the stops before the postprocessor removes them. Nine of the `sites` rows joined the pinned list of the twins test
   under the ruling on #156, and the last thickness stop joined it with issue #165.
-- **Withheld.** The 18 `models` rows over the two resizer runs replay at the AD-4 bar, but two checks on the recorded trees
-  assume that the engine root is the compound graph (issue #237, `needs-ruling`); the tested patch is
-  `plans/compound-models-rows/withheld/resizer-models-rows.patch`.
+  The 18 rows of the two resizer runs (issue #237) show the shift of the external port dummies right after the resizer. Their
+  engine root is flat, so two checks on the recorded trees changed under the ruling on #237.
 
 **Upstream typos (CLAUDE.md carve-out).** None: the journal records no prose typo in the 7h sources.
 
@@ -2006,13 +2035,13 @@ States a caller can reach by a layout:
 - **An option whose value is null.** Graph text can write `key: null`: `layered.spacing.baseValue`
   (`ElkGraphImporter.java:131`, `:351`), `port.index` (`LGraphUtil.java:928`, `:933`) and `partitioning.partition`
   (`PartitionPreprocessor.java:99`, `:107`, `:110`, `PartitionMidprocessor.java:79-81`). ELK JSON cannot write it: the importer
-  skips a null value.
+  rejects a null value (`UnsupportedOperationException`, as Gson's `JsonNull` does in Java).
 - **A class shift of `BKCompactor` that stays null** (`BKCompactor.java:142`). Layer unzipping on a layer with an edge inside it closes
   a cycle between the classes (knowvah/elk#55, issue #148; see [part h](#alg-layered-loops)). Found after that mission, which knew only
   hand-built graphs for it.
 
 A direct call on a hand-built `LGraph` also throws where it lacks a property the importer or the configurator sets, where a
-caller's `WRAPPING_CUTTING_CUTS` or `WRAPPING_VALIDIFY_FORBIDDEN_INDICES` (`GraphStats.java:311`) holds a null.
+caller's `WRAPPING_CUTTING_CUTS` or `WRAPPING_VALIDIFY_FORBIDDEN_INDICES` (`GraphStats.java:325`) holds a null.
 
 Two messages differ from the JVM, the exception and its place do not:
 
@@ -2025,9 +2054,46 @@ Two messages differ from the JVM, the exception and its place do not:
   these messages, and the ruling on #205 keeps them. The spacing guards of the self loop routers (`OrthogonalSelfLoopRouter.ts`,
   `SplineSelfLoopRouter.ts`) have such a text too; a layout run cannot reach it, since the options have non-null defaults.
 
-The other bundles have three such places left, listed in issue #220. ELK's own defects behind these states are filed on the
-fork: knowvah/elk#41 (the median heuristic), knowvah/elk#42 (null-valued options) and knowvah/elk#43 (a top-down node with
-only one of the two child area options).
+**The other bundles** (mission bundle-null-unboxing, issue #220, 2026-12-19). Three states of an option throw on the JVM
+where the port laid out or failed elsewhere. All throw now at the Java place, with the JVM's message
+(`plans/bundle-null-unboxing/sites.md`). The exported `layout(json)` reaches none of them, since ELK JSON can write
+neither a null nor the approximator:
+
+- **`port.borderOffset: null`** on a port of a `layered` graph, from graph text (`NodeLabelAndSizeUtilities.java:69`;
+  `PortPlacementCalculator.java:220`, `:221`, `:395`, `:396` and `PortLabelPlacementCalculator.java:114` by a direct
+  call). The port took the offset as 0. Under an algorithm that reads the ELK graph itself, such as `force`, both sides
+  take the default 0.
+- **`vertiflex.verticalConstraint: null`**, from graph text (`VertiFlexLayoutProvider.java:138`, `:149`, and
+  `NodeYPlacer.java:60` by a direct call). The port took the constraint as 0: with the null on the root of the tree it
+  laid out, with the null on a child it threw an `UnsupportedConfigurationException`, which is the `TypeError` now.
+- **`LOOKAHEAD_LAYOUT` on a top-down node with only one of `childAreaWidth` and `childAreaHeight`**
+  (`TopdownSizeApproximator.java:112`, `:113`). Graph text cannot name the approximator, so only a caller that sets it
+  on the object model reaches it. A `HIERARCHICAL_NODE` threw later, at `RecursiveGraphLayoutEngine.java:328`; a
+  `PARALLEL_NODE` laid out with an infinite height.
+
+The message names the holder and not the option. `Double.doubleValue()` of a null from
+`GraphAdapters$PortAdapter.getProperty` is a port's border offset. From `ElkNode.getProperty` it is the vertical
+constraint under VertiFlex, and the missing child area option in a top-down layout; the stack tells them apart.
+
+**Messages that differ here.** The older unboxing sites of `alg.rectpacking`, `alg.spore` and `alg.vertiflex`
+(`PROPERTY_RETURN_VALUE('ElkNode')`, for example `NodeComparator.ts`) write `ElkNode.getProperty` where the JVM writes
+`org.eclipse.elk.graph.ElkNode.getProperty` (issue #258). `RecursiveGraphLayoutEngineTopdown.ts`, `BendEdgeRouter.ts`
+and `ConfigurationParser.ts` have an inline shim that throws `'Cannot unbox …'`. The exception and its place are the
+JVM's.
+
+**Boxes out of maps, arrays, pairs and methods.** The same mission searched all 18 bundles for them, from the unboxing
+calls in the byte code (`plans/bundle-null-unboxing/unboxing-collections.md`). It found no new place where a layout
+reaches a null; the one of `BKCompactor` above was known. Seven places threw on the JVM but not in the port, or with
+another exception, when public methods are called in an order or on a graph that ELK does not use, and throw as the JVM
+does now: the port positions of the two crossing counters of the greedy switch
+(`BetweenLayerEdgeTwoNodeCrossingsCounter.java:283`, `NorthSouthEdgeNeighbouringNodeCrossingsCounter.java:168`), `y` and
+`blockSize` of an alignment that did not go through all stages (`BKAlignedLayout.java`, `ThresholdStrategy.java:301`,
+`:315`), the layer of a node that is in none (`NodePromotion.java:472-490`), and the weight of an edge that its cost
+function moved (`NaiveMinST.java:59`). A null that only a caller can pass, as a boxed argument or inside a collection,
+is not checked: the port's types refuse it.
+
+ELK's own defects behind these states are filed on the fork: knowvah/elk#41 (the median heuristic), knowvah/elk#42
+(null-valued options) and knowvah/elk#43 (a top-down node with only one of the two child area options).
 
 ## Tree algorithms: mrtree, radial, vertiflex (mission 8a) {#alg-trees}
 
@@ -2131,16 +2197,16 @@ mrtree:
 - `DirectionProcessor.java:41`: `UNDEFINED` rewrites unchanged values; `NodePlacer.java:101-105` writes `DIRECTION = DOWN` into the
   graph.
 - `LevelProcessor.java:50` (journaled as `:48-49`): a double lookup with a fallback to 0 that no node reaches.
-- `EdgeRouter.java:215` `start.y < first.x` mixes axes; `:695` `scale(1 / 2)` is an integer division (scales by 0); `:698`
-  `i += 2*2*2*2*2`; `:648` a non-short-circuit `&`; `:368-371` the final `else` also takes `DOWN` and `UNDEFINED`; gap bend
+- `EdgeRouter.java:217` `start.y < first.x` mixes axes; `:792` `scale(1 / 2)` is an integer division (scales by 0); `:795`
+  `i += 2*2*2*2*2`; `:745` a non-short-circuit `&`; `:370-373` the final `else` also takes `DOWN` and `UNDEFINED`; gap bend
   placeholders stay (0, 0) when both neighbours are null; unused `root` and `nodeBendpointPadding` locals (the `getRoot` call stays,
-  it can throw); `cyrusBeck` (`:603`) is private and has no caller.
-- `EdgeRouter.java:197-198, 224-225`: the interpolated coordinate `a * (1 - t) + b * t` of a multi-level edge can round below both
+  it can throw); `cyrusBeck` (`:700`) is private and has no caller.
+- `EdgeRouter.java:199-200, 226-227`: the interpolated coordinate `a * (1 - t) + b * t` of a multi-level edge can round below both
   `a` and `b` (`-15` and `-15` at `t = 1/3` give `-15.000000000000002`). When source, target and the first node of a level between
-  them all sit at the graph's minimum, the edge can then pass before that node and count as a side edge (`:268`, `:278`). That also
-  needs a `t` that rounds down for this coordinate, and a start point that the skip test (`:215`, `:242`) does not drop.
+  them all sit at the graph's minimum, the edge can then pass before that node and count as a side edge (`:270`, `:280`). That also
+  needs a `t` that rounds down for this coordinate, and a start point that the skip test (`:217`, `:244`) does not drop.
 - `MultiLevelEdgeNodeNodeGap` reads `LEVELMIN` and `LEVELMAX` from `neighborTwo` in the first-node arm.
-- `EdgeRouter.java:313-315, 328-330`: `DoubleStream.average` (a compensated sum; vector-proven, alg-trees.md § 6).
+- `EdgeRouter.java:315-317, 330-332`: `DoubleStream.average` (a compensated sum; vector-proven, alg-trees.md § 6).
 - `edgeRoutingMode=NONE` with an edge throws `IllegalArgumentException` at `ElkUtil.java:938` (9 recorded rows).
 - `MrTree.java:77-83` and `:184-193` are `elkjs-exclude` blocks, dropped (core-engine M2). `InteractiveMrTreeGraphVisitor`
   is referenced by no class; the `interactive` rows are inert. `TreeUtil.depth`, `rootDistance`, `getSubtree`, `turnLeft`,
@@ -2395,7 +2461,9 @@ providers are registered explicitly, not by `getInstance()` (PK8); `SporeMetaDat
   byte-identical as JSON text and in the same order): `rectpacking.json` 1,343 to 1,356 and `spore-layout.json` 274 to 276
   (T14b: arms no row reached), then 276 to 339 (the `objects` group). The table keeps the counts of that mission. Since then
   `spore-layout.json` went to 340 rows with the `8bca22f4` pin (one throws row became a full row and its stops row) and to 344
-  with the `shift` group of issue #106 (4 rows between the `jitter` and `objects` rows; the 340 earlier rows byte-identical).
+  with the `shift` group of issue #106 (4 rows between the `jitter` and `objects` rows; the 340 earlier rows byte-identical), and to 345 with the `6949e704` pin (one
+  more `minst` row, 96: [eclipse-elk/elk#1269](https://github.com/eclipse-elk/elk/pull/1269) changes the tree weights, so one input
+  needs one more iteration).
 
 - Replays: `RectPackingVectors.test.ts` (at T12, before the extension: 552 full rows with 66,304 doubles bit-exact, 145 stops
   rows with 1,069 stops and 132,339 doubles bit-exact, 6 throws; now 558, 151, 7, and the sort group), `SporeLayoutVectors.test.ts`
@@ -2490,7 +2558,7 @@ spore:
   scanline `TreeSet` compares as equal (`:131-141`, `Double.compare`): 27 corpus cases, all hierarchical ptolemy models under
   sporeOverlap, where a compound node without a size gets `NaN` port positions from `ElkUtil.resizeNode` (`ElkUtil.java:266-267`)
   and so a `NaN` margin. Both sides throw the same exception (upstream behaviour, kept: ruling R2, knowvah/elk#44; pinned in
-  `OverlapRemovalLayoutProvider.sites.test.ts`). With oracle patch `0004` it is 26 cases
+  `OverlapRemovalLayoutProvider.sites.test.ts`). Since eclipse-elk/elk#1247 (oracle patch `0004` until the `6949e704` pin) it is 26 cases
   ([carried upstream patches](#carried-upstream-patches)).
 - `ElkUtil.debugFolderPath('spore')` is `null` in the port and the Java concatenates the string `"null..."`; the five sites write
   `String(...)` (`DelaunayTriangulationPhase.java:46`, `MinSTPhase.java:62`, `MaxSTPhase.java:48`, `GrowTreePhase.java:52`,
@@ -2533,7 +2601,7 @@ topdownpacking:
   or `throws` by chance and flickered in the TS comparison. With the seeded shift every spore case has one verdict on the oracle:
   sporeCompaction 906 `ok`; sporeOverlap 879 `ok` and 27 `throws` (the `NaN` scanline cases above). The port agrees on all 1,812:
   906 `ok`, and 879 `ok` with 27 `both-throw`. The six `#79` annotations of `tools/corpus/ts-findings.json` are removed.
-  With oracle patch `0004` sporeOverlap is 880 `ok` and 26 `throws`, and the port agrees on all 906
+  Since eclipse-elk/elk#1247 (oracle patch `0004` until the `6949e704` pin) sporeOverlap is 880 `ok` and 26 `throws`, and the port agrees on all 906
   ([carried upstream patches](#carried-upstream-patches)).
 - **Jitter rows (PK4).** The 4 `jitter` rows (corpus inputs x2, `dup5` x2) record invariants only: node count, no remaining
   overlap and an input-derived displacement bound; the TS test checks the same over three runs. Since the `8bca22f4` pin
@@ -2635,7 +2703,7 @@ shards, 120 s per case; wall 44.7 s, 18,930 cases with one category each, 0 `ts-
 | `disco`           |     906 |   819 |        0 |         87 |             0 |                 0 |          0 |        0 |                       0 |     906 / 906 (100.0%) |
 | `fixed`           |     898 |   869 |        0 |         29 |             0 |                 0 |          0 |        0 |                       0 |     898 / 898 (100.0%) |
 | `force`           |     906 |   817 |        0 |         89 |             0 |                 0 |          0 |        0 |                       0 |     906 / 906 (100.0%) |
-| `layered`         |    7163 |  7144 |        0 |         19 |             0 |                 0 |          0 |        0 |                       0 |   7163 / 7163 (100.0%) |
+| `layered`         |    7163 |  7143 |        0 |         20 |             0 |                 0 |          0 |        0 |                       0 |   7163 / 7163 (100.0%) |
 | `mrtree`          |     906 |   817 |        0 |         89 |             0 |                 0 |          0 |        0 |                       0 |     906 / 906 (100.0%) |
 | `radial`          |     906 |   540 |        1 |        365 |             0 |                 0 |          0 |        0 |                       1 |      905 / 906 (99.9%) |
 | `random`          |     906 |   534 |        0 |          0 |             0 |                 0 |          0 |      372 |                       0 |     534 / 534 (100.0%) |
@@ -2699,7 +2767,7 @@ null` at `ModelOrderCycleBreaker.java:70`. Under `hierarchyHandling: INCLUDE_CHI
      org.eclipse.elk.layered.cycleBreaking.strategy GREEDY_MODEL_ORDER, …" on both sides, with byte-equal messages. A second
      case of the same variant, `…/model-order/modelOrderCrossingMinimization`, now throws the same class (for
      `considerModelOrder.strategy NODES_AND_EDGES`) where it threw `UnsupportedGraphException` before, because the check
-     runs first. Layered stays at 7,144 `ok` and 19 `both-throw`. The sibling sites of #83 are no longer reachable through
+     runs first. Layered stays at 7,144 `ok` and 19 `both-throw` (7,143 and 20 since the `6949e704` pin, knowvah/elk#73). The sibling sites of #83 are no longer reachable through
      the importer under `INCLUDE_CHILDREN`.
 2. **A known last-ulp `Math.sin` divergence (issue #68 item B, accepted).** `retarget/radial/default/tests/layered/splines/sloppy_overlaps_2`
    is the one `mismatch`, options-only: `layoutOptions.childAreaHeight` is `"2561.1171089266686"` in the oracle and
@@ -2849,8 +2917,9 @@ The Graphviz outputs under `tools/vectors/dot-graphviz-output/` are inputs: the 
 so the Graphviz version enters no comparison.
 
 **Pin stamp.** Each of the six refs carries an `oracle` field, the pinned ELK commit: since issue #173 each recorder
-calls `elkCommit()`. `dot-vectors.sh` also refuses to run unless `oracle-build.json` names `tools/oracle/ELK_COMMIT`. Provenance: oracle `8bca22f4afa3371562d2f702d59929818f7f7b71` with patches
-0001-0004, JDK 21.0.1, arm64 (`plans/graphviz-dot/decision-journal.md`).
+calls `elkCommit()`. `dot-vectors.sh` also refuses to run unless `oracle-build.json` names `tools/oracle/ELK_COMMIT`.
+Provenance: recorded with `8bca22f4` and patches 0001-0004 (`plans/graphviz-dot/decision-journal.md`), recorded again with
+`6949e704` and patches 0001-0003 (#248; only the stamps changed), JDK 21.0.1, arm64.
 
 **Local export sweep.** `tools/oracle/dot-export-sweep.sh` (CoreOptions-only registry) and
 `test/corpus/dot-export-sweep.test.ts`, over the 898 elk-models `.elkt` under default exporter properties, run
@@ -2879,8 +2948,8 @@ Port: `src/alg/graphviz/layouter` (`alg.graphviz.layouter`, "ELK Layout Bridge f
 graphviz-layouter, #177 and #178 items 1-3; design and runbook in
 [graphviz-layouter.md](architecture/graphviz-layouter.md)). Graphviz runs behind a caller-supplied `GraphvizRunner`
 (AD-17 point 2), and the five `org.eclipse.elk.graphviz.*` algorithms are registered only through
-`LayoutMetaDataService.getInstance().registerLayoutMetaDataProviders(new GraphvizMetaDataProvider(runner))`. Nothing is
-exported: the public entry point is #247.
+`LayoutMetaDataService.getInstance().registerLayoutMetaDataProviders(new GraphvizMetaDataProvider(runner))`. The
+provider is exported from `@knowvah/elk-engine/graphviz`.
 
 **What is compared.** All refs were recorded before the code that replays them (AD-13); counts are recomputed from
 the refs, and each replay asserts its count.
@@ -2933,11 +3002,43 @@ citing the Java and an oracle probe. Re-recording with a full capture is #249.
 dot-engine's bar (AD-17, the one exemption from 1e-6) and pinning Graphviz in the oracle build; they wait for
 knowvah/dot-engine#220.
 
-**Upstream typos (CLAUDE.md carve-out).** None corrected: the journal records no prose typo in the bundle's strings.
-The Javadoc's doubled period in `GraphvizException` ("layout..") is a comment, noted in its TSDoc and not reproduced.
+**Upstream typos (CLAUDE.md carve-out).** None in the bundle's strings. Two in the Javadoc of `GraphvizException`, which is
+public reference text here, so both are corrected: "Represents errors that occurs while calling" (`GraphvizException.java`)
+is "errors that occur", and the doubled period ("layout..") is single. The port site has a comment naming the upstream text.
 
 **Regenerate.** `tools/vectors/graphviz-layouter-vectors.sh test/golden/refs/java` (`ELK_VECTORS_CACHE=off` for a cold
 run); a differing rerun is a defect to diagnose, never a ref to accept.
+
+## Port RangeErrors {#port-range-errors}
+
+The port throws a plain `RangeError` where the JVM throws a JDK exception that nothing in scope catches, or where Java could
+not hold the value at all (AD-16b; ruling of issue #193). Each member below carries the same facts in an `@throws RangeError`
+line, and `test/architecture/range-error-sites.fitness.test.ts` keeps this table equal to the source.
+
+| Site                                                                               | Thrown when                                                                                                        | Java at the same state                                                                                                                                                                     | Reached by                                                                                                                                                                                                                                                                                                                                         | What to change                                                                                                                                                                                                          |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/java/util/Random.ts` `setSeed`                                                | A `number` seed (also one given to the constructor) is not a safe integer: "Random seed 1.5 is not a safe integer" | No such seed: a `long` holds no fraction, NaN or infinity, and the `randomSeed` option is an `Integer`. A `long` does hold integers above 2^53 - 1, which a `number` does not hold exactly | `setProperty(CoreOptions.RANDOM_SEED, 1.5)`, then a layout with `layered`, `force`, `random`, `sporeOverlap` or `sporeCompaction`. Not ELK JSON: the importer ignores a seed that is not an `int`                                                                                                                                                  | Set an integer; in port code, a `bigint` above 2^53 - 1                                                                                                                                                                 |
+| `src/java/util/Random.ts` `nextInt`                                                | The bound is not an integer in `1..2^31 - 1`: "bound must be a positive 32-bit integer: 0"                         | `IllegalArgumentException` "bound must be positive" for a bound of 0 or less; cannot hold the rest                                                                                         | The random graph generator (internal). From `.elkr` or the options API: edges with `nodes = 0`; `bipartite graphs` with one node and an edge; a side constraint whose four `outgoing` (or `incoming`) amounts are 0. From the options API only: generated hierarchy (`ENABLE_HIERARCHY`) with small compound nodes, an ELK defect (knowvah/elk#64) | Ask for at least one node (two if bipartite) or no edges; give one port side a positive amount; leave `ENABLE_HIERARCHY` off, or set `HIERARCHY_CHANCE` or `MAX_HIERARCHY_LEVEL` to 0 (lower values only make it rarer) |
+| `src/java/util/PriorityQueue.ts` `constructor`                                     | `initialCapacity` is below 1                                                                                       | `IllegalArgumentException`                                                                                                                                                                 | No input: no caller passes a capacity                                                                                                                                                                                                                                                                                                              | Omit the argument, or pass at least 1                                                                                                                                                                                   |
+| `src/java/lang/JavaMath.ts` `round`                                                | The rounded value is outside the safe-integer range: "Math.round result for … is outside the safe-integer range"   | Returns the `long`, saturated                                                                                                                                                              | No input by default. With the test suite's assertions enabled, `NETWORK_SIMPLEX` node placement with a port offset above 2^53                                                                                                                                                                                                                      | Keep coordinates below 2^53 (below 2^31 for that placement: see "Invalid typed array length" below); in port code, call `roundToLong`                                                                                   |
+| `src/java/lang/StackDepth.ts` `checkStackDepth`                                    | A loop that stands in for a Java recursion holds more than 100,000 activations: "Maximum call stack size exceeded" | `StackOverflowError`, at the JVM's own, lower limit                                                                                                                                        | A layout of a graph that deep, for example a chain of 100,002 nodes with `vertiflex`                                                                                                                                                                                                                                                               | Shorten the longest path, or nest fewer levels                                                                                                                                                                          |
+| `src/xtext/nodemodel/impl/InternalNodeModelUtils.ts` `getLine`                     | The offset is not an integer in `0..text.length`                                                                   | `IndexOutOfBoundsException`                                                                                                                                                                | No input: the parsers pass offsets of their own tokens                                                                                                                                                                                                                                                                                             | Pass an offset of the same text                                                                                                                                                                                         |
+| `src/alg/common/networksimplex/NNodeChangeAwareArrayList.ts` `#checkElementIndex`  | `get`, `set` or `removeAt` gets an index outside `0..size() - 1`                                                   | `IndexOutOfBoundsException`                                                                                                                                                                | No input: nothing in the port calls the three                                                                                                                                                                                                                                                                                                      | Compare the index with `size()` first                                                                                                                                                                                   |
+| `src/alg/common/networksimplex/NNodeChangeAwareArrayList.ts` `#checkPositionIndex` | `addAt` or `addAllAt` gets an index outside `0..size()`                                                            | `IndexOutOfBoundsException`                                                                                                                                                                | No input: nothing in the port calls the two                                                                                                                                                                                                                                                                                                        | Compare the index with `size()` first                                                                                                                                                                                   |
+
+**"Maximum call stack size exceeded" has two sources.** `checkStackDepth` throws it for a loop that replaces a Java
+recursion, at a fixed limit, in every engine. The JavaScript engine itself throws for a recursion the port keeps, when
+its stack is full: in V8 (measured on Node), 2,000 nested nodes did that in `layout()`, 500 did not. V8 and Safari use a
+`RangeError` with the same message; Firefox uses an
+[`InternalError`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Errors/Too_much_recursion) ("too
+much recursion"), so a `catch` that tests for `RangeError` alone misses it there. A flatter graph helps with both. On
+Node, a larger `--stack-size` helps with the second only. The depths measured for the fixed limit are in the "Stack
+depth" entry of [Known divergences (mission 8a)](#alg-trees-divergences).
+
+**"Invalid typed array length" is V8's too.** `NETWORK_SIMPLEX` node placement with a port offset above about 2^31 asks
+for an array of negative size ("Invalid typed array length: -2147483648"), where the JVM throws
+`NegativeArraySizeException`: 2^31 completes, 2.2e9 throws on both sides. The port should throw that exception as well
+(translation rule 6.7): issue #255. Smaller coordinates avoid it.
 
 ## Temporary gaps
 

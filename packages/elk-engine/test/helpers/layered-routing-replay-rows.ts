@@ -25,9 +25,10 @@ export function registerRoutingEnums(): void {
 registerRoutingEnums();
 
 /**
- * The property the recorder leaves out of `expected.changed` and of the full `dump` (its `IGNORED_IDS`, beside
- * `processors`, `random` and `spacings`, which the landed `ignoredProperties()` covers): the route is recorded in
- * `geometry.splines` instead.
+ * The property the recorder leaves out of `expected.changed` (its `IGNORED_IDS`) and of the full `dump` (its
+ * `Dump.properties`; `withoutRouteStart` of layered-routing-replay-compare.ts does the same to the replayed dump): the
+ * route is recorded in `geometry.splines` instead. The other ids of `IGNORED_IDS` (`processors`, `random` and `spacings`,
+ * see `ignoredProperties()`) are left out of `changed` only.
  */
 export const IGNORED_ROUTE_START_ID: string = InternalProperties.SPLINE_ROUTE_START.getId();
 

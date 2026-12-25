@@ -52,6 +52,9 @@ export const STACK_OVERFLOW_MESSAGE = 'Maximum call stack size exceeded';
  * layout ends there. A loop that replaces a tail call checks at the top of each iteration, before the body, and a stack
  * of pending children checks at the pop that enters the activation (`HighDegreeNodeLayeringProcessor.moveTree`).
  *
+ * @throws RangeError with {@link STACK_OVERFLOW_MESSAGE} for a `depth` above {@link MAX_STACK_DEPTH}. Java throws
+ *     `StackOverflowError`, at the JVM's own, lower limit. Lay out a graph with shorter paths or fewer levels; a larger
+ *     `--stack-size` does not move this limit (the reasoning is at {@link MAX_STACK_DEPTH}).
  * @see https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/StackOverflowError.html
  */
 export function checkStackDepth(depth: number): void {

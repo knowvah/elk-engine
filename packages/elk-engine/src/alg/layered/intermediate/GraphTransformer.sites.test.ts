@@ -265,7 +265,7 @@ describe('GraphTransformer rotation (GraphTransformer.java:96-135, sites/GraphTr
 
 // The rows' `changed` alignment does not tell LEFT/{TOP,BOTTOM} apart from "no arm ran" (an unchanged alignment is absent
 // from `changed`), so each case also reads the live property from the full dump: the internal-state twin with the row's literal.
-describe('GraphTransformer alignment (GraphTransformer.java:226-233, :425-432, :831-844)', () => {
+describe('GraphTransformer alignment (GraphTransformer.java:226-233, :428-435, :837-850)', () => {
   it.each(ALIGNMENT)('oracle: %s; GraphTransformer.java alignment', (id, after) => {
     const { dump } = replay(id);
     const live = dumpedNode(dump, NODE_1).properties[ALIGNMENT_KEY] as unknown as EncodedEnum;
@@ -296,7 +296,7 @@ describe('GraphTransformer node label placement (GraphTransformer.java transpose
   });
 });
 
-describe('GraphTransformer.transposeLayerConstraint (GraphTransformer.java:795-811, structural)', () => {
+describe('GraphTransformer.transposeLayerConstraint (GraphTransformer.java:801-817, structural)', () => {
   // An external port dummy with neither a layer nor an in-layer constraint matches none of the four branches of the Java,
   // so both constraints stay NONE (the importer always sets one, so no row reaches this).
   it.each([

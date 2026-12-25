@@ -5,6 +5,7 @@ import type { Spacing } from '../../../core/math/Spacing.js';
 import { Alignment } from '../../../core/options/Alignment.js';
 import { NodeLabelPlacement } from '../../../core/options/NodeLabelPlacement.js';
 import { PortSide } from '../../../core/options/PortSide.js';
+import { EnumSet } from '../../../java/util/EnumSet.js';
 import type { LGraph } from '../graph/LGraph.js';
 import type { LNode } from '../graph/LNode.js';
 import { NodeType } from '../graph/LNodeNodeType.js';
@@ -161,7 +162,8 @@ function mirrorNodeLabelPlacementX(shape: LShape): void {
     return;
   }
 
-  const oldPlacement = shape.getProperty(LayeredOptions.NODE_LABELS_PLACEMENT);
+  // Imported option values may still be shared with the input graph or other labels.
+  const oldPlacement = EnumSet.copyOf(shape.getProperty(LayeredOptions.NODE_LABELS_PLACEMENT));
   if (oldPlacement.contains(NodeLabelPlacement.H_LEFT)) {
     oldPlacement.remove(NodeLabelPlacement.H_LEFT);
     oldPlacement.add(NodeLabelPlacement.H_RIGHT);
@@ -169,12 +171,13 @@ function mirrorNodeLabelPlacementX(shape: LShape): void {
     oldPlacement.remove(NodeLabelPlacement.H_RIGHT);
     oldPlacement.add(NodeLabelPlacement.H_LEFT);
   }
+  shape.setProperty(LayeredOptions.NODE_LABELS_PLACEMENT, oldPlacement);
 }
 
 /**
  * Mirror the side of the given port. Undefined port sides are left untouched.
  *
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:330
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:333
  */
 function mirrorPortSideX(port: LPort): void {
   port.setSide(getMirroredPortSideX(port.getSide()));
@@ -183,7 +186,7 @@ function mirrorPortSideX(port: LPort): void {
 /**
  * Mirror the side of the external port represented by the given external port dummy.
  *
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:339
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:342
  */
 function mirrorExternalPortSideX(node: LNode): void {
   node.setProperty(
@@ -197,7 +200,7 @@ function mirrorExternalPortSideX(node: LNode): void {
  *
  * @param side the side whose horizontal opposite to return.
  * @return horizontal opposite of the given side.
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:350
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:353
  */
 export function getMirroredPortSideX(side: PortSide): PortSide {
   switch (side) {
@@ -216,7 +219,7 @@ export function getMirroredPortSideX(side: PortSide): PortSide {
  * Horizontally mirrors the layer constraint set on a node. This is only meant for handling external
  * port dummy nodes.
  *
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:369
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:372
  */
 function mirrorLayerConstraintX(node: LNode): void {
   switch (node.getProperty(LayeredOptions.LAYERING_LAYER_CONSTRAINT)) {

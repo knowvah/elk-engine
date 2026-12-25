@@ -7,13 +7,15 @@
 # they equal the oracle).
 #   salt   = sha256 over the program's entry source, the calling script, this file, $ELK_ORACLE_DIR/oracle-build.json
 #            without its "builtAt" member (issue #183, vector-cache-key D1: the commit, the patch list, the JDK line and
-#            the jars map stay), the classpath string, `java -version` output, every other source of a multi-file
-#            program (each framed with its repository path) and java-program.sh, which decides how a program is built
-#            and started: a recorder edit, a new commit, patch, JDK or jar (adopting a bundle for recorders) starts
-#            afresh; a `build.sh --record-only` or a rebuild that leaves all of those as they were does not. The
-#            manifest names each patch by its file name and each jar by its path, not by content: after a patch is
-#            edited in place under the same name, or the jars are rebuilt at the same paths from other sources, run
-#            with ELK_VECTORS_CACHE=off or clear $ELK_ORACLE_DIR/vector-cache, or a warm hit returns the old outputs.
+#            the jars map stay; oracle_manifest of tools/lib/oracle-identity.sh), the classpath string, `java -version`
+#            output, every other source of a multi-file program (each framed with its repository path), java-program.sh,
+#            which decides how a program is built and started, and oracle-identity.sh, which decides what is read of
+#            the oracle (vc_run adds it to vc_salt's digest; oracle-identity-reader D3): a recorder edit, a new commit,
+#            patch, JDK or jar (adopting a bundle for recorders) starts afresh; a `build.sh --record-only` or a rebuild
+#            that leaves all of those as they were does not. The manifest names each patch by its file name and each jar
+#            by its path, not by content: after a patch is edited in place under the same name, or the jars are rebuilt
+#            at the same paths from other sources, run with ELK_VECTORS_CACHE=off or clear $ELK_ORACLE_DIR/vector-cache,
+#            or a warm hit returns the old outputs.
 #            The JVM's "Picked up JAVA_TOOL_OPTIONS: ..." banners are left out: heap and GC flags (the round-trip
 #            recorder needs a large heap) do not change what is recorded, and must not turn a warm run cold.
 #   inputs = per whole program (vector-cache-key D2): sha256 over the files under the paths its entry source declares
@@ -39,36 +41,37 @@
 # ELK_VECTORS_CACHE=off reads and writes no cache and passes no <cacheDir>.
 # stderr, one line per program: "cache: <Program> hit" | "cache: <Program> recorded" |
 #   "cache: <Program> rows <hit>/<recorded>" (the recorder's "cached"/"done" lines) | "cache: off".
-# Every run passes the pinned ELK commit to the recorder as -Delk.commit, read from $ROOT/tools/oracle/ELK_COMMIT
-# (issue #96): the recorders stamp their vector file with it and hold no copy. It is not part of the salt: the caller
-# has checked that oracle-build.json, which is, names the same commit.
+# Every run passes the pinned ELK commit to the recorder as -Delk.commit, read by oracle_pin of oracle-identity.sh from
+# $ROOT/tools/oracle/ELK_COMMIT (issue #96): the recorders stamp their vector file with it and hold no copy. It is not
+# part of the salt: the caller has checked that oracle-build.json, which is, names the same commit.
 # Every program starts through jp_run of java-program.sh (issue #50): a single-file program by the source launcher
 # line written here, a multi-file one (a directory beside <Program>.java) compiled by javac first.
+# Gives the caller oracle_pin and oracle_manifest: a script that sources this file does not source oracle-identity.sh.
 # Expects from the caller: ROOT, ELK_ORACLE_DIR, VECTORS_DIR and die(). Callers run vc_run as `vc_run ... || rc=$?`,
 # where errexit does not apply, so every step below that can fail returns its status explicitly.
 
 # shellcheck source=tools/vectors/java-program.sh
 . "$VECTORS_DIR/java-program.sh"
+# shellcheck source=tools/lib/oracle-identity.sh
+. "$VECTORS_DIR/../lib/oracle-identity.sh"
 
 VC_ROW_PROGRAMS="ElkjRoundTripVectors ElkjWriteVectors"
 VC_SELF="$VECTORS_DIR/vector-cache.sh"
 VC_ROOT=""
 VC_JAVA_VERSION=""
+VC_PIN=""
 
-# vc_digest (f:<path> | o:<path> | s:<string>)...; sha256 of each part framed as "<kind> <length>\n<bytes>"
+# vc_digest (f:<path> | o:<text> | s:<string>)...; sha256 of each part framed as "<kind> <length>\n<bytes>"
 vc_digest() {
-  # o: is oracle-build.json without its "builtAt":"<value>", member (vector-cache-key D1), framed as f: a re-record that
-  # changes nothing else keeps the salt. A file without that member in build.sh's exact form hashes as its bytes.
-  # Code review: the builtAt strip matches only the exact '"builtAt":"<v>",' form that tools/oracle/build.sh
-  # prints; any other form hashes whole and every entry goes cold with no diagnostic. Revisit if build.sh's
-  # manifest printf format or member order changes.
+  # o: is the text of oracle_manifest as $(...) returns it, so without its final newline: it is framed as f, as the file
+  # with that newline would be.
   node -e '
     const fs = require("fs");
     const h = require("crypto").createHash("sha256");
     for (const arg of process.argv.slice(1)) {
       const kind = arg.slice(0, 1);
-      let bytes = kind === "s" ? Buffer.from(arg.slice(2), "utf8") : fs.readFileSync(arg.slice(2));
-      if (kind === "o") bytes = Buffer.from(bytes.toString("latin1").replace(/"builtAt":"[^"]*",/, ""), "latin1");
+      const text = arg.slice(2);
+      const bytes = kind === "f" ? fs.readFileSync(text) : Buffer.from(kind === "o" ? `${text}\n` : text, "utf8");
       h.update(`${kind === "o" ? "f" : kind} ${bytes.length}\n`);
       h.update(bytes);
     }
@@ -162,16 +165,14 @@ vc_init() { # vc_init <lang>; once per script run, before the first vc_run
 # Code review: the split changes every recorder source, so caches and stamps invalidate once and the first run is cold.
 # Revisit if a cold-run time budget is enforced in CI.
 vc_salt() { # vc_salt <callingScript> <classpath> <program>
-  local helpers=() source
+  local helpers=() source manifest
+  # On a line of its own: inside vc_digest's arguments a failed read would go unnoticed.
+  manifest="$(oracle_manifest)" || return
   while IFS= read -r source; do
     helpers+=("s:${source#"$ROOT"/}" "f:$source")
   done < <(jp_sources "$3" | tail -n +2)
-  vc_digest "f:$3" "f:$1" "f:$VC_SELF" "o:$ELK_ORACLE_DIR/oracle-build.json" "s:$2" "s:$VC_JAVA_VERSION" \
+  vc_digest "f:$3" "f:$1" "f:$VC_SELF" "o:$manifest" "s:$2" "s:$VC_JAVA_VERSION" \
     ${helpers[@]+"${helpers[@]}"} "f:$VC_JAVA_PROGRAM"
-}
-
-vc_elk_commit() { # the pinned ELK commit (AD-2), the recorders' -Delk.commit
-  tr -d '[:space:]' <"$ROOT/tools/oracle/ELK_COMMIT"
 }
 
 vc_is_row_program() { # vc_is_row_program <Program>
@@ -186,12 +187,15 @@ vc_run() { # vc_run <callingScript> <classpath> <program> <outDir>; runs (or reu
   if ! vc_is_row_program "$name"; then
     inputs="$(vc_program_inputs "$program")" || return
   fi
+  # Read once, on a line of its own: inside a launch's arguments a failed read would go unnoticed.
+  VC_PIN="$(oracle_pin)" || return
   if ! vc_enabled; then
     echo "cache: off" >&2
-    jp_run java -Delk.commit="$(vc_elk_commit)" -cp "$cp" "$program" "$out" "$VECTORS_DIR"
+    jp_run java -Delk.commit="$VC_PIN" -cp "$cp" "$program" "$out" "$VECTORS_DIR"
     return
   fi
   salt="$(vc_salt "$script" "$cp" "$program")" || return
+  salt="$(vc_digest "s:$salt" "f:$ORACLE_IDENTITY")" || return
   if vc_is_row_program "$name"; then
     vc_run_rows "$cp" "$program" "$out" "$name" "$VC_ROOT/$name/$salt/rows"
   else
@@ -213,7 +217,7 @@ vc_run_whole() { # vc_run_whole <classpath> <program> <outDir> <Program> <entryD
   rm -rf "$entry" && mkdir -p "$(dirname "$entry")" || return
   stage="$(mktemp -d "$(dirname "$entry")/.stage.XXXXXX")" || return
   rc=0
-  jp_run java -Delk.commit="$(vc_elk_commit)" -cp "$cp" "$program" "$stage" "$VECTORS_DIR" || rc=$?
+  jp_run java -Delk.commit="$VC_PIN" -cp "$cp" "$program" "$stage" "$VECTORS_DIR" || rc=$?
   if [ "$rc" -ne 0 ]; then
     rm -rf "$stage"
     return "$rc"
@@ -232,7 +236,7 @@ vc_run_rows() { # vc_run_rows <classpath> <program> <outDir> <Program> <rowsDir>
   rc=0
   # The recorder's stderr stays live (tee) and is kept for the hit/recorded counts; its stdout passes through on fd 3.
   {
-    jp_run java -Delk.commit="$(vc_elk_commit)" -cp "$cp" "$program" "$out" "$VECTORS_DIR" "$rows" 2>&1 >&3 3>&- |
+    jp_run java -Delk.commit="$VC_PIN" -cp "$cp" "$program" "$out" "$VECTORS_DIR" "$rows" 2>&1 >&3 3>&- |
       tee "$log" >&2
   } 3>&1 || rc=$?
   hit="$(grep -c '^cached ' "$log" || true)"

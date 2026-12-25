@@ -16,6 +16,7 @@ import {
   loadInput,
   loadRows,
   prepareRoot,
+  recordedPhaseDump,
   type PhaseRow,
 } from './layered-phase-replay-rows.js';
 import { phaseDump } from './layered-phase-replay-dump.js';
@@ -68,6 +69,18 @@ describe('loadRows', () => {
     );
     expect(() => loadRows(tempFile({ rows: [fileRow(MODEL, { prefix: [] })] }))).toThrow(
       /exactly one of steps and prefix/,
+    );
+  });
+});
+
+describe('recordedPhaseDump', () => {
+  it('returns the recorded dump of a row', () => {
+    expect(recordedPhaseDump('scenarios/GreedyCycleBreaker/cycle').graphs.map(({ path: id }) => id)).toEqual(['g0']);
+  });
+
+  it('names the row id the ref does not hold', () => {
+    expect(() => recordedPhaseDump('scenarios/none')).toThrow(
+      'layered-phases.json: no row "scenarios/none" with a full dump',
     );
   });
 });

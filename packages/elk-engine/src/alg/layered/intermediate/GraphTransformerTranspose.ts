@@ -22,7 +22,7 @@ import { reverseIndex } from './GraphTransformerSupport.js';
  * Transpose the x and y coordinates of the given graph (Java overload `transpose(List<LNode>)`).
  *
  * @param nodes the nodes of the graph to transpose
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:589
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:595
  */
 export function transposeNodes(nodes: readonly LNode[]): void {
   // Transpose nodes
@@ -99,7 +99,7 @@ function transposePort(port: LPort): void {
  * Transpose the x and y coordinate of the given vector (Java overload `transpose(KVector)`).
  *
  * @param v a vector
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:655
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:661
  */
 export function transposeVector(v: KVector): void {
   const temp = v.x;
@@ -111,7 +111,7 @@ export function transposeVector(v: KVector): void {
  * Transposes the given spacing (Java overload `transpose(Spacing)`).
  *
  * @param spacing the spacing to transpose, I guess...
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:666
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:672
  */
 export function transposeSpacing(spacing: Spacing): void {
   const oldTop = spacing.getTop();
@@ -129,7 +129,7 @@ export function transposeSpacing(spacing: Spacing): void {
  * Transposes the node label placement options, if any are set.
  *
  * @param shape the node or label whose placement should be transposed.
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:683
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:689
  */
 function transposeNodeLabelPlacement(shape: LShape): void {
   if (!shape.hasProperty(LayeredOptions.NODE_LABELS_PLACEMENT)) {
@@ -163,7 +163,7 @@ function transposeNodeLabelPlacement(shape: LShape): void {
 }
 
 /**
- * The horizontal and vertical alignment blocks of `transposeNodeLabelPlacement` (`:708-724`), split out for the
+ * The horizontal and vertical alignment blocks of `transposeNodeLabelPlacement` (`:714-730`), split out for the
  * complexity limits (CCN); the order of the two blocks is the Java's.
  */
 function transposeLabelAlignment(
@@ -194,7 +194,7 @@ function transposeLabelAlignment(
  * `transposePortSide(LPort)`).
  *
  * @param p the port.
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:735
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:741
  */
 function transposePortSideOfPort(p: LPort): void {
   p.setSide(transposePortSide(p.getSide()));
@@ -205,7 +205,7 @@ function transposePortSideOfPort(p: LPort): void {
  *
  * @param side the side to transpose.
  * @return transposed port side.
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:745
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:751
  */
 export function transposePortSide(side: PortSide): PortSide {
   switch (side) {
@@ -230,7 +230,7 @@ export function transposePortSide(side: PortSide): PortSide {
  * Transpose the placement of edge labels in the graph.
  *
  * @param graph the complete graph
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:769
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:775
  */
 export function transposeEdgeLabelPlacement(graph: LGraph): void {
   const oldSide = graph.getProperty(LayeredOptions.EDGE_LABELS_SIDE_SELECTION);
@@ -243,7 +243,7 @@ export function transposeEdgeLabelPlacement(graph: LGraph): void {
  * Transpose the side of the external port represented by the given external port dummy.
  *
  * @param node external port dummy node.
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:782
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:788
  */
 function transposeExternalPortSide(node: LNode): void {
   node.setProperty(
@@ -258,7 +258,7 @@ function transposeExternalPortSide(node: LNode): void {
  * for external port dummy nodes and only supports the cases that can occur with them.
  *
  * @param node the node whose layer constraint to mirror.
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:795
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:801
  */
 function transposeLayerConstraint(node: LNode): void {
   const layerConstraint = node.getProperty(LayeredOptions.LAYERING_LAYER_CONSTRAINT);
@@ -284,7 +284,7 @@ function transposeLayerConstraint(node: LNode): void {
  * `NODE_SIZE_MINIMUM`, `ALIGNMENT` and `POSITION`.
  *
  * @param node the node whose properties are to be transposed.
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:825
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:831
  */
 function transposeProperties(node: LNode): void {
   // Transpose MIN_HEIGHT and MIN_WIDTH

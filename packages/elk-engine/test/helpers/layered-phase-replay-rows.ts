@@ -101,6 +101,16 @@ export function loadRows(file: string): PhaseRow[] {
   return allRows(file).filter((row) => !isRefusal(row));
 }
 
+/** The recorded full dump of one row of the committed `layered-phases.json`; throws when the ref holds none for `id`. */
+export function recordedPhaseDump(id: string): LGraphDump {
+  const file = `${repoRoot()}/test/golden/refs/java/layered-phases.json`;
+  const dump = loadRows(file).find((row) => row.id === id)?.expected.dump;
+  if (dump === undefined) {
+    throw new Error(`${file}: no row "${id}" with a full dump`);
+  }
+  return dump;
+}
+
 /** The step rows of a `layered-phases.json` file whose last phase throws in the oracle. */
 export function loadRefusalRows(file: string): RefusalRow[] {
   return allRows(file).filter(isRefusal) as unknown as RefusalRow[];

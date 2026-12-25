@@ -199,9 +199,10 @@ Failure modes and how to localise each:
 Two lexer inputs, `cross-hierarchy relativex` and `self loopsx`, are derived from the rule and not pinned by a
 vector; widen the lexer vectors if either matters.
 
-**Why `tools/vectors/vector-cache.sh` must not be edited casually.** Its bytes are part of the salt of every cache
-entry (the salt is a sha256 over the program source, the calling script, `vector-cache.sh`, `oracle-build.json`
-without its `builtAt`, the classpath and the `java -version` output). An edit therefore invalidates every cached
+**Why `tools/vectors/vector-cache.sh` and `tools/lib/oracle-identity.sh` must not be edited casually.** Their bytes are
+part of the salt of every cache entry (the salt is a sha256 over the program source, the calling script,
+`vector-cache.sh`, `oracle-build.json` without its `builtAt`, the classpath, the `java -version` output and
+`oracle-identity.sh`, which reads the pin and that manifest). An edit of either therefore invalidates every cached
 program of every `vc_run` script: the next run re-records every program, and the `.elkj` round-trip recorder alone
 costs about 2.8 CPU-hours cold ([elk-json-text.md](elk-json-text.md#runbook)). The grandom recorders are
 whole-program (no per-row cache) and are cheap by comparison. If the cache needs a change, make it deliberately, in

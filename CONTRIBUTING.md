@@ -28,7 +28,7 @@ npm run format:check   # prettier --check .
 npm run typecheck      # native TypeScript, must be clean
 npm run coverage       # npm test + 90% line/branch/function/statement coverage, in total and per file
 npm run publish:check  # typecheck, build, npm pack --dry-run (publishes nothing)
-npm run pack:smoke     # pack, install the tarball in a clean project, import it
+npm run pack:smoke     # pack, install the tarball in a clean project, lay out through both entries, type-check
 npm run docs:build     # docs site: API reference, locale completeness, dead links, showcase and parity pages
 npm run docs:linkcheck # internal links and fragments of the built site
 ```
@@ -57,6 +57,13 @@ The check cannot see an edit of the baseline that breaks these rules, so a revie
 needs the maintainer's agreement, and a file that is new there must be a rename.
 
 [`check.ts`](packages/elk-engine/tools/coverage-gate/check.ts) holds the full rules, including how to record a raised value.
+
+Some tests have a wall-clock limit, and other work on the machine can push a run past it. The sign is a failure that is only
+`Test timed out`, or a performance budget that was missed; a corpus sweep then still logs `mismatches=0` (search the gate's
+log, the newest file in `coverage-logs/`, for `sweep:`). To check one file, run it alone with `npx vitest run <file>`. Then
+run the whole gate again, as it takes no test filter: when the load (`uptime`) is below the number of cores, or with fewer
+workers, `VITEST_MAX_WORKERS=4 npm run coverage`. Do not raise the limit. The first full run in a fresh clone is about a minute
+slower than later ones, because vitest does not know yet which files are long and starts some of them last.
 
 ## Branches and commits
 
@@ -150,7 +157,7 @@ Before a release-relevant change, these show what would ship without publishing 
 
 ```bash
 npm run publish:check   # typecheck, build, npm pack --dry-run
-npm run pack:smoke      # pack, install the tarball in a clean project, import it
+npm run pack:smoke      # pack, install the tarball in a clean project, lay out through both entries, type-check
 ```
 
 ## Documentation

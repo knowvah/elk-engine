@@ -4,14 +4,17 @@
 # .json model under $ELK_MODELS_DIR to test/corpus/.json-sweep/ (gitignored),
 # plus results.jsonl (one oracle result line per model; a model the oracle
 # rejects has status "throws" and no output file). J7/J8.
-# Skipped when the sweep dir is fresh: same oracle ELK commit + patches, same
-# harness sources, same models commit and the same input hash.
+# Skipped when the sweep dir is fresh: same oracle manifest without builtAt
+# (oracle_manifest: ELK commit, patches, JDK, jars), same harness sources, same
+# models commit and the same input hash.
 # Usage: json-sweep.sh [--force]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=tools/lib/repo-root.sh
 . "$ROOT/tools/lib/repo-root.sh"
+# shellcheck source=tools/lib/oracle-identity.sh
+. "$ROOT/tools/lib/oracle-identity.sh"
 ELK_MODELS_DIR="${ELK_MODELS_DIR:-$REPO_ROOT/../../eclipse-elk/elk-models}"
 ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
 SWEEP_DIR="$ROOT/test/corpus/.json-sweep"
@@ -29,7 +32,7 @@ model_ids() { # prints one model id (path below the models dir, no .json) per li
 
 compute_stamp() { # oracle build + harness + models commit + hash of every input
   {
-    cat "$ELK_ORACLE_DIR/oracle-build.json"
+    oracle_manifest || exit
     cat "$ROOT"/tools/oracle/harness/*.java "$ROOT"/tools/oracle/patches/*.patch
     git -C "$ELK_MODELS_DIR" rev-parse HEAD
     model_ids | while IFS= read -r id; do

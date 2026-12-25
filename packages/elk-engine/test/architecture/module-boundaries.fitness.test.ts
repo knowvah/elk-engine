@@ -27,8 +27,10 @@ const XTEXT_DIR = `${TS_ROOT}/xtext`;
 const INDEX_FILE = `${TS_ROOT}/index.ts`;
 /** The async entry point (npm-1-0-release N3): wires every algorithm bundle and the ELK JSON adapter, like the index. */
 const LAYOUT_FILE = `${TS_ROOT}/layout.ts`;
+/** The entry `@knowvah/elk-engine/graphviz` (#247): imports core first, then re-exports the Graphviz layouter. */
+const GRAPHVIZ_FILE = `${TS_ROOT}/graphviz.ts`;
 /** Composition roots: sources that may import any bundle, and that belong to none. */
-const COMPOSITION_ROOTS: readonly string[] = [INDEX_FILE, LAYOUT_FILE];
+const COMPOSITION_ROOTS: readonly string[] = [INDEX_FILE, LAYOUT_FILE, GRAPHVIZ_FILE];
 const TEST_SUFFIX = '.test.ts';
 const TS_SUFFIX = '.ts';
 
@@ -42,7 +44,7 @@ const TS_SUFFIX = '.ts';
  * - org.eclipse.equinox.common -> src/equinox (only OperationCanceledException, thrown by Xtext's
  *   OperationCanceledManager; text-follow-ups D7)
  * - org.antlr.runtime -> no directory (G6: lexer/parser are hand-written)
- * Only the graph.text, graph.json.text and core.debug.grandom bundles require Xtext; src/index.ts and src/layout.ts stay exempt.
+ * Only the graph.text, graph.json.text and core.debug.grandom bundles require Xtext; the composition roots stay exempt.
  * alg.graphviz.dot joins them (graphviz-dot D9): plugins/org.eclipse.elk.alg.graphviz.dot/META-INF/MANIFEST.MF:9-17 has
  * `Require-Bundle: org.eclipse.xtext;bundle-version="2.9.0", ... org.eclipse.xtext.util`.
  * alg.graphviz.layouter joins them too (#178 item 3): plugins/org.eclipse.elk.alg.graphviz.layouter/META-INF/MANIFEST.MF:11
@@ -306,6 +308,13 @@ describe('boundary self-checks', () => {
     expect(checkFile('src/layout.ts', "import { A } from './alg/layered/A.js';", committed)).toEqual([]);
     expect(unmappedFile('src/layout.ts', committed)).toBeUndefined();
     expect(unmappedFile('src/other.ts', committed)).toBe('src/other.ts: unmapped directory');
+  });
+
+  it('exempts src/graphviz.ts as a source, and nothing under a directory of that name', () => {
+    const source = "import './core/options/CoreOptions.js';\nexport { A } from './alg/graphviz/layouter/A.js';";
+    expect(checkFile('src/graphviz.ts', source, committed)).toEqual([]);
+    expect(unmappedFile('src/graphviz.ts', committed)).toBeUndefined();
+    expect(unmappedFile('src/graphviz/A.ts', committed)).toBe('src/graphviz/A.ts: unmapped directory');
   });
 
   it('flags files in directories that belong to no bundle', () => {

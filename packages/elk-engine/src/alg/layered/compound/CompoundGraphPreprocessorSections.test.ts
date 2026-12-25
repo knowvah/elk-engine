@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: EPL-2.0
 // The section entry of CompoundGraphPreprocessor (mission 7h, T6, H11; wired by T8; reduced by T9) against the compound ref:
-//   - every `models` row whose stop is the preprocessor (always stop 0) is run through the real driver with no spy (the facade
+//   - every `models` row whose stop is the preprocessor (stop 0 when the engine root is the compound graph; under a flat engine
+//     root, the stop of a later compound node comes later) is run through the real driver with no spy (the facade
 //     delegates to `processCompoundGraphPreprocessor`); the whole tree, the cross hierarchy map included, must match
 //     `expected.tree` at AD-4 (the class's own stops; LayeredCompoundVectors.test.ts replays every row, this file keeps the rows
 //     of the class's stop so that the class is proven by its own rows);
 //   - every `scenarios` and `full` row runs the preprocessor stage alone (abort after stop 0) without throwing, and the
 //     facts the Java text states hold after the entry returns: the facade's two containers are cleared (`:117-118`),
-//     `CROSS_HIERARCHY_MAP` is set on the root (`:116`), every original edge is disconnected (`:301-302`) and every
+//     `CROSS_HIERARY_MAP` is set on the root (`:116`), every original edge is disconnected (`:303-304`) and every
 //     segment's edge connects two nodes of the segment's graph (every `crossHierarchyMap.put` site). The state is observed
 //     by a call-through spy on the facade (it runs the real `process`, then records the state).
 // The H3 twins (reversed iterations) are LayeredCompoundTwins.test.ts.
@@ -53,6 +54,9 @@ const PREPROCESSOR_STOP_IDS = [
   'models/ticket-160_externalPortDummyNullPointer/0--CompoundGraphPreprocessor/default',
   'models/ptolemy-clockdrifthierarchy/0-G1-CompoundGraphPreprocessor/default',
   'models/evidence/0-root-CompoundGraphPreprocessor/thickness',
+  'models/evidence/0-root/c-CompoundGraphPreprocessor/resizerTopLevelChild',
+  'models/evidence/0-root/cw-CompoundGraphPreprocessor/resizerTopLevelAxes',
+  'models/evidence/4-root/ch-CompoundGraphPreprocessor/resizerTopLevelAxes',
 ];
 const stageRows = rows.filter((row) => isCompoundScenarioRow(row) || isCompoundFullRow(row)) as RunnableRow[];
 
@@ -104,7 +108,7 @@ function mapViolations(map: Multimap<LEdge, CrossHierarchyEdge>): string[] {
     .flatMap((origEdge) => [
       ...(origEdge.getSource() === null && origEdge.getTarget() === null
         ? []
-        : [`original edge ${origEdge.toString()} is still connected (:301-302)`]),
+        : [`original edge ${origEdge.toString()} is still connected (:303-304)`]),
       ...[...map.get(origEdge)]
         .filter((segment) => !connectsInItsGraph(segment))
         .map((segment) => `segment ${segment.toString()} does not connect two nodes of its graph`),
@@ -122,9 +126,13 @@ function entryViolations(call: EntryCall): string[] {
 }
 
 describe('CompoundGraphPreprocessor sections: the recorded preprocessor stops', () => {
-  it('the ref holds the 11 preprocessor stops of the models group, all at index 0', () => {
-    expect(preprocessorStops.map((row) => row.expected.stop.index)).toEqual(preprocessorStops.map(() => 0));
-    expect(preprocessorStops).toHaveLength(11);
+  it('the ref holds the 14 preprocessor stops of the models group, at index 0 when the engine root is the compound graph', () => {
+    const onRoot = preprocessorStops.filter((row) => !row.expected.stop.levelPath.includes('/'));
+    expect(onRoot.map((row) => row.expected.stop.index)).toEqual(onRoot.map(() => 0));
+    expect(preprocessorStops.filter((row) => !onRoot.includes(row)).map((row) => row.expected.stop.index)).toEqual([
+      0, 0, 4,
+    ]);
+    expect(preprocessorStops).toHaveLength(14);
     expect(preprocessorStops.map((row) => row.id)).toEqual(PREPROCESSOR_STOP_IDS);
   });
 

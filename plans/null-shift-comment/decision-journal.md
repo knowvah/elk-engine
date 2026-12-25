@@ -1,0 +1,28 @@
+<!-- SPDX-License-Identifier: EPL-2.0 -->
+
+# Decision journal: null-shift-comment (issue #239)
+
+Append-only during execution. One entry per decision, gate result or departure from the brief. Write each row's time
+as `date` prints it.
+
+| Time | Task | Kind | Entry |
+| ---- | ---- | ---- | ----- |
+| Tue Dec 22 17:45:39 CST 2026 | planning | selection | `next`: no open `queue:planned` issue; #239 is the lowest open `queue:ready` issue and names no blocker. |
+| Tue Dec 22 17:45:39 CST 2026 | planning | baseline | On `8feedd23`, branch `chore/issue-queue`, clean tree: `format:check`, `typecheck` and `complexity` exited 0. `VITEST_MAX_WORKERS=6 npm run coverage`: exit 0, "coverage gate: ok" (log `coverage-logs/coverage-20261222-173609-7783.log`); Test Files 1335 passed; Tests 54220 passed, 82 skipped; Statements 98.94%, Branches 97.16%, Functions 98.69%, Lines 98.99%; 510 s. `docs:build` and `codeql` were not run at planning. |
+| Tue Dec 22 17:45:39 CST 2026 | planning | evidence | The claim of #239 holds: `BKCompactor.test.ts` and `AlternatingLayerUnzipperSites.test.ts` pass (130 tests), among them the two that expect the throw in `applyFinalCoordinates`. knowvah/elk#55 is open. `docs/conformance.md` and `.agent-notes/layered-null-unboxing-planning.md` already have the correction. The search of T1 step 4 finds two lines, one in each file this mission edits. |
+| Tue Dec 22 17:45:39 CST 2026 | planning | upstream | `git -C ~/git/knowvah/elk log 8bca22f4..HEAD` (tip `b00ee8ad`) over `p4nodes` and `intermediate/unzipping` of `alg.layered`: no commit. The line `BKCompactor.java:142` does not move with #248. |
+| Tue Dec 22 17:47:26 CST 2026 | T1 | start | Squash base `8feedd2327521f1d18f02c85bc046fd30ac8e67c` (named by the driver); brief committed as `3bdc270b`. |
+| Tue Dec 22 17:47:26 CST 2026 | T1 | claim | Before the edit, `BKCompactor.test.ts` and `AlternatingLayerUnzipperSites.test.ts`: 2 files, 130 tests passed, among them the orthogonal throw at `BKCompactor.java:142` and "throws at the same place for a wrapped graph" for three routers. knowvah/elk#55 is open. Stops 3 and 4 do not apply. |
+| Tue Dec 22 17:47:26 CST 2026 | T1 | edit | D1 and D2 texts used as proposed. `git diff --numstat`: 2/2 lines in `BKCompactor.ts`, 3/3 in `BKCompactor.test.ts`; every changed line is a comment. |
+| Tue Dec 22 17:47:26 CST 2026 | T1 | check | After the edit: prettier clean; the same two files, exit 0; `test/architecture`, 22 files, 301 tests passed. The search of step 4 finds nothing. |
+| Tue Dec 22 17:52:45 CST 2026 | T2 | gates 1-3, 5, 6 | On the tree with the roadmap revision: `format:check`, `typecheck`, `complexity` (1444 files, 11465 functions), `docs:build` and `codeql` ("ok, every finding is accepted", no new entry) each exited 0. They were run side by side under `nice -n 10`. |
+| Tue Dec 22 17:52:45 CST 2026 | T2 | gate 7 | No diff in `test/golden/refs/` against the base, exit 0. No recorder or regen script reads the two files, so none was rerun. |
+| Tue Dec 22 17:52:45 CST 2026 | T2 | AD-13 | Read `git diff <base> -- packages docs`: five changed lines in two files, all comments; no assertion, title or ref. Stops 1 and 2 do not apply. |
+| Tue Dec 22 17:52:45 CST 2026 | T2 | wait | Load average 82, from other sessions; coverage waits for a 1-minute load of 12 or less. |
+| Tue Dec 22 18:13:48 CST 2026 | T2 | gate 4 | `VITEST_MAX_WORKERS=6 npm run coverage`, started at a load of 11: exit 0, "coverage gate: ok" (log `coverage-logs/coverage-20261222-180430-63666.log`). Test Files 1335 passed; Tests 54220 passed, 82 skipped; Statements 98.94%, Branches 97.16%, Functions 98.69%, Lines 98.99%, as at planning; 542 s. |
+| Tue Dec 22 18:13:48 CST 2026 | T2 | notes | Nothing novel for `.agent-notes/`; no issue filed, no ruling applied. |
+| Tue Dec 22 18:35:03 CST 2026 | review | fixes | `/code-review` of `8feedd23..a6c9aa38`: 0 critical, 0 warnings, 3 suggestions and 2 notes, all fixed ([decisions.md](decisions.md), "Corrections after the review"). In the code only the two comments changed again; each file keeps its number of lines. The label of `docs/conformance.md` in the component map changed from "already correct" to "has the correction". |
+| Tue Dec 22 18:35:03 CST 2026 | review | evidence | Throwaway probe on the port, outside the repository. `placeClasses` on a two-class cycle: with an edge from a placed class to both, no shift is null; to one of them, the other's is. The two graphs of #148 (`twoWestOutputs` with `ORTHOGONAL`, `wrappedChain` with the three routers): every layout that throws has blocks that change their order between layers; with unzipping `NONE` no layout has any. |
+| Tue Dec 22 18:35:03 CST 2026 | review | filed | #261 (`follow-up`, `cause:stale-doc`): `docs/conformance.md` says "closes a cycle" without "can". Not changed here, since stop 1 excludes `docs/`. No open issue covered it. |
+| Tue Dec 22 18:35:03 CST 2026 | review | AD-13 | `git diff` against the base over `packages` and `docs`: five changed lines in two files, all comments. |
+| Tue Dec 22 18:35:03 CST 2026 | review | gates 1-7 | `format:check`, `typecheck`, `complexity` (1444 files, 11465 functions), `docs:build` and `codeql` (no new entry): exit 0. The first `format:check` failed on the review's own untracked `code-review-tasks.md` only; it passed once that file was moved out. `VITEST_MAX_WORKERS=6 npm run coverage`: exit 0, "coverage gate: ok" (`coverage-logs/coverage-20261222-182638-18287.log`); Test Files 1335 passed; Tests 54220 passed, 82 skipped; Statements 98.94%, Branches 97.16%, Functions 98.69%, Lines 98.99%. No diff in `test/golden/refs/`. |

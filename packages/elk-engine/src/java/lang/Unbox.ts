@@ -30,6 +30,9 @@ export const unboxDouble = (value: number | null | undefined, source: string): n
 export const unboxBoolean = (value: boolean | null | undefined, source: string): boolean =>
   unbox(value, 'java.lang.Boolean.booleanValue()', source);
 
+/** The `source` text of a map lookup: the key is missing, or its value is null. */
+export const MAP_GET_RETURN_VALUE = 'the return value of "java.util.Map.get(Object)"';
+
 /** The `source` text of a `getProperty` call, the form every unboxing site of the tree bundles uses. */
 export const PROPERTY_RETURN_VALUE = (holder: string): string =>
   `the return value of "${holder}.getProperty(org.eclipse.elk.graph.properties.IProperty)"`;

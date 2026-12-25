@@ -38,3 +38,5 @@ Planning-time notes are in `elk-pin-reader-planning.md`. Journal: `plans/elk-pin
   `arm-search/instrument.sh`).
 - **Impact**: Filed as #199 (`follow-up`, `cause:tooling`), one issue listing every site.
 - **Confidence**: High (fixed-string greps; counts in #199).
+- Superseded 2026-12 by oracle-identity-reader (#260): every shell script reads the pin through `oracle_pin` of
+  `tools/lib/oracle-identity.sh`; `vc_elk_commit` is gone.

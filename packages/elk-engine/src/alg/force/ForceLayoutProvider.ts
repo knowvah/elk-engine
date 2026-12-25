@@ -68,6 +68,8 @@ export class ForceLayoutProvider extends AbstractLayoutProvider {
    *
    * @param fgraph a new force graph
    * @param parent the original parent node
+   * @throws RangeError for a `randomSeed` that is not a safe integer. Java cannot hold one: the option is an `Integer`.
+   *     Set an integer.
    */
   private setOptions(fgraph: FGraph, _parent: ElkNode): void {
     // set the random number generator based on the random seed option

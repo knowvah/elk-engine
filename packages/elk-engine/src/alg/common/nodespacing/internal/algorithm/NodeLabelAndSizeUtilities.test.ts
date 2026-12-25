@@ -7,6 +7,12 @@ import {
   loadLayoutMetaData,
   nodeFixture,
 } from '../../../../../../test/helpers/node-context-fixtures.js';
+import {
+  DOUBLE_VALUE,
+  nullPropertyMessage,
+  PORT_ADAPTER,
+  withNullBorderOffsets,
+} from '../../../../../../test/helpers/null-unboxing.js';
 import { KVector } from '../../../../../core/math/KVector.js';
 import { CoreOptions } from '../../../../../core/options/CoreOptions.js';
 import { PortLabelPlacement } from '../../../../../core/options/PortLabelPlacement.js';
@@ -218,6 +224,14 @@ describe('NodeLabelAndSizeUtilities.setupNodePaddingForPortsWithOffset', () => {
     ]);
     NodeLabelAndSizeUtilities.setupNodePaddingForPortsWithOffset(c);
     expect(paddingOf(c)).toEqual([0, 0, 0, 0]);
+  });
+
+  it.each([NORTH, SOUTH, WEST, EAST])('throws the NullPointerException of :69 for a null offset, %s (#220)', (side) => {
+    // JVM run `plans/bundle-null-unboxing/probes/Adapters.java`, rows `padding … offset=null`
+    const c = withNullBorderOffsets(offsetPorts([[side, null]]));
+    expect(() => NodeLabelAndSizeUtilities.setupNodePaddingForPortsWithOffset(c)).toThrow(
+      new TypeError(nullPropertyMessage(DOUBLE_VALUE, PORT_ADAPTER)),
+    );
   });
 
   /** One port with one label of size 10x6 at the given position, fixed port labels. */

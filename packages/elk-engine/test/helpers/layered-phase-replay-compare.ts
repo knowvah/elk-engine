@@ -4,7 +4,7 @@
 // path, because the recorder's element order is not part of the contract.
 import { compareLGraphDump, type LGraphDump } from './layered-framework-replay.js';
 import { compareValues, normalizeC4 } from './layered-site-replay-compare.js';
-import { ignoredProperties, type ChangedEntry, type EdgeExpected, type Expected } from './layered-phase-replay-dump.js';
+import type { ChangedEntry, EdgeExpected, Expected } from './layered-phase-replay-dump.js';
 
 /** One difference, located by the `expected` member (and element path) it concerns. */
 export interface Diff {
@@ -111,11 +111,11 @@ function comparableValue(value: unknown): unknown {
   return isElementEncoding(value) ? elementEncoding(value) : normalizeC4(value);
 }
 
-/** Every property map of a dump with its C4 values normalised; the graph-level ignored ids (see B2) dropped. */
+/** Every property map of a dump with its C4 values normalised. No property id is dropped. */
 function comparable(dump: LGraphDump): LGraphDump {
-  const normalise = (node: unknown, graphLevel: boolean): unknown => {
+  const normalise = (node: unknown): unknown => {
     if (Array.isArray(node)) {
-      return node.map((child) => normalise(child, false));
+      return node.map(normalise);
     }
     if (node === null || typeof node !== 'object') {
       return node;
@@ -123,26 +123,24 @@ function comparable(dump: LGraphDump): LGraphDump {
     return Object.fromEntries(
       Object.entries(node as Obj).map(([key, value]) => [
         key,
-        key === 'properties' ? properties(value, graphLevel) : normalise(value, false),
+        key === 'properties' ? properties(value) : normalise(value),
       ]),
     );
   };
-  const properties = (value: unknown, graphLevel: boolean): unknown =>
-    Object.fromEntries(
-      Object.entries(value as Obj)
-        .filter(([id]) => !(graphLevel && ignoredProperties().has(id)))
-        .map(([id, v]) => [id, comparableValue(v)]),
-    );
+  const properties = (value: unknown): unknown =>
+    Object.fromEntries(Object.entries(value as Obj).map(([id, v]) => [id, comparableValue(v)]));
   return {
-    graphs: dump.graphs.map((graph) => normalise(graph, true) as LGraphDump['graphs'][number]),
+    graphs: dump.graphs.map((graph) => normalise(graph) as LGraphDump['graphs'][number]),
   };
 }
 
 /**
  * The 7a whole-graph comparison, when the row stores a full `dump` (step rows under 10 nodes); `[]` otherwise. Property
- * values are normalised (`comparableValue`), and the graph-level runtime objects (`ignoredProperties`) are ignored:
- * `processors`, which no recorded full dump holds, and `random` and `spacings`, which `dumpLGraph` encodes as the
- * recorder does but which this comparison does not read.
+ * values are normalised (`comparableValue`) and every property id is compared, the runtime objects of the graph too:
+ * `dumpLGraph` encodes `random` and `spacings` as the recorder does, and no recorded full dump holds `processors`, so
+ * one on the replayed graph is a difference. A change of the dump or the import that drops or adds a graph property
+ * therefore fails every suite that compares a full dump. A `{class}` value is compared by its simple name only, so a wrong
+ * package is no difference.
  */
 export function compareFullDump(actual: Expected, expected: Expected): Diff[] {
   if (expected.dump === undefined) {

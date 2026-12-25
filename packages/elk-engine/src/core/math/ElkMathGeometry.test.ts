@@ -7,7 +7,7 @@ import { KVector } from './KVector.js';
 const SIZE = 10;
 const rectAt = (x: number, y: number): ElkRectangle => new ElkRectangle(x, y, SIZE, SIZE);
 
-describe('shortestDistance (ElkMath.java:1255-1271)', () => {
+describe('shortestDistance (ElkMath.java:1257-1277)', () => {
   it('case 1: overlap on one axis returns the axis aligned gap', () => {
     expect(shortestDistance(rectAt(0, 0), rectAt(20, 0))).toBe(10);
   });

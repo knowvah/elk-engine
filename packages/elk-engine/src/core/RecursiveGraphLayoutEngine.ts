@@ -77,6 +77,13 @@ export class RecursiveGraphLayoutEngine implements IGraphLayoutEngine {
    * @param layoutGraph top-level node of the graph to be laid out.
    * @param testController an optional test controller if the layout run is performed as part of a unit test.
    * @param progressMonitor monitor to which progress of the layout algorithms is reported.
+   * @throws RangeError in three known cases ([details](https://elk-engine.knowvah.com/conformance#port-range-errors)).
+   *     A `randomSeed` set with `setProperty` that is not a safe integer ("Random seed 1.5 is not a safe integer"): Java
+   *     cannot hold one, because the option is an `Integer`; set an integer. A graph too deep for the stack ("Maximum
+   *     call stack size exceeded"), where Java throws `StackOverflowError`: shorten its longest path or nest fewer
+   *     levels. Firefox reports a stack that it exhausts itself as an `InternalError` instead. And `NETWORK_SIMPLEX`
+   *     node placement with port offsets above about 2^31 ("Invalid typed array length"), where Java throws
+   *     `NegativeArraySizeException`: use smaller coordinates.
    */
   layout(layoutGraph: ElkNode, progressMonitor: IElkProgressMonitor): void;
   layout(layoutGraph: ElkNode, testController: TestController | null, progressMonitor: IElkProgressMonitor): void;
@@ -147,7 +154,7 @@ export class RecursiveGraphLayoutEngine implements IGraphLayoutEngine {
     }
   }
 
-  /** The body of `layoutRecursively` for a node with children or inside self loops (Java `:152-439`). */
+  /** The body of `layoutRecursively` for a node with children or inside self loops (Java `:152-443`). */
   private layoutContent(
     layoutNode: ElkNode,
     testController: TestController | null,
@@ -239,7 +246,7 @@ export class RecursiveGraphLayoutEngine implements IGraphLayoutEngine {
     return nodeCount;
   }
 
-  /** The separate-children branch of `layoutRecursively` (Java `:219-414`); returns `nodeCount`. */
+  /** The separate-children branch of `layoutRecursively` (Java `:219-418`); returns `nodeCount`. */
   private layoutSeparateChildren(level: RecursionLevel): number {
     const { layoutNode, testController, progressMonitor, childrenInsideSelfLoops } = level;
     const nodeCount = layoutNode.getChildren().size();
@@ -260,7 +267,7 @@ export class RecursiveGraphLayoutEngine implements IGraphLayoutEngine {
     return nodeCount;
   }
 
-  /** The topdown layout of `layoutRecursively` (Java `:224-404`), in `RecursiveGraphLayoutEngineTopdown.ts` (M17). */
+  /** The topdown layout of `layoutRecursively` (Java `:224-408`), in `RecursiveGraphLayoutEngineTopdown.ts` (M17). */
   private layoutTopdown(level: RecursionLevel, nodeCount: number): void {
     const { layoutNode, algorithmData, testController, progressMonitor } = level;
     layoutTopdown(layoutNode, progressMonitor, nodeCount, (monitor) =>
@@ -268,7 +275,7 @@ export class RecursiveGraphLayoutEngine implements IGraphLayoutEngine {
     );
   }
 
-  /** The end of `layoutRecursively`: layout of the node itself and self loop handling (Java `:417-439`). */
+  /** The end of `layoutRecursively`: layout of the node itself and self loop handling (Java `:421-443`). */
   private layoutOwnContent(
     level: RecursionLevel,
     nodeCount: number,

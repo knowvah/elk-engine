@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import path from 'node:path';
@@ -27,6 +27,7 @@ import {
   caseOutputName,
   resolveOracleDir,
 } from './census.js';
+import { listAlgorithms, runsInHarness } from './oracle-algorithms.js';
 
 export type Tier = 'native' | 'retarget' | 'generated';
 export type Status = 'ok' | 'throws' | 'oracle-error' | 'timeout';
@@ -106,7 +107,6 @@ const SWEEP_DIR = 'sweep';
 const GENERATED_DIR_RELATIVE = path.join('test', 'corpus', 'generated');
 const GENERATED_EXTENSION = '.json';
 const STDERR_TAIL_BYTES = 4000;
-const MAX_BUFFER = 64 * 1024 * 1024;
 const EXIT_THROWS = 1;
 const FLAG_PLAN_ONLY = '--plan-only';
 const VALUE_FLAGS: readonly string[] = ['--filter', '--limit', '--shards', '--out'];
@@ -128,7 +128,7 @@ function planModel(m: CensusModel, algorithms: readonly string[], variants: read
   const model = { modelId: m.id, input: `${m.id}.${m.source}` };
   const native = variants.map((v) => makeCase('native', m.rootAlgorithm, v, model, false));
   const retarget = algorithms
-    .filter((a) => a !== m.rootAlgorithm)
+    .filter((a) => a !== m.rootAlgorithm && runsInHarness(a))
     .map((a) => makeCase('retarget', a, DEFAULT_VARIANT, model, true));
   return [...native, ...retarget];
 }
@@ -144,7 +144,8 @@ function planGenerated(g: GeneratedModel, algorithms: readonly string[], variant
 
 /**
  * Pure case plan (D2, D6, OR-1, refinements 3-4). Generated modelId is
- * `generated/<name>`, so its caseId is `generated/<alg>/<variant>/generated/<name>`.
+ * `generated/<name>`, so its caseId is `generated/<alg>/<variant>/generated/<name>`. The retarget tier leaves out the
+ * listed algorithms that the harness cannot run (`runsInHarness`, #256).
  */
 export function planCases(
   census: readonly CensusModel[],
@@ -159,6 +160,13 @@ export function planCases(
   ].sort((a, b) => compareStrings(a.caseId, b.caseId));
   const parseErrors = census.filter((m) => m.parse === 'error').map((m) => m.id);
   return { cases, parseErrors: parseErrors.sort(compareStrings) };
+}
+
+/** The stderr line that names what the retarget tier leaves out; empty when that is nothing. */
+export function retargetNotice(algorithms: readonly string[]): string {
+  const names = algorithms.filter((a) => !runsInHarness(a)).map(suffixOf);
+  if (names.length === 0) return '';
+  return `sweep: no retarget case for ${names.join(', ')}: the oracle harness cannot run them (#254)\n`;
 }
 
 /** Identity-hash tokens (`Object.toString`), replaced in outputs as D4 does in messages (D5 amendment). */
@@ -395,30 +403,18 @@ function prepareSweepDir(sweepDir: string): void {
   for (const sub of [SHARDS_DIR, RUN_A_DIR, RUN_B_DIR]) mkdirSync(path.join(sweepDir, sub), { recursive: true });
 }
 
-/** Runs every planned case twice across `shards` concurrent run.sh processes. */
+/** Runs every planned case twice across `shards` concurrent run.sh processes; replaces `ctx.sweepDir`. */
 export async function runSweep(
   ctx: SweepContext,
   cases: readonly PlannedCase[],
   shards: number,
 ): Promise<SweepRecord[]> {
+  if (cases.length === 0) throw new Error('the plan has no case; check --filter');
   prepareSweepDir(ctx.sweepDir);
   const parts = await Promise.all(shardCases(cases, shards).map((s, i) => executeShard(ctx, i, s)));
   rmSync(path.join(ctx.sweepDir, SHARDS_DIR), { recursive: true, force: true });
   rmSync(path.join(ctx.sweepDir, RUN_B_DIR), { recursive: true, force: true });
   return parts.flat().sort((a, b) => compareStrings(a.caseId, b.caseId));
-}
-
-function listAlgorithms(script: string): string[] {
-  const run = spawnSync(script, ['--list-algorithms'], {
-    encoding: 'utf8',
-    maxBuffer: MAX_BUFFER,
-  });
-  if (run.status !== 0) throw new Error(`run.sh --list-algorithms failed (${run.status}): ${run.stderr}`);
-  const parsed: unknown = JSON.parse(run.stdout);
-  if (!Array.isArray(parsed) || !parsed.every((a) => typeof a === 'string')) {
-    throw new Error(`Unexpected --list-algorithms output: ${run.stdout}`);
-  }
-  return parsed as string[];
 }
 
 function listGenerated(root: string): GeneratedModel[] {
@@ -447,6 +443,7 @@ function writeOutputs(sweepDir: string, records: readonly SweepRecord[], summary
 function buildPlan(root: string, opts: SweepOptions): Plan {
   const census = JSON.parse(readFileSync(path.join(root, COMMITTED_CENSUS_RELATIVE), 'utf8')) as Census;
   const algorithms = listAlgorithms(path.join(root, RUN_SCRIPT_RELATIVE)); // also compiles the harness once
+  process.stderr.write(retargetNotice(algorithms));
   const plan = planCases(census.models, algorithms, loadVariantNames(), listGenerated(root));
   return { ...plan, cases: selectCases(plan.cases, opts.filter, opts.limit) };
 }

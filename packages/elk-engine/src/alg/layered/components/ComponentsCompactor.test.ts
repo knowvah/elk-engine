@@ -33,8 +33,8 @@ const fullRows = (): LoopsRow[] =>
 const compactorRows: readonly LoopsRow[] = [...scenarioRows(), ...fullRows()];
 
 // ------------------------------------------------------------------------------------------------------------
-// W6 twin: `externalExtensions` (`HashMultimap<Direction, LEdge>`, Java :215) and the union extension's `edges`
-// (`Sets.newHashSet`, :296/:670) are identity-keyed and iterated (`getExternalEdges`); the twin reverses the edge set of
+// W6 twin: `externalExtensions` (`HashMultimap<Direction, LEdge>`, Java :236) and the union extension's `edges`
+// (`Sets.newHashSet`, :317/:691) are identity-keyed and iterated (`getExternalEdges`); the twin reverses the edge set of
 // every union extension right after `transformLGraph` built it.
 
 interface TwinStats {
@@ -99,7 +99,7 @@ describe('ComponentsCompactor (W6 reversal twin of the external extensions edge 
 });
 
 describe('ComponentsCompactorInternalExternalExtension', () => {
-  it('rejects an edge that touches no external port dummy (Java :737)', () => {
+  it('rejects an edge that touches no external port dummy (Java :758)', () => {
     const edge = new LEdge();
     const source = new LPort();
     source.setNode(new LNode(null));

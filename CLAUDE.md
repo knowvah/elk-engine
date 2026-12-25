@@ -5,7 +5,7 @@
 ## Mission
 
 A faithful TypeScript port of [Eclipse ELK](https://github.com/eclipse-elk/elk) (package `@knowvah/elk-engine`). The
-Java at `$ELK_SOURCE_DIR` (default `../elk`), pinned to commit `8bca22f4afa3371562d2f702d59929818f7f7b71` (AD-2), is
+Java at `$ELK_SOURCE_DIR` (default `../elk`), pinned to commit `6949e704e37c770ea3c08a9769451562286bf88b` (AD-2), is
 the **canonical specification**. The port is consumed as a library and must run in a browser.
 
 The repository is an npm-workspaces monorepo (AD-18): the engine is the package `packages/elk-engine/`, and the private
@@ -125,7 +125,7 @@ vectors (`tools/vectors/JavaVectors.java`).
 - **Zero runtime dependencies.** Dev dependencies must be EPL-2.0 compatible (no GPL-3.0-only).
 - **YAGNI, strictly**: add no APIs, options, or patterns the Java does not have. The public contract is the ElkGraph
   object model plus `ElkGraphUtil` factories; ELK JSON is an I/O adapter; idiomatic wrappers are a separate later layer
-  (AD-14). `src/java/*` is internal; `src/index.ts` exports the accepted surface (`docs/architecture/public-api.md`, 72 exports, frozen at 1.0.0): the Java-named model, engine, options and ELK JSON adapter, plus the one port-local async `layout(json, options?)` (N3 of `plans/npm-1-0-release/decisions.md`).
+  (AD-14). `src/java/*` is internal; `src/index.ts` exports the accepted surface (`docs/architecture/public-api.md`, 72 exports, frozen at 1.0.0): the Java-named model, engine, options and ELK JSON adapter, plus the one port-local async `layout(json, options?)` (N3 of `plans/npm-1-0-release/decisions.md`). `src/graphviz.ts` is the second entry, `@knowvah/elk-engine/graphviz`, with its own three exports (#247).
 - Architecture overview: [`docs/architecture/overview.md`](docs/architecture/overview.md).
   Conformance detail: [`docs/conformance.md`](docs/conformance.md).
 

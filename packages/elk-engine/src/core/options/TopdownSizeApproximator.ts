@@ -3,6 +3,7 @@ import type { ElkEdge } from '../../graph/ElkEdge.js';
 import { ElkGraphFactory } from '../../graph/ElkGraphFactory.js';
 import type { ElkNode } from '../../graph/ElkNode.js';
 import { IllegalArgumentException } from '../../java/lang/IllegalArgumentException.js';
+import { PROPERTY_RETURN_VALUE, unboxDouble } from '../../java/lang/Unbox.js';
 import type { AbstractLayoutProvider } from '../AbstractLayoutProvider.js';
 import type { LayoutAlgorithmData } from '../data/LayoutAlgorithmData.js';
 import { LayoutAlgorithmResolver } from '../data/LayoutAlgorithmResolver.js';
@@ -13,6 +14,9 @@ import { CoreOptions } from './CoreOptions.js';
 import { FixedLayouterOptions } from './FixedLayouterOptions.js';
 import type { ITopdownSizeApproximator } from './ITopdownSizeApproximator.js';
 import { TopdownSizeApproximatorUtil } from './TopdownSizeApproximatorUtil.js';
+
+/** `ElkNode.getProperty(IProperty)`, the null expression of a child area option that the layout did not set. */
+const ELK_NODE_PROPERTY = PROPERTY_RETURN_VALUE('org.eclipse.elk.graph.ElkNode');
 
 /** The body of an enum constant: `getSize` of the Java constant-specific class body. */
 type SizeFunction = (node: ElkNode) => KVector;
@@ -40,7 +44,11 @@ function copyHierarchyLevel(originalGraph: ElkNode): ElkNode {
     newChild.copyProperties(child);
     // set size according to microlayout or node count approximator
     const size = TopdownSizeApproximator.COUNT_CHILDREN.getSize(child);
-    newChild.setDimensions(Math.max(child.getWidth(), size.x), Math.max(child.getHeight(), size.y));
+    const minimum = child.getProperty(CoreOptions.NODE_SIZE_MINIMUM);
+    newChild.setDimensions(
+      Math.max(Math.max(child.getWidth(), size.x), minimum.x),
+      Math.max(Math.max(child.getHeight(), size.y), minimum.y),
+    );
     oldToNewNodeMap.set(child, newChild);
   }
   // copy edges, explicitly assuming no hyperedges here
@@ -94,8 +102,8 @@ function lookaheadLayoutSize(originalGraph: ElkNode): KVector {
     ElkUtil.computeChildAreaDimensions(node);
   }
 
-  const childAreaDesiredWidth = node.getProperty(CoreOptions.CHILD_AREA_WIDTH);
-  const childAreaDesiredHeight = node.getProperty(CoreOptions.CHILD_AREA_HEIGHT);
+  const childAreaDesiredWidth = unboxDouble(node.getProperty(CoreOptions.CHILD_AREA_WIDTH), ELK_NODE_PROPERTY);
+  const childAreaDesiredHeight = unboxDouble(node.getProperty(CoreOptions.CHILD_AREA_HEIGHT), ELK_NODE_PROPERTY);
 
   const childAreaDesiredAspectRatio = childAreaDesiredWidth / childAreaDesiredHeight;
 
@@ -148,22 +156,30 @@ function approximateChildSize(childNode: ElkNode): void {
   if (approximator !== null && childNode.getChildren().size() > 0) {
     const size = approximator.getSize(childNode);
     const padding = childNode.getProperty(CoreOptions.PADDING);
-    // never reuse the old size, always reset, otherwise calling layout multiple times leads to growing regions
+    const minimum = childNode.getProperty(CoreOptions.NODE_SIZE_MINIMUM);
     childNode.setDimensions(
-      Math.max(childNode.getWidth(), size.x + padding.left + padding.right),
-      Math.max(childNode.getHeight(), size.y + padding.top + padding.bottom),
+      Math.max(Math.max(childNode.getWidth(), minimum.x), size.x + padding.left + padding.right),
+      Math.max(Math.max(childNode.getHeight(), minimum.y), size.y + padding.top + padding.bottom),
     );
-  } else if (childNode.getChildren().size() !== 0) {
-    childNode.setDimensions(
-      childNode.getProperty(CoreOptions.TOPDOWN_HIERARCHICAL_NODE_WIDTH),
-      childNode.getProperty(CoreOptions.TOPDOWN_HIERARCHICAL_NODE_WIDTH) /
-        childNode.getProperty(CoreOptions.TOPDOWN_HIERARCHICAL_NODE_ASPECT_RATIO),
-    );
+  } else if (!childNode.getChildren().isEmpty()) {
+    const width = childNode.getProperty(CoreOptions.TOPDOWN_HIERARCHICAL_NODE_WIDTH);
+    const height = width / childNode.getProperty(CoreOptions.TOPDOWN_HIERARCHICAL_NODE_ASPECT_RATIO);
+    const minimum = childNode.getProperty(CoreOptions.NODE_SIZE_MINIMUM);
+    childNode.setDimensions(Math.max(width, minimum.x), Math.max(height, minimum.y));
   }
 }
 
 /** This approximator simply lays out the next level and sets its algorithm to fixed so that it is later skipped. */
 function layoutNextLevelSize(originalGraph: ElkNode): KVector {
+  if (originalGraph.hasProperty(CoreOptions.NODE_SIZE_MINIMUM)) {
+    const minSize = originalGraph.getProperty(CoreOptions.NODE_SIZE_MINIMUM);
+
+    originalGraph.setDimensions(
+      Math.max(originalGraph.getWidth(), minSize.x),
+      Math.max(originalGraph.getHeight(), minSize.y),
+    );
+  }
+
   // do size approximations for children
   for (const childNode of originalGraph.getChildren()) {
     approximateChildSize(childNode);

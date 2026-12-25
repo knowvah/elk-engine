@@ -33,7 +33,7 @@
     "rule": "js/redundant-assignment",
     "file": "src/alg/layered/compaction/CompactionTest.test.ts",
     "fingerprint": "53336ec0b9504746:1",
-    "reason": "Java-faithful (CLAUDE.md \"The Java Is Sacred\"): ported JUnit test: CompactionTest.java:587 has the same hitbox.x = hitbox.x."
+    "reason": "Java-faithful (CLAUDE.md \"The Java Is Sacred\"): ported JUnit test: CompactionTest.java:646 has the same hitbox.x = hitbox.x."
   },
   {
     "rule": "js/redundant-operation",

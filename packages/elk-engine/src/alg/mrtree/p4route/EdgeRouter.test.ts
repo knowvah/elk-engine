@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // Proof of EdgeRouter (mission 8a, T15): `process` from the recorded Untreeifyer stop to the recorded EdgeRouter stop for every
 // transition of the ref (bend points included), plus Java-traced hand cases
-// (EdgeRouter.java:77-95, 164-171, 391).
+// (EdgeRouter.java:79-97, 166-173, 393).
 import { describe, expect, it } from 'vitest';
 import { graphOf, replayStep, runOn } from '../../../../test/helpers/mrtree-processor-replay.js';
 import { Direction } from '../../../core/options/Direction.js';
@@ -52,7 +52,7 @@ describe('EdgeRouter.process against the recorded stops (acceptance)', () => {
 });
 
 describe('EdgeRouter hand cases', () => {
-  it('asks for LEVEL_COORDS, COMPACTION_PROC and GRAPH_BOUNDS_PROC before phase 4 (EdgeRouter.java:59-72)', () => {
+  it('asks for LEVEL_COORDS, COMPACTION_PROC and GRAPH_BOUNDS_PROC before phase 4 (EdgeRouter.java:61-74)', () => {
     const config = new EdgeRouter().getLayoutProcessorConfiguration(new TGraph());
     expect([...config.processorsBefore(TreeLayoutPhases.P4_EDGE_ROUTING)]).toEqual([
       IntermediateProcessorStrategy.LEVEL_COORDS,
@@ -70,13 +70,13 @@ describe('EdgeRouter hand cases', () => {
     expect(es[0]!.getBendPoints().size()).toBe(0);
   });
 
-  it('AVOID_OVERLAP without a root node throws NoSuchElementException (TreeUtil.getRoot, EdgeRouter.java:141)', () => {
+  it('AVOID_OVERLAP without a root node throws NoSuchElementException (TreeUtil.getRoot, EdgeRouter.java:143)', () => {
     const { g } = graphOf(2, [[0, 1]]);
     g.setProperty(MrTreeOptions.EDGE_ROUTING_MODE, EdgeRoutingMode.AVOID_OVERLAP);
     expect(() => runOn(new EdgeRouter(), g)).toThrow(NoSuchElementException);
   });
 
-  it('a node without label is a NullPointerException at the SUPER_ROOT check (EdgeRouter.java:391; D10: TypeError)', () => {
+  it('a node without label is a NullPointerException at the SUPER_ROOT check (EdgeRouter.java:393; D10: TypeError)', () => {
     const g = new TGraph();
     g.setProperty(MrTreeOptions.EDGE_ROUTING_MODE, EdgeRoutingMode.AVOID_OVERLAP);
     const root = new TNode(0, g);
@@ -85,7 +85,7 @@ describe('EdgeRouter hand cases', () => {
     expect(() => new EdgeRouter().process(g, new NullElkProgressMonitor())).toThrow(TypeError);
   });
 
-  it('avoidOverlapSpecialEdges on a graph without nodes throws NoSuchElementException (max().get(), EdgeRouter.java:169-171)', () => {
+  it('avoidOverlapSpecialEdges on a graph without nodes throws NoSuchElementException (max().get(), EdgeRouter.java:171-173)', () => {
     const g = new TGraph();
     const root = new TNode(0, g, 'n0');
     expect(() => avoidOverlapSpecialEdges(g, root, Direction.DOWN, 3, 0)).toThrow(NoSuchElementException);

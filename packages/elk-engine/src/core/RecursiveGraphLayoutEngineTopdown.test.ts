@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 /*
  * Branch tests of the topdown section of RecursiveGraphLayoutEngine (RecursiveGraphLayoutEngineTopdown.ts, M17), run
- * through the engine. Expected values are traced by hand from RecursiveGraphLayoutEngine.java `:224-404` with the
+ * through the engine. Expected values are traced by hand from RecursiveGraphLayoutEngine.java `:224-408` with the
  * Core.melk defaults (padding 12, hierarchical node width 150, aspect ratio 1.414, scale cap 1, content alignment top
  * left). The stubs are in test/helpers/layout-provider-stubs.ts.
  *
@@ -62,6 +62,25 @@ describe('topdown layout', () => {
   function positions(nodes: ElkNode[]): number[][] {
     return nodes.map((n) => [n.getX(), n.getY()]);
   }
+
+  // eclipse-elk/elk#1252; the values are the oracle's (`6949e704`)
+  it('gives an approximated child at least its minimum size, in width and in height', () => {
+    const root = topdownNode(graph(PLAIN), TopdownNodeTypes.ROOT_NODE, 500, 400);
+    const [wide, high] = [new KVector(400, 1), new KVector(1, 300)].map((minimum) => {
+      const child = node(root, PLAIN);
+      child.setProperty(CoreOptions.TOPDOWN_SIZE_APPROXIMATOR, TopdownSizeApproximator.COUNT_CHILDREN);
+      child.setProperty(CoreOptions.NODE_SIZE_MINIMUM, minimum);
+      leaves(child, 4);
+      return child;
+    }) as [ElkNode, ElkNode];
+
+    run(root);
+
+    expect(wide.getWidth()).toBe(400);
+    expect(wide.getHeight()).toBeCloseTo(236.16407355021218, PRECISION);
+    expect([high.getWidth(), high.getHeight()]).toEqual([324, 300]);
+    expect([root.getWidth(), root.getHeight()]).toEqual([424, 324]);
+  });
 
   it('pre-computes child sizes for a root node, lays it out first and sizes it to its child area', () => {
     const root = topdownNode(graph(PLAIN), TopdownNodeTypes.ROOT_NODE, 500, 400);

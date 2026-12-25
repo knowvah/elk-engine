@@ -69,6 +69,10 @@ export class ChangeAwareArrayList<E> implements Iterable<E> {
     return added.length > 0;
   }
 
+  /**
+   * @throws RangeError for an `index` outside `0..size()`, where Java throws `IndexOutOfBoundsException` (ruling of issue
+   *     #193). Compare the index with `size()` first.
+   */
   addAllAt(index: number, c: Iterable<E>): boolean {
     this.#modCount = Int32.add(this.#modCount, 1);
     this.#checkPositionIndex(index);
@@ -92,11 +96,19 @@ export class ChangeAwareArrayList<E> implements Iterable<E> {
     this.#list.length = 0;
   }
 
+  /**
+   * @throws RangeError for an `index` outside `0..size() - 1`, where Java throws `IndexOutOfBoundsException` (ruling of
+   *     issue #193). Compare the index with `size()` first.
+   */
   get(index: number): E {
     this.#checkElementIndex(index);
     return this.#list[index] as E;
   }
 
+  /**
+   * @throws RangeError for an `index` outside `0..size() - 1`, where Java throws `IndexOutOfBoundsException` (ruling of
+   *     issue #193). Compare the index with `size()` first.
+   */
   set(index: number, element: E): E {
     this.#modCount = Int32.add(this.#modCount, 1);
     this.#checkElementIndex(index);
@@ -105,12 +117,20 @@ export class ChangeAwareArrayList<E> implements Iterable<E> {
     return old;
   }
 
+  /**
+   * @throws RangeError for an `index` outside `0..size()`, where Java throws `IndexOutOfBoundsException` (ruling of issue
+   *     #193). Compare the index with `size()` first.
+   */
   addAt(index: number, element: E): void {
     this.#modCount = Int32.add(this.#modCount, 1);
     this.#checkPositionIndex(index);
     this.#list.splice(index, 0, element);
   }
 
+  /**
+   * @throws RangeError for an `index` outside `0..size() - 1`, where Java throws `IndexOutOfBoundsException` (ruling of
+   *     issue #193). Compare the index with `size()` first.
+   */
   removeAt(index: number): E {
     this.#modCount = Int32.add(this.#modCount, 1);
     this.#checkElementIndex(index);
@@ -144,12 +164,20 @@ export class ChangeAwareArrayList<E> implements Iterable<E> {
     return changed;
   }
 
+  /**
+   * @throws RangeError for an `index` outside `0..size() - 1`, where Java throws `IndexOutOfBoundsException` (ruling of
+   *     issue #193). Compare the index with `size()` first.
+   */
   #checkElementIndex(index: number): void {
     if (index < 0 || index >= this.#list.length) {
       throw new RangeError(`Index ${index} out of bounds for length ${this.#list.length}`);
     }
   }
 
+  /**
+   * @throws RangeError for an `index` outside `0..size()`, where Java throws `IndexOutOfBoundsException` (ruling of issue
+   *     #193). Compare the index with `size()` first.
+   */
   #checkPositionIndex(index: number): void {
     if (index < 0 || index > this.#list.length) {
       throw new RangeError(`Index: ${index}, Size: ${this.#list.length}`);

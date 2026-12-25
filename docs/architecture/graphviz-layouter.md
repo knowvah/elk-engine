@@ -6,7 +6,8 @@ How `org.eclipse.elk.alg.graphviz.layouter` ("ELK Layout Bridge for Graphviz") b
 (mission graphviz-layouter: issue #177 and items 1-3 of #178, which is #95 step 3). In ELK the bundle starts the
 Graphviz `dot` executable as a process. Here, a runner function that the caller supplies takes the place of the
 process (AD-17 point 2, #177 option 1). The five algorithms `org.eclipse.elk.graphviz.{dot,neato,fdp,twopi,circo}` are
-registered only when a runner is given. Nothing is exported from `src/index.ts` yet: the public entry point is #247.
+registered only when a runner is given. The public entry point is `@knowvah/elk-engine/graphviz` (`src/graphviz.ts`,
+#247); `src/index.ts` exports nothing of it.
 Decisions D0-D10 are `plans/graphviz-layouter/decisions.md`; what landed, and every departure, is journaled in
 `plans/graphviz-layouter/decision-journal.md`. The DOT language underneath is [graphviz-dot.md](graphviz-dot.md).
 Package status is in the [port map](port-map.md#alg-graphviz-layouter); measured conformance is in
@@ -37,7 +38,7 @@ export type GraphvizRunner = (dot: string, command: string) => string;
 | Part         | Contract (D2, as landed)                                                                                                                                                                                                                                                                                                                                                                                      |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Input        | `dot` is exactly what ELK writes to the process: `GraphvizDot.serialize(model)` (unformatted, not validated), which ends `}\n`, followed by one more `'\n'` (`GraphvizLayoutProvider.java:205`). It is data for Graphviz's standard input, never part of a command line                                                                                                                                       |
-| Command      | `command` is the `-K` value, `Command.toString()`: `dot`, `neato`, `fdp`, `twopi` or `circo`. ELK runs `dot -q -y -K<command>`; `-q -y` are fixed (`ARG_NOWARNINGS`, `ARG_INVERTYAXIS`). The type stays `string` (D2) until #247 decides the public surface                                                                                                                                                   |
+| Command      | `command` is the `-K` value, `Command.toString()`: `dot`, `neato`, `fdp`, `twopi` or `circo`. ELK runs `dot -q -y -K<command>`; `-q -y` are fixed (`ARG_NOWARNINGS`, `ARG_INVERTYAXIS`). The public type is `string` too: it can be narrowed to the five names later without breaking a runner (graphviz-entry D5)                                                                                            |
 | Output       | the runner returns, as a string, what `dot -q -y -K<command>` prints in its default output format (DOT with layout attributes). The runner must answer as that command line does: without `-y` the layout comes out mirrored, and `-q` keeps warnings off. The fixtures in `packages/elk-engine/tools/vectors/graphviz-layouter-output/` are reference answers                                                |
 | Failure      | the runner throws with a non-empty message. `GraphvizTool.run` turns it into `GraphvizException("Graphviz error: " + the first 512 characters of the message, cause)`; the `cause` is the throw itself, untruncated, and may carry stderr text or host paths, so do not forward it to an external client                                                                                                      |
 | Empty        | a throw whose message is empty counts as an empty error stream: no exception there, and an empty output for the checks of `readDotGraph`, whose "No output…" exception then carries the throw as its `cause` (port-local). A runner that returns `""` reaches "No output…" with no cause                                                                                                                      |
@@ -66,23 +67,26 @@ and `CircoOptions`. Each of those hands it to its factory, whose `create()` is
 - Nothing registers Graphviz by default: `LayoutMetaDataService.getInstance()` and `src/layout.ts` `allProviders()`
   are unchanged.
 - `LayoutMetaDataService.unload()` drops the registration with the service; register again on the new instance.
-- Registering a second `GraphvizMetaDataProvider` on the same service replaces the five algorithm entries, so the
-  last runner wins; the category listing keeps the first `LayoutAlgorithmData`
-  (`LayoutMetaDataService.assignAlgorithmsToCategories` adds an id only once).
+- Registering a second `GraphvizMetaDataProvider` on the same service replaces the five algorithm entries, but an
+  algorithm name that a layout has already used keeps its old runner: `getAlgorithmDataBySuffix` caches the entry by the
+  name it was asked for (`dot` and the full id are two names), and a registration does not clear that cache. This is ELK's behaviour (`LayoutMetaDataService.java:200, 236`,
+  [knowvah/elk#71](https://github.com/knowvah/elk/issues/71)), pinned in `src/graphviz.test.ts`. To change the runner,
+  call `LayoutMetaDataService.unload()` and register again. The category listing keeps the first `LayoutAlgorithmData`
+  in any case (`LayoutMetaDataService.assignAlgorithmsToCategories` adds an id only once).
 
 <!-- Code review: registering GraphvizMetaDataProvider twice replaces the
-algorithm entries in the service map, so the last runner wins, while
-category listings keep the first LayoutAlgorithmData
-(LayoutMetaDataService.assignAlgorithmsToCategories). Revisit if a consumer registers more
-than one runner on one service or #247 adds a public registration helper. -->
+algorithm entries in the service map only; see the bullet above for the two
+places that keep the first entry. Revisit if a consumer needs more than one
+runner on one service. There is no public registration helper: the ruling on
+the entry names three exports (graphviz-entry D8). -->
 
-- Where to import `GraphvizMetaDataProvider` and `GraphvizRunner` from is open (#247, `needs-ruling`). Today they are
-  internal modules under `packages/elk-engine/src/alg/graphviz/layouter/`, and the fitness test
-  `test/architecture/graphviz-unreachable.fitness.test.ts` keeps every module under `src/alg/graphviz/` out of the
-  import graph of `src/index.ts`.
-- The registration tests drive the engine (`RecursiveGraphLayoutEngine`) directly. `layout(json)` uses the same
-  singleton and only adds its providers to it (`ensureAlgorithmsRegistered`), so a provider registered first stays;
-  that path is read from the source, not tested.
+- `GraphvizMetaDataProvider`, `GraphvizException` and the type `GraphvizRunner` are imported from
+  `@knowvah/elk-engine/graphviz`, whose surface is in [public-api.md](public-api.md#the-graphviz-entry). The root entry
+  stays free of Graphviz code: the fitness test `test/architecture/graphviz-unreachable.fitness.test.ts` keeps every
+  module under `src/alg/graphviz/` out of the import graph of `src/index.ts`.
+- `layout(json)` uses the same singleton and only adds its providers to it (`ensureAlgorithmsRegistered`), so a provider
+  registered first stays. `src/graphviz.test.ts` tests that path, and `npm run pack:smoke` tests it on the packed
+  package, where the two entries are separate files that must share one registry.
 
 ## 3. If you see `Layout algorithm 'org.eclipse.elk.graphviz.<alg>' not found` {#not-found}
 
@@ -98,11 +102,21 @@ as the JVM does when the Graphviz provider is not loaded.
   `LayoutMetaDataService.getInstance().registerLayoutMetaDataProviders(new GraphvizMetaDataProvider(runner))`.
   Graphviz must actually run behind the runner (section 1); the end-to-end path over `@knowvah/dot-engine` is #178
   item 4 (section 11).
-- **Not yet possible from the published package.** `GraphvizMetaDataProvider` is not exported, so a consumer of
-  `@knowvah/elk-engine` cannot import it. The public import path, and the user-facing page that repeats this section,
-  wait on #247.
+- **From the published package**, the provider is imported from `@knowvah/elk-engine/graphviz` and
+  `LayoutMetaDataService` from `@knowvah/elk-engine`. The user-facing version of this section is
+  [the reference of the entry](https://elk-engine.knowvah.com/reference/graphviz/); its text is the module comment of
+  `src/graphviz.ts`.
 - `org.eclipse.elk.algorithm` is not inherited: set the Graphviz id on every compound node too, or a child level
-  resolves to the default `layered` (journal, T3 ELK facts).
+  resolves to the default `layered` (journal, T3 ELK facts). The exception is `dot` with `INCLUDE_CHILDREN`: a compound
+  child without an algorithm of its own is a cluster in its parent's run (`RecursiveGraphLayoutEngine.ts`,
+  `LayoutDotExporter.ts`).
+- The registration makes two short option names ambiguous, so they are ignored for every algorithm: `epsilon`
+  (`org.eclipse.elk.stress.epsilon`) and `layerSpacingFactor`
+  (`org.eclipse.elk.layered.edgeRouting.splines.sloppy.layerSpacingFactor`). `getOptionDataBySuffix` returns nothing for
+  a suffix with two matches, as in ELK. Longer names still work.
+- The DOT text can hold unescaped input: the exporter writes the `font.name` of an edge label as it is, as in ELK
+  (`DotExporter.java:538`, [knowvah/elk#72](https://github.com/knowvah/elk/issues/72)). The reference of the entry tells a
+  host with untrusted graphs what to do about it.
 
 Pinned by `GraphvizLayoutProvider.test.ts`, "Graphviz absent from the default registry (#177 ruling 3)": no
 `org.eclipse.elk.graphviz.*` id in `getInstance()`, and `layout(json)` rejects with the message above.

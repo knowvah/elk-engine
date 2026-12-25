@@ -271,6 +271,8 @@ function containsPoint(rect: ElkRectangle, p: KVector): boolean {
  * Calculates shortest distance between two axis aligned rectangles. If they intersect the returned distance
  * becomes negative. In the first case (overlap on one axis only) the result is the axis aligned distance
  * between the closest sides, in the other cases it is the euclidean distance between the closest corners.
+ * Rectangles that touch on one axis belong to the first case: their distance is the gap on the other axis,
+ * or 0 if they touch at their corners.
  *
  * @see org.eclipse.elk.core/src/org/eclipse/elk/core/math/ElkMath.java
  */
@@ -288,6 +290,10 @@ export function shortestDistance(r1: ElkRectangle, r2: ElkRectangle): number {
   if (fuzzyCompare(horzDist, 0, DOUBLE_EQ_EPSILON) > 0) {
     // case 2
     return Math.sqrt(vertDist * vertDist + horzDist * horzDist);
+  }
+  if (fuzzyCompare(vertDist, 0, DOUBLE_EQ_EPSILON) >= 0) {
+    // touching in x and apart (or touching) in y: case 1 with a horizontal distance of 0
+    return Math.max(vertDist, horzDist);
   }
   // case 3
   return -Math.sqrt(vertDist * vertDist + horzDist * horzDist);

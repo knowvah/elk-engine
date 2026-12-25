@@ -34,7 +34,7 @@ function fixture() {
 const sidesOf = (s: ElkMargin | ElkPadding): number[] => [s.getTop(), s.getRight(), s.getBottom(), s.getLeft()];
 
 describe('LGraphAdapter (oracle rows)', () => {
-  // oracle: site/lgraphAdapters/graph-adapter; LGraphAdapters.java:206-316 (LGraphAdapter)
+  // oracle: site/lgraphAdapters/graph-adapter; LGraphAdapters.java:208-318 (LGraphAdapter)
   it('adapts the layered nodes and passes size, volatile id and properties through', () => {
     const { s, named } = fixture();
     const ga = LGraphAdapters.adapt(s.g0);
@@ -55,7 +55,7 @@ describe('LGraphAdapter (oracle rows)', () => {
     expect(() => ga.setPosition(new KVector(1, 2))).toThrow('Not supported by LGraph');
   });
 
-  // oracle: site/lgraphAdapters/graph-adapter-transparent; LGraphAdapters.java:79
+  // oracle: site/lgraphAdapters/graph-adapter-transparent; LGraphAdapters.java:81
   it('a transparent north/south edge adapter shows the same nodes', () => {
     const { s, named } = fixture();
     expect(named(LGraphAdapters.adapt(s.g0, true).getNodes())).toEqual(['A', 'D', 'B', 'X']);
@@ -69,7 +69,7 @@ describe('LGraphAdapter (oracle rows)', () => {
     [true, true, ['A', 'C1', 'C2', 'C3', 'D', 'B', 'X'], ['A', 'C1', 'C2', 'C3', 'B', 'X'], []],
   ];
 
-  // oracle: site/lgraphAdapters/graph-adapter-filter-{all,normal,none}; LGraphAdapters.java:275-304
+  // oracle: site/lgraphAdapters/graph-adapter-filter-{all,normal,none}; LGraphAdapters.java:277-306
   it.each(FILTER_ROWS)(
     'nodes with transparent N/S edges %s and comments %s: the top and bottom comments follow their node',
     (northSouth, comments, all, normal, none) => {
@@ -111,7 +111,7 @@ describe('LNodeAdapter (oracle rows)', () => {
     ['X', [10, 10], [0, 0, 0, 0], [0, 0, 0, 0], false, ['X.out', 'X.in'], []],
   ];
 
-  // oracle: site/lgraphAdapters/node-adapters; LGraphAdapters.java:319-436 (LNodeAdapter)
+  // oracle: site/lgraphAdapters/node-adapters; LGraphAdapters.java:321-446 (LNodeAdapter)
   it('every node adapter passes the node values through and has no directly connected edges', () => {
     const { s, named } = fixture();
     const ga = LGraphAdapters.adapt(s.g0, true, true, () => true);
@@ -133,7 +133,7 @@ describe('LNodeAdapter (oracle rows)', () => {
     });
   });
 
-  // oracle: site/lgraphAdapters/node-adapters (A.after); LGraphAdapters.java:409-436
+  // oracle: site/lgraphAdapters/node-adapters (A.after); LGraphAdapters.java:419-446
   it('size, position, margin, padding and volatile id set through the adapter reach the node', () => {
     const { s } = fixture();
     const adapter = [...LGraphAdapters.adapt(s.g0, true, true, () => true).getNodes()][0]!;
@@ -150,7 +150,7 @@ describe('LNodeAdapter (oracle rows)', () => {
     expect(adapter.hasProperty(CoreOptions.DIRECTION)).toBe(false);
   });
 
-  // oracle: site/lgraphAdapters/node-adapter-standalone; LGraphAdapters.java:121
+  // oracle: site/lgraphAdapters/node-adapter-standalone; LGraphAdapters.java:123
   it('a standalone node adapter has no parent graph adapter but adapts its ports', () => {
     const { s, named } = fixture();
     const standalone = LGraphAdapters.adapt(s.a, true);
@@ -190,12 +190,12 @@ describe('LPortAdapter (oracle rows)', () => {
     expect(named(dummyPort.getIncomingEdges())).toEqual(dummyIncoming);
   }
 
-  // oracle: site/lgraphAdapters/port-adapters-plain; LGraphAdapters.java:440-566 (LPortAdapter)
+  // oracle: site/lgraphAdapters/port-adapters-plain; LGraphAdapters.java:450-576 (LPortAdapter)
   it('plain port adapters see their own edges; the port dummy keeps its incoming edge', () => {
     checkPorts(false, PLAIN, ['eXD']);
   });
 
-  // oracle: site/lgraphAdapters/port-adapters-transparent; LGraphAdapters.java:380-440 (port dummy edges)
+  // oracle: site/lgraphAdapters/port-adapters-transparent; LGraphAdapters.java:390-450 (port dummy edges)
   it('transparent port adapters show the port dummy edges at pn1 and hide them at the dummy', () => {
     const transparent = PLAIN.map((row): typeof row => [...row]);
     transparent[0] = ['NORTH', false, 'pn1.l', ['eXD'], ['eDX']];
@@ -204,7 +204,7 @@ describe('LPortAdapter (oracle rows)', () => {
 });
 
 describe('port, label and edge adapters (oracle rows)', () => {
-  // oracle: site/lgraphAdapters/port-adapters-plain (pn1.after); LGraphAdapters.java:485-497
+  // oracle: site/lgraphAdapters/port-adapters-plain (pn1.after); LGraphAdapters.java:495-507
   it('margin, position and size set through a port adapter reach the port', () => {
     const { s } = fixture();
     const port = [...[...LGraphAdapters.adapt(s.g0).getNodes()][0]!.getPorts()][0]!;
@@ -219,7 +219,7 @@ describe('port, label and edge adapters (oracle rows)', () => {
     expect(s.aPorts.pn1.getAnchor().x).toBe(4);
   });
 
-  // oracle: site/lgraphAdapters/label-and-edge-adapters; LGraphAdapters.java:569-625
+  // oracle: site/lgraphAdapters/label-and-edge-adapters; LGraphAdapters.java:579-635
   it('label adapters pass text, side and shape through; edge adapters adapt the edge labels', () => {
     const { s, named } = fixture();
     const nodeAdapter = [...LGraphAdapters.adapt(s.g0).getNodes()][0]!;
@@ -293,7 +293,7 @@ describe('sortPortList and the port comparator (oracle rows)', () => {
     return node.getPorts().map((p) => byPort.get(p)!);
   }
 
-  // oracle: site/lgraphAdapters/sortPortList; LGraphAdapters.java:390-402
+  // oracle: site/lgraphAdapters/sortPortList; LGraphAdapters.java:400-412
   it.each([
     [PortConstraints.FIXED_ORDER, CLOCKWISE_ORDER],
     [PortConstraints.FIXED_POS, CLOCKWISE_ORDER],
@@ -303,7 +303,7 @@ describe('sortPortList and the port comparator (oracle rows)', () => {
     expect(sortedOrder(constraints)).toEqual(order);
   });
 
-  // oracle: site/lgraphAdapters/sortPortList (U.sort); LGraphAdapters.java:639
+  // oracle: site/lgraphAdapters/sortPortList (U.sort); LGraphAdapters.java:649
   it('sorting ports of an undefined side throws IllegalStateException', () => {
     const node = addNode(new LGraph());
     node.setProperty(LayeredOptions.PORT_CONSTRAINTS, PortConstraints.FIXED_ORDER);
@@ -331,7 +331,7 @@ describe('sortPortList and the port comparator (oracle rows)', () => {
     ['i3', PortSide.EAST, 0, 7, 2],
   ];
 
-  // oracle: site/lgraphAdapters/portComparator; LGraphAdapters.java:637-700 (PortComparator)
+  // oracle: site/lgraphAdapters/portComparator; LGraphAdapters.java:647-710 (PortComparator)
   it.each([
     ['n1', 'n2', -1],
     ['n2', 'n1', 1],
@@ -373,7 +373,7 @@ describe('sortPortList and the port comparator (oracle rows)', () => {
     const [u1, u2] = [new LPort(), new LPort()];
     u1.setNode(node);
     u2.setNode(node);
-    // oracle: site/lgraphAdapters/portComparator (compare.u1.u2); LGraphAdapters.java:639
+    // oracle: site/lgraphAdapters/portComparator (compare.u1.u2); LGraphAdapters.java:649
     expect(() => LGraphAdapters.DEFAULT_PORTLIST_SORTER.compare(u1, u2)).toThrow(IllegalStateException);
     expect(() => LGraphAdapters.DEFAULT_PORTLIST_SORTER.compare(u1, u2)).toThrow('Port side is undefined');
   });

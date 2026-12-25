@@ -131,10 +131,12 @@ function saturateInt(x: number): number {
 
 /**
  * `Math.round(double)` for results that fit a JS safe integer. Java returns
- * `long`; a `number` cannot hold the full range, so this throws `RangeError`
- * when the exact result lies outside the safe-integer range. Use
- * {@link roundToLong} for the full saturating `long` range.
+ * `long`; a `number` cannot hold the full range.
  *
+ * @throws RangeError when the rounded value lies outside the safe-integer range
+ *     (a magnitude above 2^53 - 1, or an infinity). Java returns the `long`,
+ *     saturated at its bounds. Use {@link roundToLong} for the full `long`
+ *     range, or keep the coordinates that reach this call below 2^53.
  * @see https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html#round(double)
  */
 export function round(x: number): number {

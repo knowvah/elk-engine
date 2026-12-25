@@ -19,6 +19,7 @@ import { ForceMetaDataProvider } from '../../src/alg/force/options/ForceMetaData
 import { ForceOptions } from '../../src/alg/force/options/ForceOptions.js';
 import { StressMetaDataProvider } from '../../src/alg/force/options/StressMetaDataProvider.js';
 import { StressOptions } from '../../src/alg/force/options/StressOptions.js';
+import { GraphvizMetaDataProvider } from '../../src/alg/graphviz/layouter/GraphvizMetaDataProvider.js';
 import { MrTreeMetaDataProvider } from '../../src/alg/mrtree/options/MrTreeMetaDataProvider.js';
 import { RadialMetaDataProvider } from '../../src/alg/radial/options/RadialMetaDataProvider.js';
 import { RectPackingMetaDataProvider } from '../../src/alg/rectpacking/options/RectPackingMetaDataProvider.js';
@@ -49,7 +50,11 @@ const DISCO_ID = 'org.eclipse.elk.disco';
 const EXPECTED_COUNTS: Readonly<Record<string, number>> = { [FORCE_ID]: 15, [STRESS_ID]: 10, [DISCO_ID]: 20 };
 const EXPECTED_TOTAL = 45;
 const DEFAULT_ID = 'disco--default';
-const NO_OP_PREFIXES: readonly string[] = ['disco--lowLevelSort-', 'disco--highLevelSort-', 'disco--traversalStrategy-'];
+const NO_OP_PREFIXES: readonly string[] = [
+  'disco--lowLevelSort-',
+  'disco--highLevelSort-',
+  'disco--traversalStrategy-',
+];
 const EXPECTED_NO_OPS = 12;
 
 function readJson(file: string): unknown {
@@ -81,8 +86,7 @@ const IDENTITY_NEUTRAL = '<identity toString>';
  * yet (mission 8c), so it names it `iterations`. Per entry: the key the ref has and the key the TS export has. The test fails once
  * the TS export names the ref's key, so the row must then be removed.
  */
-const SUFFIX_DIFFERENCES: Readonly<Record<string, { readonly ref: string; readonly actual: string }>> = {
-};
+const SUFFIX_DIFFERENCES: Readonly<Record<string, { readonly ref: string; readonly actual: string }>> = {};
 
 type LayoutOptions = Record<string, unknown>;
 
@@ -143,6 +147,9 @@ describe('force, stress and disco goldens (AD-4, FD2)', () => {
       new SporeMetaDataProvider(),
       new TopdownpackingMetaDataProvider(),
       new VertiFlexMetaDataProvider(),
+      // Its `epsilon` makes the suffix of `org.eclipse.elk.stress.epsilon` ambiguous, so the oracle names it
+      // `stress.epsilon`. No entry runs a Graphviz layout, so the runner is never called.
+      new GraphvizMetaDataProvider(() => ''),
     );
   });
 
@@ -197,19 +204,23 @@ describe('force, stress and disco goldens (AD-4, FD2)', () => {
     expect(result.ok).toBe(true);
   });
 
-  it('the 12 no-op disco goldens lay out exactly as disco--default (upstream no-op, issue #69)', { timeout: 60_000 }, () => {
-    expect(noOpEntries).toHaveLength(EXPECTED_NO_OPS);
-    const defaultEntry = entries.find((e) => e.id === DEFAULT_ID);
-    expect(defaultEntry?.id).toBe(DEFAULT_ID);
-    if (defaultEntry === undefined) return;
-    const defaultLayout = layout(defaultEntry) as { children?: unknown; edges?: unknown };
-    for (const entry of noOpEntries) {
-      const noOp = layout(entry) as { children?: unknown; edges?: unknown };
-      expect({ id: entry.id, children: noOp.children, edges: noOp.edges }).toEqual({
-        id: entry.id,
-        children: defaultLayout.children,
-        edges: defaultLayout.edges,
-      });
-    }
-  });
+  it(
+    'the 12 no-op disco goldens lay out exactly as disco--default (upstream no-op, issue #69)',
+    { timeout: 60_000 },
+    () => {
+      expect(noOpEntries).toHaveLength(EXPECTED_NO_OPS);
+      const defaultEntry = entries.find((e) => e.id === DEFAULT_ID);
+      expect(defaultEntry?.id).toBe(DEFAULT_ID);
+      if (defaultEntry === undefined) return;
+      const defaultLayout = layout(defaultEntry) as { children?: unknown; edges?: unknown };
+      for (const entry of noOpEntries) {
+        const noOp = layout(entry) as { children?: unknown; edges?: unknown };
+        expect({ id: entry.id, children: noOp.children, edges: noOp.edges }).toEqual({
+          id: entry.id,
+          children: defaultLayout.children,
+          edges: defaultLayout.edges,
+        });
+      }
+    },
+  );
 });

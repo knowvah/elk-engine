@@ -13,7 +13,8 @@
     "skipLibCheck": false,
     "types": ["node"],
     "paths": {
-      "@knowvah/elk-engine": ["./src/index.ts"]
+      "@knowvah/elk-engine": ["./src/index.ts"],
+      "@knowvah/elk-engine/graphviz": ["./src/graphviz.ts"]
     }
   },
   "include": ["src/**/*", "test/**/*", "tools/**/*.ts"]

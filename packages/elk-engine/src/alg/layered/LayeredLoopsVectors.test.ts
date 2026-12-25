@@ -52,7 +52,7 @@ describe('layered-loops rows', () => {
   });
 
   it('has the recorded row counts per group', () => {
-    expect(header.rowCounts).toEqual({ full: 731, models: 307, scenarios: 525, sites: header.rowCounts['sites'] });
+    expect(header.rowCounts).toEqual({ full: 733, models: 307, scenarios: 525, sites: header.rowCounts['sites'] });
     for (const group of LOOPS_ROW_GROUPS) {
       expect(rowsByGroup(group, rows).length).toBe(header.rowCounts[group]);
     }

@@ -46,4 +46,6 @@
 - **Finding**: `test/corpus/phase-sweep.test.ts` ran into its 900 s limit while it logged `mismatches=0`. The file alone then passed
   in 203 s, and so did a full rerun.
 - **Impact**: check `uptime` and the `mismatches` line before reading this timeout as a defect. Rerun; do not raise the limit.
+- **Update (2026-12-19, #236)**: the sweep is now the four files `test/corpus/phase-sweep-<n>.test.ts`, each with the 900 s limit. The
+  advice to rerun still holds for the other limits (`CONTRIBUTING.md`).
 - **Confidence**: High (one occurrence)

@@ -4,10 +4,9 @@
 //   tsx tools/release/pack-smoke.ts
 //       build, `npm pack`, check the file list, install the tarball offline into a clean project, import it, then
 //       `layout` the first documentation example's input there and compare the output with its oracle ref at 1e-6
-//       (AD-4).
-//   tsx tools/release/pack-smoke.ts --entry <file>
-//       the same, with the tarball's dist/index.js replaced by an esbuild bundle of <entry> built with the flags of
-//       the `build:js` script, before the same checks.
+//       (AD-4). Then, in both import orders, register a Graphviz runner through `@knowvah/elk-engine/graphviz`, lay out
+//       through the root and check the report (`graphviz-smoke.ts`): the two entries must share one registry (#247).
+//       Last, type-check the example of `src/graphviz.ts` against the installed declarations of both entries.
 //
 // Everything is written under os.tmpdir(), apart from dist/ by the build. The scratch directory is removed on success
 // and kept, with its path printed, on failure.
@@ -16,7 +15,19 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import os from 'node:os';
 import path from 'node:path';
 import { compareLayout, formatDiffs } from '../../test/golden/compare-json.js';
-import { checkPackContents, parsePackJson } from './pack-contents.js';
+import { REPO_ROOT } from '../repo-root.js';
+import {
+  FLAT_BASIC,
+  graphvizEdgeProblems,
+  graphvizProblems,
+  IMPORT_ORDERS,
+  moduleExample,
+  RUNNER_FAILURE,
+  SMOKE_ROW_ID,
+  smokeRow,
+  type RecordedRow,
+} from './graphviz-smoke.js';
+import { checkPackContents, isRecord, missingExportTargets, parsePackJson } from './pack-contents.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const PACKAGE_NAME = '@knowvah/elk-engine';
@@ -24,12 +35,18 @@ const BUILD_TIMEOUT_MS = 120_000;
 const NPM_TIMEOUT_MS = 60_000;
 const NODE_TIMEOUT_MS = 30_000;
 const MAX_BUFFER = 64 * 1024 * 1024;
-const ENTRY_FLAG = '--entry';
-const BUILD_JS_SCRIPT = 'build:js';
-const BUILD_JS_ENTRY = 'src/index.ts';
-const BUILD_JS_OUTFILE = '--outfile=dist/index.js';
-const BUNDLE_RELATIVE = path.join('dist', 'index.js');
 const CONSUMER_SCRIPT = 'consumer-layout.mjs';
+const GRAPHVIZ_CONSUMER_SCRIPT = 'consumer-graphviz.mjs';
+const GRAPHVIZ_INPUT = 'flat-basic.json';
+const GRAPHVIZ_REF = path.join('test', 'golden', 'refs', 'java', 'graphviz-layouter.json');
+const GRAPHVIZ_ENTRY = path.join('src', 'graphviz.ts');
+const EXAMPLE_FILE = 'graphviz-example.ts';
+/** The module resolutions under which TypeScript reads `exports`; `node10` does not, and cannot see the subpath. */
+const RESOLUTIONS = [
+  { module: 'nodenext', moduleResolution: 'nodenext' },
+  { module: 'esnext', moduleResolution: 'bundler' },
+] as const;
+const VECTORS_DIR = path.join('tools', 'vectors');
 const EXAMPLES_MANIFEST = path.join('test', 'golden', 'examples.json');
 const EXAMPLES_INPUTS = path.join('test', 'golden', 'examples-inputs');
 const EXAMPLES_REFS = path.join('test', 'golden', 'refs', 'elk-examples');
@@ -52,13 +69,25 @@ function step(message: string): void {
   console.error(`pack-smoke: ${message}`);
 }
 
-/** `npm pack` of the package at `packageDir` into `destination`, with its file list checked. Returns the tarball. */
-function packAndCheck(packageDir: string, destination: string): string {
+function readText(relative: string): string {
+  return readFileSync(path.join(ROOT, relative), 'utf8');
+}
+
+function readJson(relative: string): unknown {
+  try {
+    return JSON.parse(readText(relative));
+  } catch (error) {
+    throw new SmokeFailure(`${relative}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+}
+
+/** `npm pack` of the package into `destination`, with its file list checked. Returns the tarball. */
+function packAndCheck(destination: string): string {
   mkdirSync(destination, { recursive: true });
-  const pack = parsePackJson(
-    run('npm', ['pack', '--json', '--pack-destination', destination], packageDir, NPM_TIMEOUT_MS),
-  );
-  const problems = checkPackContents(pack.files);
+  const pack = parsePackJson(run('npm', ['pack', '--json', '--pack-destination', destination], ROOT, NPM_TIMEOUT_MS));
+  const manifest = readJson('package.json');
+  const exportsMap = isRecord(manifest) ? manifest['exports'] : undefined;
+  const problems = [...checkPackContents(pack.files), ...missingExportTargets(exportsMap, pack.files)];
   if (problems.length > 0) {
     throw new SmokeFailure(`tarball contents (${String(pack.files.length)} files):\n  ${problems.join('\n  ')}`);
   }
@@ -83,39 +112,12 @@ function importInCleanProcess(consumerDir: string): readonly string[] {
   return names;
 }
 
-/** The esbuild command line of the `build:js` script, with the entry and the outfile replaced. */
-function bundleArgs(entry: string, outfile: string): string[] {
-  const manifest = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as {
-    scripts: Record<string, string>;
-  };
-  const [tool, ...args] = (manifest.scripts[BUILD_JS_SCRIPT] ?? '').split(' ');
-  if (tool !== 'esbuild' || !args.includes(BUILD_JS_ENTRY) || !args.includes(BUILD_JS_OUTFILE)) {
-    throw new SmokeFailure(`package.json "${BUILD_JS_SCRIPT}" is not the esbuild line this tool rewrites`);
-  }
-  return args.map((arg) => {
-    if (arg === BUILD_JS_ENTRY) return entry;
-    return arg === BUILD_JS_OUTFILE ? `--outfile=${outfile}` : arg;
-  });
-}
-
-/** Unpacks `tarball` into `scratch/package` and replaces its bundle with one built from `entry`; returns that dir. */
-function repackageWithEntry(tarball: string, entry: string, scratch: string): string {
-  run('tar', ['-xzf', tarball, '-C', scratch], scratch, NPM_TIMEOUT_MS);
-  const packageDir = path.join(scratch, 'package');
-  const outfile = path.join(packageDir, BUNDLE_RELATIVE);
-  run(path.join(ROOT, 'node_modules', '.bin', 'esbuild'), bundleArgs(entry, outfile), ROOT, BUILD_TIMEOUT_MS);
-  step(`bundled ${entry} into the scratch package as ${BUNDLE_RELATIVE}`);
-  return packageDir;
-}
-
 /** The first documentation example: its input twin and its oracle ref. */
 function firstExample(): { id: string; input: string; ref: unknown } {
-  const manifest = JSON.parse(readFileSync(path.join(ROOT, EXAMPLES_MANIFEST), 'utf8')) as {
-    golden: { id: string; path: string }[];
-  };
+  const manifest = readJson(EXAMPLES_MANIFEST) as { golden: { id: string; path: string }[] };
   const first = manifest.golden[0];
   if (first === undefined) throw new SmokeFailure(`${EXAMPLES_MANIFEST} lists no example`);
-  const ref: unknown = JSON.parse(readFileSync(path.join(ROOT, EXAMPLES_REFS, `${first.id}.json`), 'utf8'));
+  const ref = readJson(path.join(EXAMPLES_REFS, `${first.id}.json`));
   return { id: first.id, input: path.join(ROOT, EXAMPLES_INPUTS, first.path), ref };
 }
 
@@ -131,45 +133,82 @@ function layoutInCleanProcess(consumerDir: string): void {
   step(`laid out ${example.id} in a clean process: equals the oracle ref at 1e-6`);
 }
 
-function parseEntry(argv: readonly string[]): string | undefined {
-  const at = argv.indexOf(ENTRY_FLAG);
-  if (at === -1) {
-    if (argv.length > 0) throw new SmokeFailure(`unknown argument '${argv[0] ?? ''}' (usage: [${ENTRY_FLAG} <file>])`);
-    return undefined;
-  }
-  const entry = argv[at + 1];
-  if (entry === undefined || argv.length !== 2) throw new SmokeFailure(`${ENTRY_FLAG} needs exactly one file`);
-  return entry;
+/** The recorded row that the Graphviz consumer replays, with the file of Graphviz's answer. */
+function recordedRow(): { row: RecordedRow; answer: string } {
+  const row = smokeRow(readText(GRAPHVIZ_REF));
+  const file = row.calls[0]?.fixture?.file;
+  if (typeof file !== 'string') throw new SmokeFailure(`${GRAPHVIZ_REF} has no replay ${SMOKE_ROW_ID}`);
+  return { row, answer: path.join(ROOT, VECTORS_DIR, file) };
 }
 
-function rehearse(entry: string | undefined, scratch: string): void {
+/** Registers a runner through `/graphviz` and lays out through the root, in a fresh process per import order. */
+function graphvizInCleanProcess(consumerDir: string): void {
+  const { row, answer } = recordedRow();
+  copyFileSync(
+    path.join(import.meta.dirname, GRAPHVIZ_CONSUMER_SCRIPT),
+    path.join(consumerDir, GRAPHVIZ_CONSUMER_SCRIPT),
+  );
+  writeFileSync(path.join(consumerDir, GRAPHVIZ_INPUT), JSON.stringify(FLAT_BASIC));
+  for (const order of IMPORT_ORDERS) {
+    step(`checking ${PACKAGE_NAME}/graphviz against ${PACKAGE_NAME} (${order})`);
+    const args = [GRAPHVIZ_CONSUMER_SCRIPT, GRAPHVIZ_INPUT, answer, order, RUNNER_FAILURE];
+    const stdout = run('node', args, consumerDir, NODE_TIMEOUT_MS);
+    const reportFile = path.join(consumerDir, `graphviz-report-${order}.json`);
+    writeFileSync(reportFile, stdout);
+    const report: unknown = JSON.parse(stdout);
+    const graph = isRecord(report) ? report['graph'] : undefined;
+    const problems = [...graphvizProblems(row, report), ...graphvizEdgeProblems(row, graph)];
+    if (problems.length > 0) {
+      const lines = [...problems, `the whole report: ${reportFile}`];
+      throw new SmokeFailure(`${PACKAGE_NAME}/graphviz (${order}):\n  ${lines.join('\n  ')}`);
+    }
+    step(`one registry, one GraphvizException; the layout equals ${SMOKE_ROW_ID} at 1e-6`);
+  }
+}
+
+/** Type-checks the published example of the Graphviz entry against the installed declarations, those included. */
+function typeCheckInCleanProject(consumerDir: string): void {
+  writeFileSync(path.join(consumerDir, EXAMPLE_FILE), moduleExample(readText(GRAPHVIZ_ENTRY)));
+  const modules = path.join(REPO_ROOT, 'node_modules');
+  const common = ['--noEmit', '--strict', '--target', 'es2023', '--typeRoots', path.join(modules, '@types')];
+  for (const { module, moduleResolution } of RESOLUTIONS) {
+    const args = [...common, '--types', 'node', '--module', module, '--moduleResolution', moduleResolution];
+    try {
+      run(path.join(modules, '.bin', 'tsc'), [...args, EXAMPLE_FILE], consumerDir, BUILD_TIMEOUT_MS);
+    } catch (error) {
+      const output = isRecord(error) ? String(error['stdout'] ?? '') : '';
+      throw new SmokeFailure(`the example of ${GRAPHVIZ_ENTRY} (${moduleResolution}):\n${output}`, { cause: error });
+    }
+    step(`type-checked the example of ${GRAPHVIZ_ENTRY} against the tarball (${moduleResolution})`);
+  }
+}
+
+function rehearse(scratch: string): void {
   step('npm run build');
   run('npm', ['run', 'build'], ROOT, BUILD_TIMEOUT_MS);
-  let tarball = packAndCheck(ROOT, path.join(scratch, 'packed'));
-  if (entry !== undefined) {
-    tarball = packAndCheck(repackageWithEntry(tarball, entry, scratch), path.join(scratch, 'repacked'));
-  }
+  const tarball = packAndCheck(path.join(scratch, 'packed'));
   const consumerDir = path.join(scratch, 'consumer');
   installInCleanProject(tarball, consumerDir);
   importInCleanProcess(consumerDir);
   layoutInCleanProcess(consumerDir);
+  graphvizInCleanProcess(consumerDir);
+  typeCheckInCleanProject(consumerDir);
 }
 
 function main(): void {
-  let entry: string | undefined;
-  try {
-    entry = parseEntry(process.argv.slice(2));
-  } catch (error) {
-    console.error(`pack-smoke: ${error instanceof Error ? error.message : String(error)}`);
+  const [unknownArgument] = process.argv.slice(2);
+  if (unknownArgument !== undefined) {
+    console.error(`pack-smoke: unknown argument '${unknownArgument}' (it takes none)`);
     process.exitCode = 2;
     return;
   }
   const scratch = mkdtempSync(path.join(os.tmpdir(), 'elk-engine-pack-smoke-'));
   try {
-    rehearse(entry, scratch);
+    rehearse(scratch);
   } catch (error) {
     console.error(`pack-smoke: FAILED; files kept in ${scratch}`);
-    console.error(error instanceof Error ? error.message : error);
+    // A failed check says what is wrong; anything else is unexpected, so its stack and cause are printed too.
+    console.error(error instanceof SmokeFailure ? error.message : error);
     process.exitCode = 1;
     return;
   }

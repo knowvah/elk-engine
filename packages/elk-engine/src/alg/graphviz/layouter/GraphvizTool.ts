@@ -153,6 +153,18 @@ function errorText(exception: unknown): string {
 }
 
 /**
+ * Port-local, no Java counterpart: observes the promise of an async runner, whose answer `run` has already refused.
+ * Without a handler its later rejection would be unhandled, which ends a Node.js process by default.
+ *
+ * @param output what the runner returned instead of a string
+ */
+function ignoreRejection(output: unknown): void {
+  Promise.resolve(output).catch(() => {
+    // Dropped on purpose: the caller has the GraphvizException that names the broken contract.
+  });
+}
+
+/**
  * Handler for accessing Graphviz, here through an injected runner in place of a separate process (AD-17 point 2,
  * mission graphviz-layouter D2/D3).
  *
@@ -222,6 +234,7 @@ export class GraphvizTool {
       output = '';
     }
     if (typeof output !== 'string') {
+      ignoreRejection(output);
       throw new GraphvizException(
         `The Graphviz runner must return a string synchronously, but returned ${output === null ? 'null' : typeof output}.`,
       );

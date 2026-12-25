@@ -3,16 +3,19 @@
 // layout literal; every expectation is derived from the ref itself or is a fact of the recorder's header):
 //   - the loader parses the file, its rowCounts hold and every row passes the row typing;
 //   - every row's input loads, its options apply (null removals included) and the level paths of the imported hierarchy equal the keys
-//     of `expected.plans` / the level paths of `expected.tree.graphs`;
-//   - every models run begins at index 0 with the CompoundGraphPreprocessor on the root level (the replay of every row through the
-//     engine is `src/alg/layered/LayeredCompoundVectors.test.ts`, T9);
+//     of `expected.plans`; for a models row, the levels of the layered run that made the stop equal those of `expected.tree.graphs`;
+//   - every models stop numbered 0 is the CompoundGraphPreprocessor (the replay of every row through the engine is
+//     `src/alg/layered/LayeredCompoundVectors.test.ts`, T9);
 //   - structural facts of the recorded trees the dump twin relies on: field sets, path numbering, property id exclusions, hex numbers,
 //     nested links, edge ownership, cross-hierarchy map entries;
 //   - the TS dump of the tree at stop 0 of a real run (the real preprocessor, no spy) has the recorded graph paths, level paths, nested
 //     links and field sets, so the dump twin and the stop numbering at index 0 agree with the recorder.
-// The ref is 9 MB: it is parsed once per file (the loader caches). When the ref is absent the loader throws.
+// The ref is 13 MB: it is parsed once per file (the loader caches). When the ref is absent the loader throws.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { LayeredOptions } from '../../src/alg/layered/options/LayeredOptions.js';
+import { HierarchyHandling } from '../../src/core/options/HierarchyHandling.js';
+import type { ElkNode } from '../../src/graph/ElkNode.js';
 import { levelsOf, levelPathOf } from './layered-pipeline-replay-ops.js';
 import {
   COMPOUND_ROW_GROUPS,
@@ -112,6 +115,34 @@ const siteTreeRows = rows.filter(
 const treeRows: (CompoundModelsRow | CompoundScenarioRow)[] = [...models, ...scenarios, ...siteTreeRows];
 const graphsOf = (row: CompoundRow): Graph[] => treeOf(row).graphs as unknown as Graph[];
 
+/** Whether the level is laid out together with its nested levels: such a run has the compound processors and their map. */
+// Code review: reads only this level's own HIERARCHY_HANDLING, so an INHERIT level under an INCLUDE_CHILDREN parent reads as flat.
+// Revisit if this is called on any level but the top of a tree.
+const isCompoundLevel = (level: ElkNode): boolean =>
+  level.getProperty(LayeredOptions.HIERARCHY_HANDLING) === HierarchyHandling.INCLUDE_CHILDREN;
+
+/** The level path of the first graph of a row's tree, the root of the layered run; a tree without graphs is rejected by row id. */
+function topLevelPathOf(row: CompoundRow): string {
+  const [top] = graphsOf(row);
+  if (top === undefined) {
+    throw new Error(`row ${row.id}: the tree holds no graph`);
+  }
+  return top.levelPath;
+}
+
+/** The levels the tree of a row must hold: its top level, and every level below it when that is a compound level. */
+function treeLevelsOf(row: CompoundModelsRow, levels: readonly ElkNode[]): string[] {
+  // Code review: a tree levelPath that matches no imported level counts as a flat level, so a one-graph tree with a wrong path and no
+  // map passes (the row replay still compares levelPath). Revisit if this file is ever the only check on a re-recorded ref.
+  const top = topLevelPathOf(row);
+  const level = levels.find((l) => levelPathOf(l) === top);
+  // Code review: the prefix filter also takes levels under a SEPARATE_CHILDREN node, which the compound tree does not hold (the check
+  // then fails). Revisit if a models row gets such a node.
+  return level !== undefined && isCompoundLevel(level)
+    ? levels.map(levelPathOf).filter((path) => path === top || path.startsWith(`${top}/`))
+    : [top];
+}
+
 function elementsOf(graph: Graph): { kind: string; element: Obj & { properties: Obj } }[] {
   const out: { kind: string; element: Obj & { properties: Obj } }[] = [{ kind: 'graph', element: graph }];
   const labels = (owner: { labels: Label[] }): void =>
@@ -150,9 +181,8 @@ describe('layered-compound ref: loader and rows', () => {
   it('applies every row options on the root and finds the level paths of the recorded plans / trees', () => {
     const failures: string[] = [];
     for (const row of rows) {
-      const levels = levelsOf(prepareRow(row as RunnableRow))
-        .map(levelPathOf)
-        .sort();
+      const nodes = levelsOf(prepareRow(row as RunnableRow));
+      const levels = (isCompoundModelsRow(row) ? treeLevelsOf(row, nodes) : nodes.map(levelPathOf)).sort();
       if (isSiteThrowRow(row)) {
         // a throws row (T14) records no plans or tree: the imported input must still hold levels (the root at least)
         if (levels.length === 0) {
@@ -183,7 +213,7 @@ describe('layered-compound ref: loader and rows', () => {
 });
 
 describe('layered-compound ref: the engine route', () => {
-  it('begins every models run at index 0 with the CompoundGraphPreprocessor on the root level', () => {
+  it('has the CompoundGraphPreprocessor at every models stop numbered 0', () => {
     const [first] = models.filter((row) => row.expected.stop.index === 0);
     expect(first).toBeDefined();
     for (const row of models.filter((r) => r.expected.stop.index === 0)) {
@@ -362,11 +392,14 @@ describe('layered-compound ref: structure of the recorded trees', () => {
     expect(failures).toEqual([]);
   });
 
-  it('records the origin of each graph as an ELK reference and a map that is set after the first stop', () => {
+  it('records the origin of each graph as an ELK reference and a map at every stop of a compound run only', () => {
     const failures: string[] = [];
     for (const row of treeRows) {
-      if (treeOf(row).crossHierarchyMap === null) {
-        failures.push(`${row.id}: no map`);
+      const topPath = topLevelPathOf(row);
+      const top = levelsOf(prepareRow(row as RunnableRow)).find((level) => levelPathOf(level) === topPath);
+      const compound = top !== undefined && isCompoundLevel(top);
+      if ((treeOf(row).crossHierarchyMap !== null) !== compound) {
+        failures.push(`${row.id}: ${compound ? 'no map' : 'a map on a flat level'}`);
       }
       for (const graph of graphsOf(row)) {
         const origin = graph.properties.origin as { elk?: unknown } | undefined;

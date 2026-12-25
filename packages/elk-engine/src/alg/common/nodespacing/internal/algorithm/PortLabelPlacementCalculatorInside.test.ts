@@ -2,6 +2,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadLayoutMetaData } from '../../../../../../test/helpers/node-context-fixtures.js';
 import {
+  DOUBLE_VALUE,
+  nullPropertyMessage,
+  PORT_ADAPTER,
+  withNullBorderOffsets,
+} from '../../../../../../test/helpers/null-unboxing.js';
+import {
   placedOn,
   placementContext,
   type Placed,
@@ -12,6 +18,7 @@ import { PortSide } from '../../../../../core/options/PortSide.js';
 import { EnumSet } from '../../../../../java/util/EnumSet.js';
 import { HorizontalLabelAlignment } from '../../cellsystem/HorizontalLabelAlignment.js';
 import { VerticalLabelAlignment } from '../../cellsystem/VerticalLabelAlignment.js';
+import type { NodeContext } from '../NodeContext.js';
 import { PortLabelPlacementCalculator } from './PortLabelPlacementCalculator.js';
 
 const { NORTH, EAST, SOUTH, WEST } = PortSide;
@@ -26,7 +33,10 @@ type Tuple = readonly [number, number, HorizontalLabelAlignment, VerticalLabelAl
 const tuple = (placed: Placed): Tuple => [placed.x, placed.y, placed.horizontal!, placed.vertical!];
 
 function run(setup: PlacementSetup) {
-  const context = placementContext(setup);
+  return place(placementContext(setup), setup);
+}
+
+function place(context: NodeContext, setup: PlacementSetup): NodeContext {
   if (setup.side === NORTH || setup.side === SOUTH) {
     PortLabelPlacementCalculator.placeHorizontalPortLabels(context);
   } else {
@@ -148,5 +158,22 @@ describe('fixed placement and unrelated option combinations', () => {
     expect(placedOn(context, NORTH).map(tuple)).toEqual([[-4, 5, CENTER, TOP]]);
     const outside = run({ side: NORTH, ports: 1, placement: EnumSet.of(OUTSIDE) });
     expect(placedOn(outside, NORTH).map(tuple)).toEqual([[4, -13, LEFT, BOTTOM]]);
+  });
+});
+
+describe('inside labels of a port whose border offset is null (#220)', () => {
+  // JVM run `plans/bundle-null-unboxing/probes/Adapters.java`: PortLabelPlacementCalculator.java:114 on each side.
+  const NULL_OFFSET = new TypeError(nullPropertyMessage(DOUBLE_VALUE, PORT_ADAPTER));
+
+  it.each([NORTH, SOUTH, WEST, EAST])('throws the NullPointerException on the %s side', (side) => {
+    const setup: PlacementSetup = { side, ports: 1, placement: inside() };
+    const context = withNullBorderOffsets(placementContext(setup));
+    expect(() => place(context, setup)).toThrow(NULL_OFFSET);
+  });
+
+  it.each([NORTH, SOUTH])('places the labels of %s ports at fixed positions, which read no offset', (side) => {
+    const setup: PlacementSetup = { side, ports: 1, placement: inside(), fixedPos: true };
+    const expected = placedOn(run(setup), side).map(tuple);
+    expect(placedOn(place(withNullBorderOffsets(placementContext(setup)), setup), side).map(tuple)).toEqual(expected);
   });
 });

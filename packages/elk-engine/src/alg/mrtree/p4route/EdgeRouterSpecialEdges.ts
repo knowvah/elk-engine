@@ -37,7 +37,7 @@ interface SpecialEdgesContext {
 }
 
 /**
- * The seven parameters of `avoidOverlapHandleCycleInducingEdges` (`EdgeRouter.java:303`), bundled because the port limits a
+ * The seven parameters of `avoidOverlapHandleCycleInducingEdges` (`EdgeRouter.java:305`), bundled because the port limits a
  * function to five parameters.
  */
 interface CycleInducingArguments {
@@ -65,7 +65,7 @@ interface CycleInducingArguments {
  * @param d the current layout direction
  * @param nodeBendpointPadding the Node BendPoint Padding
  * @param edgeEndTexturePadding the length of the texture at the end of edges set in the MrTreeOptions
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:164
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:166
  */
 export function avoidOverlapSpecialEdges(
   tGraph: TGraph,
@@ -97,7 +97,7 @@ export function avoidOverlapSpecialEdges(
   }
 }
 
-/** The locals `avoidOverlapSpecialEdges` declares before its loop (`:166-177`; the level counters start at zero). */
+/** The locals `avoidOverlapSpecialEdges` declares before its loop (`:168-179`; the level counters start at zero). */
 function createContext(
   tGraph: TGraph,
   d: Direction,
@@ -121,7 +121,7 @@ function createContext(
 /**
  * The `levelDiff < 0` arm: counts the edge against its levels and routes it along the end of the graph.
  *
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:290
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:292
  */
 function routeCycleInducingEdge(ctx: SpecialEdgesContext, e: TEdge, sourceLevel: number, targetLevel: number): void {
   ctx.outsPerLevel[sourceLevel]!++;
@@ -143,7 +143,7 @@ function routeCycleInducingEdge(ctx: SpecialEdgesContext, e: TEdge, sourceLevel:
  * `tGraph.getNodes().stream().map(x -> x.getProperty(TREE_LEVEL)).max(Integer::compare).get()`.
  *
  * @throws NoSuchElementException on a graph without nodes
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:169
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:171
  */
 function maxTreeLevel(tGraph: TGraph): number {
   let max: number | undefined;
@@ -162,7 +162,7 @@ function maxTreeLevel(tGraph: TGraph): number {
  * The body of the `for (curLevel ...)` loop of the multi level edge arm: routes `e` through the gap of the level
  * `curLevel`. A `continue` of the Java loop is a `return` here.
  *
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:187
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:189
  */
 function routeThroughLevel(
   ctx: SpecialEdgesContext,
@@ -187,7 +187,7 @@ function routeThroughLevel(
 /**
  * `tGraph.getNodes().stream().filter(x -> x.getProperty(TREE_LEVEL) == finalCurlevel).collect(toList())`.
  *
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:188
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:190
  */
 function nodesOfLevel(tGraph: TGraph, curLevel: number): TNode[] {
   const nextLevelNodes: TNode[] = [];
@@ -202,9 +202,9 @@ function nodesOfLevel(tGraph: TGraph, curLevel: number): TNode[] {
 
 /**
  * Sorts the nodes of the next level along `axis` and finds the index of the gap the edge passes through (the two copies of
- * the Java, `:193-202` along y and `:221-228` along x). `levels` is `[sourceLevel, targetLevel, curLevel]`.
+ * the Java, `:195-204` along y and `:223-230` along x). `levels` is `[sourceLevel, targetLevel, curLevel]`.
  *
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:192
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:194
  */
 function findGapIndex(
   nextLevelNodes: TNode[],
@@ -229,10 +229,10 @@ function findGapIndex(
 
 /**
  * The "skip unnecessary level side bendPoints" block of the horizontal branch. Keeps the Java comparison
- * `start.y < first.x` (`:215`) that mixes the axes.
+ * `start.y < first.x` (`:217`) that mixes the axes.
  *
  * @return whether the Java `continue`s
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:203
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:205
  */
 function skipsLevelSideHorizontal(e: TEdge, nextLevelNodes: readonly TNode[], i: number): boolean {
   if (nextLevelNodes.length > 0) {
@@ -254,7 +254,7 @@ function skipsLevelSideHorizontal(e: TEdge, nextLevelNodes: readonly TNode[], i:
  * The "skip unnecessary level side bendPoints" block of the vertical branch.
  *
  * @return whether the Java `continue`s
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:230
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:232
  */
 function skipsLevelSideVertical(e: TEdge, nextLevelNodes: readonly TNode[], i: number): boolean {
   if (nextLevelNodes.length > 0) {
@@ -275,7 +275,7 @@ function skipsLevelSideVertical(e: TEdge, nextLevelNodes: readonly TNode[], i: n
 /**
  * "Add multi level edge gap to nodeGaps" and "Increment end of level edge counters".
  *
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:249
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:251
  */
 function addMultiLevelEdgeGap(
   ctx: SpecialEdgesContext,
@@ -311,7 +311,7 @@ function addMultiLevelEdgeGap(
  * "Increment end of level edge counters". `gap.getNeighborTwo()` is non-null when `isOnFirstNodeSide()` holds and
  * `gap.getNeighborOne()` is non-null when `isOnLastNodeSide()` holds (`MultiLevelEdgeNodeNodeGap.java:124,181`).
  *
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:264
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:266
  */
 function incrementSideCounters(ctx: SpecialEdgesContext, gap: MultiLevelEdgeNodeNodeGap): void {
   const { tGraph } = ctx;
@@ -334,7 +334,7 @@ function incrementSideCounters(ctx: SpecialEdgesContext, gap: MultiLevelEdgeNode
 /**
  * Routes a cycle inducing edge along the end of the graph.
  *
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:303
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:305
  */
 function avoidOverlapHandleCycleInducingEdges(args: CycleInducingArguments): Pair<number, number> {
   const sides = { sideOneEdges: args.sideEdges.getFirst()!, sideTwoEdges: args.sideEdges.getSecond()! };
@@ -348,10 +348,10 @@ function avoidOverlapHandleCycleInducingEdges(args: CycleInducingArguments): Pai
 }
 
 /**
- * The `bendTmp` / `middleTree` computation of both orientations (`:311-342`; one body over the axis the two copies
+ * The `bendTmp` / `middleTree` computation of both orientations (`:313-344`; one body over the axis the two copies
  * differ by). Increments the side counters, as the Java pre-increments do.
  *
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:311
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:313
  */
 function cycleBendTmp(args: CycleInducingArguments, sides: { sideOneEdges: number; sideTwoEdges: number }): number {
   const { tGraph, nodeBendpointPadding } = args;
@@ -385,7 +385,7 @@ function minOf(values: readonly number[]): number {
 /**
  * "Set bendPoints" of `avoidOverlapHandleCycleInducingEdges`.
  *
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:343
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:345
  */
 function addCycleBendPoints(args: CycleInducingArguments, bendTmp: number): void {
   if (args.d === Direction.LEFT) {
@@ -399,7 +399,7 @@ function addCycleBendPoints(args: CycleInducingArguments, bendTmp: number): void
   }
 }
 
-/** @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:344 */
+/** @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:346 */
 function addCycleBendPointsLeft(args: CycleInducingArguments, bendTmp: number): void {
   const { e, nodeBendpointPadding, edgeEndTexturePadding } = args;
   const s = e.getSource()!;
@@ -413,7 +413,7 @@ function addCycleBendPointsLeft(args: CycleInducingArguments, bendTmp: number): 
   e.getBendPoints().add(t.getPosition().x + t.getSize().x, t.getPosition().y + t.getSize().y / 2);
 }
 
-/** @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:351 */
+/** @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:353 */
 function addCycleBendPointsRight(args: CycleInducingArguments, bendTmp: number): void {
   const { e, nodeBendpointPadding, edgeEndTexturePadding } = args;
   const s = e.getSource()!;
@@ -431,7 +431,7 @@ function addCycleBendPointsRight(args: CycleInducingArguments, bendTmp: number):
   e.getBendPoints().add(t.getPosition().x, t.getPosition().y + t.getSize().y / 2);
 }
 
-/** @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:359 */
+/** @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:361 */
 function addCycleBendPointsUp(args: CycleInducingArguments, bendTmp: number): void {
   const { e, nodeBendpointPadding, edgeEndTexturePadding } = args;
   const s = e.getSource()!;
@@ -448,7 +448,7 @@ function addCycleBendPointsUp(args: CycleInducingArguments, bendTmp: number): vo
   );
 }
 
-/** The final `else` (DOWN, and UNDEFINED) of the direction chain. @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:367 */
+/** The final `else` (DOWN, and UNDEFINED) of the direction chain. @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:369 */
 function addCycleBendPointsDown(args: CycleInducingArguments, bendTmp: number): void {
   const { e, nodeBendpointPadding, edgeEndTexturePadding, inOuts } = args;
   const s = e.getSource()!;

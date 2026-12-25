@@ -85,7 +85,8 @@ npx vitest run <suite files>`. Compare per class with step 1: `runs` and `failur
 3. **Re-record `label-sizing.json`.** `tools/vectors/label-sizing-vectors.sh test/golden/refs/java`, on the reference platform
    only, with the oracle built with patch `0003`. Never edit the ref by hand; journal the re-recording with the patch id. Two
    runs are byte-equal. The mode `--remeasure-awt <outDir>` runs with the property unset and re-measures every text of
-   `layered-label-metrics-texts.txt`; its output must be byte-identical to `layered-label-metrics.json`.
+   `layered-label-metrics-texts.txt`; its output must be byte-identical to `layered-label-metrics.json`. Both files
+   carry the pin, so after a pin move the snapshot is re-recorded first ([elk-upgrade.md](elk-upgrade.md#elk-upgrade-vectors-text) § 7.2).
 4. **Corpus comparison.** `tools/vectors/label-sizing-vectors.sh --corpus <elk-models dir> "$ELK_ORACLE_DIR/sweep/label-sizing"`
    writes `label-sizing-corpus.json` (never committed, AD-5). The output goes under `sweep/` because a new untracked directory
    at the oracle root makes `build.sh` call the worktree stale (issue #85). Then

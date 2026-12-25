@@ -33,6 +33,7 @@ import { ArrayIndexOutOfBoundsException } from '../../src/java/lang/ArrayIndexOu
 import { ClassCastException } from '../../src/java/lang/ClassCastException.js';
 import { Exception } from '../../src/java/lang/Exception.js';
 import { IllegalArgumentException } from '../../src/java/lang/IllegalArgumentException.js';
+import { LongestPathCompactionCyclicConstraintsException } from '../../src/alg/layered/compaction/oned/algs/LongestPathCompactionCyclicConstraintsException.js';
 import { IllegalStateException } from '../../src/java/lang/IllegalStateException.js';
 import { IndexOutOfBoundsException } from '../../src/java/lang/IndexOutOfBoundsException.js';
 import { NegativeArraySizeException } from '../../src/java/lang/NegativeArraySizeException.js';
@@ -107,6 +108,8 @@ const JAVA_PARENTS: ReadonlyMap<ErrorClass, ErrorClass> = new Map<ErrorClass, Er
   [RegionTraceMissingException, RuntimeException],
   [RegionsOutsideFrameException, RuntimeException],
   [RegionTrace, RuntimeException],
+  // LongestPathCompaction.CyclicConstraintsException extends IllegalStateException (LongestPathCompaction.java)
+  [LongestPathCompactionCyclicConstraintsException, IllegalStateException],
   // LazyLinkingResource.CyclicLinkingException extends AssertionError (LazyLinkingResource.java:62-71)
   [CyclicLinkingException, AssertionError],
   // OperationCanceledError (Xtext) extends java.lang.Error, which has no class here (dev-assert D3): JS Error

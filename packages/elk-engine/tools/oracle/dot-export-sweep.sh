@@ -17,6 +17,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=tools/lib/repo-root.sh
 . "$ROOT/tools/lib/repo-root.sh"
+# shellcheck source=tools/lib/oracle-identity.sh
+. "$ROOT/tools/lib/oracle-identity.sh"
 ELK_MODELS_DIR="${ELK_MODELS_DIR:-$REPO_ROOT/../../eclipse-elk/elk-models}"
 ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
 P2_BUNDLES="${P2_BUNDLES:-$HOME/.m2/repository/p2/osgi/bundle}"
@@ -89,7 +91,7 @@ check_xtext_version() {
 check_oracle() {
   [ -f "$ELK_ORACLE_DIR/oracle-build.json" ] || die "$ELK_ORACLE_DIR/oracle-build.json missing; run tools/oracle/build.sh"
   local pinned built
-  pinned="$(tr -d '[:space:]' <"$TOOLS/ELK_COMMIT")"
+  pinned="$(oracle_pin)"
   built="$(oracle_field commit)"
   [ "$pinned" = "$built" ] || die "oracle built from $built, pinned commit is $pinned"
   [ -n "$(oracle_field dot)" ] ||
@@ -103,7 +105,8 @@ model_files() { # model paths below the models dir, one per line, byte order
 
 compute_stamp() { # oracle build + sweep sources + models commit
   {
-    cat "$ELK_ORACLE_DIR/oracle-build.json" "$SWEEP_PROGRAM" "${BASH_SOURCE[0]}"
+    oracle_manifest || exit
+    cat "$SWEEP_PROGRAM" "${BASH_SOURCE[0]}"
     git -C "$ELK_MODELS_DIR" rev-parse HEAD
   } | shasum -a 256 | cut -d' ' -f1
 }

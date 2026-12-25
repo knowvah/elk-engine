@@ -398,8 +398,9 @@ export class MrTreeOptions implements ILayoutMetaDataProvider {
   static #EDGE_END_TEXTURE_LENGTH: IProperty<number> | undefined;
 
   /**
-   * Should be set to the length of the texture at the end of an edge.
-   * This value can be used to improve the Edge Routing.
+   * Desired length of the final segment parallel to the layout direction for edges between adjacent
+   * tree levels. The segment is shortened if there is insufficient space without changing node placement.
+   * This value also influences the routing of other edges.
    */
   static get EDGE_END_TEXTURE_LENGTH(): IProperty<number> {
     return (MrTreeOptions.#EDGE_END_TEXTURE_LENGTH ??= MrTreeMetaDataProvider.EDGE_END_TEXTURE_LENGTH);

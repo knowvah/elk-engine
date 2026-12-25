@@ -5,6 +5,7 @@ import type { Spacing } from '../../../core/math/Spacing.js';
 import { Alignment } from '../../../core/options/Alignment.js';
 import { NodeLabelPlacement } from '../../../core/options/NodeLabelPlacement.js';
 import { PortSide } from '../../../core/options/PortSide.js';
+import { EnumSet } from '../../../java/util/EnumSet.js';
 import type { LGraph } from '../graph/LGraph.js';
 import type { LNode } from '../graph/LNode.js';
 import { NodeType } from '../graph/LNodeNodeType.js';
@@ -20,7 +21,7 @@ import { reverseIndex } from './GraphTransformerSupport.js';
  *
  * @param nodes the nodes of the graph to transpose
  * @param graph the graph the nodes are part of
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:399
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:402
  */
 export function mirrorYNodes(nodes: readonly LNode[], graph: LGraph): void {
   // See mirrorX for an explanation of how the offset is calculated
@@ -117,7 +118,7 @@ function mirrorYPort(port: LPort, nodeSize: KVector, offset: number): void {
  *
  * @param v a vector
  * @param offset offset for the x coordinate
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:487
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:490
  */
 export function mirrorYVector(v: KVector, offset: number): void {
   v.y = offset - v.y;
@@ -127,7 +128,7 @@ export function mirrorYVector(v: KVector, offset: number): void {
  * Mirrors the given spacing in Y direction (Java overload `mirrorY(Spacing)`).
  *
  * @param spacing the spacing to mirror.
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:496
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:499
  */
 export function mirrorYSpacing(spacing: Spacing): void {
   const oldTop = spacing.getTop();
@@ -141,14 +142,15 @@ export function mirrorYSpacing(spacing: Spacing): void {
  * Vertically mirrors the node label placement options, if any are set.
  *
  * @param shape the node or label whose placement should be mirrored.
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:509
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:512
  */
 function mirrorNodeLabelPlacementY(shape: LShape): void {
   if (!shape.hasProperty(LayeredOptions.NODE_LABELS_PLACEMENT)) {
     return;
   }
 
-  const oldPlacement = shape.getProperty(LayeredOptions.NODE_LABELS_PLACEMENT);
+  // Imported option values may still be shared with the input graph or other labels.
+  const oldPlacement = EnumSet.copyOf(shape.getProperty(LayeredOptions.NODE_LABELS_PLACEMENT));
   if (oldPlacement.contains(NodeLabelPlacement.V_TOP)) {
     oldPlacement.remove(NodeLabelPlacement.V_TOP);
     oldPlacement.add(NodeLabelPlacement.V_BOTTOM);
@@ -156,12 +158,13 @@ function mirrorNodeLabelPlacementY(shape: LShape): void {
     oldPlacement.remove(NodeLabelPlacement.V_BOTTOM);
     oldPlacement.add(NodeLabelPlacement.V_TOP);
   }
+  shape.setProperty(LayeredOptions.NODE_LABELS_PLACEMENT, oldPlacement);
 }
 
 /**
  * Mirror the side of the given port. Undefined port sides are left untouched.
  *
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:529
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:535
  */
 function mirrorPortSideY(port: LPort): void {
   port.setSide(getMirroredPortSideY(port.getSide()));
@@ -170,7 +173,7 @@ function mirrorPortSideY(port: LPort): void {
 /**
  * Mirror the side of the external port represented by the given external port dummy.
  *
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:538
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:544
  */
 function mirrorExternalPortSideY(node: LNode): void {
   node.setProperty(
@@ -184,7 +187,7 @@ function mirrorExternalPortSideY(node: LNode): void {
  *
  * @param side the side whose vertical opposite to return.
  * @return vertical opposite of the given side.
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:549
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:555
  */
 export function getMirroredPortSideY(side: PortSide): PortSide {
   switch (side) {
@@ -203,7 +206,7 @@ export function getMirroredPortSideY(side: PortSide): PortSide {
  * Vertically mirrors the in-layer constraint set on a node. This is only meant for handling external
  * port dummy nodes.
  *
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:568
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:574
  */
 function mirrorInLayerConstraintY(node: LNode): void {
   switch (node.getProperty(InternalProperties.IN_LAYER_CONSTRAINT)) {

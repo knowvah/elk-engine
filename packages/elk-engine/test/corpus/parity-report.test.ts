@@ -16,7 +16,11 @@ const PREFIX = "org.eclipse.elk.";
 const LAYERED = `${PREFIX}layered`;
 const SPORE = `${PREFIX}sporeOverlap`;
 const FIXED = `${PREFIX}fixed`;
+const GRAPHVIZ_DOT = `${PREFIX}graphviz.dot`;
+const GRAPHVIZ_NEATO = `${PREFIX}graphviz.neato`;
+const NO_SWEEP_HEADING = "## Algorithms without sweep cases";
 const PATCH = "0001-graph.json-seedable-JsonExporter-id-collision-random.patch";
+const CARRIED_PATCH = "0004-Report-all-overlaps-of-a-node-inserted-into-the-over.patch";
 const ELK_COMMIT = "a".repeat(40);
 const MODELS_COMMIT = "b".repeat(40);
 const NO_CASES_CELL = "— (no cases)";
@@ -109,6 +113,16 @@ function tableRows(md: string, firstHeader: string): Map<string, string[]> {
   return rows;
 }
 
+/** The lines after `heading` up to the next `## ` heading; empty when the heading is absent. */
+function sectionOf(md: string, heading: string): string {
+  const lines = md.split("\n");
+  const start = lines.indexOf(heading);
+  if (start < 0) return "";
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((l) => l.startsWith("## "));
+  return rest.slice(0, end < 0 ? undefined : end).join("\n");
+}
+
 describe("renderReport", () => {
   it("starts with the GENERATED comment then the SPDX comment", () => {
     const lines = render().split("\n");
@@ -122,9 +136,21 @@ describe("renderReport", () => {
     const md = render();
     expect(md).toContain(`ELK commit: \`${ELK_COMMIT}\``);
     expect(md).toContain(`Models commit: \`${MODELS_COMMIT}\``);
-    expect(md).toContain(`Oracle seam patches: \`${PATCH}\``);
+    expect(md).toContain(`Oracle patches: \`${PATCH}\``);
     expect(md).toContain("Cases: 8");
     expect(md).toContain("Sweep wall time: 2 min");
+  });
+
+  it("lists a seam patch and a carried upstream fix under one label that fits both", () => {
+    const md = renderReport(RESULTS, SUMMARY, CENSUS, {
+      ...CONTEXT,
+      patches: [PATCH, CARRIED_PATCH],
+    });
+    expect(md.split("\n")).toContain(
+      `- Oracle patches: \`${PATCH}\`, \`${CARRIED_PATCH}\``,
+    );
+    expect(md).toContain("plus the patches listed.");
+    expect(md).not.toContain("seam");
   });
 
   it("has one row per listed algorithm, sorted, with counts summing to the fixture cases", () => {
@@ -237,6 +263,44 @@ describe("renderReport", () => {
       CONTEXT,
     );
     expect(md).toContain("- `layered` (1 case): cause not yet diagnosed");
+  });
+
+  it("names the listed algorithms that the harness cannot run, between the matrix and the folder table (#256)", () => {
+    const algorithms = [GRAPHVIZ_NEATO, SPORE, GRAPHVIZ_DOT, LAYERED, FIXED];
+    const md = renderReport(RESULTS, SUMMARY, CENSUS, { ...CONTEXT, algorithms });
+    const section = sectionOf(md, NO_SWEEP_HEADING);
+    expect(section).toContain("`graphviz.dot`, `graphviz.neato`");
+    expect(section).toContain("#254");
+    expect(section).not.toContain("`fixed`");
+    const headings = md.split("\n").filter((l) => l.startsWith("## "));
+    expect(headings.slice(0, 3)).toEqual([
+      "## Matrix",
+      NO_SWEEP_HEADING,
+      "## Native-tier models per elk-models folder",
+    ]);
+    expect([...tableRows(md, "algorithm").keys()]).toEqual([
+      "`fixed`",
+      "`graphviz.dot`",
+      "`graphviz.neato`",
+      "`layered`",
+      "`sporeOverlap`",
+    ]);
+  });
+
+  it("has no section on missing sweep cases when the harness can run every listed algorithm (#256)", () => {
+    expect(render()).not.toContain(NO_SWEEP_HEADING);
+  });
+
+  it("does not name a Graphviz algorithm that has a result (#256)", () => {
+    const md = renderReport(
+      [...RESULTS, rec("retarget", GRAPHVIZ_DOT, "oracle-error")],
+      { ...SUMMARY, cases: RESULTS.length + 1 },
+      CENSUS,
+      { ...CONTEXT, algorithms: [...CONTEXT.algorithms, GRAPHVIZ_DOT, GRAPHVIZ_NEATO] },
+    );
+    const section = sectionOf(md, NO_SWEEP_HEADING);
+    expect(section).toContain("`graphviz.neato`");
+    expect(section).not.toContain("`graphviz.dot`");
   });
 
   it("lists parse errors, or says none", () => {

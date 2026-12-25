@@ -38,6 +38,9 @@
 
 ## Observation: a new pin-stamping recorder runs into a frozen count
 
+**Superseded** (#173, then #214): the count is gone. `test/golden/vector-ref-stamps.test.ts` requires the stamp on every
+vector ref that is not on its exempt list. The runbook row of § 7.1 is still needed.
+
 - **Context**: T3 said to stamp the new ref through `elkCommit()` like the other recorders.
 - **Finding**: `test/architecture/elk-pin.fitness.test.ts:44` pins `EXPECTED_STAMPING_RECORDERS = 41`; a 42nd file with
   `elkCommit()` fails it, and the count may not be edited (AD-13; #173 asks). Separately,

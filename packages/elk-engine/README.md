@@ -11,9 +11,10 @@ TypeScript and verified against the Java implementation.
 **1.0.** `@knowvah/elk-engine@1.0.0` is on npm (`npm install @knowvah/elk-engine`). All in-scope ELK
 layout algorithms are ported and checked against ELK built from source;
 [`docs/parity-report.md`](../../docs/parity-report.md) has the results, and differences still open are
-tracked as issues. The public API is 72 exports: the ElkGraph model, the engine, one options class
-per algorithm, the ELK JSON adapter, and the async `layout`. It is frozen at 1.0.0
-([`docs/architecture/public-api.md`](../../docs/architecture/public-api.md)); versions follow semver. See
+tracked as issues. The root entry has 72 exports: the ElkGraph model, the engine, one options class
+per algorithm, the ELK JSON adapter, and the async `layout`. They are frozen at 1.0.0
+([`docs/architecture/public-api.md`](../../docs/architecture/public-api.md)); versions follow semver.
+[A second entry](#public-contract) adds the Graphviz algorithms. See
 [Getting started](https://elk-engine.knowvah.com/guide/getting-started), and
 [`plans/roadmap.md`](../../plans/roadmap.md) for what comes next.
 
@@ -27,13 +28,22 @@ per algorithm, the ELK JSON adapter, and the async `layout`. It is frozen at 1.0
 
 ## Public contract
 
-The public API is the export surface accepted in
+The public API of the root entry is the export surface accepted in
 [#90](https://github.com/knowvah/elk-engine/issues/90) and listed in
 [`docs/architecture/public-api.md`](../../docs/architecture/public-api.md), 72 exports: the ElkGraph
 object model and the `ElkGraphUtil` factories, the layout engine, each algorithm's metadata provider
 and options class, the value types of the core options, the ELK JSON adapter, and the async `layout`
 function. ELK JSON is an I/O adapter, not the core model. The surface is frozen at 1.0.0 and versions
 follow semver: removing an export is a major version.
+
+A second entry, `@knowvah/elk-engine/graphviz`, has three exports: `GraphvizMetaDataProvider`,
+`GraphvizException` and the type `GraphvizRunner`. It adds ELK's five Graphviz algorithms, which run
+Graphviz through a function that you supply; see
+[its reference](https://elk-engine.knowvah.com/reference/graphviz/). Its types need the TypeScript
+option `moduleResolution` set to `node16`, `nodenext` or `bundler`; `node10` cannot see the entry.
+
+Import the package by name. The two entries share a file, `dist/chunk-<hash>.js`, so `dist/index.js`
+does not work alone: if you copy it out of the package, copy the chunk too.
 
 ## Development
 

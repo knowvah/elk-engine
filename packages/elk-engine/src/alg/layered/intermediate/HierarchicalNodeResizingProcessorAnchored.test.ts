@@ -3,7 +3,7 @@
 // and the part of the recorded tree that one computation of the processor decides compared with it (doubles within AD-4, 1e-6): the
 // size, offset and padding of the resized graph (`resizeGraph`, `resizeGraphNoReallyIMeanIt`), the size of the compound node that
 // receives the layout, and its ports (`graphLayoutToNode`). Every literal is the row's. The movement of eastern and southern external
-// ports (`moveExternalPorts`, Java :207-220) is not observed by any recorded field of a row; see plans/layered-compound/unreached.md.
+// ports (`moveExternalPorts`, Java :213-226) is not observed by any recorded field of a row; see plans/layered-compound/unreached.md.
 import { describe, it, expect } from 'vitest';
 import {
   actualFinalTree,
@@ -58,10 +58,10 @@ describe('HierarchicalNodeResizingProcessor anchored cases', () => {
     'models/ticket-455_longHierarchicalEdges/3--HierarchicalNodeResizingProcessor/default',
   ]) {
     it(
-      `resizes the graph and its offset at the stop ${stop.split('/').at(-2)} (Java :132-176)`,
+      `resizes the graph and its offset at the stop ${stop.split('/').at(-2)} (Java :132-182)`,
       { timeout: ROW_TIMEOUT_MS },
       () => {
-        // oracle: <stop>; HierarchicalNodeResizingProcessor.java:132-176
+        // oracle: <stop>; HierarchicalNodeResizingProcessor.java:132-182
         sameProjection(stop, 'stop', graphGeometry, () => true);
       },
     );
@@ -80,10 +80,10 @@ describe('HierarchicalNodeResizingProcessor anchored cases', () => {
   for (const [site, java] of [
     ['defaultMinimum', ':148-153'],
     ['minimumWithoutDefault', ':148'],
-    ['fixedGraphSize', ':163'],
+    ['fixedGraphSize', ':169'],
   ] as const) {
     it(`sizes the compound node with its minimum size, ${site} (Java ${java})`, { timeout: ROW_TIMEOUT_MS }, () => {
-      // oracle: sites/HierarchicalNodeResizingProcessor/<site>; HierarchicalNodeResizingProcessor.java:132-176
+      // oracle: sites/HierarchicalNodeResizingProcessor/<site>; HierarchicalNodeResizingProcessor.java:132-182
       const id = `sites/HierarchicalNodeResizingProcessor/${site}`;
       sameProjection(id, 'final', graphGeometry, () => true);
       sameProjection(id, 'final', compoundNodes, (nodes) => nodes.length > 0);

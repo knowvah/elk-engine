@@ -1,5 +1,6 @@
 {
   "jdk": "21.0.1",
+  "oracle": "6949e704e37c770ea3c08a9769451562286bf88b",
   "os": "Mac OS X aarch64",
   "measurer": "fixed",
   "texts": [

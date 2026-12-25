@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: EPL-2.0
-// Fitness function (mission graphviz-layouter D5): the published entry point carries no Graphviz code. Nothing is
-// exported for Graphviz until the entry-point ruling, so no module that src/index.ts reaches through its static import
-// graph (type-only imports included, the stricter reading) lies under src/alg/graphviz/.
+// Fitness function (mission graphviz-layouter D5, kept by the ruling on #247): the root entry carries no Graphviz code.
+// Graphviz is exported from src/graphviz.ts (`@knowvah/elk-engine/graphviz`) alone, so no module that src/index.ts
+// reaches through its static import graph (type-only imports included, the stricter reading) lies under
+// src/alg/graphviz/.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';

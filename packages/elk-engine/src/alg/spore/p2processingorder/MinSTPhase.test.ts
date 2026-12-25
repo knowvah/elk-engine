@@ -47,8 +47,8 @@ function callOf(row: MinstRow): MinstCall {
 }
 
 describe('NaiveMinST through the phases: minst rows', () => {
-  it('the ref has 95 minst rows: 60 compaction (6 shapes x 5 cost functions x MIN and MAX) and 35 overlap', () => {
-    expect(minstRows).toHaveLength(95);
+  it('the ref has 96 minst rows: 60 compaction (6 shapes x 5 cost functions x MIN and MAX) and 36 overlap', () => {
+    expect(minstRows).toHaveLength(96);
     expect(minstRows.filter((r) => r.expected.algorithm === COMPACTION_ALGORITHM)).toHaveLength(60);
     for (const row of minstRows.filter((r) => r.expected.algorithm === COMPACTION_ALGORITHM)) {
       expect(row.id).toMatch(/-(MIN|MAX)\/i0$/);
@@ -70,7 +70,7 @@ describe('NaiveMinST through the phases: minst rows', () => {
 
   it('an order-sensitive row builds another tree from the reversed edges; the port reproduces both trees', () => {
     const sensitive = minstRows.filter((r) => r.expected.orderSensitive);
-    expect(sensitive.length).toBe(76);
+    expect(sensitive.length).toBe(77);
     for (const row of sensitive) {
       const call = callOf(row);
       expect(call.orderSensitive).toBe(true);

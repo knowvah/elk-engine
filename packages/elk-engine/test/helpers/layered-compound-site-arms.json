@@ -2,60 +2,40 @@
   "sites/CompoundGraphPreprocessor/portLabelNorth": [
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorSections.ts",
-      "line": 214,
+      "line": 215,
       "arm": "if[1]"
     }
   ],
   "sites/CompoundGraphPreprocessor/insideSelfLoopFlow": [
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 58,
+      "line": 60,
       "arm": "if[1]"
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 97,
+      "line": 108,
       "arm": "if[1]"
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 308,
+      "line": 327,
       "arm": "binary-expr[1]"
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 308,
+      "line": 327,
       "arm": "binary-expr[2]"
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 311,
+      "line": 330,
       "arm": "if[0]"
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 311,
+      "line": 330,
       "arm": "binary-expr[1]"
-    },
-    {
-      "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 313,
-      "arm": "if[0]"
-    },
-    {
-      "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 313,
-      "arm": "binary-expr[1]"
-    },
-    {
-      "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 329,
-      "arm": "binary-expr[1]"
-    },
-    {
-      "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 329,
-      "arm": "binary-expr[2]"
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
@@ -69,19 +49,39 @@
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 334,
+      "line": 348,
+      "arm": "binary-expr[1]"
+    },
+    {
+      "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
+      "line": 348,
+      "arm": "binary-expr[2]"
+    },
+    {
+      "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
+      "line": 351,
       "arm": "if[0]"
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 334,
+      "line": 351,
+      "arm": "binary-expr[1]"
+    },
+    {
+      "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
+      "line": 353,
+      "arm": "if[0]"
+    },
+    {
+      "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
+      "line": 353,
       "arm": "binary-expr[1]"
     }
   ],
   "sites/CompoundGraphPreprocessor/fixedSideOut": [
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 196,
+      "line": 211,
       "arm": "cond-expr[1]"
     }
   ],
@@ -210,27 +210,27 @@
   "sites/GraphConfigurator/levelOptions": [
     {
       "file": "src/alg/layered/GraphConfigurator.ts",
-      "line": 110,
+      "line": 112,
       "arm": "if[0]"
     },
     {
       "file": "src/alg/layered/GraphConfigurator.ts",
-      "line": 130,
+      "line": 132,
       "arm": "if[1]"
     },
     {
       "file": "src/alg/layered/GraphConfigurator.ts",
-      "line": 130,
+      "line": 132,
       "arm": "binary-expr[1]"
     },
     {
       "file": "src/alg/layered/GraphConfigurator.ts",
-      "line": 244,
+      "line": 246,
       "arm": "if[0]"
     },
     {
       "file": "src/alg/layered/GraphConfigurator.ts",
-      "line": 327,
+      "line": 329,
       "arm": "if[0]"
     }
   ],
@@ -268,137 +268,137 @@
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 163,
+      "line": 174,
       "arm": "if[1]"
     }
   ],
   "sites/CompoundGraphPreprocessor/mergeOffOut": [
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 163,
+      "line": 174,
       "arm": "binary-expr[1]"
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 163,
+      "line": 174,
       "arm": "if[0]"
     }
   ],
   "sites/CompoundGraphPreprocessor/outThenParent": [
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 156,
+      "line": 167,
       "arm": "if[0]"
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 163,
+      "line": 174,
       "arm": "binary-expr[2]"
     }
   ],
   "sites/CompoundGraphPreprocessor/parentThenOut": [
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 156,
+      "line": 167,
       "arm": "if[0]"
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 163,
+      "line": 174,
       "arm": "binary-expr[2]"
     }
   ],
   "sites/CompoundGraphPreprocessor/inThenParent": [
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 154,
+      "line": 165,
       "arm": "if[0]"
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 163,
+      "line": 174,
       "arm": "binary-expr[2]"
     }
   ],
   "sites/CompoundGraphPreprocessor/parentThenIn": [
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 154,
+      "line": 165,
       "arm": "if[0]"
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 163,
+      "line": 174,
       "arm": "binary-expr[2]"
     }
   ],
   "sites/CompoundGraphPreprocessor/flowInside": [
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 311,
+      "line": 330,
       "arm": "if[0]"
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 332,
+      "line": 351,
       "arm": "if[0]"
     }
   ],
   "sites/CompoundGraphPreprocessor/flowPlain": [
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 313,
+      "line": 332,
       "arm": "if[0]"
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 334,
+      "line": 353,
       "arm": "if[0]"
     }
   ],
   "sites/CompoundGraphPreprocessor/flowYoInactive": [
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 308,
+      "line": 327,
       "arm": "binary-expr[1]"
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 313,
+      "line": 332,
       "arm": "if[0]"
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 329,
+      "line": 348,
       "arm": "binary-expr[1]"
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 334,
+      "line": 353,
       "arm": "if[0]"
     }
   ],
   "sites/CompoundGraphPreprocessor/flowInsideRev": [
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 311,
+      "line": 330,
       "arm": "if[0]"
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 332,
+      "line": 351,
       "arm": "if[0]"
     }
   ],
   "sites/CompoundGraphPreprocessor/flowPlainRev": [
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 313,
+      "line": 332,
       "arm": "if[0]"
     },
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 334,
+      "line": 353,
       "arm": "if[0]"
     }
   ],
@@ -412,7 +412,7 @@
   "sites/CompoundGraphPreprocessor/mergedThickness": [
     {
       "file": "src/alg/layered/compound/CompoundGraphPreprocessorDummies.ts",
-      "line": 163,
+      "line": 174,
       "arm": "if[1]"
     }
   ],
@@ -424,12 +424,12 @@
     },
     {
       "file": "src/alg/layered/intermediate/HierarchicalNodeResizingProcessor.ts",
-      "line": 183,
+      "line": 189,
       "arm": "if[0]"
     },
     {
       "file": "src/alg/layered/intermediate/HierarchicalNodeResizingProcessor.ts",
-      "line": 185,
+      "line": 191,
       "arm": "if[0]"
     }
   ],
@@ -441,7 +441,7 @@
     },
     {
       "file": "src/alg/layered/intermediate/HierarchicalNodeResizingProcessor.ts",
-      "line": 183,
+      "line": 189,
       "arm": "if[0]"
     }
   ],
@@ -453,7 +453,7 @@
     },
     {
       "file": "src/alg/layered/intermediate/HierarchicalNodeResizingProcessor.ts",
-      "line": 185,
+      "line": 191,
       "arm": "if[0]"
     }
   ],

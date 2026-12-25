@@ -14,11 +14,11 @@ import type { ComponentsCompactorOuterSegments } from './ComponentsCompactorOute
 import { ComponentsCompactorSegments } from './ComponentsCompactorSegments.js';
 
 /**
- * The external-edge half of Java's `ComponentsCompactor` (`transformLEdge` and its auxiliaries, Java :423-583),
+ * The external-edge half of Java's `ComponentsCompactor` (`transformLEdge` and its auxiliaries, Java :444-604),
  * moved behind a facade for the 500-line file limit. It reads the graph frame the compactor determined; the Java
  * never changes the frame after `compact` has computed it, so the two vectors are shared by reference.
  *
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:423
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:444
  */
 export class ComponentsCompactorEdgeTransformer {
   private readonly graphTopLeft: KVector;
@@ -33,7 +33,7 @@ export class ComponentsCompactorEdgeTransformer {
    * Converts an external edge to an external extension. While doing so, the the original edge contributes
    * three things as explained in the code.
    *
-   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:427
+   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:448
    */
   transformLEdge(
     externalEdge: LEdge,
@@ -63,9 +63,9 @@ export class ComponentsCompactorEdgeTransformer {
   }
 
   /**
-   * The min/max half of step #3 of `transformLEdge` (Java :447-460; split for the complexity limits).
+   * The min/max half of step #3 of `transformLEdge` (Java :468-481; split for the complexity limits).
    *
-   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:447
+   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:468
    */
   private contributeOuterSegment(
     segments: ComponentsCompactorSegments,
@@ -94,9 +94,9 @@ export class ComponentsCompactorEdgeTransformer {
   }
 
   /**
-   * The extent half of step #3 of `transformLEdge` (Java :462-479; split for the complexity limits).
+   * The extent half of step #3 of `transformLEdge` (Java :483-500; split for the complexity limits).
    *
-   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:462
+   * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:483
    */
   private contributeExtent(
     externalExtension: ComponentsCompactorInternalExternalExtension,
@@ -121,7 +121,7 @@ export class ComponentsCompactorEdgeTransformer {
   //                                   Auxiliary stuff
   // ------------------------------------------------------------------------------------------------
 
-  /** @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:488 */
+  /** @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:509 */
   segmentToRectangle(p1: KVector, p2: KVector, extent: number): ElkRectangle {
     // (`extent / 2f`: the float literal 2 is exact, so this is double division by 2)
     return new ElkRectangle(
@@ -132,7 +132,7 @@ export class ComponentsCompactorEdgeTransformer {
     );
   }
 
-  /** @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:495 */
+  /** @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:516 */
   edgeToSegments(edge: LEdge, externalExtension: ComponentsCompactorInternalExternalExtension) {
     const externalPort = externalExtension.externalPort;
     const externalPortSide = externalExtension.externalPortSide;
@@ -172,7 +172,7 @@ export class ComponentsCompactorEdgeTransformer {
     return segments;
   }
 
-  /** @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:536 */
+  /** @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:557 */
   getExternalPortPosition(pos: KVector, ps: PortSide): KVector {
     if (ps === PortSide.NORTH) {
       return new KVector(pos.x, Math.min(this.graphTopLeft.y, pos.y));
@@ -186,7 +186,7 @@ export class ComponentsCompactorEdgeTransformer {
     return pos.clone();
   }
 
-  /** @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:550 */
+  /** @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:571 */
   getPortPositionOnMargin(port: LPort): KVector {
     const pos = port.getAbsoluteAnchor().clone();
     const margins = port.getNode()!.getMargin();

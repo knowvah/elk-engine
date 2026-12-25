@@ -7,7 +7,8 @@
 # test/corpus/pipeline-sweep.test.ts replays the cases through the port. Line format: see the header of
 # tools/vectors/LayeredPipelineVectors.java, whose --sweep and --dump modes this runs (through jp_run of
 # tools/vectors/java-program.sh: a multi-file program since issue #143).
-# Skipped when the sweep dir is fresh: same oracle build, same recorder sources (every file jp_sources lists) and java-program.sh,
+# Skipped when the sweep dir is fresh: same oracle manifest without builtAt (oracle_manifest),
+# same recorder sources (every file jp_sources lists) and java-program.sh,
 # which decides how they are built, same models commit, same input hash.
 # Uses the classpath and JVM flags of tools/vectors/layered-pipeline-vectors.sh (constant identity hash).
 # Usage: pipeline-sweep.sh [--force]   (PIPELINE_SWEEP_DIR overrides the output directory)
@@ -17,6 +18,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=tools/lib/repo-root.sh
 . "$ROOT/tools/lib/repo-root.sh"
+# shellcheck source=tools/lib/oracle-identity.sh
+. "$ROOT/tools/lib/oracle-identity.sh"
 ELK_MODELS_DIR="${ELK_MODELS_DIR:-$REPO_ROOT/../../eclipse-elk/elk-models}"
 ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
 P2_BUNDLES="${P2_BUNDLES:-$HOME/.m2/repository/p2/osgi/bundle}"
@@ -78,7 +81,7 @@ model_files() { # one model path (relative to the models dir) per line, C-locale
 
 compute_stamp() { # oracle build + recorder sources + the build helper + models commit + hash of every input
   {
-    cat "$ELK_ORACLE_DIR/oracle-build.json"
+    oracle_manifest || exit
     jp_cat_sources "$PROGRAM"
     cat "$VC_JAVA_PROGRAM"
     git -C "$ELK_MODELS_DIR" rev-parse HEAD

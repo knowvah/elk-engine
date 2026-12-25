@@ -13,7 +13,8 @@
 - **Impact**: a `hasProperty` guard is not a proof of non-null for any option a graph text can name. Internal properties
   (no registered id) are safe.
 - **Superseded in part** (2026-12-12, issue #205): in `alg.layered` the port throws for these options too
-  (`layered-null-unboxing.md`). Three places in other bundles still coerce the null, issue #220.
+  (`layered-null-unboxing.md`). Three places in other bundles still coerced the null; they throw
+  since issue #220 (2026-12-19, `bundle-null-unboxing.md`).
 - **Confidence**: High (oracle runs and a JVM probe, journal T2).
 
 ## Observation: a temporary wrap over every candidate site finds the tests that depend on a divergence

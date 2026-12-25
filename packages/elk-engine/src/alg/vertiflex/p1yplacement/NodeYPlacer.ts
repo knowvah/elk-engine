@@ -5,8 +5,10 @@ import { CoreOptions } from '../../../core/options/CoreOptions.js';
 import type { IElkProgressMonitor } from '../../../core/util/IElkProgressMonitor.js';
 import type { ElkNode } from '../../../graph/ElkNode.js';
 import { checkStackDepth } from '../../../java/lang/StackDepth.js';
+import { unboxDouble } from '../../../java/lang/Unbox.js';
 import { InternalProperties } from '../InternalProperties.js';
 import type { VertiFlexLayoutPhases } from '../VertiFlexLayoutPhases.js';
+import { ELK_NODE_PROPERTY } from '../VertiFlexUnboxSources.js';
 import { VertiFlexOptions } from '../options/VertiFlexOptions.js';
 import { castToElkNode } from '../p2relative/RelativeXPlacerChildren.js';
 
@@ -72,7 +74,7 @@ export class NodeYPlacer implements ILayoutPhase<VertiFlexLayoutPhases, ElkNode>
   /** One activation of `setYLevels` up to its loop (NodeYPlacer.java:57-63): places the node and returns its frame. */
   private enterYLevel(node: ElkNode, minHeight: number): YLevelFrame {
     if (node.hasProperty(VertiFlexOptions.VERTICAL_CONSTRAINT)) {
-      minHeight = node.getProperty(VertiFlexOptions.VERTICAL_CONSTRAINT);
+      minHeight = unboxDouble(node.getProperty(VertiFlexOptions.VERTICAL_CONSTRAINT), ELK_NODE_PROPERTY);
     }
     node.setY(minHeight);
     const newMinHeight =

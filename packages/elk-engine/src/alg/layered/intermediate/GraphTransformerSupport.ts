@@ -8,7 +8,7 @@ import { LayeredOptions } from '../options/LayeredOptions.js';
  * `-index` of an `int` is `Int32.neg` (no `-0`).
  *
  * @param port a port
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:860
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/intermediate/GraphTransformer.java:866
  */
 export function reverseIndex(port: LPort): void {
   const index = port.getProperty(LayeredOptions.PORT_INDEX);

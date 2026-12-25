@@ -36,6 +36,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=tools/lib/repo-root.sh
 . "$ROOT/tools/lib/repo-root.sh"
+# shellcheck source=tools/lib/oracle-identity.sh
+. "$ROOT/tools/lib/oracle-identity.sh"
 ELK_ORACLE_DIR="${ELK_ORACLE_DIR:-$REPO_ROOT/../elk-oracle}"
 P2_BUNDLES="${P2_BUNDLES:-$HOME/.m2/repository/p2/osgi/bundle}"
 # shellcheck source=tools/vectors/java-program.sh
@@ -188,7 +190,7 @@ run_java() { # run_java <classesDir|-> <java argument>...
   shift
   cp="$(build_classpath)"
   [ "$classes" = - ] || cp="$classes:$cp"
-  commit="$(tr -d '[:space:]' <"$ROOT/tools/oracle/ELK_COMMIT")"
+  commit="$(oracle_pin)"
   # jp_run is a function, which `nice` cannot start: a child bash sources java-program.sh and runs it under nice -n 10,
   # so only the JVM (and javac, for a multi-file program) runs niced, as `exec nice -n 10 java` did, and not this shell.
   JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }$JVM_FLAGS" \

@@ -20,7 +20,7 @@ import { createDummyEdge, introduceHierarchicalEdgeSegment } from './CompoundGra
 
 /*
  * The label moving and the inner / outer hierarchical edge segment methods of `CompoundGraphPreprocessor` (mission 7h,
- * T6, H11): Java `:242-336` and `:338-610`. Each function is the Java method of the same name; `self` is the processor
+ * T6, H11): Java `:244-338` and `:340-612`. Each function is the Java method of the same name; `self` is the processor
  * whose `crossHierarchyMap` the Java reads as `this`. Where a Java method exceeds a complexity limit it is split into
  * file-local helpers at its loop bodies, keeping the statement order (each helper names its Java lines).
  */
@@ -33,7 +33,7 @@ export type CompoundIterationOrder = 'java' | 'reversed' | PreprocessorReversal;
 
 /**
  * Finer-grained form of the `reversed` twin (T9): names the iterations to reverse. `dummyNodeMap` is `dummyNodeMap.entrySet()`
- * (Java `:129`), `keys` is `crossHierarchyMap.keySet()` (`:252`), `values` each key's values before the sort (`:258-259`).
+ * (Java `:129`), `keys` is `crossHierarchyMap.keySet()` (`:254`), `values` each key's values before the sort (`:259-260`).
  * `'reversed'` is all three; `'java'` none.
  */
 export interface PreprocessorReversal {
@@ -51,7 +51,7 @@ const inOrder = <T>(items: readonly T[], order: CompoundIterationOrder, site: ke
 
 /**
  * Moves all labels of the original edges to the appropriate dummy edges and removes the original edges from the graph.
- * AD-10 (H3): `crossHierarchyMap.keySet()` (Java `:252`) and each key's values (`:257-258`, before the sort at `:259`)
+ * AD-10 (H3): `crossHierarchyMap.keySet()` (Java `:254`) and each key's values (`:259-260`, before the sort at `:261`)
  * iterate in insertion order, or reversed when `order` is `'reversed'`.
  *
  * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/compound/CompoundGraphPreprocessor.java
@@ -82,7 +82,7 @@ export function moveLabelsAndRemoveOriginalEdges(
   }
 }
 
-/** The label loop of `moveLabelsAndRemoveOriginalEdges` (Java `:261-297`), split for the NLOC and CCN limits. */
+/** The label loop of `moveLabelsAndRemoveOriginalEdges` (Java `:263-299`), split for the NLOC and CCN limits. */
 function moveLabels(origEdge: LEdge, edgeSegments: CrossHierarchyEdge[]): void {
   // iterate over the labels and move them to the edge segments
   const labelIterator = new ArrayListIterator(origEdge.getLabels());
@@ -117,7 +117,7 @@ function moveLabels(origEdge: LEdge, edgeSegments: CrossHierarchyEdge[]): void {
   }
 }
 
-/** The `switch` on the label placement in `moveLabelsAndRemoveOriginalEdges` (Java `:267-283`). */
+/** The `switch` on the label placement in `moveLabelsAndRemoveOriginalEdges` (Java `:269-285`). */
 function targetDummyEdgeIndexOf(currLabel: LLabel, edgeSegments: CrossHierarchyEdge[]): number {
   let targetDummyEdgeIndex = -1;
   switch (currLabel.getProperty(LayeredOptions.EDGE_LABELS_PLACEMENT)) {
@@ -222,7 +222,7 @@ export function processInnerHierarchicalEdgeSegments(
   }
 }
 
-/** The output-port arm of `processInnerHierarchicalEdgeSegments` (Java `:367`, `:370-405`), split for the CCN limit. */
+/** The output-port arm of `processInnerHierarchicalEdgeSegments` (Java `:369`, `:372-407`), split for the CCN limit. */
 function innerOutputSegments(context: InnerSegmentContext, externalPort: ExternalPort): void {
   const { self, graph, parentNode } = context;
   let currentExternalPort: ExternalPort | null = null;
@@ -264,7 +264,7 @@ function innerOutputSegments(context: InnerSegmentContext, externalPort: Externa
   }
 }
 
-/** The input-port arm of `processInnerHierarchicalEdgeSegments` (Java `:367`, `:406-443`), split for the CCN limit. */
+/** The input-port arm of `processInnerHierarchicalEdgeSegments` (Java `:369`, `:408-445`), split for the CCN limit. */
 function innerInputSegments(context: InnerSegmentContext, externalPort: ExternalPort): void {
   const { self, graph, parentNode } = context;
   let currentExternalPort: ExternalPort | null = null;
@@ -420,7 +420,7 @@ export function processOuterHierarchicalEdgeSegments(
   }
 }
 
-/** The outgoing-edge loop of `processOuterHierarchicalEdgeSegments` (Java `:552-573`), split for the CCN limit. */
+/** The outgoing-edge loop of `processOuterHierarchicalEdgeSegments` (Java `:554-575`), split for the CCN limit. */
 function outerOutgoingSegments(context: OuterSegmentContext, childPort: LPort): void {
   const { self, graph, parentNode } = context;
   let currentExternalOutputPort: ExternalPort | null = null;
@@ -448,7 +448,7 @@ function outerOutgoingSegments(context: OuterSegmentContext, childPort: LPort): 
   }
 }
 
-/** The incoming-edge loop of `processOuterHierarchicalEdgeSegments` (Java `:575-596`), split for the CCN limit. */
+/** The incoming-edge loop of `processOuterHierarchicalEdgeSegments` (Java `:577-598`), split for the CCN limit. */
 function outerIncomingSegments(context: OuterSegmentContext, childPort: LPort): void {
   const { self, graph, parentNode } = context;
   let currentExternalInputPort: ExternalPort | null = null;

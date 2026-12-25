@@ -13,8 +13,11 @@
   make a whole-file stamp look stale.
 - **Impact**: a later behavioural oracle patch now makes `parity-report.ts` and `ts-layout-compare.ts` exit 2 with
   "rerun tools/oracle/sweep.sh" until the sweep is rerun. Every sweep from before #139 is refused in the same way.
-  The TS summary still records no oracle (#208).
+  Superseded 2026-12-18: the TS summary records the oracle too, and `parity-report.ts` requires it to equal the
+  sweep's (#208, `plans/ts-summary-oracle-identity/`).
 - **Confidence**: High.
+- Superseded 2026-12 by oracle-identity-reader (#260): the listed sweeps hash the manifest without `builtAt`
+  (`oracle_manifest` of `tools/lib/oracle-identity.sh`), not `cat oracle-build.json`.
 
 ## Observation: the oracle directory is still resolved in several places
 

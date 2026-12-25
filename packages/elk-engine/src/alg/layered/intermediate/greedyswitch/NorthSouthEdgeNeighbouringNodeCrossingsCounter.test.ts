@@ -5,6 +5,7 @@
 // oracle's graphs.
 import { describe, expect, it } from 'vitest';
 import { addLayer, addNode, addPort, connect } from '../../../../../test/helpers/lgraph-builders.js';
+import { INT_VALUE, MAP_GET, errorOf, nullBoxMessage } from '../../../../../test/helpers/null-unboxing.js';
 import { PortSide } from '../../../../core/options/PortSide.js';
 import { LGraph } from '../../graph/LGraph.js';
 import type { LNode } from '../../graph/LNode.js';
@@ -177,5 +178,22 @@ describe('NorthSouthEdgeNeighbouringNodeCrossingsCounter on the site rows', () =
     expect(result.ports['g0/n1']).toEqual(['g0/n1/p2', 'g0/n1/p1', 'g0/n1/p0']);
     expect(result.ports['g0/n2']).toEqual(['g0/n2/p1', 'g0/n2/p0']);
     expect(result.ports['g0/n3']).toEqual(['g0/n3/p0', 'g0/n3/p1']);
+  });
+});
+
+// JVM: plans/bundle-null-unboxing/probes/Lookups.java, K2; only NORTH and SOUTH ports have a position
+describe('NorthSouthEdgeNeighbouringNodeCrossingsCounter with an origin port on another side', () => {
+  it.each([
+    [PortSide.EAST, PortSide.SOUTH],
+    [PortSide.SOUTH, PortSide.EAST],
+    [PortSide.NORTH, PortSide.EAST],
+  ])('throws for the missing position (%s, %s)', (first, second) => {
+    const { layer, d1, d2 } = northSouthLayer([first, second]);
+    const counter = new NorthSouthEdgeNeighbouringNodeCrossingsCounter(layer);
+    expect(
+      errorOf(() => {
+        counter.countCrossings(d1, d2);
+      }),
+    ).toEqual(new TypeError(nullBoxMessage(INT_VALUE, MAP_GET)));
   });
 });

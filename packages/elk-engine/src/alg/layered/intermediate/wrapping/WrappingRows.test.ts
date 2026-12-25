@@ -69,11 +69,11 @@ for (const stop of STOPS) {
 // The `full/wrapping/*` rows run the whole pipeline (LayeredLayoutProvider); they prove the wrapping, validify and
 // SPLINES / POLYLINE routing variants end to end.
 const FULL_ROW_PREFIX = 'full/wrapping/';
-const FULL_ROWS = 156;
+const FULL_ROWS = 158;
 describe('the full/wrapping rows', () => {
   const fullRows = (): LoopsRow[] => allRows().filter((row) => row.id.startsWith(FULL_ROW_PREFIX));
 
-  it('holds the 156 recorded rows', () => {
+  it('holds the 158 recorded rows', () => {
     expect(fullRows().length).toBe(FULL_ROWS);
   });
 

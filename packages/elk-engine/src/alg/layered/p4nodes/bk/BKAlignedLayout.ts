@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
+import { unboxDouble } from '../../../../java/lang/Unbox.js';
 import type { LGraph } from '../../graph/LGraph.js';
 import type { LNode } from '../../graph/LNode.js';
 import type { LPort } from '../../graph/LPort.js';
@@ -8,11 +9,28 @@ import { BKAlignedLayoutHDirection as HDirection } from './BKAlignedLayoutHDirec
 import { BKAlignedLayoutVDirection as VDirection } from './BKAlignedLayoutVDirection.js';
 import type { NeighborhoodInformation } from './NeighborhoodInformation.js';
 
+// The slots that the methods below unbox, as the JVM's NullPointerException words them.
+
+/** The slots of `layoutSize`. */
+const Y_OF_NODE = '"this.y[n.id]"';
+const SIZE_OF_BLOCK = '"this.blockSize[this.root[n.id].id]"';
+
+/** The slot of `calculateDelta`. */
+const Y_OF_PORT = '"this.y[org.eclipse.elk.alg.layered.graph.LPort.getNode().id]"';
+
+/** The slot of `shiftBlock`. */
+const Y_OF_CURRENT = '"this.y[current.id]"';
+
+/** The slot of `getMinY` and `getMaxY`. */
+const Y_OF_ROOT = '"this.y[rootNode.id]"';
+
 /**
  * Class which holds all information about a layout in one of the four direction combinations.
  *
- * Java `Double[]` arrays whose elements can be `null` (`y`, `shift`) are `(number | null)[]`; the ones always assigned
- * before they are read (`blockSize`, `innerShift`) are `number[]`. `cleanup` replaces the arrays by empty ones, as
+ * Java `Double[]` arrays whose null elements can be read (`y`, `shift`, `blockSize`) are `(number | null)[]`.
+ * `innerShift` is a `number[]` filled with 0, although a Java slot starts as null: `BKAligner` sets each slot before it
+ * reads it, and every other reader first needs the `root`, `align` or `y` of the same node, which no public call sets
+ * before `BKAligner.verticalAlignment` has set the node's `innerShift`. `cleanup` replaces the arrays by empty ones, as
  * TypeScript has no `null` array here and nothing reads them afterwards.
  *
  * @author jjc
@@ -23,7 +41,7 @@ export class BKAlignedLayout {
   /** The root node of each node in a block. */
   root: Array<LNode | null>;
   /** The size of a block. */
-  blockSize: number[];
+  blockSize: Array<number | null>;
   /** The next node in a block, or the first if the current node is the last, forming a ring. */
   align: Array<LNode | null>;
   /** The value by which a node must be shifted to stay straight inside a block. */
@@ -62,7 +80,7 @@ export class BKAlignedLayout {
     this.spacings = layeredGraph.getProperty(InternalProperties.SPACINGS);
 
     this.root = new Array<LNode | null>(nodeCount).fill(null);
-    this.blockSize = new Array<number>(nodeCount).fill(0);
+    this.blockSize = new Array<number | null>(nodeCount).fill(null);
     this.align = new Array<LNode | null>(nodeCount).fill(null);
     this.innerShift = new Array<number>(nodeCount).fill(0);
     this.sink = new Array<LNode | null>(nodeCount).fill(null);
@@ -76,6 +94,8 @@ export class BKAlignedLayout {
 
   /** Explicitly release any allocated resources. */
   cleanup(): void {
+    // Code review: these are empty arrays where Java has null, so a read after this call throws a TypeError whose text
+    // differs from the JVM's ("this.y" is null). Revisit if anything may read an alignment after its cleanup.
     this.root = [];
     this.blockSize = [];
     this.align = [];
@@ -98,8 +118,8 @@ export class BKAlignedLayout {
     // maximum y coordinate _plus_ the size of any block.
     for (const layer of this.layeredGraph.getLayers()) {
       for (const n of layer.getNodes()) {
-        const yMin = this.y[n.id]!;
-        const yMax = yMin + this.blockSize[this.root[n.id]!.id]!;
+        const yMin = unboxDouble(this.y[n.id], Y_OF_NODE);
+        const yMax = yMin + unboxDouble(this.blockSize[this.root[n.id]!.id], SIZE_OF_BLOCK);
         min = Math.min(min, yMin);
         max = Math.max(max, yMax);
       }
@@ -116,9 +136,15 @@ export class BKAlignedLayout {
    */
   calculateDelta(src: LPort, tgt: LPort): number {
     const srcPos =
-      this.y[src.getNode()!.id]! + this.innerShift[src.getNode()!.id]! + src.getPosition().y + src.getAnchor().y;
+      unboxDouble(this.y[src.getNode()!.id], Y_OF_PORT) +
+      this.innerShift[src.getNode()!.id]! +
+      src.getPosition().y +
+      src.getAnchor().y;
     const tgtPos =
-      this.y[tgt.getNode()!.id]! + this.innerShift[tgt.getNode()!.id]! + tgt.getPosition().y + tgt.getAnchor().y;
+      unboxDouble(this.y[tgt.getNode()!.id], Y_OF_PORT) +
+      this.innerShift[tgt.getNode()!.id]! +
+      tgt.getPosition().y +
+      tgt.getAnchor().y;
     return tgtPos - srcPos;
   }
 
@@ -131,7 +157,7 @@ export class BKAlignedLayout {
   shiftBlock(rootNode: LNode, delta: number): void {
     let current: LNode = rootNode;
     do {
-      const newPos = this.y[current.id]! + delta;
+      const newPos = unboxDouble(this.y[current.id], Y_OF_CURRENT) + delta;
       this.y[current.id] = newPos;
       current = this.align[current.id]!;
     } while (current !== rootNode);
@@ -215,7 +241,7 @@ export class BKAlignedLayout {
   getMinY(n: LNode): number {
     // node size + margins + inside shift etc
     const rootNode = this.root[n.id]!;
-    return this.y[rootNode.id]! + this.innerShift[n.id]! - n.getMargin().top;
+    return unboxDouble(this.y[rootNode.id], Y_OF_ROOT) + this.innerShift[n.id]! - n.getMargin().top;
   }
 
   /**
@@ -228,7 +254,7 @@ export class BKAlignedLayout {
   getMaxY(n: LNode): number {
     // node size + margins + inside shift etc
     const rootNode = this.root[n.id]!;
-    return this.y[rootNode.id]! + this.innerShift[n.id]! + n.getSize().y + n.getMargin().bottom;
+    return unboxDouble(this.y[rootNode.id], Y_OF_ROOT) + this.innerShift[n.id]! + n.getSize().y + n.getMargin().bottom;
   }
 
   /**

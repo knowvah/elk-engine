@@ -42,18 +42,44 @@ check) and only rewrites `oracle-build.json` from the jars already built in
 the worktree; use it after adding a bundle to `BUNDLES`.
 
 The vector cache (`tools/vectors/vector-cache.sh`) salts `oracle-build.json`
-without `builtAt`. Adopting a bundle for recorders (a new `BUNDLES` entry, so a
-new `jars` entry) costs a cold run of every recorder, which is accepted. A
-`--record-only`, or a rebuild that leaves the commit, the patches, the JDK and
-the jars as they were, keeps the vector cache warm. The manifest names each
+without `builtAt`, and the stamp of every `*-sweep.sh` hashes the same text.
+Both get it from `oracle_manifest` of `tools/lib/oracle-identity.sh`, the one
+shell file that reads the manifest for a cache key and, in `oracle_pin`, the
+pinned commit; an edit of that file turns the vector cache cold. Adopting a
+bundle for recorders (a new `BUNDLES` entry, so a new `jars` entry) costs a cold
+run of every recorder and every sweep, which is accepted. A `--record-only`, or
+a rebuild that leaves the commit, the patches, the JDK and the jars as they
+were, keeps the vector cache warm and the sweeps fresh. The manifest names each
 patch by its file name and each jar by its path, not by content: after a patch
 is edited in place under the same name, or the jars are rebuilt at the same
 paths from other sources, run the recorders with `ELK_VECTORS_CACHE=off` or
-clear `$ELK_ORACLE_DIR/vector-cache`, or a warm hit returns the old outputs.
+clear `$ELK_ORACLE_DIR/vector-cache`, and run the sweeps with `--force`, or a
+warm hit or a fresh sweep returns the old outputs.
 
 Exit codes: `0` ok, `1` missing precondition (tool, Maven version, source
 repo), `2` existing worktree out of date or dirty (left untouched), `3` an
 in-scope bundle jar is missing.
+
+Keep IDEs out of the oracle worktree. A Java language server that opens it
+rewrites tracked `.project` files, not only those under `plugins/` (issue #216),
+and `build.sh`, with or without `--record-only`, then exits `2` although the jars
+are intact. The worktree need not be removed, whatever the message says. Set
+`ELK_ORACLE_DIR` to the path on the `ELK oracle:` line that `build.sh` prints,
+then:
+
+1. Close the IDE, or it rewrites the files again.
+2. List the changes with `git -C "${ELK_ORACLE_DIR:?}" status --porcelain`.
+   `oracle-build.json`, `census/`, `sweep/`, `vector-cache/` and build output are
+   normal. If nothing else is listed, the cause is another one (the pin or the
+   patches): see Reset.
+3. If the only tracked files listed are `.project` files, restore them with
+   `git -C "${ELK_ORACLE_DIR:?}" checkout -- '*.project'`. An untracked file that
+   the IDE added (for example under `.settings/`) also gives exit `2`: remove it
+   by its path, not with `git clean`, which deletes the caches too.
+4. Run `build.sh` again.
+
+This is for a person at the keyboard. An unattended queue session writes to the
+worktree only through `build.sh`, so it stops and reports the list instead.
 
 ## Run
 
@@ -105,10 +131,16 @@ result line yet, so every case gets exactly one result line. `run.sh --cases`
 exits 0 when all cases were ok or timed out, 1 if any case was `throws` or
 `oracle-error`. The positional form has no variant, retarget or timeout.
 
-The corpus sweep (`sweep.sh`) records the oracle's `commit` and `patches` from `oracle-build.json` in its
-`summary.json` (#139). `sweep.sh` refuses an oracle built off the pin, and `parity-report.ts` and
-`ts-layout-compare.ts` refuse a sweep from another oracle. The messages and the recovery are in the
-"Sweep from another oracle" row of `docs/conformance.md` § 5.
+The corpus sweep (`sweep.sh`) plans no retarget case for the five `graphviz.*` algorithms that `--list-algorithms`
+prints, and says so on stderr: the harness has no Eclipse runtime and the oracle pins no Graphviz, so they cannot run
+here (#256, #254). A native or generated case that names one would still be planned, and would fail; no model and no
+generated input names one today.
+
+`sweep.sh` records the oracle's `commit` and `patches` from `oracle-build.json` in its
+`summary.json` (#139). It refuses an oracle built off the pin, and `parity-report.ts` and
+`ts-layout-compare.ts` refuse a sweep from another oracle. The TS summary records the same identity, and
+`parity-report.ts` refuses one from another oracle than the sweep's (#208). The messages and the recovery are in the
+"Sweep from another oracle" and "TS summary from another oracle" rows of `docs/conformance.md` § 5.
 
 ## Generated graphs
 

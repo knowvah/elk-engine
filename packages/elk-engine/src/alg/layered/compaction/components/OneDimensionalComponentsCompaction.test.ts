@@ -18,7 +18,7 @@ import { OneDimensionalComponentsCompaction } from './OneDimensionalComponentsCo
 /**
  * Structure tests (L4): wiring, container order and termination. The numeric behaviour is proven through
  * `ComponentsCompactor` oracle rows. Private members are reached by index access to observe the order in
- * which the placeholder helpers walk their direction sets (OneDimensionalComponentsCompaction.java:65-66).
+ * which the placeholder helpers walk their direction sets (OneDimensionalComponentsCompaction.java:68-69).
  */
 
 interface Internals {

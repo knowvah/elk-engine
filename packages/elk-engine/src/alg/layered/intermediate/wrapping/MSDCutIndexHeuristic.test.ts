@@ -39,7 +39,7 @@ function twinCuts(graph: LGraph, gs: GraphStats): number[] {
       height = gs.getMaxHeight();
     } else {
       while (index < gs.longestPath) {
-        if (widthAtIndex[index - 1]! - sumSoFar >= rowSum) {
+        if (widthAtIndex[index - 1]! - sumSoFar >= rowSum && gs.isCutAllowedForWrapping(index)) {
           cuts.push(index);
           width = Math.max(width, widthAtIndex[index - 1]! - lastCutWidth);
           height += rowHeightMax;

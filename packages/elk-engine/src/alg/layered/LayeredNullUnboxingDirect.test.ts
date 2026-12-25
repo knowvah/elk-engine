@@ -291,29 +291,29 @@ describe('graph wrapping with a null in the manual cut list (C7)', () => {
   }
 
   it.each([
-    ['SingleEdgeGraphWrapper.java:234', ONLY_NULL, ValidifyStrategy.NO, NEXT],
-    ['SingleEdgeGraphWrapper.java:243', NULL_AFTER_A_CUT, ValidifyStrategy.NO, NEXT],
+    ['SingleEdgeGraphWrapper.java:238', ONLY_NULL, ValidifyStrategy.NO, NEXT],
+    ['SingleEdgeGraphWrapper.java:247', NULL_AFTER_A_CUT, ValidifyStrategy.NO, NEXT],
     ['SingleEdgeGraphWrapper.java:132', ONLY_NULL, ValidifyStrategy.GREEDY, NEXT],
     ['SingleEdgeGraphWrapper.java:132', NULL_AFTER_A_CUT, ValidifyStrategy.GREEDY, NEXT],
     ['SingleEdgeGraphWrapper.java:187', ONLY_NULL, ValidifyStrategy.LOOK_BACK, GET],
-    ['SingleEdgeGraphWrapper.java:206', NULL_AFTER_A_CUT, ValidifyStrategy.LOOK_BACK, GET],
+    ['SingleEdgeGraphWrapper.java:210', NULL_AFTER_A_CUT, ValidifyStrategy.LOOK_BACK, GET],
   ] as const)('SingleEdgeGraphWrapper throws at %s for %j, %s', (_site, cuts, validify, error) => {
     expect(() => new SingleEdgeGraphWrapper().process(chain(cuts, validify, false), monitor())).toThrow(error);
   });
 
   it.each([
-    ['BreakingPointInserter.java:131', ONLY_NULL, ValidifyStrategy.NO, false, NEXT],
-    ['BreakingPointInserter.java:234', NULL_AFTER_A_CUT, ValidifyStrategy.NO, false, NEXT],
+    ['BreakingPointInserter.java:252', ONLY_NULL, ValidifyStrategy.NO, false, NEXT],
+    ['BreakingPointInserter.java:252', NULL_AFTER_A_CUT, ValidifyStrategy.NO, false, NEXT],
     ['SingleEdgeGraphWrapper.java:132', ONLY_NULL, ValidifyStrategy.GREEDY, false, NEXT],
     ['SingleEdgeGraphWrapper.java:132', NULL_AFTER_A_CUT, ValidifyStrategy.GREEDY, false, NEXT],
     ['SingleEdgeGraphWrapper.java:187', ONLY_NULL, ValidifyStrategy.LOOK_BACK, false, GET],
-    ['SingleEdgeGraphWrapper.java:206', NULL_AFTER_A_CUT, ValidifyStrategy.LOOK_BACK, false, GET],
-    ['BreakingPointInserter.java:256', ONLY_NULL, ValidifyStrategy.NO, true, CUT_IDX],
-    ['BreakingPointInserter.java:256', NULL_AFTER_A_CUT, ValidifyStrategy.NO, true, CUT_IDX],
-    ['BreakingPointInserter.java:256', ONLY_NULL, ValidifyStrategy.GREEDY, true, CUT_IDX],
-    ['BreakingPointInserter.java:256', NULL_AFTER_A_CUT, ValidifyStrategy.GREEDY, true, CUT_IDX],
-    ['BreakingPointInserter.java:256', ONLY_NULL, ValidifyStrategy.LOOK_BACK, true, CUT_IDX],
-    ['BreakingPointInserter.java:256', NULL_AFTER_A_CUT, ValidifyStrategy.LOOK_BACK, true, CUT_IDX],
+    ['SingleEdgeGraphWrapper.java:210', NULL_AFTER_A_CUT, ValidifyStrategy.LOOK_BACK, false, GET],
+    ['BreakingPointInserter.java:269', ONLY_NULL, ValidifyStrategy.NO, true, CUT_IDX],
+    ['BreakingPointInserter.java:269', NULL_AFTER_A_CUT, ValidifyStrategy.NO, true, CUT_IDX],
+    ['BreakingPointInserter.java:269', ONLY_NULL, ValidifyStrategy.GREEDY, true, CUT_IDX],
+    ['BreakingPointInserter.java:269', NULL_AFTER_A_CUT, ValidifyStrategy.GREEDY, true, CUT_IDX],
+    ['BreakingPointInserter.java:269', ONLY_NULL, ValidifyStrategy.LOOK_BACK, true, CUT_IDX],
+    ['BreakingPointInserter.java:269', NULL_AFTER_A_CUT, ValidifyStrategy.LOOK_BACK, true, CUT_IDX],
   ] as const)(
     'BreakingPointInserter throws at %s for %j, %s, improve cuts %s',
     (_site, cuts, validify, improveCuts, error) => {

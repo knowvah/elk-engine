@@ -100,8 +100,8 @@ describe('RectangleStripOverlapRemover directions', () => {
     expect(size).toBe(12);
   });
 
-  it('drops a rectangle with an equal right border from the scanline set (TreeSet semantics)', () => {
-    // a and b share the right border 10; c starts inside both. c overlaps only the retained one.
+  it('keeps rectangles with an equal right border in the scanline queue (PriorityQueue semantics)', () => {
+    // a and b share the right border 10; c starts inside both. c overlaps both.
     const a = new ElkRectangle(0, 0, 10, 1);
     const b = new ElkRectangle(2, 0, 8, 1);
     const c = new ElkRectangle(5, 0, 1, 1);
@@ -109,8 +109,8 @@ describe('RectangleStripOverlapRemover directions', () => {
     [a, b, c].forEach((r) => remover.addRectangle(r));
     remover.removeOverlaps();
     const nodes = remover.getRectangleNodes();
-    // b is dropped from the set (same right border as a), so c overlaps only a
-    expect(nodes.map((n) => n.getOverlappingNodes().length)).toEqual([2, 1, 1]);
+    // the queue holds a and b, as the `tie-equal-right-*` rows of the oracle show
+    expect(nodes.map((n) => n.getOverlappingNodes().length)).toEqual([2, 2, 2]);
   });
 });
 

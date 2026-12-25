@@ -2,7 +2,8 @@
 
 # Observations: compound-models-rows (issue #165, 2026-12-14)
 
-Journal: `plans/compound-models-rows/decision-journal.md`. Open question: #237.
+Journal: `plans/compound-models-rows/decision-journal.md`. #237 (the resizer rows) was answered and
+carried out by `plans/compound-resizer-rows/` (2026-12-22).
 
 ## Observation: "the only failing test" of an issue holds for the suites that were run
 
@@ -20,18 +21,20 @@ Journal: `plans/compound-models-rows/decision-journal.md`. Open question: #237.
 - **Context**: the resizer runs have a flat root (no `INCLUDE_CHILDREN`) over compound nodes.
 - **Finding**: the engine makes one layered run per compound node and one for the root. Each stop dumps the tree of its own
   run, so `graphs` starts at `root/c`, or holds `root` alone, and `crossHierarchyMap` is null in the flat run (only
-  `CompoundGraphPreprocessor.java:116` sets it). The ref checks compare the tree levels with all imported levels for `models`
-  rows, and with the levels of the plans for the other groups; that is why the landed `sites/…/resizerTopLevel*` rows pass.
-- **Impact**: a new `models` graph whose engine root is not compound fails those two checks until #237 is answered.
+  `CompoundGraphPreprocessor.java:116` sets it). Until #237 the ref checks compared the tree levels with all imported levels
+  for `models` rows; since then they derive levels and map from the tree's own top level.
+- **Impact**: a new `models` graph whose engine root is flat passes both checks. Do not read `graphs[0]` as the engine root.
 - **Confidence**: High (18 rows recorded and replayed in a scratch copy)
 
 ## Observation: `evidenceModelSpecs` is the place for an inline graph recorded at every stop
 
 - **Context**: the `models` group read vendored model files only.
 - **Finding**: `EVIDENCE_MODEL_ROWS` (`LayeredCompoundVectorsFamilies.java`) takes `{ variant, ELK JSON }` pairs. The rows come
-  after the vendored models and before `scenarios`, so a new pair at the end changes no other row. Each run adds one
-  preprocessor stop (a pinned count) and, when two original edges share a port, one id of the twins list.
-- **Impact**: use a `sites` row when the last stop shows the value; use this only for values that are gone by then.
+  after the vendored models and before `scenarios`, so a new pair at the end changes no other row. Each compound
+  layered run adds one preprocessor stop (a pinned count; `resizerTopLevelAxes` holds two such runs) and, when two original
+  edges share a port, one id of the twins list.
+- **Impact**: use a `sites` row when the last stop shows the value; use this for values that are gone by
+  then, or for what the stops in between show (the resizer runs of #237).
 - **Confidence**: High
 
 ## Observation: the coverage gate passed with fewer vitest workers on a loaded machine
@@ -44,4 +47,6 @@ Journal: `plans/compound-models-rows/decision-journal.md`. Open question: #237.
   "Duration" lines, in the journal. Waiting for a load below 12 at the start did not help, because the load came back.
 - **Impact**: when other sessions load the machine, try `VITEST_MAX_WORKERS=4` before waiting for a low load. The variable
   changes no limit and no test.
+- **Update (2026-12-19, #236)**: the phase sweep is now four files that run in parallel, so it no longer needs a core to itself. The
+  advice to rerun with fewer workers still holds for the other limits.
 - **Confidence**: Low for the cause (one green run), High for the durations

@@ -31,8 +31,8 @@ Planning-time notes are in `ts-parity-dashboard-planning.md`.
   so a missing unboxing lays out where the Java throws. The `hierarchy-include` variant is the only one that reaches it.
 - **Impact**: an `Integer` or `Double` property without a default that the Java reads into a primitive needs
   `unboxInteger`/`unboxDouble` (`src/java/lang/Unbox.ts`); issue #83 lists the open sites, #84 the upstream defect.
-- **Superseded in part** (2026-12-12, issue #205): the sites of `alg.layered` throw now. The open ones, in other bundles, are in
-  issue #220; the rule is in `docs/translation-rules.md` § 6.7.
+- **Superseded in part** (2026-12-12, issue #205): the sites of `alg.layered` throw now. The ones in other bundles
+  throw since issue #220 (2026-12-19); the rule is in `docs/translation-rules.md` § 6.7.
 - **Confidence**: High
 
 ## Observation: an oracle stack trace without touching `tools/oracle`

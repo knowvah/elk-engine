@@ -7,6 +7,7 @@ import { CGraph } from './oned/CGraph.js';
 import { CGroup } from './oned/CGroup.js';
 import { CNode } from './oned/CNode.js';
 import { OneDimensionalCompactor } from './oned/OneDimensionalCompactor.js';
+import { LongestPathCompactionCyclicConstraintsException } from './oned/algs/LongestPathCompactionCyclicConstraintsException.js';
 
 /**
  * Tests for the layered bundle's {@link OneDimensionalCompactor}.
@@ -376,5 +377,51 @@ describe('CompactionTest', () => {
     assertEquals(20, one.hitbox.y);
     assertEquals(0, two.hitbox.y);
     assertEquals(0, three.hitbox.y);
+  });
+
+  /**
+   * Both left hitboxes have center x=5. The short hitbox leaves the scanline before the right hitbox enters.
+   * The tall hitbox must still be active so the scanline can link it to the right hitbox.
+   *
+   *     y range    x=0                        x=30
+   *      0..5      [tall]
+   *      5..10     [tall, short]
+   *     10..12     [tall]
+   *     12..16     [tall] ------------------> [right]
+   *     16..20     [tall]
+   */
+  it('testEqualCentersKeepBothScanlineIntervals', () => {
+    const graph = newGraph();
+    const tall = add(graph, new CTestNode(rect(0, 0, 10, 20)));
+    add(graph, new CTestNode(rect(0, 5, 10, 5)));
+    const right = add(graph, new CTestNode(rect(30, 12, 10, 4)));
+
+    new OneDimensionalCompactor(graph).changeDirection(Direction.LEFT);
+
+    expect([...tall.constraints].some((node) => node === right)).toBe(true);
+  });
+
+  /**
+   * The top row places group A to the left of group B. The bottom row constrains the same groups in reverse.
+   * A separate group can be processed even though the other two groups form a cycle.
+   *
+   *     y=0    [A top]    --> [B top]
+   *     y=50   [B bottom] --> [A bottom]
+   *     y=80                               [independent]
+   */
+  it('testCyclicGroupConstraintsLeaveHitboxesUnchanged', () => {
+    const graph = newGraph();
+    const aTop = add(graph, new CTestNode(rect(0, 0, 10, 10)));
+    const aBottom = add(graph, new CTestNode(rect(50, 50, 10, 10)));
+    const bTop = add(graph, new CTestNode(rect(50, 0, 10, 10)));
+    const bBottom = add(graph, new CTestNode(rect(0, 50, 10, 10)));
+    add(graph, new CTestNode(rect(80, 80, 10, 10)));
+    graph.cGroups.push(new CGroup(aTop, aBottom));
+    graph.cGroups.push(new CGroup(bTop, bBottom));
+    const compactor = new OneDimensionalCompactor(graph).changeDirection(Direction.LEFT);
+
+    expect(() => compactor.compact()).toThrow(LongestPathCompactionCyclicConstraintsException);
+    // Reject the whole compaction pass, including movement of the independently processed group.
+    expect(graph.cNodes.map((node) => node.hitbox.x)).toEqual([0, 50, 50, 0, 80]);
   });
 });

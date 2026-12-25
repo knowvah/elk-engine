@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: EPL-2.0
-import { spawnSync } from 'node:child_process';
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -15,6 +14,7 @@ import {
   WRITE_FLAG,
   resolveOracleDir,
 } from './census.js';
+import { listAlgorithms, runsInHarness } from './oracle-algorithms.js';
 import {
   assertKnownAlgorithms,
   assertSameCommits,
@@ -24,6 +24,7 @@ import {
   tsConformantCell,
   tsHeaderLine,
   type TsReport,
+  type TsSweepSummary,
   tsSections,
 } from './parity-report-ts.js';
 import {
@@ -33,6 +34,8 @@ import {
   SWEEP_SUMMARY_FILE,
   isRecord,
   isStringArray,
+  located,
+  oracleIdentityOf,
   readCheckedSweep,
   readUtf8,
 } from './sweep-oracle.js';
@@ -46,7 +49,7 @@ export interface SweepSummary {
   parseErrors: string[];
 }
 
-/** Inputs that do not come from the sweep cache: the oracle's algorithm list and applied seam patches. */
+/** Inputs that do not come from the sweep cache: the oracle's algorithm list and applied patches. */
 export interface ReportContext {
   algorithms: readonly string[];
   patches: readonly string[];
@@ -66,12 +69,17 @@ const TIER_EMPTY_CELLS: Record<Tier, string> = {
   retarget: '— (no retarget cases)',
   generated: '— (no generated inputs)',
 };
+// Code review: this reason is Graphviz-specific. Revisit if runsInHarness excludes any other bundle.
+const NOT_IN_HARNESS = [
+  'the oracle lists them, but the sweep plans no case for them.',
+  "ELK's Graphviz bridge needs the Eclipse runtime, which the oracle harness does not have,",
+  'and a Graphviz program, which the oracle does not pin (#254).',
+].join('\n');
 const TS_SUMMARY_FLAG = '--ts-summary';
 const USAGE = `usage: npx tsx tools/corpus/parity-report.ts ${TS_SUMMARY_FLAG} <ts-summary.json> [${WRITE_FLAG}]\n`;
 const MS_PER_MINUTE = 60_000;
 const SWEEP_DIR = 'sweep';
 const RESULTS_FILE = 'results.jsonl';
-const MAX_BUFFER = 16 * 1024 * 1024;
 const TIER_SET: ReadonlySet<string> = new Set(TIERS);
 const VERDICT_SET: ReadonlySet<string> = new Set(VERDICTS);
 const SPORE_UNSEEDED_JITTER =
@@ -228,13 +236,27 @@ function nondeterminismSection(groups: ReadonlyMap<string, readonly SweepRecord[
   return lines.length === 0 ? [] : ['## Nondeterminism sources', '', ...lines, ''];
 }
 
+/** Why a listed algorithm has no case (#256); nothing when the sweep ran, or could run, every listed algorithm. */
+function withoutCasesSection(groups: ReadonlyMap<string, readonly SweepRecord[]>): string[] {
+  const names = [...groups.keys()]
+    .filter((a) => !runsInHarness(a) && groups.get(a)?.length === 0)
+    .sort(compareStrings)
+    .map((a) => `\`${suffixOf(a)}\``);
+  if (names.length === 0) return [];
+  return ['## Algorithms without sweep cases', '', `${names.join(', ')}: ${NOT_IN_HARNESS}`, ''];
+}
+
+function matrixSection(groups: ReadonlyMap<string, readonly SweepRecord[]>, ts: TsReport | undefined): string[] {
+  return ['## Matrix', '', ...matrixTable(groups, ts), '', ...withoutCasesSection(groups)];
+}
+
 function headerLines(summary: SweepSummary, patches: readonly string[], ts: TsReport | undefined): string[] {
   const patchList = patches.length === 0 ? 'none' : patches.map((p) => `\`${p}\``).join(', ');
   const errors = summary.parseErrors.length === 0 ? 'none' : summary.parseErrors.map((e) => `\`${e}\``).join(', ');
   return [
     `- ELK commit: \`${summary.elkCommit}\``,
     `- Models commit: \`${summary.modelsCommit}\``,
-    `- Oracle seam patches: ${patchList}`,
+    `- Oracle patches: ${patchList}`,
     `- Cases: ${summary.cases}`,
     `- Sweep wall time: ${Math.round(summary.wallMs / MS_PER_MINUTE)} min`,
     `- Parse errors: ${errors}`,
@@ -244,7 +266,7 @@ function headerLines(summary: SweepSummary, patches: readonly string[], ts: TsRe
 
 const INTRO = [
   'One row per ELK layout algorithm (D1). The oracle is ELK built from source at the commit below,',
-  'plus the seam patches listed. Every case runs in two separate JVMs; outputs must agree after',
+  'plus the patches listed. Every case runs in two separate JVMs; outputs must agree after',
   'identity-hash tokens (`@[0-9a-f]+`) are normalized (D5, D5a), else the verdict is `nondeterministic`.',
   'The tier columns count cases; the verdict columns count the same cases and sum to them.',
   'An empty cell names why it is empty: `—` for nothing planned, `n/a` for work that cannot exist yet.',
@@ -286,10 +308,7 @@ export function renderReport(
   }
   const lines = [
     ...preamble(summary, context.patches, ts),
-    '## Matrix',
-    '',
-    ...matrixTable(groups, ts),
-    '',
+    ...matrixSection(groups, ts),
     '## Native-tier models per elk-models folder',
     '',
     ...folderTable(census, context.algorithms),
@@ -298,19 +317,6 @@ export function renderReport(
     ...(ts === undefined ? [] : tsSections(ts)),
   ];
   return `${lines.join('\n').trimEnd()}\n`;
-}
-
-function listAlgorithms(script: string): string[] {
-  const run = spawnSync(script, ['--list-algorithms'], {
-    encoding: 'utf8',
-    maxBuffer: MAX_BUFFER,
-  });
-  if (run.status !== 0) throw new Error(`run.sh --list-algorithms failed (${run.status}): ${run.stderr}`);
-  const parsed: unknown = JSON.parse(run.stdout);
-  if (!Array.isArray(parsed) || !parsed.every((a) => typeof a === 'string')) {
-    throw new Error(`Unexpected --list-algorithms output: ${run.stdout}`);
-  }
-  return parsed as string[];
 }
 
 function readIfPresent(file: string): string | undefined {
@@ -336,6 +342,21 @@ export function readSweepInputs(read: ReadText, sweepDir: string, oracleDir: str
   return { ...checked, resultsText: read(path.join(sweepDir, RESULTS_FILE)) };
 }
 
+/**
+ * The `--ts-summary` file, validated and checked against the oracle sweep (#208); a refusal names the file. The sweep's
+ * oracle is the one of `oracleBuildText`: `readSweepInputs` has refused a sweep that names another.
+ */
+export function readTsSummary(
+  read: ReadText,
+  file: string,
+  sweep: SweepSummary,
+  oracleBuildText: string,
+): TsSweepSummary {
+  const text = read(file);
+  const oracle = oracleIdentityOf(oracleBuildText);
+  return located(`checked ${file}`, () => parseTsSummary(text, { ...sweep, oracle }));
+}
+
 function buildReport(root: string, tsSummaryFile: string): string {
   const elkCommit = readPinnedCommit(root);
   const oracleDir = resolveOracleDir();
@@ -346,7 +367,7 @@ function buildReport(root: string, tsSummaryFile: string): string {
   const census = JSON.parse(readFileSync(path.join(root, COMMITTED_CENSUS_RELATIVE), 'utf8')) as Census;
   const patches = parsePatches(oracleBuildText);
   const algorithms = listAlgorithms(path.join(root, RUN_SCRIPT_RELATIVE));
-  const tsSummary = parseTsSummary(readFileSync(tsSummaryFile, 'utf8'), summary);
+  const tsSummary = readTsSummary(readUtf8, tsSummaryFile, summary, oracleBuildText);
   const annotations = parseFindings(readFileSync(path.join(root, TS_FINDINGS_RELATIVE), 'utf8'));
   return renderReport(results, summary, census, { algorithms, patches }, { summary: tsSummary, annotations });
 }

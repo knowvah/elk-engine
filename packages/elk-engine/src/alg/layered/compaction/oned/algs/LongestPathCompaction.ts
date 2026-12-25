@@ -5,6 +5,7 @@ import type { CGroup } from '../CGroup.js';
 import type { CNode } from '../CNode.js';
 import type { OneDimensionalCompactor } from '../OneDimensionalCompactor.js';
 import type { ICompactionAlgorithm } from './ICompactionAlgorithm.js';
+import { LongestPathCompactionCyclicConstraintsException } from './LongestPathCompactionCyclicConstraintsException.js';
 
 /**
  * Compacts a previously calculated constraint graph (`CGraph`) by using a technique similar
@@ -31,36 +32,46 @@ export class LongestPathCompaction implements ICompactionAlgorithm {
         sinks.add(group);
       }
     }
-    // process sinks until every node in the constraint graph was handled
+    // Each group in an acyclic constraint graph eventually becomes a sink and is visited.
+    let processedGroups = 0; // plain number: bounded by the number of groups
     while (!sinks.isEmpty()) {
       const group = sinks.removeFirst();
+      processedGroups++;
 
-      // record the movement of this group during the current compaction
-      // this has to be recorded _before_ the nodes' positions are updated
-      // and care has to be taken about the compaction direction. In certain
-      // scenarios nodes may move "back-and-forth". To detect this, we associate
-      // a negative delta with two of the compaction directions.
-      let diff = group.reference.hitbox.x;
-
-      this.setFinalPositions(group);
-
-      diff -= group.reference.startPos;
-
-      group.delta += diff;
-      if (compactor.direction === Direction.RIGHT || compactor.direction === Direction.DOWN) {
-        group.deltaNormalized += diff;
-      } else {
-        group.deltaNormalized -= diff;
-      }
-
+      this.positionGroup(compactor, group);
       this.propagateStartPositions(compactor, group, sinks);
     }
 
     // ------------------------------------------------------
     // #3 setting hitbox positions to new starting positions
     // ------------------------------------------------------
+    // Any group left when the sink queue empties is part of or depends on a cycle.
+    if (processedGroups !== compactor.cGraph.cGroups.length) {
+      throw new LongestPathCompactionCyclicConstraintsException();
+    }
     for (const cNode of compactor.cGraph.cNodes) {
       cNode.applyPosition();
+    }
+  }
+
+  /** The start of the sink loop body (split for the complexity limit): places the group and records its movement. */
+  private positionGroup(compactor: OneDimensionalCompactor, group: CGroup): void {
+    // record the movement of this group during the current compaction
+    // this has to be recorded _before_ the nodes' positions are updated
+    // and care has to be taken about the compaction direction. In certain
+    // scenarios nodes may move "back-and-forth". To detect this, we associate
+    // a negative delta with two of the compaction directions.
+    let diff = group.reference.hitbox.x;
+
+    this.setFinalPositions(group);
+
+    diff -= group.reference.startPos;
+
+    group.delta += diff;
+    if (compactor.direction === Direction.RIGHT || compactor.direction === Direction.DOWN) {
+      group.deltaNormalized += diff;
+    } else {
+      group.deltaNormalized -= diff;
     }
   }
 

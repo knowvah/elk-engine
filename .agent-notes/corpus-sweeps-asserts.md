@@ -48,6 +48,8 @@ Census of what the sweeps evaluate: `plans/corpus-sweeps-asserts/census.md`.
 - **Impact**: a sweep that runs is not proof that its data matches the current oracle build. Compare the patch set
   by hand, as D5 did, until #139 settles the cache key.
 - **Confidence**: High
+- Superseded 2026-12 by oracle-identity-reader (#260): the stamps leave `builtAt` out, so only a rebuild that changes the
+  commit, the patches, the JDK or the jars makes them stale. That the tests do not read the stamps is still true.
 
 ## Observation: an old sweep cache explains two open sweep failures
 

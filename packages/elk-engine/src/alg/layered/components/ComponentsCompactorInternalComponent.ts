@@ -14,7 +14,7 @@ import { InternalProperties } from '../options/InternalProperties.js';
  * Basically, this is a wrapper around an {@link LGraph} since the {@link LGraph} represents a connected
  * component, if the user desires to (i.e. `LayeredOptions.SEPARATE_CC` is true).
  *
- * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:620
+ * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/components/ComponentsCompactor.java:641
  */
 export class ComponentsCompactorInternalComponent implements IComponent<LNode, Set<LEdge>> {
   graph: LGraph;

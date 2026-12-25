@@ -8,7 +8,8 @@
 // `changed` compares each element's C4 property map with a baseline. The baseline is the post-import dump, until
 // `normalise` runs (it adds ORIGINAL_PORT_CONSTRAINTS to every node and may set DIRECTION and the edge spacing); from
 // then on it is the state `normalise` left (`rebaseline`), so a graph that was imported and normalised with no step
-// after it has `changed: []`. `processors`, `random` and `spacings` are ignored.
+// after it has `changed: []`. `changed` ignores `processors`, `random` and `spacings`; the full dump is compared with them
+// (`compareFullDump`).
 import type { LEdge } from '../../src/alg/layered/graph/LEdge.js';
 import type { LGraph } from '../../src/alg/layered/graph/LGraph.js';
 import { LGraphElement } from '../../src/alg/layered/graph/LGraphElement.js';
@@ -47,7 +48,10 @@ export interface Expected {
 const NEW_PREFIX = 'new/';
 let ignored: ReadonlySet<string> | null = null;
 
-/** The property ids no dump compares: runtime objects. Built on first use (module load order of InternalProperties). */
+/**
+ * The property ids `changed` leaves out, as the recorders' `IGNORED_IDS` does: runtime objects. The full dump is compared
+ * with them (`compareFullDump`). Built on first use (module load order of InternalProperties).
+ */
 export function ignoredProperties(): ReadonlySet<string> {
   ignored ??= new Set([
     InternalProperties.PROCESSORS.getId(),

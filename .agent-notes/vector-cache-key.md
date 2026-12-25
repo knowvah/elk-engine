@@ -15,6 +15,9 @@ Planning-time notes are in `vector-cache-key-planning.md`. Journal: `plans/vecto
 - **Impact**: Supersedes the second observation of `run-lines-name-scripts.md` (`vc_inputs_digest` with no argument
   no longer exists). The entry path is `vector-cache/<ns>/<Program>/<salt>/<inputs>/`.
 - **Confidence**: High
+- Superseded 2026-12 by oracle-identity-reader (#260): `vc_digest o:` takes the manifest's text, not a path; the oracle
+  part of the salt is `vc_digest "o:$(oracle_manifest)"`, and `<salt>` is `vc_salt`'s digest with
+  `tools/lib/oracle-identity.sh` folded in by `vc_run`.
 
 ## Observation: a warm hit skips the recorder's own sha-256 table check
 

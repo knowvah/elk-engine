@@ -235,7 +235,7 @@ function installPlaceholder(mode: Mode): Restore {
         });
       },
   );
-  // LEFT_RIGHT / UP_DOWN (`OneDimensionalComponentsCompaction.java:65-66`): iterated; the twin reverses them
+  // LEFT_RIGHT / UP_DOWN (`OneDimensionalComponentsCompaction.java:68-69`): iterated; the twin reverses them
   const flipped = (a: Direction, b: Direction): Set<Direction> => new Set(mode === 'reverse' ? [b, a] : [a, b]);
   const restoreLr = patchStaticGetter(OneDimensionalComponentsCompaction, 'LEFT_RIGHT', () =>
     flipped(Direction.LEFT, Direction.RIGHT),

@@ -340,7 +340,7 @@ const SITE_ROWS = [ID_LONE_FOUR, ID_LONE_NS, ID_ESW, ID_NSW];
 
 describe('ComponentsCompactor.compact: size and offsets', () => {
   // oracle: sites/ComponentsCompactor/{loneExternalPorts/{fourSides,northSouth},threeSideExtension/{ESW,NSW}}, scenarios/ComponentsCompactor/flat-components/ORTHOGONAL,
-  // full/components-compaction/connected_components-flat01/on; ComponentsCompactor.java:181-189 (getGraphSize)
+  // full/components-compaction/connected_components-flat01/on; ComponentsCompactor.java:198-206 (getGraphSize)
   it.each([...SITE_ROWS, ID_FLAT_SCENARIO, ID_FLAT01_ON])(
     'getGraphSize is the recorded container size minus its padding (%s)',
     (id) => {
@@ -352,7 +352,7 @@ describe('ComponentsCompactor.compact: size and offsets', () => {
     },
   );
 
-  // oracle: full/components-compaction/connected_components-flat01/{on,off}; ComponentsCompactor.java:130-145 (applyPositions)
+  // oracle: full/components-compaction/connected_components-flat01/{on,off}; ComponentsCompactor.java:147-162 (applyPositions)
   it('moves every node by the difference of its recorded positions in the compacted and the uncompacted variant', () => {
     const { before, after, offset } = compactOf(ID_FLAT01_ON);
     const off = new Map(descendants(layoutOf(ID_FLAT01_OFF)).map((node) => [node.id, node] as const));
@@ -368,7 +368,7 @@ describe('ComponentsCompactor.compact: size and offsets', () => {
     expect(Math.abs(offset[1])).toBeLessThan(AD4);
   });
 
-  // oracle: full/components-compaction/connected_components-flat01/off; ComponentsCompactor.java:90-113 (compact: the graph frame)
+  // oracle: full/components-compaction/connected_components-flat01/off; ComponentsCompactor.java:91-115 (compact: the graph frame)
   it('takes the graph frame from the bounds of the uncompacted layout', () => {
     const { frameTopLeft, frameBottomRight } = compactOf(ID_FLAT01_ON);
     const pad = paddingOf(ID_FLAT01_ON);
@@ -380,7 +380,7 @@ describe('ComponentsCompactor.compact: size and offsets', () => {
     expect(frameBottomRight[1]).toBeCloseTo(y + height - pad, 6);
   });
 
-  // oracle: full/components-compaction/connected_components-flat01/off; ComponentsCompactor.java:201-234 (transformLGraph: hull of a component)
+  // oracle: full/components-compaction/connected_components-flat01/off; ComponentsCompactor.java:221-255 (transformLGraph: hull of a component)
   it('builds the hull of each component around the nodes of the uncompacted layout', () => {
     const { components } = capture(ID_FLAT01_ON);
     const pad = paddingOf(ID_FLAT01_ON);
@@ -390,7 +390,7 @@ describe('ComponentsCompactor.compact: size and offsets', () => {
       const nodes = component.getNodes().map((node) => off.get(originId(node)!)!);
       const [x, y, width, height] = bounds(nodes.map((node): Rect => [node.x, node.y, node.width, node.height]));
       const [hx, hy, hw, hh] = bounds(hull);
-      // bend points of inner edges (:371-379) may widen the hull beyond the nodes, never narrow it
+      // bend points of inner edges (:392-400) may widen the hull beyond the nodes, never narrow it
       expect(hx).toBeLessThanOrEqual(x - pad + AD4);
       expect(hy).toBeLessThanOrEqual(y - pad + AD4);
       expect(hx + hw).toBeGreaterThanOrEqual(x - pad + width - AD4);
@@ -400,8 +400,8 @@ describe('ComponentsCompactor.compact: size and offsets', () => {
 });
 
 describe('ComponentsCompactor: external ports', () => {
-  // oracle: sites/ComponentsCompactor/{loneExternalPorts/{fourSides,northSouth},threeSideExtension/{ESW,NSW}}; ComponentsCompactor.java:136-145 (adjust positions of external ports),
-  // :536-548 (getExternalPortPosition)
+  // oracle: sites/ComponentsCompactor/{loneExternalPorts/{fourSides,northSouth},threeSideExtension/{ESW,NSW}}; ComponentsCompactor.java:153-162 (adjust positions of external ports),
+  // :557-569 (getExternalPortPosition)
   it.each(SITE_ROWS)('leaves each external port dummy at the recorded port coordinate minus the padding (%s)', (id) => {
     const pad = paddingOf(id);
     const { externalPorts } = compactOf(id);
@@ -414,7 +414,7 @@ describe('ComponentsCompactor: external ports', () => {
     }
   });
 
-  // structural: each of the four branches of Java :536-548 (min for WEST/NORTH, max for EAST/SOUTH), from the recorded calls
+  // structural: each of the four branches of Java :557-569 (min for WEST/NORTH, max for EAST/SOUTH), from the recorded calls
   it('moves a port position outwards to the frame and never inwards', () => {
     const calls = capture(ID_LONE_FOUR).extPortPositions;
     const { frameTopLeft: tl, frameBottomRight: br } = compactOf(ID_LONE_FOUR);
@@ -438,7 +438,7 @@ describe('ComponentsCompactor: lone external-port components', () => {
   const SHIFT: Record<string, Xy> = { WEST: [2, 0], NORTH: [0, 2], EAST: [-2, 0], SOUTH: [0, -2] };
   const MIN_DUMMY_EXTENT = 1;
 
-  // oracle: sites/ComponentsCompactor/loneExternalPorts/{fourSides,northSouth}; ComponentsCompactor.java:113, 205-206
+  // oracle: sites/ComponentsCompactor/loneExternalPorts/{fourSides,northSouth}; ComponentsCompactor.java:131-135, 226-227
   it.each([ID_LONE_FOUR, ID_LONE_NS])(
     'makes one regular-looking component per external port and one for x (%s)',
     (id) => {
@@ -447,13 +447,13 @@ describe('ComponentsCompactor: lone external-port components', () => {
       expect(compacts[0]!.graphs).toHaveLength(ports.length + inputOf(id).children![0]!.children!.length);
       const lone = components.filter((snapshot) => !snapshot.regularOnCreation);
       expect(lone.map((snapshot) => snapshot.sides)).toEqual(ports.map((port) => [sideOf(port)]));
-      // line 113: a component with external extension sides counts as containing regular nodes afterwards
+      // line 115: a component with external extension sides counts as containing regular nodes afterwards
       expect(components.every((snapshot) => snapshot.component.containsRegularNodes)).toBe(true);
       expect(components.filter((snapshot) => snapshot.sides.length === 0)).toHaveLength(1);
     },
   );
 
-  // oracle: sites/ComponentsCompactor/loneExternalPorts/{fourSides,northSouth}; ComponentsCompactor.java:310-345 (createDummyNode)
+  // oracle: sites/ComponentsCompactor/loneExternalPorts/{fourSides,northSouth}; ComponentsCompactor.java:331-366 (createDummyNode)
   it.each([ID_LONE_FOUR, ID_LONE_NS])('creates the dummy node of each lone port at the port side (%s)', (id) => {
     const { dummies } = capture(id);
     const ports = inputPortsOf(id);
@@ -470,7 +470,7 @@ describe('ComponentsCompactor: lone external-port components', () => {
     });
   });
 
-  // oracle: sites/ComponentsCompactor/loneExternalPorts/fourSides; ComponentsCompactor.java:310 (createDummyNode), :361 (componentHullPoints)
+  // oracle: sites/ComponentsCompactor/loneExternalPorts/fourSides; ComponentsCompactor.java:331 (createDummyNode), :382 (componentHullPoints)
   it('uses the dummy rectangle as the hull of a lone port component', () => {
     const { components, dummies } = capture(ID_LONE_FOUR);
     const lone = components.filter((snapshot) => !snapshot.regularOnCreation);
@@ -486,7 +486,7 @@ describe('ComponentsCompactor: lone external-port components', () => {
 describe('ComponentsCompactor: external extensions', () => {
   const DIRECTION_OF: Record<string, string> = { WEST: 'LEFT', EAST: 'RIGHT', NORTH: 'UP', SOUTH: 'DOWN' };
 
-  // oracle: sites/ComponentsCompactor/threeSideExtension/{ESW,NSW}; ComponentsCompactor.java:231-297 (one extension per side)
+  // oracle: sites/ComponentsCompactor/threeSideExtension/{ESW,NSW}; ComponentsCompactor.java:252-318 (one extension per side)
   it.each([ID_ESW, ID_NSW])('creates one union extension per connected side, in the recorded port order (%s)', (id) => {
     const { components } = capture(id);
     const sides = inputPortsOf(id).map(sideOf);
@@ -498,7 +498,7 @@ describe('ComponentsCompactor: external extensions', () => {
     expect(connected.extensions.every((extension) => extension.placeholder !== null)).toBe(true);
   });
 
-  // structural: Java :238-290 (the four `case`s): each extension ends at the frame, each placeholder lies on the frame edge of its side
+  // structural: Java :259-311 (the four `case`s): each extension ends at the frame, each placeholder lies on the frame edge of its side
   it.each([ID_LONE_FOUR, ID_ESW, ID_NSW])('anchors extension and placeholder rectangles to the frame (%s)', (id) => {
     const { frameTopLeft: tl, frameBottomRight: br } = compactOf(id);
     const extensions = capture(id).components.flatMap((snapshot, index) =>
@@ -525,7 +525,7 @@ describe('ComponentsCompactor: external extensions', () => {
 });
 
 describe('ComponentsCompactorEdgeTransformer.getPortPositionOnMargin', () => {
-  // structural: ComponentsCompactor.java:550-568 (no recorded row has a node margin at an external edge's inner port, so no
+  // structural: ComponentsCompactor.java:571-589 (no recorded row has a node margin at an external edge's inner port, so no
   // oracle row discriminates the four arms): the anchor moves outwards by the node's margin of the port's side
   const MARGINS = { top: 3, right: 5, bottom: 7, left: 11 };
 
@@ -549,13 +549,11 @@ describe('ComponentsCompactorEdgeTransformer.getPortPositionOnMargin', () => {
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
-// An ELK defect the port copies (issue #148, item 2; knowvah/elk#58): compaction of two components gives NaN. The rectangle of the
-// WEST edge is never narrower than 1 (`OneDimensionalComponentsCompaction.java:406-410`) and grows into its own component, so the
-// constraints of the two components become a cycle. A NORTH edge does the same (`:416-420`). It is not the cause of
-// eclipse-elk/elk#1249, although the open eclipse-elk/elk#1253 makes it finite. Every value below is the oracle's (`8bca22f4`, patches 0001-0004), written down before the port ran:
-// `plans/unzip-in-layer-edges/components-nan.md`. They change when a fix reaches the port, and then only under a ruling.
+// Two components whose constraints become a cycle (issue #148, item 2; knowvah/elk#58): the rectangle of the WEST edge
+// is never narrower than 1 and grows into its own component; a NORTH edge does the same. ELK gave NaN for them until
+// eclipse-elk/elk#1253, which keeps the placement from before the pass. Every value below is the oracle's (`6949e704`,
+// patches 0001-0003).
 
-const NAN = Number.NaN;
 const COMPONENT_SPACING = 'spacing.componentComponent';
 const DIRECTION = 'elk.direction';
 
@@ -636,11 +634,7 @@ function expectCoordinates(actual: Record<string, number>, expected: Record<stri
   expect(Object.keys(actual).sort()).toEqual(Object.keys(expected).sort());
   for (const [path, value] of Object.entries(expected)) {
     const label = `${path}: ${String(actual[path])}, oracle ${String(value)}`;
-    if (Number.isNaN(value)) {
-      expect(actual[path], label).toBeNaN();
-    } else {
-      expect(Math.abs(actual[path] - value), label).toBeLessThanOrEqual(AD4);
-    }
+    expect(Math.abs(actual[path] - value), label).toBeLessThanOrEqual(AD4);
   }
 }
 
@@ -686,31 +680,41 @@ describe('ComponentsCompactor with an external edge shorter than 1 (issue #148)'
   };
 
   it.each([
-    ['the padding of #148', {}],
-    ['a bottom padding of 12', { 'elk.padding': '[top=12,left=12,bottom=12,right=12]' }],
-  ])('gives the NaN of the oracle for a SOUTH and a WEST component without spacing (%s)', (_, overrides) => {
+    ['the padding of #148', {}, [112.50004, 136.50004]],
+    ['a bottom padding of 12', { 'elk.padding': '[top=12,left=12,bottom=12,right=12]' }, [136, 160]],
+  ])('stays finite for a SOUTH and a WEST component without spacing (%s)', (_, overrides, [bottom, height]) => {
     expectCoordinates(layoutCompacted(southAndWest, overrides), {
-      ...{ 'root.width': NAN, 'root.height': NAN, 'c.x': NAN, 'c.y': NAN, 'c.width': NAN, 'c.height': NAN },
-      ...{ 'x.x': NAN, 'x.y': NAN, 'y.x': NAN, 'y.y': NAN, 'pS.x': NAN, 'pS.y': NAN, 'pW.x': 0, 'pW.y': NAN },
+      ...{ 'root.width': 98.5, 'root.height': height, 'c.x': 12, 'c.y': 12, 'c.width': 74.5, 'c.height': bottom },
+      ...{ 'x.x': 32.5, 'x.y': 72, 'y.x': 12, 'y.y': 12, 'pS.x': 10.5, 'pS.y': bottom, 'pW.x': 0, 'pW.y': 42 },
       ...{ 's.x': 13, 's.y': 30 },
-      ...{ 'south.0.x': NAN, 'south.0.y': NAN, 'south.1.x': NAN, 'south.1.y': NAN },
-      ...{ 'south.2.x': NAN, 'south.2.y': NAN, 'south.3.x': NAN, 'south.3.y': NAN },
-      ...{ 'west.0.x': 0, 'west.0.y': NAN, 'west.1.x': NAN, 'west.1.y': NAN },
+      ...{ 'south.0.x': 12.5, 'south.0.y': bottom, 'south.1.x': 12.5, 'south.1.y': 112 },
+      ...{ 'south.2.x': 47.5, 'south.2.y': 112, 'south.3.x': 47.5, 'south.3.y': 102 },
+      ...{ 'west.0.x': 0, 'west.0.y': 42, 'west.1.x': 12, 'west.1.y': 42 },
     });
   });
 
-  it('draws the SOUTH edge through the other component with a spacing of 0.5', () => {
+  it('draws the SOUTH edge below the other component with a spacing of 0.5', () => {
     const actual = layoutCompacted(southAndWest, { [COMPONENT_SPACING]: '0.5' });
     expectCoordinates(actual, {
-      ...{ 'root.width': 98.5, 'root.height': 96.00004, 'c.x': 12, 'c.y': 12, 'c.width': 74.5, 'c.height': 72.00004 },
-      ...{ 'x.x': 32.5, 'x.y': 31, 'y.x': 12.5, 'y.y': 12, 'pS.x': 10.5, 'pS.y': 72.00004, 'pW.x': 0, 'pW.y': 42 },
+      ...{ 'root.width': 98.5, 'root.height': 137.00004, 'c.x': 12, 'c.y': 12, 'c.width': 74.5 },
+      ...{
+        'c.height': 113.00004,
+        'x.x': 32.5,
+        'x.y': 72.5,
+        'y.x': 12.5,
+        'y.y': 12,
+        'pS.x': 10.5,
+        'pS.y': 113.00004,
+        'pW.x': 0,
+        'pW.y': 42,
+      },
       ...{ 's.x': 13, 's.y': 30 },
-      ...{ 'south.0.x': 12.5, 'south.0.y': 72.00004, 'south.1.x': 12.5, 'south.1.y': 71 },
-      ...{ 'south.2.x': 47.5, 'south.2.y': 71, 'south.3.x': 47.5, 'south.3.y': 61 },
+      ...{ 'south.0.x': 12.5, 'south.0.y': 113.00004, 'south.1.x': 12.5, 'south.1.y': 112.5 },
+      ...{ 'south.2.x': 47.5, 'south.2.y': 112.5, 'south.3.x': 47.5, 'south.3.y': 102.5 },
       ...{ 'west.0.x': 0, 'west.0.y': 42, 'west.1.x': 12.5, 'west.1.y': 42 },
     });
-    // the horizontal part of the edge lies above the bottom of `y`, which is 60 high
-    expect(actual['south.1.y']).toBeLessThan(actual['y.y'] + 60);
+    // the horizontal part of the edge lies below the bottom of `y`, which is 60 high
+    expect(actual['south.1.y']).toBeGreaterThan(actual['y.y'] + 60);
   });
 
   it('is finite for the same graph with a spacing of 1, with the edge below the other component', () => {
@@ -726,16 +730,22 @@ describe('ComponentsCompactor with an external edge shorter than 1 (issue #148)'
     expect(actual['south.1.y']).toBeGreaterThan(actual['y.y'] + 60);
   });
 
-  it('gives the NaN of the oracle for NORTH components with direction DOWN, only without spacing', () => {
+  it('stays finite for NORTH components with direction DOWN, without spacing and with a spacing of 1', () => {
     const [left, middle] = [15.333333333333332, 25.333333333333332];
     const [bend, width] = [18.666666666666664, 97.83333333333333];
     expectCoordinates(layoutCompacted(northOnly, { [DIRECTION]: 'DOWN' }), {
-      ...{ 'root.width': 121.83333333333333, 'root.height': NAN, 'c.x': 12, 'c.y': NAN, 'c.width': width },
-      ...{ 'c.height': NAN, 'x.x': 25.833333333333332, 'x.y': NAN, 'y.x': 12, 'y.y': NAN },
+      ...{
+        'root.width': 121.83333333333333,
+        'root.height': 136.00003814697266,
+        'c.x': 12,
+        'c.y': 12,
+        'c.width': width,
+      },
+      ...{ 'c.height': 112.00004, 'x.x': 25.833333333333332, 'x.y': 12, 'y.x': 12, 'y.y': 22.5 },
       ...{ 'pA.x': middle, 'pA.y': 0, 'pB.x': 55.83333333333333, 'pB.y': 0, 'pC.x': left, 'pC.y': 0 },
-      ...{ 'a.0.x': middle, 'a.0.y': 0, 'a.1.x': middle, 'a.1.y': NAN, 'a.2.x': bend, 'a.2.y': NAN },
-      ...{ 'a.3.x': bend, 'a.3.y': NAN, 'b.0.x': 55.83333333333333, 'b.0.y': 0, 'b.1.x': 55.83333333333333 },
-      ...{ 'b.1.y': NAN, 'd.0.x': left, 'd.0.y': NAN, 'd.1.x': left, 'd.1.y': 0 },
+      ...{ 'a.0.x': middle, 'a.0.y': 0, 'a.1.x': middle, 'a.1.y': 12.5, 'a.2.x': bend, 'a.2.y': 12.5 },
+      ...{ 'a.3.x': bend, 'a.3.y': 22.5, 'b.0.x': 55.83333333333333, 'b.0.y': 0, 'b.1.x': 55.83333333333333 },
+      ...{ 'b.1.y': 12, 'd.0.x': left, 'd.0.y': 22.5, 'd.1.x': left, 'd.1.y': 0 },
     });
     expectCoordinates(layoutCompacted(northOnly, { [DIRECTION]: 'DOWN', [COMPONENT_SPACING]: '1' }), {
       ...{ 'root.width': 122.83333333333333, 'root.height': 137.00003814697266, 'c.x': 12, 'c.y': 12 },

@@ -1,6 +1,6 @@
 ---
 title: Overzicht
-sourceHash: a7927ee742347e04a529a2939dfbcb685d8b1e32ba94b375d45da70747fd90f2
+sourceHash: 64112d2b56197298b3d681b333d3aaec3a48b09f18972c95cf7440a445509dfa
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -21,7 +21,7 @@ Begin met [Aan de slag](/nl/guide/getting-started). In de [routekaart](/guide/ro
 
 ## De Java is de specificatie
 
-De Java-broncode op de vastgepinde ELK-commit `8bca22f4afa3371562d2f702d59929818f7f7b71` is de
+De Java-broncode op de vastgepinde ELK-commit `6949e704e37c770ea3c08a9769451562286bf88b` is de
 leidende specificatie. De portering volgt die nauwgezet:
 
 - Algoritmen worden niet geoptimaliseerd of vereenvoudigd. Als de Java redundant lijkt, blijft de redundantie behouden.

@@ -12,6 +12,7 @@ import { NodeType } from '../../graph/LNodeNodeType.js';
 import type { Layer } from '../../graph/Layer.js';
 import { InternalProperties } from '../../options/InternalProperties.js';
 import { LayeredOptions } from '../../options/LayeredOptions.js';
+import { WrappingStrategy } from '../../options/WrappingStrategy.js';
 
 /** Java's `double[]` / `boolean[]` element access outside the array throws; a JavaScript array answers `undefined`. */
 function checkArrayIndex(index: number, length: number): void {
@@ -282,6 +283,21 @@ export class GraphStats {
     return allowed[layerIndex]!;
   }
 
+  /**
+   * Checks whether a cut is allowed for the graph's wrapping strategy. Single-edge wrapping also requires the
+   * boundary to span only one source-target pair; multi-edge wrapping only forbids boundaries adjacent to label
+   * dummy layers.
+   *
+   * @param layerIndex the index of the layer before which a cut is considered.
+   * @returns whether the cut is allowed for the configured wrapping strategy.
+   */
+  isCutAllowedForWrapping(layerIndex: number): boolean {
+    if (this.graph.getProperty(LayeredOptions.WRAPPING_STRATEGY) === WrappingStrategy.MULTI_EDGE) {
+      return this.isCutAllowedForMultiEdge(layerIndex);
+    }
+    return this.isCutAllowed(layerIndex);
+  }
+
   private initCutAllowed(): void {
     if (this.cutsAllowed !== null) {
       return;
@@ -295,22 +311,19 @@ export class GraphStats {
 
     // 'default' behavior as implemented by 'isCutAllowed(..)'
     const layerIt = new ArrayListIterator<Layer>(layers);
-    // skip the first layer
-    if (layerIt.hasNext()) {
-      layerIt.next();
-    }
-    // now check for valid cut indexes
+    let previousLayer = layerIt.hasNext() ? layerIt.next() : null;
     let i = 1; // plain number: bounded by layers.length
     while (layerIt.hasNext()) {
       const layer = layerIt.next();
-      cutsAllowed[i++] = this.isCutAllowedForLayer(layer);
+      cutsAllowed[i++] = this.isCutAllowedForLayer(layer, previousLayer);
+      previousLayer = layer;
     }
 
     if (this.graph.hasProperty(LayeredOptions.WRAPPING_VALIDIFY_FORBIDDEN_INDICES)) {
       // user-specified forbidden indices
       const forbidden = this.graph.getProperty(LayeredOptions.WRAPPING_VALIDIFY_FORBIDDEN_INDICES);
       for (const element of forbidden) {
-        // `for (int f : forbidden)` (`:311`): an API caller's `List<Integer>` can hold a null
+        // `for (int f : forbidden)` (`:325`): an API caller's `List<Integer>` can hold a null
         const f = unboxInteger(element, ITERATOR_NEXT);
         if (f > 0 && f < cutsAllowed.length) {
           cutsAllowed[f] = false;
@@ -328,10 +341,16 @@ export class GraphStats {
   }
 
   /**
-   * @returns whether it is allowed to cut _before_ the given layer. (Java's private overload `isCutAllowed(Layer)`;
+   * @returns whether it is allowed to cut _before_ the given layer. (Java's private `isCutAllowed(Layer, Layer)`;
    *   TypeScript has no overloading by type.)
    */
-  private isCutAllowedForLayer(layer: Layer): boolean {
+  private isCutAllowedForLayer(layer: Layer, previousLayer: Layer | null): boolean {
+    // Edge labels are represented by label dummy nodes. A cut adjacent to one
+    // would split the label from the edge segment it belongs to.
+    if (this.isLabelLayer(layer) || this.isLabelLayer(previousLayer)) {
+      return false;
+    }
+
     // we only allow to cut between a pair of layers
     // if there is only one pair
     // of nodes that is connected by 1 or more edges
@@ -356,5 +375,37 @@ export class GraphStats {
       }
     }
     return cutAllowed;
+  }
+
+  /**
+   * @param layerIndex index of the layer before which a cut is considered.
+   * @returns whether the cut is not adjacent to an edge-label dummy layer.
+   */
+  isCutAllowedForMultiEdge(layerIndex: number): boolean {
+    if (layerIndex <= 0 || layerIndex >= this.graph.getLayers().length) {
+      return false;
+    }
+    if (
+      this.graph.hasProperty(LayeredOptions.WRAPPING_VALIDIFY_FORBIDDEN_INDICES) &&
+      this.graph.getProperty(LayeredOptions.WRAPPING_VALIDIFY_FORBIDDEN_INDICES).includes(layerIndex)
+    ) {
+      return false;
+    }
+    return (
+      !this.isLabelLayer(this.graph.getLayers()[layerIndex - 1]!) &&
+      !this.isLabelLayer(this.graph.getLayers()[layerIndex]!)
+    );
+  }
+
+  private isLabelLayer(layer: Layer | null): boolean {
+    if (layer === null) {
+      return false;
+    }
+    for (const node of layer.getNodes()) {
+      if (node.getType() === NodeType.LABEL) {
+        return true;
+      }
+    }
+    return false;
   }
 }

@@ -53,7 +53,7 @@ tally is 7b 10, 7c 10, 7d 5, 7e 6, 7f 6, 7f2 12, 7g 9, 7h 1: **49 arms ported, 1
 One recorder, `tools/vectors/LayeredLabelsVectors.java` (written as a JDK 21 single-file launcher of 3,748 lines, core copied
 from 7f's; since issue #143 a multi-file program, the entry file plus seven helper sources in
 `tools/vectors/LayeredLabelsVectors/`, built by `tools/vectors/java-program.sh`), writes one ref,
-`test/golden/refs/java/layered-labels.json` (14,400,879 bytes), with four groups, counts equal to the header's `rowCounts`
+`test/golden/refs/java/layered-labels.json` (14,400,876 bytes), with four groups, counts equal to the header's `rowCounts`
 (`{"full": 399, "models": 640, "scenarios": 224, "sites": 47}`; 42 site rows and 14,315,720 bytes at 7f2, two rows appended by
 issue #48, three by issue #125):
 

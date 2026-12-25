@@ -4,16 +4,16 @@ import type { TEdge } from '../graph/TEdge.js';
 import type { TNode } from '../graph/TNode.js';
 import { TreeUtil } from '../TreeUtil.js';
 
-/** `EdgeRouter.oneHalf` (`EdgeRouter.java:53`), a `private final` instance field read by the start and end point sections. */
+/** `EdgeRouter.oneHalf` (`EdgeRouter.java:55`), a `private final` instance field read by the start and end point sections. */
 export const ONE_HALF = 0.5;
 
-/** `EdgeRouter.steepEndEdgeTheresholdDistance` (`EdgeRouter.java:54`; the Java spelling of the name is kept). */
+/** `EdgeRouter.steepEndEdgeTheresholdDistance` (`EdgeRouter.java:56`; the Java spelling of the name is kept). */
 export const STEEP_END_EDGE_THERESHOLD_DISTANCE = 50;
 
-/** `EdgeRouter.steepEndEdgeRatio` (`EdgeRouter.java:55`). */
+/** `EdgeRouter.steepEndEdgeRatio` (`EdgeRouter.java:57`). */
 export const STEEP_END_EDGE_RATIO = 5.3;
 
-/** `EdgeRouter.steepEndEdgeSampleHeight` (`EdgeRouter.java:56`). */
+/** `EdgeRouter.steepEndEdgeSampleHeight` (`EdgeRouter.java:58`). */
 export const STEEP_END_EDGE_SAMPLE_HEIGHT = 40;
 
 /**
@@ -21,7 +21,7 @@ export const STEEP_END_EDGE_SAMPLE_HEIGHT = 40;
  * the special-edge and Cyrus-Beck sections.
  *
  * @param tEdge the edge to route
- * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:113
+ * @see org.eclipse.elk.alg.mrtree/src/org/eclipse/elk/alg/mrtree/p4route/EdgeRouter.java:115
  */
 export function middleToMiddleEdgeRoute(tEdge: TEdge): void {
   const bendPoints = tEdge.getBendPoints();
@@ -64,5 +64,5 @@ export function labelEquals(node: TNode, text: string): boolean {
   return labelOf(node) === text;
 }
 
-/** The label of the dummy super root, which the start and end point sections skip (`EdgeRouter.java:391,459`). */
+/** The label of the dummy super root, which the start and end point sections skip (`EdgeRouter.java:393,461`). */
 export const SUPER_ROOT_LABEL = 'SUPER_ROOT';

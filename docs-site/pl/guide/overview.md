@@ -1,6 +1,6 @@
 ---
 title: Przegląd
-sourceHash: a7927ee742347e04a529a2939dfbcb685d8b1e32ba94b375d45da70747fd90f2
+sourceHash: 64112d2b56197298b3d681b333d3aaec3a48b09f18972c95cf7440a445509dfa
 ---
 
 <!-- SPDX-License-Identifier: EPL-2.0 -->
@@ -21,7 +21,7 @@ semver. Zacznij od [Pierwszych kroków](/pl/guide/getting-started). Co dalej, op
 
 ## Java jest specyfikacją
 
-Kod źródłowy Javy z przypiętego commita ELK `8bca22f4afa3371562d2f702d59929818f7f7b71` jest wiążącą specyfikacją.
+Kod źródłowy Javy z przypiętego commita ELK `6949e704e37c770ea3c08a9769451562286bf88b` jest wiążącą specyfikacją.
 Portowanie ściśle za nią podąża:
 
 - Algorytmy nie są optymalizowane ani upraszczane. Jeśli Java wygląda na redundantną, redundancja zostaje.

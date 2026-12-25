@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: EPL-2.0
-import { KVector } from '../../../core/math/KVector.js';
 import { PortConstraints } from '../../../core/options/PortConstraints.js';
 import { PortLabelPlacement } from '../../../core/options/PortLabelPlacement.js';
 import { PortSide } from '../../../core/options/PortSide.js';
@@ -19,7 +18,7 @@ import { InternalProperties } from '../options/InternalProperties.js';
 import { LayeredOptions } from '../options/LayeredOptions.js';
 import type { CompoundGraphPreprocessor } from './CompoundGraphPreprocessor.js';
 import type { CrossHierarchyEdge } from './CrossHierarchyEdge.js';
-import { JAVA_NULL_VECTOR, processInsideSelfLoops } from './CompoundGraphPreprocessorDummies.js';
+import { processInsideSelfLoops } from './CompoundGraphPreprocessorDummies.js';
 import type { ExternalPort } from './CompoundGraphPreprocessorExternalPort.js';
 import {
   moveLabelsAndRemoveOriginalEdges,
@@ -31,7 +30,7 @@ import {
 
 /*
  * The entry of `CompoundGraphPreprocessor` (mission 7h, T6, H11): Java `process` (`:102-121`),
- * `setSidesOfPortsToSidesOfDummyNodes` (`:123-142`) and `transformHierarchyEdges` (`:144-240`). The facade's
+ * `setSidesOfPortsToSidesOfDummyNodes` (`:123-144`) and `transformHierarchyEdges` (`:146-242`). The facade's
  * `process` delegates to `processCompoundGraphPreprocessor` (T8 pointed it here). The remaining methods are
  * in `CompoundGraphPreprocessorSegments.ts` (labels, inner and outer segments) and `CompoundGraphPreprocessorDummies.ts`
  * (inside self loops, segment introduction, dummies); the nested `ExternalPort` is
@@ -44,7 +43,7 @@ import {
  * `InternalProperties.CROSS_HIERARCHY_MAP`, which is attached to the top-level graph; the processor's state is cleared
  * afterwards. AD-10 (H3): the cross hierarchy map is a `LinkedHashMultimap` with identity keys and values (Java
  * `HashMultimap.create()` at `:107`, read in insertion order under `-XX:hashCode=2`). `order` is the H3 twin: `'reversed'`
- * reverses the iterations at `:129` (`dummyNodeMap.entrySet()`) and `:252` / `:257-258` (`crossHierarchyMap.keySet()` and
+ * reverses the iterations at `:129` (`dummyNodeMap.entrySet()`) and `:254` / `:259-260` (`crossHierarchyMap.keySet()` and
  * each key's values before the sort) and nothing else.
  *
  * @see org.eclipse.elk.alg.layered/src/org/eclipse/elk/alg/layered/compound/CompoundGraphPreprocessor.java
@@ -95,7 +94,9 @@ export function setSidesOfPortsToSidesOfDummyNodes(
     externalPort.setSide(dummyNode.getProperty(InternalProperties.EXT_PORT_SIDE));
     // Java :136 reads the property again and discards the value; kept verbatim
     void dummyNode.getProperty(InternalProperties.EXT_PORT_SIDE);
-    externalPort.getNode()!.setProperty(LayeredOptions.PORT_CONSTRAINTS, PortConstraints.FIXED_SIDE);
+    if (!externalPort.getNode()!.getProperty(LayeredOptions.PORT_CONSTRAINTS).isSideFixed()) {
+      externalPort.getNode()!.setProperty(LayeredOptions.PORT_CONSTRAINTS, PortConstraints.FIXED_SIDE);
+    }
     externalPort
       .getNode()!
       .getGraph()!
@@ -156,7 +157,7 @@ export function transformHierarchyEdges(
 }
 
 /**
- * The body of the `EXTERNAL_PORTS` branch of `transformHierarchyEdges` (Java `:173-222`), split for the NLOC and CCN
+ * The body of the `EXTERNAL_PORTS` branch of `transformHierarchyEdges` (Java `:175-224`), split for the NLOC and CCN
  * limits; statement order unchanged.
  */
 function ensureHierarchicalPortDummies(self: CompoundGraphPreprocessor, node: LNode, nestedGraph: LGraph): void {
@@ -173,8 +174,8 @@ function ensureHierarchicalPortDummies(self: CompoundGraphPreprocessor, node: LN
         portConstraints,
         portSide: port.getSide(),
         netFlow: Int32.neg(port.getNetFlow()),
-        portNodeSize: JAVA_NULL_VECTOR,
-        portPosition: new KVector(),
+        portNodeSize: node.getSize(),
+        portPosition: port.getPosition(),
         portSize: port.getSize(),
         layoutDirection: nestedGraph.getProperty(LayeredOptions.DIRECTION),
         layeredGraph: nestedGraph,
@@ -190,7 +191,7 @@ function ensureHierarchicalPortDummies(self: CompoundGraphPreprocessor, node: LN
   }
 }
 
-/** The label loop of `transformHierarchyEdges` (Java `:194-221`), split for the NLOC and CCN limits. */
+/** The label loop of `transformHierarchyEdges` (Java `:196-223`), split for the NLOC and CCN limits. */
 function reserveExternalPortLabelSpace(
   node: LNode,
   port: LPort,
@@ -221,8 +222,8 @@ function reserveExternalPortLabelSpace(
 }
 
 /**
- * The inside part of an external port label in `transformHierarchyEdges` (Java `:206-213`), split from
- * {@link reserveExternalPortLabelSpace} for the NLOC limit; `side` is the port side read at `:205`.
+ * The inside part of an external port label in `transformHierarchyEdges` (Java `:208-215`), split from
+ * {@link reserveExternalPortLabelSpace} for the NLOC limit; `side` is the port side read at `:207`.
  */
 function insidePartOf(node: LNode, port: LPort, extPortLabel: LLabel, side: PortSide): number {
   let insidePart = 0;

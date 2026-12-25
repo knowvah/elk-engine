@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Cut } from './BreakingPointInserterCut.js';
 
 describe('Cut (int32 wrap)', () => {
-  // BreakingPointInserter.java:492: `index += offset` is an `int` compound assignment (JLS 15.26.2)
+  // BreakingPointInserter.java:508: `index += offset` is an `int` compound assignment (JLS 15.26.2)
   it('wraps index to the low 32 bits when the offset passes Integer.MAX_VALUE', () => {
     const cut = new Cut(2147483647);
 
@@ -13,7 +13,7 @@ describe('Cut (int32 wrap)', () => {
     expect(cut.index).toBe(-2147483648);
   });
 
-  // BreakingPointInserter.java:485: `int offset = newIndex - index` is an `int` subtraction (JLS 15.18.2)
+  // BreakingPointInserter.java:501: `int offset = newIndex - index` is an `int` subtraction (JLS 15.18.2)
   it('wraps newIndex - index to the low 32 bits when the difference passes Integer.MAX_VALUE', () => {
     const assigned = new Cut(-2147483648);
     assigned.newIndex = 1;

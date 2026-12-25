@@ -114,8 +114,7 @@ export class ScanlineOverlapCheckHandler implements EventHandler<ScanlineOverlap
     // find overlaps with rectangles on current scanline and apply the overlapHandler
     // have to start with first(left side) node because the last(right side) that does not overlap is not
     // necessarily the first candidate to overlap (there could be a wide node).
-    // eclipse-elk/elk#1247 (oracle patch 0004, carried until the pin moves past its merge): the walk no longer stops
-    // at the first node that does not overlap once an overlap was found.
+    // The walk does not stop at the first node that does not overlap once an overlap was found (eclipse-elk/elk#1247).
     for (const other of this.intervalsSortLeft) {
       if (this.overlap(p.node, other)) {
         this.overlapHandler.handle(p.node, other);

@@ -11,6 +11,7 @@ import {
   isRecord,
   isStringArray,
   oracleIdentityOf,
+  readCheckedOracle,
   readCheckedSweep,
   readOracleAtPin,
   renderSweepSummary,
@@ -311,6 +312,21 @@ describe('readCheckedSweep', () => {
     const { read } = reader({ [ORACLE_BUILD_PATH]: oracleBuild({}) });
     expect(messageOf(() => readCheckedSweep(read, SUMMARY_PATH, ORACLE_BUILD_PATH))).toBe(
       `cannot read ${SUMMARY_PATH}; rerun tools/oracle/sweep.sh`,
+    );
+  });
+});
+
+describe('readCheckedOracle', () => {
+  it('returns the identity the sweep and the build record both name, and no other field of either (#208)', () => {
+    const { read, reads } = reader({ [ORACLE_BUILD_PATH]: oracleBuild({}), [SUMMARY_PATH]: summary(LIVE) });
+    expect(readCheckedOracle(read, SUMMARY_PATH, ORACLE_BUILD_PATH)).toEqual(LIVE);
+    expect(reads).toEqual([ORACLE_BUILD_PATH, SUMMARY_PATH]);
+  });
+
+  it('refuses a sweep from another oracle, as readCheckedSweep does', () => {
+    const { read } = reader({ [ORACLE_BUILD_PATH]: oracleBuild({}), [SUMMARY_PATH]: summary(null) });
+    expect(messageOf(() => readCheckedOracle(read, SUMMARY_PATH, ORACLE_BUILD_PATH))).toBe(
+      `${NO_ORACLE_MESSAGE} ${CHECKED}`,
     );
   });
 });

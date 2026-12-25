@@ -4,8 +4,9 @@
 
 Surveyed: the 13 in-scope bundles (decisions.md "Bundle scope") at ELK
 `8aaa3c145c2a18a38aabbc725aa3791ddc517a76` (677 .java, 5 .xtend, 13 .melk); line references are to that commit. The
-pin moved to `e7eaea57` (#99), whose net Java diff changes 13 files and no rule here, and to `8bca22f4` (#104), whose
-net diff changes 6 files and one site listed here (the spore jitter of section 3 is seeded now). Java semantics come
+pin moved to `e7eaea57` (#99), whose net Java diff changes 13 files and no rule here, to `8bca22f4` (#104), whose
+net diff changes 6 files and one site listed here (the spore jitter of section 3 is seeded now), and to `6949e704` (#248),
+whose net diff changes 23 files, removes one `assert` and one `TreeSet` (sections 2 and 6.8) and changes no rule. Java semantics come
 from the Javadoc/JLS only (AD-9). See also [overview](architecture/overview.md),
 [port map](architecture/port-map.md), [section 2 detail](translation-rules-collections.md).
 
@@ -169,7 +170,7 @@ cite 'alg.layered/src/.../p4nodes/NetworkSimplexPlacer.java:333'   # double offs
   difference gives ties for |diff| < 1: `alg.layered/src/.../InteractiveLayeredGraphVisitor.java:849`.
 - `(int)` of `long`: **keeps the low 32 bits, wraps** (JLS 5.1.3), unlike double to int. ELK:
   `(int) Math.round(xTemp)` `alg.mrtree/src/.../p3place/NodePlacer.java:329`,
-  `alg.layered/src/.../intermediate/wrapping/ARDCutIndexHeuristic.java:57`. Identical to
+  `alg.layered/src/.../intermediate/wrapping/ARDCutIndexHeuristic.java:80`. Identical to
   `d2i(round(x))` only while |x| < 2^31. Closed: `numeric.json` `l2i` (78 rows) -> `l2i(bigint)`
   in `src/java/lang/JavaMath.ts`, used as `l2i(roundToLong(x))`.
 - Other casts: `(float)` see 1.6; `(long)` has 1 site (`G '\(long\)'`); 38 `(int)` casts in
@@ -216,7 +217,7 @@ cite 'alg.layered/src/.../p4nodes/NetworkSimplexPlacer.java:333'   # double offs
   `Math.floor(x + 0.5)`: vector `3fdfffffffffffff` (0.49999999999999994) must give 0. `round(float)`
   returns `int` (vectors `roundFloat`).
 - ELK: `double offset = y - Math.round(y)` `alg.layered/src/.../p4nodes/NetworkSimplexPlacer.java:333`
-  (long promoted to double); `(int) Math.round(rowsd)` `ARDCutIndexHeuristic.java:57` (see 1.5).
+  (long promoted to double); `(int) Math.round(rowsd)` `ARDCutIndexHeuristic.java:80` (see 1.5).
 - `floor`/`ceil` are bit-identical to JS (return `double`; `ceil(-0.5)` is -0.0 in both):
   `(int) Math.floor((d + 1.0) / 2.0)` `alg.layered/src/.../p4nodes/bk/BKAligner.java:118`,
   `(int) Math.ceil(spacing)` `NetworkSimplexPlacer.java:414`. HIGH.
@@ -495,7 +496,10 @@ with `PATTERN='\b(Lists|Maps|Sets|Iterables|Iterators|Strings|DoubleMath|Joiner|
   Java parent wins over a JS built-in (`ArithmeticException extends RuntimeException`, not `RangeError`).
   A ported `catch (Exception | RuntimeException)` stays a catch-all (D10's `TypeError` is not under them);
   a narrower catch is an `instanceof` check. New code adds no Java-named shim for a JVM error nothing
-  catches: use `TypeError`/`RangeError` (AD-16b). Idiomatic errors belong to the AD-14 public layer
+  catches: use `TypeError`/`RangeError` (AD-16b). The existing shims keep `RangeError` even where the JDK
+  method throws an exception that has a shim (`Random.nextInt`, `IllegalArgumentException`: ruling of issue
+  #193). A new `throw new RangeError` needs an `@throws RangeError` line (trigger, Java, remedy) and a row in
+  [Port RangeErrors](conformance.md#port-range-errors). Idiomatic errors belong to the AD-14 public layer
   (AD-16c). `test/architecture/exception-hierarchy.fitness.test.ts` pins every class's parent.
   Classes (M5), in `src/java/lang/`:
   `IllegalArgumentException`, `NumberFormatException`, `IndexOutOfBoundsException`,
@@ -527,28 +531,41 @@ with `PATTERN='\b(Lists|Maps|Sets|Iterables|Iterators|Strings|DoubleMath|Joiner|
   21.0.1): `(h, w)` = `(-4, 9)` gives "-4", `(3, -64)` gives "-2", `(-4, -64)` gives "-4",
   `(0, -64)` gives "-2" (the height is checked first, then the row length). Reached by DisCo
   with a negative `aspectRatio` (`throws/negativeAspect`).
-- **Null unboxing (issue #205).** Java throws a `NullPointerException` where an `Integer`, `Double` or `Boolean` that is
-  null meets a primitive: an `int`/`double`/`boolean` variable or parameter, arithmetic, `<`, a condition. JS coerces the
-  null to 0 or `false` and goes on. Read such a value through `unboxInteger`, `unboxDouble` or `unboxBoolean`
-  (`src/java/lang/Unbox.ts`), at the Java position: it throws a `TypeError` (elkgraph-model D10) with HotSpot's message. The
-  second argument is the `because …` part, `PROPERTY_RETURN_VALUE(<declaring type>)` for a `getProperty` result
-  (`alg/layered/LayeredUnboxSources.ts` holds the ones several files of `alg.layered` share), or the quoted name of a local. Take the text from a JVM
-  run. A box that is compared with `compareTo` is not unboxed, but a null receiver or argument throws too:
-  `JavaInteger.compareTo(value, anotherInteger, source)`.
-  - Never write `!` on a value that can be null. A non-null default proves the value non-null, since `getProperty` answers the
-    default for a missing key and for a null value. A null test and an assignment on every path prove it as well.
-  - `hasProperty` is `containsKey` and does not prove it. An `.elkt` `key: null` leaves a key with a null value, which the
-    importers copy to their own graph; ELK JSON and `setProperty(p, null)` cannot leave one.
+- **Null unboxing (issues #205, #220).** Java throws a `NullPointerException` where an `Integer`, `Double` or `Boolean`
+  that is null meets a primitive: an `int`/`double`/`boolean` variable or parameter, arithmetic, `<`, a condition. JS
+  coerces the null to 0 or `false` and goes on. Read such a value through `unboxInteger`, `unboxDouble` or
+  `unboxBoolean` (`src/java/lang/Unbox.ts`), at the Java position: it throws a `TypeError` (elkgraph-model D10) with
+  HotSpot's message. The second argument is the `because …` part, `PROPERTY_RETURN_VALUE(<declaring type>)` for a
+  `getProperty` result (`alg/layered/LayeredUnboxSources.ts` holds the ones several files of `alg.layered` share), or
+  the quoted name of a local. Take the text from a JVM run. A box that is compared with `compareTo` is not unboxed, but
+  a null receiver or argument throws too: `JavaInteger.compareTo(value, anotherInteger, source)`.
+  - Never write `!` on a value that can be null. A non-null default proves the value non-null, since `getProperty`
+    answers the default for a missing key and for a null value. A null test and an assignment on every path prove it as
+    well.
+  - `hasProperty` is `containsKey` and does not prove it. An `.elkt` `key: null` leaves a key with a null value, which
+    the importers copy to their own graph; ELK JSON and `setProperty(p, null)` cannot leave one.
+  - The TypeScript type does not prove it either. `getProperty` of an `IProperty<number>` is typed `number`, and answers
+    null when the default is null and the key is missing or holds null. Look at the default in the Java, not at the
+    port's type.
+  - Other sources of a null box: a missing key of a `Map` (`undefined` here; `unbox*` takes both, the text is
+    `MAP_GET_RETURN_VALUE`), an unset slot of `new Double[n]` (fill with null, not with 0, unless a proof at the
+    declaration shows that every reader needs another value which only the setting stage gives, as for
+    `BKAlignedLayout.innerShift`), `new Pair<>()`, and a method or a lambda that returns a box. To find them all, list
+    the `intValue()`, `doubleValue()` and `booleanValue()` calls in the byte code
+    (`plans/bundle-null-unboxing/probes/unboxings.py`).
+  - Not unboxed on purpose, class `caller's null`: a box that only a caller can make null, as a boxed argument or as an
+    element of a collection argument. The signature says `number`, so TypeScript refuses the call. An option value is
+    not such an argument, since the property map erases its type.
   - A hand-built fixture that lacks a property the importer or the configurator always sets throws in Java too. Give the
     fixture the property; do not weaken the read.
-- `catch (Exception e)` that cleans up and rethrows (`core/src/.../RecursiveGraphLayoutEngine.java:463`,
+- `catch (Exception e)` that cleans up and rethrows (`core/src/.../RecursiveGraphLayoutEngine.java:467`,
   disposes the provider, `throw exception`): a plain `try/catch` rethrow in TS.
 
 ### 6.8 `assert`
 
 - Rule: assertions are disabled unless the JVM runs with `-ea`; a disabled `assert` evaluates neither its
-  condition nor its detail expression, and the detail is evaluated only on failure (JLS 14.10). 143 statements at
-  `8bca22f4`: `G '^\s*assert[ (]'` gives 141, and `core.debug.grandom` (not in `SRC`) has 2 more. None has a side
+  condition nor its detail expression, and the detail is evaluated only on failure (JLS 14.10). 142 statements at
+  `6949e704`: `G '^\s*assert[ (]'` gives 140, and `core.debug.grandom` (not in `SRC`) has 2 more. None has a side
   effect (`G` for `++ -- add( remove( put( set*( next(` inside asserts returns 0).
 - TS: `devAssert(check: () => boolean, detail?: () => unknown)` in `src/java/lang/DevAssert.ts`. Both arguments are
   thunks. Disabled (the default, as a JVM without `-ea`), neither is called, so production behaviour is that of the
@@ -564,13 +581,16 @@ with `PATTERN='\b(Lists|Maps|Sets|Iterables|Iterators|Strings|DoubleMath|Joiner|
 - Site: `assert e;` -> `devAssert(() => e);` and `assert e : m;` -> `devAssert(() => e, () => m);` at the Java
   statement's position, `e` translated like the code around it. A thunk only reads. After `assert false`, what
   follows in the Java stays as it is. CLAUDE.md row confirmed: `ElkSpacings.java:80`. HIGH.
-- Outcome (issues #45, #127 and #115, `plans/dev-assert/inventory.md`): of the 143 statements, 138 are restored, none
+- Outcome (issues #45, #127 and #115, `plans/dev-assert/inventory.md`): of the 142 statements, 140 are restored, none
   of them in front of a `throw` the Java does not have (#115 let the six self-loop arms return or go on as
-  `assert false; return x;` does without `-ea`), and 5 stay comments
+  `assert false; return x;` does without `-ea`), and 2 stay comments
   naming an issue, because the Java assert itself fires under `-ea` on a layout ELK runs:
-  `BoxLayoutProvider.java:738, 754` and `SingleEdgeGraphWrapper.java:193` are upstream defects (#112; knowvah/elk#27 and
-  #28), and `ThresholdStrategy.java:395, 403` wait for the fix of an upstream defect that hands BK a NaN neighbour
-  (#128; knowvah/elk#29).
+  `ThresholdStrategy.java:395, 403` get a negative space when the layer unzipper splits an edge inside a layer
+  (knowvah/elk#55, open). Until the `6949e704` pin (#248) three more were comments (#112): `BoxLayoutProvider.java:738, 754`
+  are fixed upstream ([eclipse-elk/elk#1265](https://github.com/eclipse-elk/elk/pull/1265)) and restored, and the one of
+  `SingleEdgeGraphWrapper.java` was removed ([eclipse-elk/elk#1267](https://github.com/eclipse-elk/elk/pull/1267)). The first
+  reason of the two that remain, a NaN neighbour (#128; knowvah/elk#29), is fixed as well
+  ([eclipse-elk/elk#1271](https://github.com/eclipse-elk/elk/pull/1271)).
 - Tests that pin a JVM without `-ea`: ten restored asserts reject an input that a unit test or a recorded JVM row
   drives on purpose (#112 row 32, #113). The step that violates the assert runs inside `withAssertions(false, …)`
   (`test/helpers/with-assertions.ts`), and a second test pins the `AssertionError` with assertions on
@@ -581,8 +601,10 @@ with `PATTERN='\b(Lists|Maps|Sets|Iterables|Iterators|Strings|DoubleMath|Joiner|
   `layoutWithEndLabelRule`); the routing prefix runs its one `END_LABEL_PREPROCESSOR` entry inside `withEndLabelRule`.
   No expected value differs between the two modes. The corpus sweep applies the same processor-scoped rule
   (`layoutWithEndLabelRule`). Its first run with assertions on (#137, 2026-12-09, 18,930 cases) changed one case against
-  an off-run: `LGraphUtil.java:907` fires on `port_labels/variants.elkt` under `INCLUDE_CHILDREN`, as the
-  oracle does under `-ea`. The assert stays (ruling R2, knowvah/elk#32).
+  an off-run: `LGraphUtil.java:907` fired on `port_labels/variants.elkt` under `INCLUDE_CHILDREN`, as the
+  oracle did under `-ea` (knowvah/elk#32). The run at the `6949e704` pin (#248) gives the same one case:
+  [eclipse-elk/elk#1277](https://github.com/eclipse-elk/elk/pull/1277) infers the side of a port that has an edge, but not of a
+  port without one.
 
 ### 6.9 `Optional`, streams, `Iterable` laziness
 

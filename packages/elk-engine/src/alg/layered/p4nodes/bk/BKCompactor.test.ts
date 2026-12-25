@@ -417,9 +417,9 @@ describe('BKCompactor.placeBlock on a chain of waiting blocks (N6)', () => {
 });
 
 /**
- * `applyFinalCoordinates` unboxes the shift of a class (`BKCompactor.java:142`). It stays null when the class graph has a
- * cycle, which needs blocks that cross; `BKAligner` builds none, so this alignment is hand-built. State, message and what
- * the throw leaves behind are the JVM's (`plans/layered-null-unboxing/probes/Bk.java`, without and with `-ea`).
+ * `applyFinalCoordinates` unboxes the shift of a class (`BKCompactor.java:142`). A cycle in the class graph can leave
+ * it null. Two graphs whose layout gets here are in `AlternatingLayerUnzipperSites.test.ts`; this one is hand-built.
+ * Input, message and end state are the JVM's (`plans/layered-null-unboxing/probes/Bk.java`, without and with `-ea`).
  */
 describe('BKCompactor.horizontalCompaction on a class that never gets a shift (java:142)', () => {
   const LAYER_SIZES = [2, 3, 2];

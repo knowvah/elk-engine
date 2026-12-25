@@ -27,5 +27,7 @@ The planning measurements in `replay-dump-fallbacks-planning.md` all reproduced.
 
 - **Context**: correcting the comment on `compareFullDump` (#219 covers `random` and `spacings`).
 - **Finding**: no `properties` map in any `layered-*.json` ref has a `processors` key.
-- **Impact**: ignoring that id hides an extra TypeScript property, not an encoding difference.
+- **Impact**: superseded by #219 (2026-12-18, `plans/full-dump-runtime-props/`): `compareFullDump` ignores no property id,
+  so an extra `processors` on the TypeScript side is now reported. The finding itself still holds. Before: ignoring that
+  id hid an extra TypeScript property, not an encoding difference.
 - **Confidence**: High

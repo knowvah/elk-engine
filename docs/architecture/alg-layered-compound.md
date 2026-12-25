@@ -51,9 +51,9 @@ function limits of the complexity gate, so its logic lives in section modules an
 | File                                       | Lines | Holds                                                                                                          |
 | ------------------------------------------ | ----: | -------------------------------------------------------------------------------------------------------------- |
 | `CompoundGraphPreprocessor.ts`             |    56 | the Java fields `crossHierarchyMap`, `dummyNodeMap`; `process` delegates to `processCompoundGraphPreprocessor` |
-| `CompoundGraphPreprocessorSections.ts`     |   235 | the entry `processCompoundGraphPreprocessor(self, graph, monitor, order)` and its top-level steps              |
-| `CompoundGraphPreprocessorSegments.ts`     |   476 | the segment building (`processInner…`, `processOuter…`, label moves)                                           |
-| `CompoundGraphPreprocessorDummies.ts`      |   479 | external port dummies, net flow, inside self loops                                                             |
+| `CompoundGraphPreprocessorSections.ts`     |   236 | the entry `processCompoundGraphPreprocessor(self, graph, monitor, order)` and its top-level steps              |
+| `CompoundGraphPreprocessorSegments.ts`     |   477 | the segment building (`processInner…`, `processOuter…`, label moves)                                           |
+| `CompoundGraphPreprocessorDummies.ts`      |   498 | external port dummies, net flow, inside self loops                                                             |
 | `CompoundGraphPreprocessorExternalPort.ts` |    62 | the nested `ExternalPort` class                                                                                |
 
 The split stays after the mission. Its history, staging, is over: H11 kept each facade's `process` throwing and its
@@ -72,8 +72,8 @@ have no arm.
 
 `HierarchicalNodeResizingProcessor` keeps its own copy of `resizeGraph` and `resizeGraphNoReallyIMeanIt`, as the Java does,
 without importing `ElkLayeredResize.ts`. The two copies are textually identical except the `NODE_SIZE_FIXED_GRAPH_SIZE`
-guard (`ElkLayered.java:702`, absent at `HierarchicalNodeResizingProcessor.java:163`). The only structural deviation is the
-Java `for` loop of `resizeGraphNoReallyIMeanIt` (`:207-220`), which is the private `moveExternalPorts` for the NLOC limit.
+guard (`ElkLayered.java:702`, absent at `HierarchicalNodeResizingProcessor.java:169`). The only structural deviation is the
+Java `for` loop of `resizeGraphNoReallyIMeanIt` (`:213-226`), which is the private `moveExternalPorts` for the NLOC limit.
 
 ## 2. The hierarchical driver {#part-i-driver}
 
@@ -128,15 +128,15 @@ One recorder, `tools/vectors/LayeredCompoundVectors.java` (written as a JDK 21 s
 5,000; since issue #143 a multi-file program, the entry file plus eight helper sources in
 `tools/vectors/LayeredCompoundVectors/`, built by `tools/vectors/java-program.sh`; core copied from 7g's
 `LayeredLoopsVectors.java`, origin cited in its header; run by `tools/vectors/layered-compound-vectors.sh` under
-`-XX:hashCode=2`), writes one ref, `test/golden/refs/java/layered-compound.json` (12,772,159 bytes, limit 16 MiB), with four
-groups; the counts equal the header's `rowCounts`, 567 rows in all:
+`-XX:hashCode=2`), writes one ref, `test/golden/refs/java/layered-compound.json` (12,907,320 bytes, limit 16 MiB), with four
+groups; the counts equal the header's `rowCounts`, 585 rows in all:
 
-| Group       | Rows | What                                                                                                                                                                                                                                          |
-| ----------- | ---: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `full`      |  355 | whole layouts through `RecursiveGraphLayoutEngine`: issues 17, include-children 253, ptolemy-include 48, hierarchy-aware 16, resizer 21                                                                                                       |
-| `models`    |   79 | stops on the whole `LGraph` tree: `edge_label_placement-hierarchy01` 30, `ticket-455_longHierarchicalEdges` 27, `ptolemy-clockdrifthierarchy` 6, `ticket-160` 5, `ticket-552` 5; the inline graph `evidence` 6 (issue #165)                   |
-| `scenarios` |   88 | hand-built hierarchical graphs: `CompoundGraphPreprocessor` 48, `CompoundGraphPostprocessor` 28, `ElkLayered` 12                                                                                                                              |
-| `sites`     |   45 | one row per arm scenario an oracle graph reaches: 19 run rows (one of them logged) and 5 throw rows; the 4 run rows of the arm search (issue #59, north/south routing); and the 17 evidence rows of issue #60: 16 run rows and one worked row |
+| Group       | Rows | What                                                                                                                                                                                                                                                               |
+| ----------- | ---: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `full`      |  355 | whole layouts through `RecursiveGraphLayoutEngine`: issues 17, include-children 253, ptolemy-include 48, hierarchy-aware 16, resizer 21                                                                                                                            |
+| `models`    |   97 | stops on the whole `LGraph` tree: `edge_label_placement-hierarchy01` 30, `ticket-455_longHierarchicalEdges` 27, `ptolemy-clockdrifthierarchy` 6, `ticket-160` 5, `ticket-552` 5; the inline graphs `evidence` 24 (thickness 6, issue #165; resizer 18, issue #237) |
+| `scenarios` |   88 | hand-built hierarchical graphs: `CompoundGraphPreprocessor` 48, `CompoundGraphPostprocessor` 28, `ElkLayered` 12                                                                                                                                                   |
+| `sites`     |   45 | one row per arm scenario an oracle graph reaches: 19 run rows (one of them logged) and 5 throw rows; the 4 run rows of the arm search (issue #59, north/south routing); and the 17 evidence rows of issue #60: 16 run rows and one worked row                      |
 
 No refusal category remains: every plan member of every level is in the allowed set, and a member outside it exits the
 recorder naming the row. A model whose hierarchy names an algorithm the recorder classpath does not register (`elk.stress`,
@@ -148,16 +148,18 @@ Rows where the oracle throws inside ELK are not recorded in `full`, `models` or 
 
 **The hierarchical `models` stop (H2).** `hierarchicalLayout` interleaves levels, so a stop is one `(graph, processor)`
 notification of `ElkLayered`'s `TestController`, numbered in run order, and `expected.tree` dumps the **whole** `LGraph` tree
-from the root at that moment. The stops are: after `CompoundGraphPreprocessor` (index 0), after each hierarchy-aware
-processor on the root (P3 sweep, then the hierarchical greedy switch when planned), after `HIERARCHICAL_NODE_RESIZER` on every
-graph (the root's stop is a superset of H2's "each nested graph"), and after `CompoundGraphPostprocessor`. The two compound
-processors are notified by `doCompoundLayout`, so they are ordinary stops named by simple class name in `expected.plans` and
-`expected.stop`. A flat engine run also produces "stops" under this rule (a flat default row has `P3_NODE_ORDERING/LAYER_SWEEP`
+from the root of the layered run at that moment (that root is the engine root, except in the resizer runs below: there a tree
+starts at a compound node, or holds the flat engine root alone). The stops of a compound run are: after
+`CompoundGraphPreprocessor` (the run's first stop), after each hierarchy-aware processor on the root (P3 sweep, then the
+hierarchical greedy switch when planned), after `HIERARCHICAL_NODE_RESIZER` on every graph (the root's stop is a superset of
+H2's "each nested graph"), and after `CompoundGraphPostprocessor`. The two compound processors are notified by
+`doCompoundLayout`, so they are ordinary stops named by simple class name in `expected.plans` and `expected.stop`. A flat engine run also produces "stops" under this rule (a flat default row has `P3_NODE_ORDERING/LAYER_SWEEP`
 and `TWO_SIDED_GREEDY_SWITCH`); the recorder only rejects a run with zero stops, and the TS replay applies the same rule.
 
 **The tree dump.** It is 7f's `Dump` plus a `levelPath` per graph; each node's `nested` field is the link H2 calls
-`nestedGraph`. `crossHierarchyMap` is listed apart: keys in `Multimap.asMap()` order, the values of a key sorted by the
-comparator, `origEdge` and `edge` falling back to `orig/<k>` and `seg/<k>/<i>` for an `LEdge` that left the graph.
+`nestedGraph`. `crossHierarchyMap` is listed apart (null at the stops of a flat run): keys in `Multimap.asMap()` order, the
+values of a key sorted by the comparator, `origEdge` and `edge` falling back to `orig/<k>` and `seg/<k>/<i>` for an `LEdge`
+that left the graph.
 `processors`, `random`, `spacings`, `splines.route.start`, the `SelfLoopHolder` and `org.eclipse.elk.resolvedAlgorithm` are
 left out of `properties`. T2's alignment found a gap before any TS existed: the copied dump wrote node objects for layerless
 nodes only, so after the layering a node in a layer was only a path in `layers`, and 185 of the 670 graphs of the 161
@@ -194,34 +196,43 @@ byte-identical and in its order. The rows were chosen with one-token mutants of 
 
 | Rows (`sites/…`)                                                                                          | What the row makes visible                                                                                                                                                                   |
 | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CompoundGraphPreprocessor/mergeInDeep`                                                                   | a reused external input port is not added to the created ports again (`CompoundGraphPreprocessor.java:433`)                                                                                  |
-| `…/mergeOffOut`                                                                                           | `mergeHierarchyEdges=false` gives one external port per edge (`:750`)                                                                                                                        |
-| `…/outThenParent`, `parentThenOut`, `inThenParent`, `parentThenIn`                                        | an edge that ends at the parent's own port gets a port of its own although an exported one exists (`:750`)                                                                                   |
-| `…/mergedThickness`                                                                                       | a merged dummy edge takes the larger `edge.thickness` (`:792-794`): the edge is long, and its long-edge dummy is as high as the edge is thick                                                |
-| `…/flowInside`, `flowPlain`, `flowYoInactive`, `flowInsideRev`, `flowPlainRev`                            | the vote of a self loop in `calculateNetFlow` (`:829`): the side of a free port's dummy follows the sign of the net flow                                                                     |
+| `CompoundGraphPreprocessor/mergeInDeep`                                                                   | a reused external input port is not added to the created ports again (`CompoundGraphPreprocessor.java:435`)                                                                                  |
+| `…/mergeOffOut`                                                                                           | `mergeHierarchyEdges=false` gives one external port per edge (`:754`)                                                                                                                        |
+| `…/outThenParent`, `parentThenOut`, `inThenParent`, `parentThenIn`                                        | an edge that ends at the parent's own port gets a port of its own although an exported one exists (`:754`)                                                                                   |
+| `…/mergedThickness`                                                                                       | a merged dummy edge takes the larger `edge.thickness` (`:802-804`): the edge is long, and its long-edge dummy is as high as the edge is thick                                                |
+| `…/flowInside`, `flowPlain`, `flowYoInactive`, `flowInsideRev`, `flowPlainRev`                            | the vote of a self loop in `calculateNetFlow` (`:839`): the side of a free port's dummy follows the sign of the net flow                                                                     |
 | `HierarchicalNodeResizingProcessor/nonSquarePort`                                                         | `graphLayoutToNode` passes the port's width and height in that order (`HierarchicalNodeResizingProcessor.java:86`)                                                                           |
-| `HierarchicalNodeResizingProcessor/resizerTopLevelChild`, `resizerTopLevelWidth`, `resizerTopLevelHeight` | the shift of EAST and SOUTH external port dummies after a resize (`:203-220`), which only a compound graph without a parent `LNode` keeps: EAST `(288, 18)`, SOUTH `(98, 238)` on the oracle |
+| `HierarchicalNodeResizingProcessor/resizerTopLevelChild`, `resizerTopLevelWidth`, `resizerTopLevelHeight` | the shift of EAST and SOUTH external port dummies after a resize (`:209-226`), which only a compound graph without a parent `LNode` keeps: EAST `(288, 18)`, SOUTH `(98, 238)` on the oracle |
 | `ElkLayered/recursiveWork`                                                                                | the total work `ElkLayered.hierarchicalLayout` announces (`ElkLayered.java:225-235`): 43 on this graph                                                                                       |
 
-The three `resizerTopLevel*` rows are the only rows whose engine root is not the compound graph: the root is a flat layered
-graph with `crossingMinimization.strategy=NONE` and `greedySwitch.type=OFF`, so it runs no hierarchy-aware processor and the
-run's last stop is the compound node's postprocessor. The one **worked** row runs under a `WorkRecorder`, a
+In the three `resizerTopLevel*` rows the engine root is not the compound graph: the root is a flat layered graph with
+`crossingMinimization.strategy=NONE` and `greedySwitch.type=OFF`, so it runs no hierarchy-aware processor and the run's last
+stop is the compound node's postprocessor. The 18 `models` rows of the resizer runs below have a flat engine root too, but
+without these two options: it runs the sweep and the greedy switch, and has stops of its own.
+
+The one **worked** row runs under a `WorkRecorder`, a
 `BasicProgressMonitor` whose `doBegin` keeps the task name and the total work and whose `doSubTask` returns a monitor of the
 same kind; `expected.work` lists `{ task, work }` for every monitor of the tree that began, depth first, and the replay
 compares it exactly (`replayWorkedSite`, `test/helpers/layered-compound-replay-sites.ts`).
 
 **The thickness run (issue #165).** Six `models` rows, `models/evidence/<stop>/thickness`, record every stop of one inline graph
 in which two edges of thickness 1 and 3 leave the same port of a nested node. At stops 0 to 4 the merged dummy edges `g1/e0`
-and `g2/e0` carry `edge.thickness` 3.0 (`CompoundGraphPreprocessor.java:792-794`); the postprocessor removes them, so stop 5 and
+and `g2/e0` carry `edge.thickness` 3.0 (`CompoundGraphPreprocessor.java:802-804`); the postprocessor removes them, so stop 5 and
 the export do not show the value. `sites/…/mergedThickness` above shows the same merge through the layout instead. Both have
 the larger value on the second edge, so a merge that keeps the last edge's value passes them; an anchored case
 (`CompoundGraphPreprocessorAnchored.test.ts`) exchanges the two values and expects the same merged edges.
 
-**Withheld: the resizer runs.** The `models` form issue #60 names for the resizer (18 rows over two runs) replays at the AD-4
-bar but is not in the ref. Its engine root is a flat graph over compound nodes, so the tree of a stop holds the levels of one
-layered run only and the flat run has no `crossHierarchyMap`. Two checks of `layered-compound-replay-ref.test.ts` forbid that:
-one requires every imported level in the tree of a `models` row, the other a map that is not null. Issue #237 asks whether they
-may change; the tested patch, with the steps to land it, is `plans/compound-models-rows/withheld/resizer-models-rows.patch`.
+**The resizer runs (issue #237).** 18 `models` rows, `models/evidence/<stop>/resizerTopLevelChild` (6) and
+`…/resizerTopLevelAxes` (12), record every stop of two inline graphs whose engine root is flat (no `INCLUDE_CHILDREN`) and holds
+one compound node `c`, or two, `cw` and `ch`. The engine makes one layered run per compound node, then the flat run of the root.
+The rows show the shift of the external port dummies right after the resizer: EAST `(288, 18)` and SOUTH `(98, 238)` for `c`,
+EAST `(288, 13)` for `cw`, SOUTH `(98, 238)` for `ch`. The postprocessor stop, which the `sites` rows record, has the same
+values. Each of the four one-token mutants of the resizer that were tried (the two shifts and the two operands of the guard) is
+caught by the `sites` rows too.
+
+Two checks of `layered-compound-replay-ref.test.ts` used to assume that the engine root is the compound graph. The maintainer
+ruled on #237 that they may change. They now derive what they expect from the top level of the recorded tree: a compound level
+must come with every level below it and with a `crossHierarchyMap`, a flat one must stand alone and have no map.
 
 **Inputs.** 23 `.elkt` (the 20 `INCLUDE_CHILDREN` inputs plus `455_shortHierarchicalEdges` and the two
 `734_nodeEdgeSpacingFlat*`, needed by suites only) and 8 ptolemy hierarchical `.json` are vendored under
@@ -279,13 +290,13 @@ insertion order under `-XX:hashCode=2` (`LinkedHashMultimap.create(identity<LEdg
 so its pairs are identity pairs. Each site has a twin that reverses the iteration (key order, and value order before the
 sort) on every row that reaches it. `createExternalPortProperties` builds a value-hashed `HashMap<IProperty, Object>`
 (`JavaHashMap`) that is only looked up, never iterated. Reach counts come from an instrumented Java-order run of the 516 rows
-that `full`, `models` and `scenarios` held at the end of mission 7h (the six thickness rows of issue #165 came later):
+that `full`, `models` and `scenarios` held at the end of mission 7h (the 24 `evidence` rows of issues #165 and #237 came later):
 
 | Site                                                                     | Rows reached | Rows that differ reversed | Verdict                                                                                   |
 | ------------------------------------------------------------------------ | -----------: | ------------------------: | ----------------------------------------------------------------------------------------- |
 | pre `dummyNodeMap.entrySet()` (`CompoundGraphPreprocessor.java:129`)     |          369 |                         0 | order-independent: each entry writes its own port and dummy, shared writes are idempotent |
-| pre `crossHierarchyMap.keySet()` (`:252`)                                |          297 |                         0 | observed, not proved (see below)                                                          |
-| pre values before sort (`:258-259`)                                      |           67 |                         0 | order-independent: stable sort, no comparator tie                                         |
+| pre `crossHierarchyMap.keySet()` (`:254`)                                |          297 |                         0 | observed, not proved (see below)                                                          |
+| pre values before sort (`:259-260`)                                      |           67 |                         0 | order-independent: stable sort, no comparator tie                                         |
 | post `crossHierarchyMap.keySet()` (`CompoundGraphPostprocessor.java:89`) |          238 |                         7 | **observable in the intermediate tree only**                                              |
 | post values (`:93`)                                                      |          197 |                         0 | order-independent: stable sort, no comparator tie                                         |
 | post `dummyEdges` (`:86`, `:191`)                                        |          321 |                         0 | order-independent: each edge is detached on its own                                       |
@@ -304,7 +315,7 @@ rows of the arm search (issue #59) join them as well (under the ruling on #156),
 run (issue #165): 27 ids. The test asserts that the Java order matches the oracle on each and the reversed order does not.
 Insertion order is the oracle's order (G3a).
 
-**Preprocessor `keySet()` (`:252`).** Removals commute (`:301-302`). The only order-dependent write is the label append onto
+**Preprocessor `keySet()` (`:254`).** Removals commute (`:303-304`). The only order-dependent write is the label append onto
 a segment edge shared by two original edges that both have labels. That is not proved impossible in general and not
 observed (297 rows reach, 0 differ), so the twin is an asserted observation, not a proof.
 
@@ -386,24 +397,24 @@ was re-recorded by its script (16 added keys, nothing else changed).
 
 ## 8. Evidence {#part-i-evidence}
 
-| Layer                               | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rows (T1, T9, T14, #60, #156, #165) | `layered-compound.json`: `full` 355, `models` 79, `scenarios` 88, `sites` 45; `LayeredCompoundVectors.test.ts` (569 tests) replays every row through the real driver at the AD-4 bar with 0 mismatches                                                                                                                                                                                                                                                                                                                                                     |
-| Goldens (T3, T10)                   | 24 layered refs, byte-stable, equal to the TS layout at AD-4 (27 tests); no-flag run byte-equal on all 24                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Breadth sweep (T13)                 | 1,169 oracle cases, 1,164 ok, 5 throws, 0 timeouts, 0 refusals; TS at stride 1: 1,164 hash-equal, 5 throws equal, 0 mismatches                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Twins (T6, T7, T9)                  | § 5: five sites order-independent on every row that reaches them, one (`:89`) observable in the intermediate tree only                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Coverage of the 7h classes          | From the whole compound evidence: statements 99.6, branches 98.0, functions 100, lines 99.6; the untaken arms are five items proved dead in `unreached.md` (`CompoundGraphPostprocessorSections.ts`: in `clearJunctionPoints` the `junctionPoints === null` then-arm and the `else if (junctionPoints !== null)` else-arm, in `copyJunctionPoints` the `ledgeJPs !== null` else-arm; `CompoundGraphPreprocessorSegments.ts`: the `targetDummyEdgeIndex !== -1` else-arm of `moveLabels` and the `default` arm of the `switch` in `targetDummyEdgeIndexOf`) |
-| Coverage map (T12)                  | Replay-alone: in-scope untaken items S 43, J 31, U 187, open 26 (E 721 not listed); 16 scenarios `Sc1`-`Sc16`; 17 H8 closure rows (reached 7, S 4, U 2, open 1, mixed 2, keep 1)                                                                                                                                                                                                                                                                                                                                                                           |
-| Anchored cases (T15)                | 42 cases in five files (10, 12, 8, 7, 5), 0.59 s of test time                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Mutation checks (T15)               | 206 mutants in four scratch copies: the replay stage killed 168, class tests and twins 17 more, 21 survived; the anchored files alone kill 129 of the 206                                                                                                                                                                                                                                                                                                                                                                                                  |
-| C7 (T9, T12)                        | The kept recursion of `countCurrentNumberOfCrossings`: the deepest recorded hierarchy has 4 levels; depth reached 3 (58 rows), 2 (114), 1 (all 516 of 7h). Kept, as ported                                                                                                                                                                                                                                                                                                                                                                                 |
-| Whole suite (batch 8)               | Coverage 98.82 / 96.83 / 98.78 / 98.82 (lines / branches / functions / statements), 956 files, 45,206 tests                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Layer                                     | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rows (T1, T9, T14, #60, #156, #165, #237) | `layered-compound.json`: `full` 355, `models` 97, `scenarios` 88, `sites` 45; `LayeredCompoundVectors.test.ts` (587 tests) replays every row through the real driver at the AD-4 bar with 0 mismatches                                                                                                                                                                                                                                                                                                                                                     |
+| Goldens (T3, T10)                         | 24 layered refs, byte-stable, equal to the TS layout at AD-4 (27 tests); no-flag run byte-equal on all 24                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Breadth sweep (T13)                       | 1,169 oracle cases, 1,164 ok, 5 throws, 0 timeouts, 0 refusals; TS at stride 1: 1,164 hash-equal, 5 throws equal, 0 mismatches                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Twins (T6, T7, T9)                        | § 5: five sites order-independent on every row that reaches them, one (`:89`) observable in the intermediate tree only                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Coverage of the 7h classes                | From the whole compound evidence: statements 99.6, branches 98.0, functions 100, lines 99.6; the untaken arms are five items proved dead in `unreached.md` (`CompoundGraphPostprocessorSections.ts`: in `clearJunctionPoints` the `junctionPoints === null` then-arm and the `else if (junctionPoints !== null)` else-arm, in `copyJunctionPoints` the `ledgeJPs !== null` else-arm; `CompoundGraphPreprocessorSegments.ts`: the `targetDummyEdgeIndex !== -1` else-arm of `moveLabels` and the `default` arm of the `switch` in `targetDummyEdgeIndexOf`) |
+| Coverage map (T12)                        | Replay-alone: in-scope untaken items S 43, J 31, U 187, open 26 (E 721 not listed); 16 scenarios `Sc1`-`Sc16`; 17 H8 closure rows (reached 7, S 4, U 2, open 1, mixed 2, keep 1)                                                                                                                                                                                                                                                                                                                                                                           |
+| Anchored cases (T15)                      | 42 cases in five files (10, 12, 8, 7, 5), 0.59 s of test time                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Mutation checks (T15)                     | 206 mutants in four scratch copies: the replay stage killed 168, class tests and twins 17 more, 21 survived; the anchored files alone kill 129 of the 206                                                                                                                                                                                                                                                                                                                                                                                                  |
+| C7 (T9, T12)                              | The kept recursion of `countCurrentNumberOfCrossings`: the deepest recorded hierarchy has 4 levels; depth reached 3 (58 rows), 2 (114), 1 (all 516 of 7h). Kept, as ported                                                                                                                                                                                                                                                                                                                                                                                 |
+| Whole suite (batch 8)                     | Coverage 98.82 / 96.83 / 98.78 / 98.82 (lines / branches / functions / statements), 956 files, 45,206 tests                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 The mutation survivors are of two kinds. Equivalent mutants (G1, G21, G22, D23, D41, D42, Q15, R19, R20, H1 and the class-test
 only C6, Q5, Q20) change nothing observable; for example the importer orders edges by container depth, outside edge first, so
 a non-exported inner port never precedes another edge of its loop (G21, G22). The rest are reached but not observed by any
 row (G18, D10, D14, D15, D32 D33 D36 D39 D40 D44, the resizer group, K9, R1 R4 R5 R8 R10-R12), each with a
-probe-verified oracle graph in follow-up issue #60. `moveExternalPorts` (R29, R30, R34-R38; Java `:207-220`) is the largest
+probe-verified oracle graph in follow-up issue #60. `moveExternalPorts` (R29, R30, R34-R38; Java `:213-226`) is the largest
 group and is diagnosed: it shifts the one coordinate of each EAST (x) and SOUTH (y) external port dummy that
 `LGraphUtil.getExternalPortPosition` then overwrites. For a nested graph, `graphLayoutToNode` runs in the same `process` call
 over the same layerless list, so the dummy ends at the same place with and without the shift (49 variants, trees and export
@@ -427,8 +438,12 @@ The arms stay ported verbatim. `CrossHierarchyEdge.toString`, the 26th open item
 `SplineSegment.java:247` (inputs `040`, `160`, `701`; the port: `TypeError` from `SplineSegment.anchorY` in `SplineSegment.ts`);
 (U2) `425_selfLoopInCompoundNode.elkt` throws `NullPointerException` at `ElkGraphImporter.java:1205` (`lgraph` is null; the
 recorder's inline export of the same model completes); (U3) `FIXED_RATIO` with a hierarchical port throws
-`NullPointerException` at `LGraphUtil.java:944` because `CompoundGraphPreprocessor.java:182-185` passes `null` for
-`portNodeSize`. Also drafted: (U4) `LayerSweepCrossingMinimizer.java:193-194` tests the node influence twice (the port,
+`NullPointerException` at `LGraphUtil.java:944` because `createExternalPortDummy` passes `null` for `portNodeSize`
+(`CompoundGraphPreprocessor.java:915-920`, `:933-938`). Since the `6949e704` pin there is one more, reported as knowvah/elk#73 and not
+part of U3: an inside self loop whose external port dummies (`CompoundGraphPreprocessor.java:641`, `:659`) take fixed sides that the
+nested graph cannot hold. Two WEST ports throw `IllegalStateException` ("Expected 2 hierarchical ports, but found only 0.") at
+`LayerSweepCrossingMinimizer.java:539`; two NORTH ports, or NORTH and SOUTH, leave an empty layer and throw at
+`LayerSweepTypeDecider.java:226`. Also drafted: (U4) `LayerSweepCrossingMinimizer.java:193-194` tests the node influence twice (the port,
 landed in 7c, collapses the operand under the CodeQL rule; behaviour equal; fixed upstream by
 [#1210](https://github.com/eclipse-elk/elk/pull/1210) and ported with the `e7eaea57` pin, #99) and (U5) the `moveExternalPorts` redundancy above.
 The drafts are issue #61; nothing is filed upstream. The oracle's throw for `child-strategy-median` (`UnsupportedGraphException`,

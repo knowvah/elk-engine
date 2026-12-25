@@ -44,8 +44,8 @@
 //   the weightings FAN, DESCENDANTS, MODEL_ORDER (18 rows).
 //
 // ---- group average ------------------------------------------------------------------------------------------------------
-//   `tGraph.getNodes().stream().map(...).mapToDouble(Double::doubleValue).average().getAsDouble()` as EdgeRouter.java:313-315 and
-//   328-330 call it: a sequential stream over a java.util.LinkedList<Double>, boxed with map, then mapToDouble. input = [H ...] (1 to 40
+//   `tGraph.getNodes().stream().map(...).mapToDouble(Double::doubleValue).average().getAsDouble()` as EdgeRouter.java:315-317 and
+//   330-332 call it: a sequential stream over a java.util.LinkedList<Double>, boxed with map, then mapToDouble. input = [H ...] (1 to 40
 //   values; infinities and NaNs appear in some rows; raw bits), expected = H of the result. Inputs are designed to separate summation
 //   algorithms: mixed magnitudes (1e-8 .. 1e16), mixed signs, cancellation patterns such as [1e16, 1, -1e16, 1] in every order,
 //   repeated 0.1 and other inexact decimals, near-cancelling pairs, large and small integers, half-integers (node centres), and
@@ -405,7 +405,7 @@ public class MrTreeUnitVectors {
         out.add(cyr("cyrus/horizontal", List.of(cn("n0", 0, 10, 20, true), cn("n1", 100, 10, 20, false), cn("n2", 50, 12, 20, false)), new int[] {0, 1}));
         out.add(cyr("cyrus/self", List.of(cn("n0", 10, 10, 20, true)), new int[] {0, 0}));
         out.add(cyr("cyrus/diagonal", List.of(cn("n0", 0, 0, 20, true), cn("n1", 100, 100, 20, false), cn("n2", 40, 40, 30, false)), new int[] {0, 1}));
-        // a source labelled "n8" against a node labelled "n6" reaches the debugging probe at EdgeRouter.java:643
+        // a source labelled "n8" against a node labelled "n6" reaches the debugging probe at EdgeRouter.java:740
         out.add(cyr("cyrus/probe-n8", List.of(cn("n8", 0, 0, 20, true), cn("n1", 100, 0, 20, false), cn("n6", 40, 0, 20, false)), new int[] {0, 1}));
         out.add(cyr("cyrus/diagonal-up", List.of(cn("n0", 0, 100, 20, true), cn("n1", 100, 0, 20, false), cn("n2", 40, 40, 30, false)), new int[] {0, 1}));
         return out;
@@ -689,7 +689,7 @@ public class MrTreeUnitVectors {
         for (int kind = 0; kind < perKind.length; kind++) {
             for (int c = 0; c < perKind[kind]; c++) {
                 double[] v = averageInput(kind);
-                // exactly the call shape of EdgeRouter.java:313-315: a sequential stream over a LinkedList<Double>
+                // exactly the call shape of EdgeRouter.java:315-317: a sequential stream over a LinkedList<Double>
                 LinkedList<Double> list = new LinkedList<>();
                 for (double d : v) {
                     list.add(d);

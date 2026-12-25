@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // GraphTransformer (mission 7f, T5): what no oracle row reaches. The recorded rows all use the default
 // `READING_DIRECTION` congruency and carry no node `ALIGNMENT`, so the `ROTATION` dispatch (`GraphTransformer.java:106-138`),
-// the alignment cases (`:226-233`, `:425-432`, `:831-844`) and the layer-constraint cases (`:370-386`, `:795-811`) are proven by
+// the alignment cases (`:226-233`, `:428-435`, `:837-850`) and the layer-constraint cases (`:373-389`, `:801-817`) are proven by
 // twin comparison and by the round-trip law, not by a hand-derived value (F16): the two modes are inverse transformations, so
 // `TO_INTERNAL_LTR` followed by `TO_INPUT_DIRECTION` restores the graph, and each rotation is the composition of the
 // reading-direction transformations the row-proven branches perform.

@@ -674,3 +674,45 @@ The graph is the one issue #60 names: two edges of thickness 1 and 3 share the p
 **Inventories that grew.** `CompoundGraphPreprocessorSections.test.ts`: 10 -> 11 preprocessor stops, all still at index 0 (ruling on #165). `LayeredCompoundTwins.test.ts`, `DIFFERING_ROWS['post crossHierarchyMap.keySet() (:89)']`: 26 -> 27 ids, with the last row of the table (ruling R1), because both original edges leave `xp`.
 
 **Still withheld: the 18 resizer rows (issue #237).** #165 says that one test fails with the 24 rows; four do. Two of them are checks in `test/helpers/layered-compound-replay-ref.test.ts` which assume that the engine root is the compound graph: the tree of a `models` row holds every imported level (fails for all 18), and `crossHierarchyMap` is never null (fails for the six stops of the flat root). They are no counts, so neither ruling covers them. The port equals the oracle on all 18 rows. The patch that lands them is `plans/compound-models-rows/withheld/resizer-models-rows.patch`; it replaces `plans/compound-mutant-rows/withheld/models-rows.patch`, which no longer applies.
+
+## The resizer runs (issue #237, compound-resizer-rows, 2026-12-22)
+
+The maintainer ruled on #237 that the two tree checks may change as the tested patch does. The 18 rows the section above calls withheld are in `layered-compound.json` now (567 -> 585 rows, 12,772,159 -> 12,908,821 bytes); every earlier row is identical and in its order.
+
+Two graphs with a flat engine root (no `INCLUDE_CHILDREN`), direction RIGHT, whose compound nodes have `nodeSize.constraints` [MINIMUM_SIZE, PORTS] and `portConstraints` FIXED_SIDE: `resizerTopLevelChild` holds `c` (minimum (300, 250), an EAST and a SOUTH port), `resizerTopLevelAxes` holds `cw` (minimum (300, 1), an EAST port) and `ch` (minimum (1, 250), a SOUTH port).
+
+| Row `models/evidence/…` | Processor | External port dummies |
+| --- | --- | --- |
+| `0-root/c-CompoundGraphPreprocessor/resizerTopLevelChild` | `CompoundGraphPreprocessor` | not placed yet |
+| `1-root/c-LayerSweepCrossingMinimizer/resizerTopLevelChild` | `P3_NODE_ORDERING/LAYER_SWEEP` | not placed yet |
+| `2-root/c-HierarchicalNodeResizingProcessor/resizerTopLevelChild` | `HIERARCHICAL_NODE_RESIZER` | EAST (288, 18), SOUTH (98, 238) |
+| `3-root/c-CompoundGraphPostprocessor/resizerTopLevelChild` | `CompoundGraphPostprocessor` | EAST (288, 18), SOUTH (98, 238) |
+| `4-root-LayerSweepCrossingMinimizer/resizerTopLevelChild` | `P3_NODE_ORDERING/LAYER_SWEEP` | none: flat run, no map |
+| `5-root-LayerSweepCrossingMinimizer/resizerTopLevelChild` | `TWO_SIDED_GREEDY_SWITCH` | none: flat run, no map |
+| `0-root/cw-CompoundGraphPreprocessor/resizerTopLevelAxes` | `CompoundGraphPreprocessor` | not placed yet |
+| `1-root/cw-LayerSweepCrossingMinimizer/resizerTopLevelAxes` | `P3_NODE_ORDERING/LAYER_SWEEP` | not placed yet |
+| `2-root/cw-HierarchicalNodeResizingProcessor/resizerTopLevelAxes` | `HIERARCHICAL_NODE_RESIZER` | EAST (288, 13) |
+| `3-root/cw-CompoundGraphPostprocessor/resizerTopLevelAxes` | `CompoundGraphPostprocessor` | EAST (288, 13) |
+| `4-root/ch-CompoundGraphPreprocessor/resizerTopLevelAxes` | `CompoundGraphPreprocessor` | not placed yet |
+| `5-root/ch-LayerSweepCrossingMinimizer/resizerTopLevelAxes` | `P3_NODE_ORDERING/LAYER_SWEEP` | not placed yet |
+| `6-root/ch-HierarchicalNodeResizingProcessor/resizerTopLevelAxes` | `HIERARCHICAL_NODE_RESIZER` | SOUTH (98, 238) |
+| `7-root/ch-CompoundGraphPostprocessor/resizerTopLevelAxes` | `CompoundGraphPostprocessor` | SOUTH (98, 238) |
+| `8-root-LayerSweepCrossingMinimizer/resizerTopLevelAxes` | `P3_NODE_ORDERING/LAYER_SWEEP` | none: flat run, no map |
+| `9-root-LayerSweepCrossingMinimizer/resizerTopLevelAxes` | `TWO_SIDED_GREEDY_SWITCH` | none: flat run, no map |
+| `10-root-LayerSweepCrossingMinimizer/resizerTopLevelAxes` | `P3_NODE_ORDERING/LAYER_SWEEP` | none: flat run, no map |
+| `11-root-LayerSweepCrossingMinimizer/resizerTopLevelAxes` | `TWO_SIDED_GREEDY_SWITCH` | none: flat run, no map |
+
+**What they observe.** One-token mutants of `HierarchicalNodeResizingProcessor.ts`; the landed `sites` rows catch each of them too, so none of these four mutants needs the new rows:
+
+| Mutant | New rows that fail | `sites` rows that fail |
+| --- | --- | --- |
+| `:184` EAST shift is 0 | `c` stops 2, 3; `cw` stops 2, 3 | `resizerTopLevelChild`, `resizerTopLevelWidth` |
+| `:186` SOUTH shift is 0 | `c` stops 2, 3; `ch` stops 6, 7 | `resizerTopLevelChild`, `resizerTopLevelHeight` |
+| `:161` without the x operand | `cw` stops 2, 3 | `resizerTopLevelWidth` |
+| `:161` without the y operand | `ch` stops 6, 7 | `resizerTopLevelHeight` |
+
+The first mutant was run again when the rows landed; the other three were run at planning.
+
+**The changed checks** (`test/helpers/layered-compound-replay-ref.test.ts`, ruling on #237). The levels of a `models` tree must be its top level and, when that is a compound level, every level below it. `crossHierarchyMap` must be set exactly when the top level is a compound level. Altered copies of the ref still fail them: a dropped level, a map set to null, a map added to a flat stop.
+
+**Inventory that grew.** `CompoundGraphPreprocessorSections.test.ts`: 11 -> 14 preprocessor stops (R1). The stop of `ch` is at index 4, because `cw` is laid out first in the same engine run (ruling on #237 for the index line). `DIFFERING_ROWS` of the twins test did not grow.

@@ -12,7 +12,13 @@ import { loadManifest, repoRoot, resolveModelsDir } from '../../test/corpus/corp
 import { REPO_ROOT } from '../repo-root.js';
 import { readPinnedCommit } from '../elk-pin.js';
 import { COMMITTED_CENSUS_RELATIVE, ORACLE_DIR_ENV, resolveOracleDir } from './census.js';
-import { ORACLE_BUILD_FILE, SWEEP_SUMMARY_FILE, readCheckedSweep, readUtf8 } from './sweep-oracle.js';
+import {
+  ORACLE_BUILD_FILE,
+  type OracleIdentity,
+  SWEEP_SUMMARY_FILE,
+  readCheckedOracle,
+  readUtf8,
+} from './sweep-oracle.js';
 import {
   ASSERTIONS_KEY,
   type CaseOutcome,
@@ -171,6 +177,8 @@ export function execute(argv: readonly string[], root: string, io: Io): number {
 /** `execute` for the sharded path: the worker script, its Node flags and environment can be overridden (tests). */
 export interface ShardedIo extends Io {
   readonly worker?: Pick<ShardOptions, 'workerFile' | 'execArgv' | 'env' | 'startupTimeoutMs'>;
+  /** The oracle of the sweep compared with, written to `--out` (#208). The CLI always names it. */
+  readonly oracle?: OracleIdentity;
 }
 
 export function defaultShards(): number {
@@ -212,6 +220,7 @@ export async function executeSharded(argv: readonly string[], root: string, io: 
   const summary = buildSweepSummary(outcomes, {
     elkCommit: readPinnedCommit(root),
     modelsCommit: loadManifest().commit,
+    ...(io.oracle === undefined ? {} : { oracle: io.oracle }),
     sweepDir: dirs.sweepDir,
     node: process.version,
     shards: run.shards,
@@ -227,27 +236,39 @@ export async function executeSharded(argv: readonly string[], root: string, io: 
 }
 
 /* v8 ignore start -- process wiring: environment, stdio and exit code */
-/** #139: refuses a sweep (default or `--sweep-dir`) whose `summary.json` names another oracle than the live one. */
-function assertLiveSweep(argv: readonly string[], root: string, oracleEnv: string | undefined): void {
+/**
+ * #139: refuses a sweep (default or `--sweep-dir`) whose `summary.json` names another oracle than the live one. Returns
+ * the identity both name, for the run's own summary (#208).
+ */
+function checkedSweepOracle(argv: readonly string[], root: string, oracleEnv: string | undefined): OracleIdentity {
   const sweepDir = resolveSweepDir(root, parseArgs(argv).sweepDir, oracleEnv, REPO_ROOT);
-  // Code review: assertLiveSweep resolves the sweep dir from the injected oracleEnv but reads oracle-build.json
+  // Code review: checkedSweepOracle resolves the sweep dir from the injected oracleEnv but reads oracle-build.json
   // through resolveOracleDir() (process.env), two routes to the same directory that agree only because main passes
-  // process.env. Revisit if assertLiveSweep or main is called with an oracleEnv other than process.env[ORACLE_DIR_ENV].
+  // process.env. Revisit if checkedSweepOracle or main is called with an oracleEnv other than
+  // process.env[ORACLE_DIR_ENV].
   const oracleBuildFile = path.join(resolveOracleDir(), ORACLE_BUILD_FILE);
-  readCheckedSweep(readUtf8, path.join(sweepDir, SWEEP_SUMMARY_FILE), oracleBuildFile);
+  return readCheckedOracle(readUtf8, path.join(sweepDir, SWEEP_SUMMARY_FILE), oracleBuildFile);
 }
+
+/** The CLI's `io`: `oracle` is required here, so `main` does not compile without naming it (#208). */
+type CliIo = ShardedIo & { readonly oracle: OracleIdentity };
 
 async function main(argv: readonly string[]): Promise<number> {
   const resolved = resolveModelsDir();
   if ('skip' in resolved) throw new Error(resolved.skip);
   const oracleEnv = process.env[ORACLE_DIR_ENV];
-  assertLiveSweep(argv, repoRoot(), oracleEnv);
-  return executeSharded(argv, repoRoot(), {
+  // Code review: the oracle identity is read once before the run and stamped into the summary after it, so replacing
+  // the sweep or rebuilding the oracle during the run would label mixed rows with the starting identity. Revisit if
+  // sweeps or oracle builds can run concurrently with this tool (CI, watch mode).
+  const oracle = checkedSweepOracle(argv, repoRoot(), oracleEnv);
+  const io: CliIo = {
     modelsDir: resolved.dir,
     oracleEnv,
     stdout: (text) => process.stdout.write(text),
     writeFile: (file, text) => writeFileSync(file, text),
-  });
+    oracle,
+  };
+  return executeSharded(argv, repoRoot(), io);
 }
 
 const entry = process.argv[1];

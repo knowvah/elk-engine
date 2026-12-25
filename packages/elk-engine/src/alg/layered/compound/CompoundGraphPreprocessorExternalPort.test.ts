@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
-// The structure of `CompoundGraphPreprocessor.ExternalPort` (Java `:1005-1046`): the constructor adds the original edge
+// The structure of `CompoundGraphPreprocessor.ExternalPort` (Java `:1015-1056`): the constructor adds the original edge
 // to a list of its own and stores the other five arguments as given. Every value asserted is an argument passed in.
 import { describe, expect, it } from 'vitest';
 import { LEdge } from '../graph/LEdge.js';

@@ -83,10 +83,10 @@ const parentPortSides = (graph: TreeGraphDump): [string, string][] =>
 
 describe('CompoundGraphPreprocessor anchored cases', () => {
   it(
-    'sizes the label of a NORTH external port dummy on the other axis (Java :217-218, Sc1)',
+    'sizes the label of a NORTH external port dummy on the other axis (Java :219-220, Sc1)',
     { timeout: ROW_TIMEOUT_MS },
     () => {
-      // oracle: sites/CompoundGraphPreprocessor/portLabelNorth; CompoundGraphPreprocessor.java:217-218
+      // oracle: sites/CompoundGraphPreprocessor/portLabelNorth; CompoundGraphPreprocessor.java:219-220
       sameProjection(
         'sites/CompoundGraphPreprocessor/portLabelNorth',
         'final',
@@ -97,19 +97,19 @@ describe('CompoundGraphPreprocessor anchored cases', () => {
   );
 
   it(
-    'gives an output edge of a FIXED_SIDE compound the side its type implies (Java :760, Sc3)',
+    'gives an output edge of a FIXED_SIDE compound the side its type implies (Java :766, Sc3)',
     { timeout: ROW_TIMEOUT_MS },
     () => {
-      // oracle: sites/CompoundGraphPreprocessor/fixedSideOut; CompoundGraphPreprocessor.java:760
+      // oracle: sites/CompoundGraphPreprocessor/fixedSideOut; CompoundGraphPreprocessor.java:766
       sameProjection('sites/CompoundGraphPreprocessor/fixedSideOut', 'final', dummySides, (sides) => sides.length > 0);
     },
   );
 
   it(
-    'takes the sides of the dummies back to the compound ports (Java :128-142, setSidesOfPortsToSidesOfDummyNodes)',
+    'takes the sides of the dummies back to the compound ports (Java :128-144, setSidesOfPortsToSidesOfDummyNodes)',
     { timeout: ROW_TIMEOUT_MS },
     () => {
-      // oracle: sites/CompoundGraphPreprocessor/insideSelfLoopFlow; CompoundGraphPreprocessor.java:128-142
+      // oracle: sites/CompoundGraphPreprocessor/insideSelfLoopFlow; CompoundGraphPreprocessor.java:128-144
       const id = 'sites/CompoundGraphPreprocessor/insideSelfLoopFlow';
       sameProjection(id, 'final', parentPortSides, (sides) => sides.length > 0);
       sameProjection(id, 'final', dummySides, (sides) => sides.length > 0);
@@ -117,10 +117,10 @@ describe('CompoundGraphPreprocessor anchored cases', () => {
   );
 
   it(
-    'keeps one cross-hierarchy segment per level for an inside self loop and the loops of a flow (Java :632-680, :838-868, Sc2)',
+    'keeps one cross-hierarchy segment per level for an inside self loop and the loops of a flow (Java :636-684, :848-878, Sc2)',
     { timeout: ROW_TIMEOUT_MS },
     () => {
-      // oracle: sites/CompoundGraphPreprocessor/insideSelfLoopFlow; CompoundGraphPreprocessor.java:632-680, :838-868
+      // oracle: sites/CompoundGraphPreprocessor/insideSelfLoopFlow; CompoundGraphPreprocessor.java:636-684, :848-878
       const id = 'sites/CompoundGraphPreprocessor/insideSelfLoopFlow';
       const expected = expectedTree(id).crossHierarchyMap;
       expect(expected?.length ?? 0).toBeGreaterThan(0);
@@ -129,10 +129,10 @@ describe('CompoundGraphPreprocessor anchored cases', () => {
   );
 
   it(
-    'reuses the merged external port on every level for two edges of one port (Java :396, :564, Sc4)',
+    'reuses the merged external port on every level for two edges of one port (Java :398, :566, Sc4)',
     { timeout: ROW_TIMEOUT_MS },
     () => {
-      // oracle: sites/CompoundGraphPreprocessor/deepOutMerged; CompoundGraphPreprocessor.java:396, :564
+      // oracle: sites/CompoundGraphPreprocessor/deepOutMerged; CompoundGraphPreprocessor.java:398, :566
       const id = 'sites/CompoundGraphPreprocessor/deepOutMerged';
       sameProjection(id, 'final', dummyCount, (count) => count > 0);
       expect(actualFinalTree(id).crossHierarchyMap).toEqual(expectedTree(id).crossHierarchyMap);
@@ -140,10 +140,10 @@ describe('CompoundGraphPreprocessor anchored cases', () => {
   );
 
   it(
-    'creates external ports that end at the parent node without exporting them (Java :401, :438, :448, :452, Sc5)',
+    'creates external ports that end at the parent node without exporting them (Java :403, :440, :450, :454, Sc5)',
     { timeout: ROW_TIMEOUT_MS },
     () => {
-      // oracle: sites/CompoundGraphPreprocessor/deepToParentPort; CompoundGraphPreprocessor.java:401, :438, :448, :452
+      // oracle: sites/CompoundGraphPreprocessor/deepToParentPort; CompoundGraphPreprocessor.java:403, :440, :450, :454
       const id = 'sites/CompoundGraphPreprocessor/deepToParentPort';
       sameProjection(id, 'final', dummyCount, (count) => count > 0);
       sameProjection(id, 'final', dummySides, (sides) => sides.length > 0);
@@ -152,10 +152,10 @@ describe('CompoundGraphPreprocessor anchored cases', () => {
   );
 
   it(
-    'derives the side of a FREE compound port from the net flow of its edges (Java :829-870)',
+    'derives the side of a FREE compound port from the net flow of its edges (Java :839-880)',
     { timeout: ROW_TIMEOUT_MS },
     () => {
-      // oracle: scenarios/CompoundGraphPreprocessor/ports-free/RIGHT; CompoundGraphPreprocessor.java:829-870
+      // oracle: scenarios/CompoundGraphPreprocessor/ports-free/RIGHT; CompoundGraphPreprocessor.java:839-880
       sameProjection(
         'scenarios/CompoundGraphPreprocessor/ports-free/RIGHT',
         'final',
@@ -166,10 +166,10 @@ describe('CompoundGraphPreprocessor anchored cases', () => {
   );
 
   it(
-    'moves the labels of a cross-hierarchy edge to its head, centre and tail segments (Java :249-297)',
+    'moves the labels of a cross-hierarchy edge to its head, centre and tail segments (Java :251-299)',
     { timeout: ROW_TIMEOUT_MS },
     () => {
-      // oracle: models/edge_label_placement-hierarchy01/0--CompoundGraphPreprocessor/default; CompoundGraphPreprocessor.java:249-297
+      // oracle: models/edge_label_placement-hierarchy01/0--CompoundGraphPreprocessor/default; CompoundGraphPreprocessor.java:251-299
       sameProjection(
         'models/edge_label_placement-hierarchy01/0--CompoundGraphPreprocessor/default',
         'stop',
@@ -180,10 +180,10 @@ describe('CompoundGraphPreprocessor anchored cases', () => {
   );
 
   it(
-    'merges the thickness of the edges that share an external port (Java :792-794)',
+    'merges the thickness of the edges that share an external port (Java :802-804)',
     { timeout: ROW_TIMEOUT_MS },
     () => {
-      // oracle: models/edge_label_placement-hierarchy01/0--CompoundGraphPreprocessor/default; CompoundGraphPreprocessor.java:792-794
+      // oracle: models/edge_label_placement-hierarchy01/0--CompoundGraphPreprocessor/default; CompoundGraphPreprocessor.java:802-804
       sameProjection(
         'models/edge_label_placement-hierarchy01/0--CompoundGraphPreprocessor/default',
         'stop',
@@ -194,7 +194,7 @@ describe('CompoundGraphPreprocessor anchored cases', () => {
   );
 
   it(
-    'keeps the larger thickness when it belongs to the first edge of the port (Java :792-794)',
+    'keeps the larger thickness when it belongs to the first edge of the port (Java :802-804)',
     { timeout: ROW_TIMEOUT_MS },
     () => {
       // The row has thickness 1 on e1 and 3 on e2, so a merge that keeps the last edge's value passes it. Exchanging the two must give the
@@ -213,7 +213,7 @@ describe('CompoundGraphPreprocessor anchored cases', () => {
     },
   );
 
-  it('starts a dummy edge without junction points, whatever the original edge holds (Java :813-816, createDummyEdge)', () => {
+  it('starts a dummy edge without junction points, whatever the original edge holds (Java :823-826, createDummyEdge)', () => {
     // Java text, no row: the importer clears the junction points of every original edge, so no engine run holds a non-null chain here
     const origEdge = new LEdge();
     origEdge.setProperty(LayeredOptions.EDGE_THICKNESS, 3);

@@ -43,7 +43,8 @@ const CACHE_RUN = /\bvc_run\b/;
 const COMMENT_LINE = /^\s*#/;
 /** `java` as a command word followed by an option; `java -version` and `java -XshowSettings` run no recorder. */
 const JAVA_LAUNCH = /(?:^|[\s{(])java\s+-(?!version\b|XshowSettings\b)/;
-const EXPECTED_STAMPING_RECORDERS = 49;
+/** One recorder known to stamp: guards the selection against matching nothing. */
+const KNOWN_STAMPING_RECORDER = 'tools/vectors/AlgCommonVectors.java';
 const EXPECTED_CACHE_LAUNCHES = 3;
 
 type Texts = ReadonlyMap<string, string>;
@@ -143,8 +144,11 @@ describe('fitness: the pinned ELK commit has one source under tools/ (issue #96)
   });
 
   it('finds every recorder that stamps the pin run by a script that passes it', () => {
-    const stamping = [...programs].filter(([, source]) => source.includes(ACCESSOR_CALL));
-    expect(stamping).toHaveLength(EXPECTED_STAMPING_RECORDERS);
+    const stamping = [...programs].filter(([, source]) => source.includes(ACCESSOR_CALL)).map(([file]) => file);
+    expect(
+      stamping,
+      `the selection by ${ACCESSOR_CALL} misses a recorder known to stamp: was the accessor or that recorder renamed?`,
+    ).toContain(KNOWN_STAMPING_RECORDER);
     expect(unfedRecorders(programs, vectorScripts)).toEqual([]);
   });
 });

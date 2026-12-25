@@ -156,7 +156,7 @@ describe('wrapping classes on the oracle rows (F12)', () => {
     expect(cuts).toEqual([4, 8]);
   });
 
-  // oracle: scenarios/BreakingPointInserter/chain-ard/RIGHT; ARDCutIndexHeuristic.java:29-59
+  // oracle: scenarios/BreakingPointInserter/chain-ard/RIGHT; ARDCutIndexHeuristic.java:30-82
   it('ARD heuristic returns the cut indexes where the row shows breaking points', () => {
     const id = 'scenarios/BreakingPointInserter/chain-ard/RIGHT';
     const graph = graphBefore(id, INSERTER_STEP);
@@ -171,7 +171,7 @@ describe('wrapping classes on the oracle rows (F12)', () => {
     const graph = graphBefore(id, INSERTER_STEP);
     const cuts = new ManualCutIndexCalculator().getCutIndexes(graph, new GraphStats(graph));
     expect(cuts).toEqual(recordedCuts(id));
-    // the inserter's `improveCuts` then moves the last cut from 6 to 5 (BreakingPointInserter.java:248-300): the row shows 5
+    // the inserter's `improveCuts` then moves the last cut from 6 to 5 (BreakingPointInserter.java:260-316): the row shows 5
     expect(cutsShownBy(id)).toEqual([2, 4, 5]);
   });
 
@@ -193,7 +193,7 @@ describe('wrapping classes on the oracle rows (F12)', () => {
     expect(dump.layers.every((layer) => layer.every((p) => !p.startsWith(NEW_PREFIX)))).toBe(true);
   });
 
-  // oracle: sites/SingleEdgeGraphWrapper/validifyLookBack/{lower,upper,skip}; SingleEdgeGraphWrapper.java:151-213
+  // oracle: sites/SingleEdgeGraphWrapper/validifyLookBack/{lower,upper,skip}; SingleEdgeGraphWrapper.java:151-217
   describe.each([
     ['lower', [4], [3]],
     ['upper', [5], [6]],
@@ -210,7 +210,7 @@ describe('wrapping classes on the oracle rows (F12)', () => {
     });
   });
 
-  // oracle: sites/GraphStats/forbiddenOutOfRange/{greedy,lookBack}; GraphStats.java:293-317. The forbidden indices 0 and
+  // oracle: sites/GraphStats/forbiddenOutOfRange/{greedy,lookBack}; GraphStats.java:310-331. The forbidden indices 0 and
   // 99 are out of range. Before eclipse-elk/elk#1223 the property skipped the default `isCutAllowed` pass, so every cut was
   // forbidden; now the default pass runs first and out-of-range indices forbid nothing.
   it.each(['greedy', 'lookBack'] as const)('forbidden indices out of range leave the default cuts (%s)', (variant) => {
@@ -229,7 +229,7 @@ describe('wrapping classes on the oracle rows (F12)', () => {
     expect(wrappedWidth(recordedLayers(id))).toBe(3);
   });
 
-  // oracle: sites/GraphStats/northSouthHeight; GraphStats.java:249
+  // oracle: sites/GraphStats/northSouthHeight; GraphStats.java:250
   it('a north-south port dummy adds to the layer height and the wrapper cuts the row at the recorded width', () => {
     const id = 'sites/GraphStats/northSouthHeight';
     const dump = dumpOf(id);
@@ -244,11 +244,11 @@ describe('wrapping classes on the oracle rows (F12)', () => {
     const graph = graphBefore(id, INSERTER_STEP);
     const cuts = new MSDCutIndexHeuristic().getCutIndexes(graph, new GraphStats(graph));
     expect(cuts).toEqual([6, 12]);
-    // `improveCuts` then moves the first cut from 6 to 5: the row shows 5 and 12
-    expect(cutsShownBy(id)).toEqual([5, 12]);
+    // `improveCuts` leaves the first cut at 6: index 5 is next to a layer of labels (`isCutAllowedForWrapping`)
+    expect(cutsShownBy(id)).toEqual([6, 12]);
   });
 
-  // oracle: full/wrapping/preserve_order-simpleLongEdges01/SINGLE_EDGE-ARD-NO; GraphStats.java:249
+  // oracle: full/wrapping/preserve_order-simpleLongEdges01/SINGLE_EDGE-ARD-NO; GraphStats.java:250
   it('a north-south port dummy raises the layer height the ARD wrapper sees (full layout)', () => {
     const { actual, recorded } = fullLayoutsOf('full/wrapping/preserve_order-simpleLongEdges01/SINGLE_EDGE-ARD-NO');
     expect([actual.width, actual.height]).toEqual([104, 51]);
@@ -260,7 +260,7 @@ describe('wrapping classes on the oracle rows (F12)', () => {
     expect(flatten(actual)).toEqual(flatten(recorded));
   });
 
-  // oracle: sites/BreakingPointInserter/oneLayerImproveCuts; BreakingPointInserter.java:248-300
+  // oracle: sites/BreakingPointInserter/oneLayerImproveCuts; BreakingPointInserter.java:260-316
   it('the inserter leaves a one-layer graph without breaking points', () => {
     const id = 'sites/BreakingPointInserter/oneLayerImproveCuts';
     const dump = dumpOf(id);
@@ -286,7 +286,7 @@ describe('wrapping classes on the oracle rows (F12)', () => {
     expect(thickness).toEqual(thicknessOf((rowOf(id).expected as unknown as LabelsExpected).changed));
   });
 
-  // oracle: scenarios/BreakingPointInserter/chain-msd/RIGHT; BreakingPointInserter.java:192-228 (BPInfo)
+  // oracle: scenarios/BreakingPointInserter/chain-msd/RIGHT; BreakingPointInserter.java:195-231 (BPInfo)
   it('the inserter chains the BPInfo of an edge crossing two cuts (new/n1)', () => {
     const id = 'scenarios/BreakingPointInserter/chain-msd/RIGHT';
     const info = dumpOf(id).changed.find((entry) => entry.path === 'new/n1')!.props[BPI_KEY] as {
@@ -393,7 +393,7 @@ describe('wrapping classes on the oracle rows (F12)', () => {
     expectBendPointsNear(bends, rowOf(id), 'g0/e5');
   });
 
-  // oracle: scenarios/BreakingPointInserter/chain-manual/RIGHT; BreakingPointInserter.java:215-219
+  // oracle: scenarios/BreakingPointInserter/chain-manual/RIGHT; BreakingPointInserter.java:218-222
   it('the BPInfo of a multi-cut edge links forward to the next breaking point (new/n0)', () => {
     const id = 'scenarios/BreakingPointInserter/chain-manual/RIGHT';
     type Info = { fields: Record<string, { ref?: string; fields?: Info['fields'] } | null> };
@@ -436,9 +436,11 @@ describe('wrapping classes, structural (expectations from the Java line cited)',
       getHeights: () => new Array<number>(layers).fill(10),
       getSumWidth: () => layers * 10,
       getMaxHeight: () => 10,
+      // no label dummies: a cut is legal everywhere
+      isCutAllowedForWrapping: () => true,
     }) as unknown as GraphStats;
 
-  // ARDCutIndexHeuristic.java:55-59: rows = Math.min(rows, gs.longestPath)
+  // ARDCutIndexHeuristic.java:78-82: rows = Math.min(rows, gs.longestPath)
   it('ARD never asks for more chunks than there are layers', () => {
     const gs = statsOf(5, 0.001);
     expect(ARDCutIndexHeuristic.getChunkCount(gs)).toBe(gs.longestPath);
@@ -465,7 +467,7 @@ describe('wrapping classes, structural (expectations from the Java line cited)',
     expect(new MSDCutIndexHeuristic().getCutIndexes(free, gs)).toEqual(firstCuts);
   });
 
-  // SingleEdgeGraphWrapper.java:199: `distLower > distHigher` (a tie takes the lower valid cut)
+  // SingleEdgeGraphWrapper.java:202: `distLower > distHigher` (a tie takes the lower valid cut)
   it('validifyIndexesLookingBack takes the lower valid cut when both are equally far', () => {
     const allowed = new Set([3, 7]);
     const gs = { longestPath: 8, isCutAllowed: (index: number) => allowed.has(index) } as unknown as GraphStats;

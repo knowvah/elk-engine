@@ -6090,3 +6090,346 @@ cut). Every earlier row is byte-identical. R1 inventory edits: `Int32.test.ts` 5
 
 Filed: #252 (`follow-up`, `cause:stale-doc`: `docs/architecture/alg-common.md` names an `Int32.and` that does not
 exist). Gates 1-7 green (journal).
+
+## Revision 2026-12-18 (range-error-docs)
+
+Appended; no earlier line is edited. Queue mission for #193, on `chore/issue-queue` (plan and journal in
+`plans/range-error-docs/`). Documentation and tests only: no exception class, message or guard changed, and no ref, golden,
+vector, oracle patch or pin. Oracle probes: `8bca22f4` + patches 0001-0004 (built 2026-12-16T19:44:23Z).
+
+**1. The ruling applied.** `RangeError` stays (maintainer, 2026-12-10). The 8 members that throw one, and the callers through
+which input reaches them, have an `@throws RangeError` line: trigger, Java at the same state, remedy. The public entry points
+(`IGraphLayoutEngine.layout`, `RecursiveGraphLayoutEngine.layout`, `layout()`) are among them. `docs/conformance.md` gains
+"Port RangeErrors" (`{#port-range-errors}`), and translation rule § 6.7 one sentence.
+
+**2. Tests.** `test/architecture/range-error-sites.fitness.test.ts` holds that table and the `@throws` lines to the source. Five
+additive pins: `nextInt(MIN_VALUE)`, three `.elkr` inputs that throw `IllegalArgumentException` on the oracle, and
+`randomSeed` 1.5 through the public object model. The mission review added ten more: `incoming` amounts of 0, generated
+hierarchy that throws and that completes with the documented remedy (oracle runs), and `layout(json)` ignoring a seed that is
+not an `int`.
+
+**3. Found on the way.** The random graph generator can fail on a graph with generated hierarchy (every type but `CUSTOM`), on the
+JVM and in the port alike (knowvah/elk#64, R2). V8's "Invalid typed array length" stands where the JVM throws `NegativeArraySizeException`
+(#255).
+
+Filed: #255 (`follow-up`, `cause:translation-gap`), knowvah/elk#64. Gates 1-7 green (journal).
+
+## Revision 2026-12-18 (ts-summary-oracle-identity)
+
+Appended; no earlier line is edited. Queue mission for #208, on `chore/issue-queue` (plan and journal in
+`plans/ts-summary-oracle-identity/`). Corpus tooling, its tests and docs only: no `src/` change, and no ref, golden,
+vector, oracle patch or pin. Sweep and oracle: `8bca22f4` + patches 0001-0004.
+
+**1. The TS summary names its oracle.** `ts-layout-compare.ts --out` writes `oracle: { commit, patches }`, the identity it
+has checked against `oracle-build.json` before the first case. `parity-report.ts` exits 2 on a TS summary whose `oracle`
+is missing, malformed, or differs from the oracle sweep's in commit or ordered patch list, naming both sides and the
+remedy. Before, only the ELK and models commits tied the two inputs of the report. The comparison is the one of #139
+(`tools/corpus/sweep-oracle.ts`), shared.
+
+**2. Tests.** The two `parseTsSummary` fixtures gained the field (maintainer's ruling of 2026-12-12); 25 new cases pin the
+check and the writer. On the live sweep the counts did not move (18,930 cases, the one finding of #68).
+
+**3. Found on the way.** `docs/parity-report.md` (2026-12-09) lacks the five `graphviz.*` algorithms that the oracle
+lists since its build of 2026-12-16 (10 rows: one each in the matrix and in the folder table); recorded on
+#209, which regenerates the report.
+
+Filed: nothing. Gates 1-7 green (journal).
+
+## Revision 2026-12-18 (parity-report-patch-label)
+
+Appended; no earlier line is edited. Queue mission for #209, on `chore/issue-queue` (plan and journal in
+`plans/parity-report-patch-label/`). Corpus tooling, its test and docs only: no `src/` change, and no ref, golden,
+vector, oracle patch or pin. Sweep and oracle: `8bca22f4` + patches 0001-0004.
+
+**1. The label fits both kinds of patch.** `parity-report.ts` writes `- Oracle patches: …` and "plus the patches listed". It said
+"seam patches", which is wrong for `0004`, a carried upstream fix (eclipse-elk/elk#1247) that changes what ELK computes. Texts
+that speak of the real seams, `0001`-`0003`, are unchanged.
+
+**2. Tests.** One existing assertion changed, in its label only (maintainer's ruling of 2026-12-12); one new case pins a list
+with both kinds of patch.
+
+**3. The report is regenerated** by script from the oracle sweep of 2026-12-09 and a fresh TS sweep (18,930 cases, the one
+finding of #68). Every count, percentage and finding is unchanged, and of the old rows only the `TS ms` cells moved; the five
+`graphviz.*` algorithms gain a row without cases in both the matrix and the folder table.
+
+Filed at planning: #256 (`follow-up`, `cause:tooling`): a full oracle sweep now plans 4,490 Graphviz cases that all end as
+`oracle-error`. Gates 1-7 green (journal).
+
+## Revision 2026-12-18 (vector-ref-stamps)
+
+Appended; no earlier line is edited. Queue mission for #214, on `chore/issue-queue` (plan and journal in
+`plans/vector-ref-stamps/`). One test, two recorders with their scripts, two refs by script, and docs: no `src/` change, and
+no golden, oracle patch or pin. Oracle: `8bca22f4` + patches 0001-0004.
+
+**1. Every vector ref's stamp is checked.** `test/golden/vector-ref-stamps.test.ts` reads every ref under
+`test/golden/refs/java/` and fails on a stamp that is not the pin, on a ref without a stamp that is not on its exempt list
+(14 names, each with a reason: JDK or third-party only), on a listed ref that has one, on a listed name without a file, and on
+a ref with both keys. Before, a ref that a pin move left behind passed every test.
+
+**2. Two refs gained the stamp.** `label-sizing.json` and `layered-label-metrics.json` have one added line each, `oracle`, and
+no other change. `label-sizing-corpus.json` and `awt-remeasure.json`, which are not committed, carry it too. The recorder of
+`layered-label-metrics.json` runs no ELK class: its stamp names the pin whose `computeLabelSize` the table stands for.
+
+**3. The count of stamping recorders is gone** (R1). `EXPECTED_STAMPING_RECORDERS`, last 49, is removed from
+`elk-pin.fitness.test.ts`; the rule that every stamping recorder is handed the pin stays.
+
+**4. The runbook changed for the next pin move (#248).** In `docs/architecture/elk-upgrade.md`, section 7.2 re-records
+`layered-label-metrics.json` before the AWT remeasure is compared with it, section 9 compares the `label-sizing` sweep without
+its stamp line, and section 11 lists the new test among those that are red until the re-record.
+
+Filed: nothing. Gates 1-7 green (journal).
+
+## Revision 2026-12-18 (oracle-record-only-live)
+
+Appended; no earlier line is edited. Queue mission for #216, on `chore/issue-queue` (plan and journal in
+`plans/oracle-record-only-live/`). One README paragraph: no `src/` change, and no test, ref, golden, vector, oracle patch or
+pin. Oracle: `8bca22f4` + patches 0001-0004.
+
+**1. The open proof of #183 is done on the real oracle.** With the `.project` files restored (option 1 of #216),
+`build.sh --record-only` exits 0 and changes only `builtAt` in `oracle-build.json` (2026-12-16T19:44:23Z to
+2026-12-19T03:42:46Z). `GraphvizLayouterVectors`, whose cache entry was missing, was recorded once before that run. After it,
+all 29 scripts that use the vector cache were warm: 43 whole programs hit, the two row programs recorded no row (281 and 126
+cached), and all 51 outputs are byte-identical to the refs. The revision of #183 had only a substitute for this, on a copy of
+the manifest.
+
+**2. The cause is documented.** `tools/oracle/README.md` says to keep IDEs out of the oracle worktree: a Java language server
+rewrites tracked `.project` files there and `build.sh` then exits 2. It names the command that restores them, with the
+pathspec `'*.project'`: the one in #216 matches only 32 files under `plugins/`, and 46 had changed.
+
+Filed: #257 (`follow-up`, `cause:tooling`): the stamps of 12 `tools/oracle/*-sweep.sh` scripts (`compute_stamp`) still hash
+`builtAt`, so each sweep records again after a `--record-only` (run for the compound sweep, read for the other 11). Gates 1-7
+green (journal).
+
+## Revision 2026-12-18 (full-dump-runtime-props)
+
+Appended; no earlier line is edited. Queue mission for #219, on `chore/issue-queue` (plan and journal in
+`plans/full-dump-runtime-props/`). Test helpers only: no `src/` or `tools/` change, and no ref, golden, vector, expected
+value, oracle patch or pin. The oracle was not used.
+
+**1. The full-dump comparison reads every property.** `compareFullDump` dropped `processors`, `random` and `spacings` of the
+graph from both sides. It drops nothing now, so a replayed graph without its `random`, or with the `spacings` of another
+graph, is a difference. This goes one step past #219, which kept ignoring `processors`: no ref and no replayed dump holds
+that id. Every recorded row still passes: over `src/alg/layered` and `test/helpers`, 24,815 tests, 12 skipped. A change
+of the dump or the import that drops or adds a graph property now fails every suite that compares a full dump.
+
+**2. Tests.** Seven new unit cases vary one recorded dump: unchanged, no `random`, no `spacings`, a second graph without
+`random`, an extra `processors`, a `random` of another class, `spacings` bound to another graph. They read it through the new
+helper `recordedPhaseDump`, which names a missing row and has two cases of its own. No existing assertion changed. Two
+controls, each reverted: a misspelt `java.util.Random`, and `Spacings.graph` encoded as another graph. Each failed 2,640
+tests, 2,632 of them replay tests under `src/alg/layered`.
+
+**3. `changed` still leaves the three ids out**, as the recorders' `IGNORED_IDS` does. Four comments that said or implied
+the same of the full dump are corrected (`ignoredProperties`, `IGNORED_ROUTE_START_ID`, the header of
+`layered-phase-replay-dump.ts`, `valueDeviations`).
+
+**Not compared,** because no recording holds it: the state of a `Random` and the contents of the `Spacings` tables.
+
+Filed: nothing. Gates 1-7 green (journal).
+
+## Revision 2026-12-19 (bundle-null-unboxing)
+
+Appended; no earlier line is edited. Queue mission for #220, on `chore/issue-queue` (plan, audit and journal in
+`plans/bundle-null-unboxing/`). No ref, golden, vector, oracle patch or pin changed. Oracle: `8bca22f4` + patches 0001-0004.
+
+**1. Three states of an option now throw as ELK does.** The port took the null as 0, and laid out or failed elsewhere:
+`port.borderOffset: null` on a port of a `layered` graph, `vertiflex.verticalConstraint: null`, and a `LOOKAHEAD_LAYOUT`
+node with only one of `childAreaWidth` and `childAreaHeight`. Graph text reaches the first two, the object model the third.
+Eleven reads in six files of `alg.common`, `alg.vertiflex` and `core` throw the `TypeError` with the JVM's message. ELK JSON
+can carry none of them. Port and JVM agree on the 14 graphs of the #205 audit.
+
+**2. The rest of the class is searched, in all 18 bundles.** `unboxing-collections.md` classes every box that comes out of a
+collection, an array, a pair, a lambda or a method. Its list comes from the byte code of the oracle jars (1,245 unboxing calls,
+477 of them not property reads), and a script checks that each is cited. Seven places diverged. No layout reaches them, only
+public calls in an order, or on a graph, that ELK does not use: the port positions of two greedy switch counters, `y` and
+`blockSize` of an alignment that skipped a stage, the layer of a node that is in none, and the weight of an edge its cost
+function moved. All are fixed, and the port equals the JVM on the 65 rows of the probe `Lookups.java`.
+
+**3. What stays unchecked on purpose:** a null that only a caller can pass where the port's type says `number` (class
+`caller's null`, 12 rows).
+
+Filed: #258 (`follow-up`), the older unboxing sites whose message has the short name `ElkNode`. ELK's own defects behind part 1 are
+knowvah/elk#42 and #43, filed by #205. Gates 1-7 green (journal).
+
+## Revision 2026-12-19 (phase-sweep-shards)
+
+Appended; no earlier line is edited. Queue mission for #236, on `chore/issue-queue` (plan and journal in
+`plans/phase-sweep-shards/`). Tests and prose only: no change in `src/`, a ref, a recorder, sweep data or a time limit.
+
+**1. The phase sweep is four test files,** `test/corpus/phase-sweep-<n>.test.ts`, which vitest runs in parallel, each with the
+900 s limit the one file had. The sweep itself is in `test/helpers/layered-phase-sweep-shard.ts`. The stride rule selects the
+cases as before, and a shard takes every fourth of them.
+
+**2. The cases are the same.** The shards together check 15,101 cases at stride 2 (1,320 of them throws) and 30,265 at stride 1
+(2,648 throws), with no mismatch. Unit tests check that the shards are a partition and that each shard has its file. Control:
+one altered hash in a copy of the sweep fails one shard, which names that case.
+
+**3. Times under `npm run coverage`,** quiet 12-core machine at the start:
+
+| | Before | After |
+| --- | --- | --- |
+| Phase sweep, seconds per file | 567 | 177, 177, 177, 180 |
+| Margin to the 900 s limit | 1.6 | 5.0 |
+| Whole suite, seconds | 579 | 326 |
+
+**4. The other sweeps stay whole.** Of their 900 s limit `pipeline` takes 233 s, `routing` 193 s, `order` 159 s and `placement`
+39 s. Any wall-clock limit can still fail on a loaded machine; `CONTRIBUTING.md` now says how to recognise that and to run the
+gate again instead of raising the limit.
+
+Filed: nothing. Gates 1-7 green (journal).
+
+**5. After the review.** An invalid `PHASE_SWEEP_STRIDE` or an empty recording used to select no case and pass; both fail now, as
+does a shard number outside 1 to 4. The verdicts and the log line have unit tests over two recorded oracle lines and the vendored
+copies of their models, so they also run where the sweep is absent. The margins of point 3 are those of the final gate run;
+decision D1 quotes 4.4, from a prototype run. A checkout without the recording now skips four tests for this sweep, not one.
+
+## Revision 2026-12-22 (sweep-skip-graphviz)
+
+Appended; no earlier line is edited. Queue mission for #256, on `chore/issue-queue` (plan and journal in
+`plans/sweep-skip-graphviz/`). Tooling and prose only: no change in `src/`, a ref, a recorder, the oracle harness or the default
+sweep.
+
+**1. A full oracle sweep passes again.** The oracle lists the five `graphviz.*` algorithms since #177, but its harness cannot run
+them: it has no Eclipse runtime, and the oracle pins no Graphviz. `sweep.sh` planned 4,490 cases for them, all `oracle-error`. The
+retarget tier now leaves them out (`runsInHarness` in `tools/corpus/oracle-algorithms.ts`): 18,930 cases again, not 23,420.
+A native or generated case that names one would still be planned, so that it fails loudly.
+
+**2. Evidence.** A full sweep into a scratch directory exits 0, with the cases, verdicts and exceptions of the default sweep of
+2026-12-09. #248 can run its full sweep as planned.
+
+**3. The parity report says why the five rows are empty,** in the new section "Algorithms without sweep cases". No count moved.
+
+**4. No other consumer of `--list-algorithms` is affected.** The two parse-ref scripts read it in core mode, which lists `box`,
+`fixed` and `random` only.
+
+Filed: #259 (`follow-up`), the harness loses the id of a case that ends in an `Error`. #254 item 3, Graphviz in the oracle build,
+removes the exception. Gates 1-7 green (journal).
+
+**5. After the review.** Two claims of point 1 are too strong. The 4,490 cases are `oracle-error` where Graphviz's `dot` is
+installed, and `throws` where it is not; a sample showed it, not a full run. So a native or generated case that names one fails
+loudly only with `dot`; without it the sweep exits 0. `docs/conformance.md` § 5 now says how to notice such an algorithm.
+`sweep.sh` names on stderr what the retarget tier leaves out, and refuses a `--filter` that matches no case: it used to replace the
+sweep directory by an empty one. `listAlgorithms` has a time limit and reports why `run.sh` did not run.
+<!-- Code review: "all `oracle-error`" rests on a sample with `dot` on PATH. Revisit if Graphviz cases are swept (#254). -->
+
+## Revision 2026-12-22 (compound-resizer-rows)
+
+Appended; no earlier line is edited. Queue mission for #237, on `chore/issue-queue` (plan and journal in
+`plans/compound-resizer-rows/`). Recorder input, one ref, tests and prose only: no shipped code changes.
+
+**1. The 18 withheld `models` rows are in `layered-compound.json`:** `models/evidence/<stop>/resizerTopLevelChild` (6) and
+`…/resizerTopLevelAxes` (12). The ref goes from 567 to 585 rows and from 12,772,159 to 12,908,821 bytes; every earlier row is
+identical and in its order. The port equals the oracle on all 18. They show the shift of the EAST and SOUTH external port dummies
+right after the resizer. The landed `sites` rows catch the same mutants at the last stop.
+
+**2. Two ref checks changed, as the maintainer ruled on #237.** They assumed that the engine root is the compound graph. They now
+derive the expected levels and the expected `crossHierarchyMap` from the top level of the recorded tree. Altered copies of the ref (a
+level dropped, a map removed or added) still fail them. The inventory of preprocessor stops grew from 11 to 14, and only the stops
+whose engine root is the compound graph must be at index 0.
+
+**3. The withheld patch has been used:** `plans/compound-models-rows/withheld/resizer-models-rows.patch` stays as history and no
+longer applies. #248 records the ref again when the pin moves.
+
+Filed: nothing. Gates 1-7 green (journal).
+
+## Revision 2026-12-22 (null-shift-comment)
+
+Appended; no earlier line is edited. Queue mission for #239, on `chore/issue-queue` (plan and journal in
+`plans/null-shift-comment/`). Two comments only: no code, assertion, test title or ref changes.
+
+**1. The comment over the unboxed class shift in `BKCompactor.ts` is corrected.** It said that no layout run is known to get there
+with a null. Layer unzipping on a layer with an edge inside it can give one (knowvah/elk#55, found under #148), so a layout can throw
+at `BKCompactor.java:142`, as in Java.
+
+**2. The comment over the null-shift test in `BKCompactor.test.ts` made the same claim** and now names
+`AlternatingLayerUnzipperSites.test.ts`, which pins the layouts that throw.
+
+Filed: nothing. Gates 1-7 green (journal).
+
+**3. After the review.** Two claims above are too strong. A cycle in the class graph can leave a class shift null, but does not always: a
+class on it gets a shift when a class off the cycle, already placed, has an edge to it. And `AlternatingLayerUnzipperSites.test.ts` pins two
+graphs that throw, not all of them: in the corpus runs of #148, 66 to 92 models throw there, by router. Both comments now say so. Filed:
+#261 (`follow-up`), `docs/conformance.md` has the same "always".
+
+## Revision 2026-12-22 (graphviz-entry)
+
+Appended; no earlier line is edited. Queue mission for #247 (option 1, ruled on 2026-12-18), on `chore/issue-queue` (plan and
+journal in `plans/graphviz-entry/`).
+
+**1. A consumer can now register the Graphviz algorithms.** The new entry `@knowvah/elk-engine/graphviz` exports
+`GraphvizMetaDataProvider`, `GraphvizException` and the type `GraphvizRunner`. The root keeps its 72 exports, and its bundle holds no
+Graphviz code. The next release is a minor one and freezes the three names; `docs/architecture/public-api.md` lists them and
+`src/graphviz.test.ts` holds the list equal to the code.
+
+**2. The two entries share one chunk.** `esbuild --splitting` builds both, and `npm run build` empties `dist/` first. So `dist/index.js`
+is no longer one self-contained file: it imports `dist/chunk-<hash>.js`. Imports by package name do not notice.
+
+**3. The packed package is tested.** `npm run pack:smoke` registers a runner through `/graphviz`, lays out through the root in both
+import orders, and gets the positions of the JVM row `layout/flat-basic/layouter-dot`. Built without `--splitting`, the same check fails
+with "Layout algorithm … not found". The script's unused `--entry` mode is gone.
+
+**4. The reference of the entry is at `/reference/graphviz/`,** with the cause of that error and its fix. Every earlier `/reference/`
+page keeps its URL.
+
+**5. A second registration does not always change the runner.** Once a layout has used an algorithm, the service keeps it until
+`unload()`. ELK does the same on the JVM. `graphviz-layouter.md` said that the last runner wins; it is corrected, and a test pins the
+behaviour.
+
+Open: the dot-engine adapter, the end-to-end suite and Graphviz in the oracle (#254).
+
+Filed: knowvah/elk#71 (point 5, ruling R2). Gates 1-7 and the packaging gates green (journal).
+
+## Revision 2026-12-23 (elk-pin-move-6949e704)
+
+Appended; no earlier line is edited. Queue mission for #248, on `chore/issue-queue` (plan and journal in
+`plans/elk-pin-move-6949e704/`).
+
+**1. The pin is `6949e704e37c770ea3c08a9769451562286bf88b`** (upstream PRs #1231 to #1280), three commits behind upstream `master` as of
+2026-12-21. Oracle patch `0004` is gone, because upstream merged it (#1247). The series is 0001 to 0003, all seam patches.
+
+**2. The port follows the net Java diff:** 21 Java files, 3 changed options and 19 JUnit files. What a user sees: mrtree edges end with a
+segment along the layout direction (#1279); layered label order and minimum sizes are right for `UP` and `DOWN` (#1280); wrapping no longer
+cuts next to an edge label (#1245); components compaction and post-compaction give no `NaN` for the known graphs (#1253, #1271); ports
+are placed `DISTRIBUTED` unless an option says otherwise, as the engine did before the option's default was corrected (#1274).
+
+**3. The oracle and the port agree on the whole corpus** apart from the accepted case of #68. One of 18,930 verdicts changed: an inside
+self loop on one side under `INCLUDE_CHILDREN` throws since #1231. It is an upstream regression (knowvah/elk#73). The 2,192 results of the `elkj` sweep are byte-equal to the
+old oracle's.
+
+**4. #235 shrinks to nine mechanisms.** M1, M2 and M5 are fixed by this pin. M6 shows in 31 sweep cases instead of 23 until the next move
+(#262).
+
+**5. Twelve hand-written expectations contradicted the new Java.** They were listed on #248 with old and new values, the maintainer ruled
+"apply 1-12" on 2026-12-23, and the patch is applied as it is. No case was deleted. In row 10 the graph height, once an exact `140`, is now compared with the oracle's
+140.00000000002217 to six digits, as the width beside it already was.
+
+Filed: #262 (the upstream commits after the pin), #263 (the Graphviz recorder waits 600 s), knowvah/elk#73 and knowvah/elk#74 (ruling R2). Gates 1-7 green (journal).
+
+## Revision 2026-12-24 (oracle-identity-reader)
+
+Appended; no earlier line is edited. Queue mission for #260 (with #199 and #257), on `chore/issue-queue` (plan and journal in
+`plans/oracle-identity-reader/`). Shell tools, three new tests and prose only: no shipped code, ref or existing assertion changes.
+
+**1. One file reads the oracle's identity:** `tools/lib/oracle-identity.sh`. `oracle_pin` replaces 45 inline reads of `ELK_COMMIT` in 44
+scripts; `oracle_manifest` prints the build manifest without `builtAt` for the vector cache salt and the 12 sweep stamps. A fitness test
+keeps out a second read of the pin and a sweep stamp with its own read of the manifest.
+
+**2. A `build.sh --record-only` no longer makes a sweep record again.** Shown live: after a run that changed only `builtAt`, 11 sweeps print
+`fresh`, `dot-export-sweep.sh` finds all 898 models done, and the 43 whole programs and 407 rows of the cached recorders all hit.
+
+**3. The vector cache salt covers the new file in `vc_run`, not in `vc_salt`.** `java-program.test.ts` pins the output of `vc_salt`, and
+AD-13 forbids a changed expected value. So any edit of the reader, a comment too, makes all cached recorders cold once. The sweep stamps
+hash only the text it prints.
+
+**4. A stamp is no longer computed without the manifest.** When the read failed, `cat` printed its error and the rest was hashed; now the
+sweep stops. This matters for `json-sweep.sh`, the one sweep that does not check first that the file exists, and for a file that exists
+but cannot be read.
+
+**5. The one-time cold cost was paid here.** All 37 recorder scripts give output byte-equal to their refs, and all 13 sweeps give their
+earlier results (`json` apart from its `ms` field). The `elkj` recorder took 4 h 22 min.
+The `elkj` sweep took about 10 h 40 min of running time (11 h 30 min with 49 minutes of machine sleep): a machine reboot interrupted it,
+and its second half ran with one job. It resumed without losing a finished chunk.
+
+Still copied in the scripts: `oracle_field`, `newest_jar` and `build_classpath`. What the cache key leaves out is still #215.
+
+Filed: #265 (`build.sh` can record the `JAVA_TOOL_OPTIONS` banner as the JDK). Evidence added to #263 (the Graphviz recorder can hang for
+good). Gates 1-7 green (journal).

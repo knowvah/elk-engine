@@ -14,6 +14,8 @@ Outcomes: `plans/layered-compound/unreached.md` § "Mutant rows (issue #60, comp
   the second node's preprocessor stop at index 4. The planning note named `DIFFERING_ROWS` as the only pinned list over
   compound rows; `.agent-notes/layered-arm-search.md` lists three id lists. This is a pinned count, not an id list, so a
   grep for `_ROWS` does not find it (`toHaveLength(` over rows filtered from a ref does).
+- **Since #165 and #237**: the group holds 14 such stops. The test pins their ids too, and wants index 0 only when the engine
+  root is the compound graph; the three stops of the resizer runs are at 0, 0 and 4.
 - **Impact**: a brief that adds a `models` run to `layered-compound.json` must ask for this assertion in the issue (#165).
   Run the whole suite, or at least `src/alg/layered/compound/`, right after the first scratch recording.
 - **Confidence**: High

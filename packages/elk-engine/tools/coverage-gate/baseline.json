@@ -13,13 +13,13 @@
   {
     "file": "packages/elk-engine/src/alg/common/NaiveMinST.ts",
     "coverage": {
-      "lines": 95.74,
-      "statements": 95.83,
-      "branches": 88.23,
+      "lines": 97.91,
+      "statements": 97.95,
+      "branches": 94.73,
       "functions": 88.88
     },
     "reason": "unreachable",
-    "note": "Private constructor, NaiveMinST.java:39. The two null guards: every edge gets a weight at NaiveMinST.java:54 before the read at :88, and the node looked up at NaiveMinST.java:114 was found in the map."
+    "note": "Private constructor, NaiveMinST.java:39. The null guard of `treeNode`: the node looked up at NaiveMinST.java:114 was found in the map. The unboxing at NaiveMinST.java:88 is covered but cannot throw: the sort at :59 reads every weight first."
   },
   {
     "file": "packages/elk-engine/src/alg/common/compaction/DebugUtil.ts",
@@ -405,13 +405,13 @@
   {
     "file": "packages/elk-engine/src/alg/layered/compaction/oned/OneDimensionalCompactor.ts",
     "coverage": {
-      "lines": 89.33,
-      "statements": 88.15,
+      "lines": 92,
+      "statements": 90.78,
       "branches": 69.23,
-      "functions": 85.71
+      "functions": 90.47
     },
     "reason": "needs-evidence",
-    "note": "The default locking strategy, setCompactionAlgorithm, compact() without a direction, the two finished-instance exceptions, and an unsupported direction. drawHitboxes is debug-only.",
+    "note": "The default locking strategy, compact() without a direction, the two finished-instance exceptions, and an unsupported direction. drawHitboxes is debug-only.",
     "issue": 227
   },
   {
@@ -423,7 +423,7 @@
       "functions": 100
     },
     "reason": "unreachable",
-    "note": "A constraint inside one group, OneDimensionalCompactor.java:494: both calculators skip such pairs (ScanlineConstraintCalculator.java:245, :253; QuadraticConstraintCalculation.java:43)."
+    "note": "A constraint inside one group, OneDimensionalCompactor.java:494: both calculators skip such pairs (ScanlineConstraintCalculator.java:250, :258; QuadraticConstraintCalculation.java:43)."
   },
   {
     "file": "packages/elk-engine/src/alg/layered/compaction/oned/OneDimensionalCompactorDebug.ts",
@@ -484,18 +484,6 @@
     "issue": 227
   },
   {
-    "file": "packages/elk-engine/src/alg/layered/compaction/oned/algs/ScanlineConstraintCalculatorTreeSet.ts",
-    "coverage": {
-      "lines": 89.65,
-      "statements": 89.65,
-      "branches": 87.5,
-      "functions": 81.81
-    },
-    "reason": "needs-evidence",
-    "note": "floor() and ceiling() of the port-local TreeSet, which the scanline does not call.",
-    "issue": 227
-  },
-  {
     "file": "packages/elk-engine/src/alg/layered/compaction/recthull/Point.ts",
     "coverage": {
       "lines": 70,
@@ -543,17 +531,6 @@
     "note": "The null arms of AbstractGraphPlacer.java:85 and AbstractGraphPlacer.java:133: JUNCTION_POINTS has a non-null default, returned by MapPropertyHolder.java:67-73."
   },
   {
-    "file": "packages/elk-engine/src/alg/layered/components/ComponentsCompactor.ts",
-    "coverage": {
-      "lines": 99.37,
-      "statements": 99.37,
-      "branches": 89.47,
-      "functions": 100
-    },
-    "reason": "unreachable",
-    "note": "The arms for a side other than the four, ComponentsCompactor.java:291 and ComponentsCompactor.java:332: an external port dummy always has one (LGraphUtil.java:905-907). Reachable: an external edge with an oblique step (the fuzzyEquals(last.y, v.y) arm of ComponentsCompactor.includeExternalEdgesInSize)."
-  },
-  {
     "file": "packages/elk-engine/src/alg/layered/components/ComponentsCompactorInternalConnectedComponents.ts",
     "coverage": {
       "lines": 60,
@@ -598,7 +575,7 @@
       "functions": 100
     },
     "reason": "unreachable",
-    "note": "The UNDEFINED result of the private portSideToDirection, ComponentsCompactor.java:582: an external port dummy always has one of the four sides (LGraphUtil.java:905-907)."
+    "note": "The UNDEFINED result of the private portSideToDirection, ComponentsCompactor.java:603: an external port dummy always has one of the four sides (LGraphUtil.java:905-907)."
   },
   {
     "file": "packages/elk-engine/src/alg/layered/graph/LGraphAdapters.ts",
@@ -609,7 +586,7 @@
       "functions": 66.66
     },
     "reason": "unreachable",
-    "note": "Private constructor, LGraphAdapters.java:51."
+    "note": "Private constructor, LGraphAdapters.java:53."
   },
   {
     "file": "packages/elk-engine/src/alg/layered/graph/transform/ElkGraphLayoutTransferrerNonMutating.ts",
@@ -698,7 +675,7 @@
       "functions": 100
     },
     "reason": "unreachable",
-    "note": "The port-dummy arm of PortSideProcessor.java:101: CompoundGraphPreprocessor.java:133-137 sets PORT_DUMMY together with FIXED_SIDE and a side, so PortSideProcessor.java:81 skips such a port."
+    "note": "The port-dummy arm of PortSideProcessor.java:101: CompoundGraphPreprocessor.java:133-140 sets PORT_DUMMY and a side, and FIXED_SIDE unless the node fixes the sides already, so PortSideProcessor.java:81 skips such a port."
   },
   {
     "file": "packages/elk-engine/src/alg/layered/intermediate/SelfLoopPortRestorer.ts",
@@ -726,13 +703,13 @@
   {
     "file": "packages/elk-engine/src/alg/layered/intermediate/compaction/EdgeAwareScanlineConstraintCalculation.ts",
     "coverage": {
-      "lines": 97.93,
-      "statements": 98.07,
+      "lines": 97.97,
+      "statements": 98.09,
       "branches": 89.18,
       "functions": 100
     },
     "reason": "unreachable",
-    "note": "A segment that ignores neither spacing (EdgeAwareScanlineConstraintCalculation.java:226) and an origin of a third kind (:251): LGraphToCGraphTransformer.java:158 and :395 set the only two. Open: the routing style exception (:65)."
+    "note": "A segment that ignores neither spacing (EdgeAwareScanlineConstraintCalculation.java:232) and an origin of a third kind (:251): LGraphToCGraphTransformer.java:158 and :395 set the only two. Open: the routing style exception (:65)."
   },
   {
     "file": "packages/elk-engine/src/alg/layered/intermediate/compaction/LGraphToCGraphTransformerSplines.ts",
@@ -1460,18 +1437,6 @@
     "reason": "needs-evidence",
     "note": "The list accessors of outgoingEdges, incomingEdges and incomingSections.",
     "issue": 232
-  },
-  {
-    "file": "packages/elk-engine/src/layout.ts",
-    "coverage": {
-      "lines": 100,
-      "statements": 100,
-      "branches": 87.5,
-      "functions": 100
-    },
-    "reason": "needs-evidence",
-    "note": "Extra layout options together with a graph given as a JSON string (port-local API).",
-    "issue": 233
   },
   {
     "file": "packages/elk-engine/src/xtext/conversion/impl/INTValueConverter.ts",

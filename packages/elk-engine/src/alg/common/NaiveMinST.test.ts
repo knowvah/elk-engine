@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 import { describe, expect, it } from 'vitest';
+import { MAP_GET, errorOf, nullBoxMessage } from '../../../test/helpers/null-unboxing.js';
 import { KVector } from '../../core/math/KVector.js';
 import type { ICostFunction } from './ICostFunction.js';
 import { NaiveMinST } from './NaiveMinST.js';
@@ -38,5 +39,51 @@ describe('NaiveMinST.createSpanningTree', () => {
   it('runs the debug sections with an output file name', () => {
     const tree = NaiveMinST.createSpanningTree([new TEdge(A, B)], A, CONSTANT, 'minst-test-never-written');
     expect(shape(tree)).toEqual([A, [B]]);
+  });
+});
+
+// JVM: plans/bundle-null-unboxing/probes/Weights.java. A `TEdge` hashes its vectors, so the weight of an edge is lost
+// when the cost call of a later edge moves a vector they share. With two and three edges V8 and the JVM call the
+// comparator with the same arguments, so the two texts agree.
+describe('NaiveMinST with a cost function that moves the edge it measures', () => {
+  const MOVES: ICostFunction = {
+    cost: (e) => {
+      e.u.x++;
+      return 1;
+    },
+  };
+  /** A path of `edges` edges from its first vertex, each vertex shared by two edges. */
+  const treeOfPath = (edges: number, cost = MOVES): unknown => {
+    const path = [new KVector(0, 0), new KVector(3, 4), new KVector(1, 9), new KVector(7, 7)];
+    const tEdges = path.slice(0, edges).map((u, i) => new TEdge(u, path[i + 1]!));
+    return shape(NaiveMinST.createSpanningTree(tEdges, path[0]!, cost));
+  };
+
+  it('throws for the null argument of Double.compareTo: two edges, the weight of the first one lost', () => {
+    expect(errorOf(() => treeOfPath(2))).toEqual(
+      new TypeError('Cannot read field "value" because "anotherDouble" is null'),
+    );
+  });
+
+  it('throws for the null receiver of Double.compareTo: three edges, the weights of the first two lost', () => {
+    expect(errorOf(() => treeOfPath(3))).toEqual(
+      new TypeError(nullBoxMessage('java.lang.Double.compareTo(java.lang.Double)', MAP_GET)),
+    );
+  });
+
+  it('finds the weight of a single edge, which is stored after the cost call', () => {
+    expect(treeOfPath(1)).toEqual([new KVector(1, 0), [new KVector(3, 4)]]);
+  });
+
+  it('finds both weights when only the vector of the first edge moves, which no other edge shares', () => {
+    const movesFirst: ICostFunction = {
+      cost: (e) => {
+        if (e.u.y === 0) {
+          e.u.x++;
+        }
+        return 1;
+      },
+    };
+    expect(treeOfPath(2, movesFirst)).toEqual([new KVector(1, 0), [new KVector(3, 4), [new KVector(1, 9)]]]);
   });
 });

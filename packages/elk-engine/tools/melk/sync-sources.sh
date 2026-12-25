@@ -9,6 +9,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=tools/lib/repo-root.sh
 . "$ROOT/tools/lib/repo-root.sh"
+# shellcheck source=tools/lib/oracle-identity.sh
+. "$ROOT/tools/lib/oracle-identity.sh"
 ELK_SOURCE_DIR="${ELK_SOURCE_DIR:-$REPO_ROOT/../elk}"
 DEST="$ROOT/tools/melk/sources"
 PLUGINS=plugins/org.eclipse.elk
@@ -42,7 +44,7 @@ case "${1:-}" in
   *) die "usage: sync-sources.sh [--check]" ;;
 esac
 
-PINNED="$(tr -d '[:space:]' <"$ROOT/tools/oracle/ELK_COMMIT")"
+PINNED="$(oracle_pin)"
 git -C "$ELK_SOURCE_DIR" rev-parse --git-dir >/dev/null 2>&1 ||
   die "ELK_SOURCE_DIR is not a git checkout: $ELK_SOURCE_DIR"
 git -C "$ELK_SOURCE_DIR" cat-file -e "$PINNED^{commit}" 2>/dev/null ||
