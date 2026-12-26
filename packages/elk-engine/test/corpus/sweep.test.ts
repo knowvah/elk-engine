@@ -11,7 +11,6 @@ import {
   parseArgs,
   parseResultLine,
   planCases,
-  retargetNotice,
   runShard,
   runSweep,
   selectCases,
@@ -141,9 +140,11 @@ describe('planCases', () => {
       'bogus',
     );
   });
-  it('plans no retarget case for a listed Graphviz algorithm, and the same cases for the others (#256)', () => {
-    const withGraphviz = planCases(CENSUS, [GRAPHVIZ_DOT, ...ALGORITHMS], VARIANTS, GENERATED);
-    expect(withGraphviz.cases).toEqual(plan.cases);
+  it('plans a retarget case for a listed Graphviz algorithm, and the same cases for the others (#254)', () => {
+    const { cases } = planCases(CENSUS, [GRAPHVIZ_DOT, ...ALGORITHMS], VARIANTS, GENERATED);
+    const parsed = CENSUS.filter((m) => m.parse === 'ok').map((m) => `retarget/graphviz.dot/default/${m.id}`);
+    expect(cases.filter((c) => c.algorithm === GRAPHVIZ_DOT).map((c) => c.caseId)).toEqual(parsed.sort());
+    expect(cases.filter((c) => c.algorithm !== GRAPHVIZ_DOT)).toEqual(plan.cases);
   });
   it('keeps the native cases of a model whose root algorithm is a Graphviz one (#256)', () => {
     const { cases } = planCases([model('examples/g', GRAPHVIZ_DOT)], [GRAPHVIZ_DOT, LAYERED], VARIANTS, []);
@@ -159,17 +160,6 @@ describe('planCases', () => {
       'generated/graphviz.dot/default/generated/graphviz.dot-small',
       'generated/graphviz.dot/direction-right/generated/graphviz.dot-small',
     ]);
-  });
-});
-
-describe('retargetNotice', () => {
-  it('names the listed algorithms that the retarget tier leaves out', () => {
-    expect(retargetNotice([LAYERED, GRAPHVIZ_DOT, 'org.eclipse.elk.graphviz.neato'])).toBe(
-      'sweep: no retarget case for graphviz.dot, graphviz.neato: the oracle harness cannot run them (#254)\n',
-    );
-  });
-  it('is empty when the harness can run every listed algorithm', () => {
-    expect(retargetNotice(ALGORITHMS)).toBe('');
   });
 });
 

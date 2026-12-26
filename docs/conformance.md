@@ -140,7 +140,10 @@ and 26 `throws`, and the TS sweep 880 `ok` and 26 `both-throw`. The report was r
 the same oracle sweep: the verdicts are unchanged, and each of the five Graphviz algorithms that the oracle lists since
 2026-12-16 gains a row without cases in the matrix and in the folder table. On 2026-12-22 (#256) it was regenerated once
 more from that sweep, with the same verdicts, and gained the section "Algorithms without sweep cases", which says why
-those rows are empty. Its `TS ms` cells come from a new TS sweep on a busy machine; they are no baseline for speed.
+those rows are empty. Its `TS ms` cells come from a new TS sweep on a busy machine; they are no baseline for speed. On
+2026-12-26 (#254) both sweeps ran again with the five Graphviz algorithms: 23,420 cases, and that section is gone. The
+verdicts of the 18,930 old cases are unchanged. Of the 4,490 Graphviz cases the port agrees on 4,489 (4,077 `ok`, 412
+`both-throw`); the other one is a `timeout`, a `circo` request that Graphviz does not finish. That run was on a busy machine too.
 
 ## 1a. Conformance unit
 
@@ -165,12 +168,16 @@ A case reads the `.json` when one exists, else the `.elkt`; `.elkg` (EMF XMI) is
 | generated    | the algorithm named by the file prefix          | `test/corpus/generated/*.json` | all seven             |
 | ported JUnit | per algorithm mission                           | upstream JUnit cases (AD-13)   | as ported             |
 
-`tools/oracle/run.sh --list-algorithms` is the list of algorithm ids: 19, of which the retarget tier takes the 14 that the
-oracle harness can run (`runsInHarness` in `tools/corpus/oracle-algorithms.ts`). It leaves out the five `graphviz.*`
-algorithms (#256): ELK's Graphviz bridge needs the Eclipse runtime, which the harness does not have, and it starts the
-machine's own `dot`, which the oracle does not pin. #254 (Graphviz in the oracle build) would bring them in. The native
-and generated tiers are not filtered, so a model or a generated input that names one would be planned and would fail;
-none does today.
+`tools/oracle/run.sh --list-algorithms` is the list of algorithm ids: 19, and the retarget tier takes them all. The five
+`graphviz.*` algorithms start the machine's `dot`, which must be the version in `tools/oracle/graphviz/VERSION`: the oracle and
+the TS sweep refuse another one. Graphviz 16.1.2 is not repeatable with `overlap=prism`, the default of ELK's requests to the
+four algorithms other than `dot`: the edges of its GTS triangulation depend on allocation addresses, and one request got 16
+answers in 25 runs. So the sweep keeps the first answer to each request (`tools/oracle/graphviz/recorded-dot.mjs`), and run B
+and the TS sweep read it. For these algorithms, the comparison of the runs A and B therefore says that ELK is deterministic, not that
+Graphviz is. A port request that differs in one byte finds no kept answer and goes to the real `dot`.
+The harness also sets ELK's Graphviz timeout to a day. ELK can leave its watchdog thread running after a request; at the default
+of 20 s that thread kills the `dot` of a later one, and the case fails at random with "No output from the Graphviz process."
+([graphviz-layouter.md § 7](architecture/graphviz-layouter.md#departures)).
 
 **Retarget (D2).** The harness sets `org.eclipse.elk.algorithm` on **every node that has
 children**, replacing any declared value, and `org.eclipse.elk.randomSeed = 1` on the root. ELK
@@ -457,7 +464,7 @@ sweep records no oracle or an oracle whose commit or ordered patch list differs 
 sides (remedy: rerun `tools/oracle/sweep.sh`). The other fields of `oracle-build.json` (`builtAt`, `jdk`, `jars`) are not
 compared, so a `build.sh --record-only` rewrite does not make a sweep stale. Each refusal names the files it compared,
 and a missing or corrupt `summary.json` or `oracle-build.json` names its path and the same remedy. Every sweep made
-before #139 is refused this way until it is rerun (about 2 min for the full corpus); recovery is in the § 5 runbook.
+before #139 is refused this way until it is rerun (about 10 min for the full corpus, most of it Graphviz); recovery is in the § 5 runbook.
 The TS sweep summary (`ts-layout-compare.ts --out`) records the same identity as its own `oracle` field, taken from the
 check above. `parity-report.ts` exits `2` when that field is missing, malformed, or names another commit or ordered patch
 list than the oracle sweep (#208; remedy: rerun `tools/corpus/ts-layout-compare.ts` with
@@ -521,7 +528,8 @@ Never leave an uncommitted edit in the worktree: `build.sh` treats it as stale
 | Golden drift after a patch or commit bump                                           | `tools/oracle/regen-goldens.sh` followed by `git diff --exit-code test/golden/refs` is non-empty; `test/golden/oracle-refs.test.ts` fails on a stale `_meta.json` (`elkCommit`, `modelsCommit`); a TS conformance test, once present, fails with a `formatDiffs` report                                                                                                                                                                                                                                      | Rebuild (`build.sh`), run `regen-goldens.sh`, review the diff, journal the patch id. Never hand-edit a ref or loosen `tol`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Xtext/ANTLR jar missing from the p2 cache (`.elkt`, `.elkr`, or any `run.sh` start) | `run.sh` exits non-zero with `bundle <name> not in p2 cache <dir>` (e.g. `org.eclipse.xtext`, `org.antlr.runtime`, `org.eclipse.xtext.xbase`)                                                                                                                                                                                                                                                                                                                                                                | Set `P2_BUNDLES` to the Tycho p2 cache that holds it, or run `build.sh` with network access so Tycho fetches it; rerun `run.sh`. Do not substitute jars from elsewhere                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Sweep hang or OOM                                                                   | A case runs to the timeout and reports `timeout` (a stderr line names it); a run with no result line gives `oracle-error` and `sweep: shard <n> run <A or B> exited <code>` on stderr; the machine swaps under 8 concurrent JVMs                                                                                                                                                                                                                                                                             | Lower concurrency and batch size: `sweep.sh --shards 2`, narrow with `--filter` or `--limit`. Raise `ELK_SWEEP_TIMEOUT_MS` only for a model that is slow but correct. A reproducible `timeout` is a finding: journal the case id, do not widen the limit to hide it                                                                                                                                                                                                                                                                                                                                                           |
-| Oracle lists an algorithm the harness cannot run (#256)                             | Every retarget case of one algorithm fails: `oracle-error` and exit `1` when it ends in a Java `Error` (a class missing from the class path), but `throws` and exit `0` when it ends in an exception, so compare the verdict counts with the previous sweep                                                                                                                                                                                                                                                  | Reproduce one case with `run.sh --cases` and read its result line (it keeps the class and message of an `Error` but not the case id, #259). Complete the harness, or extend `runsInHarness` in `tools/corpus/oracle-algorithms.ts` and the reason in `parity-report.ts`                                                                                                                                                                                                                                                                                                                                                       |
+| Oracle lists an algorithm the harness cannot run (#256)                             | Every retarget case of one algorithm fails: `oracle-error` and exit `1` when it ends in a Java `Error` (a class missing from the class path), but `throws` and exit `0` when it ends in an exception, so compare the verdict counts with the previous sweep                                                                                                                                                                                                                                                  | Reproduce one case with `run.sh --cases` and read its result line (it keeps the class and message of an `Error` but not the case id, #259). Complete the class path or the providers of the harness, as #254 did for Graphviz                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Another Graphviz than the pinned one (#254)                                         | `run.sh` exits `1` with `a Graphviz algorithm needs dot <pin> (tools/oracle/graphviz/VERSION); <path> is <version>` (in a sweep, every Graphviz case is `oracle-error` with that text); the TS sweep fails its Graphviz cases with `the oracle pins Graphviz <pin>, but dot is <version>`                                                                                                                                                                                                                    | Put the pinned version first on `PATH`, or move the pin ([graphviz-layouter.md § 11](architecture/graphviz-layouter.md#item-4)). Cases of other algorithms need no Graphviz                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Census drift after a pin bump (`ELK_COMMIT` or models `commit`)                     | `npx tsx tools/corpus/census.ts` exits `1` and lists the differing models; `test/corpus/census.test.ts` fails                                                                                                                                                                                                                                                                                                                                                                                                | Confirm the clone and oracle are at the new pins, rerun `census.ts --write`, review `git diff test/corpus/census.json`, journal the cause, then rerun `sweep.sh` and regenerate the parity report. Never hand-edit the census                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Sweep from another oracle (#139)                                                    | `parity-report.ts` or `ts-layout-compare.ts` exits `2` with `summary.json records no oracle (a sweep from before #139)` or `summary.json: the sweep's oracle is <commit> + [<patches>] but oracle-build.json has …`, followed by `(checked <summary path> against <oracle-build path>)`; `sweep.ts` exits `2` with `oracle-build.json names commit <c> but the pin is <pin>` and the path it read; a missing or corrupt file gives `cannot read <path>` or `<file> is not valid JSON` with the same remedies | The sweep cache predates the live patch series (or #139), or the oracle lags the pin. After a patch change, rerun `tools/oracle/sweep.sh` (about 2 min for the full corpus); for a scratch sweep, rerun it with the same `--out` (and `--filter`/`--limit`) and pass that directory as `--sweep-dir`. After a pin bump, rebuild with `tools/oracle/build.sh` first (exit `2`: see the rows above). Never edit `summary.json` or `oracle-build.json` by hand: the check exists so a report cannot describe another oracle                                                                                                      |
 | TS summary from another oracle (#208)                                               | `parity-report.ts` exits `2` with `TS summary: oracle must be present (a TS sweep from before #208)`, `TS summary: oracle must be { commit: string, patches: string[] }` or `TS summary: the oracle <commit> + [<patches>] differs from the oracle sweep's <commit> + [<patches>]`, each followed by the remedy and `(checked <ts-summary path>)`                                                                                                                                                            | The TS summary was made against an earlier oracle sweep (or before #208). Rerun `npx tsx tools/corpus/ts-layout-compare.ts --out <file>` with the flags of the run it replaces (the full corpus takes about a minute on a quiet machine, up to two under load) and pass the new file as `--ts-summary`. Never edit the summary's `oracle` by hand                                                                                                                                                                                                                                                                             |
@@ -2885,7 +2893,7 @@ Xtext's autowrap at 255 columns, `DotExporter` and `DotImporter`; internal entry
 `serialize`; design and runbook in [graphviz-dot.md](architecture/graphviz-dot.md)). The bundle starts no process and
 computes no layout, so there is no golden: the evidence is JVM vectors, recorded before the code, plus a local export
 sweep. Running Graphviz is `alg.graphviz.layouter` (#95 step 3, ported: [below](#graphviz-layouter)); the end-to-end
-suite of AD-17 is #178 item 4 and is the only place where AD-4's 1e-6 bar will not apply.
+suite of AD-17 is [below](#graphviz-end-to-end) and is the only place where AD-4's 1e-6 bar does not apply.
 
 **What is compared.** Vectors are recorded by `tools/vectors/dot-vectors.sh` into
 `test/golden/refs/java/graphviz-dot-*.json` (AD-13). Every row is replayed; each replay asserts its row count against
@@ -3143,3 +3151,30 @@ above.
 - An input containing `resolvedAlgorithm` (any layout export) fails on import with
   `IllegalStateException` "IDataType class expected for layout option
   org.eclipse.elk.resolvedAlgorithm"; kept: upstream behaviour.
+
+## Graphviz end to end (issue #254) {#graphviz-end-to-end}
+
+Suite: `packages/elk-graphviz/test/end-to-end.test.ts`. It gives the 42 requests that ELK sent in the `layout` rows of
+`graphviz-layouter.json` to `@knowvah/dot-engine` 2.23.0, through the adapter of
+[graphviz-layouter.md § 11](architecture/graphviz-layouter.md#item-4), and compares the answers with those of Graphviz 16.1.2.
+
+**The bar (AD-17 point 4).** This is the one suite that is not held to 1e-6: ±0.01 pt for `dot`, ±0.5 pt for `neato` and `fdp`.
+AD-17 names no bar for `twopi` and `circo`, so they are held to ±0.01 pt. Every `bb`, `pos`, `lp`, `head_lp`, `tail_lp`,
+`width` and `height` is compared, and both answers must hold the same elements with the same number of points.
+
+| Calls | Result                                                                                                       |
+| ----: | ------------------------------------------------------------------------------------------------------------ |
+|    23 | within the bar. For each row whose calls are all among these, the final graph is compared with the JVM's too |
+|    17 | known failures, listed in `test/helpers/known-failures.ts` with their causes                                 |
+|     2 | rejected with a syntax error, as Graphviz does (knowvah/elk#62)                                              |
+
+The bar is not widened for the known failures, and one that starts to pass fails the suite. The causes:
+
+- **Text metrics (9 calls, the `edge-labels` scenarios).** Graphviz measures labels with Pango and the fonts of the machine,
+  dot-engine with built-in metrics. Shown by running the real 16.1.2 without its Pango plugin: its answers to the six `dot`
+  calls then equal dot-engine's exactly.
+- **Delaunay triangulation (11 calls, `overlap=prism`; 3 of them have the first cause too).** Graphviz 16.1.2 triangulates
+  with GTS. dot-engine 2.23.0 ports the replacement that is proposed upstream (graphviz!5266 to !5269), which is exact and
+  repeatable. When a Graphviz release has it, move the pin: the eight calls with this cause alone should then pass.
+
+The port itself is held to 1e-6 against ELK with the same Graphviz answers, in the corpus sweep (section 1a).

@@ -348,3 +348,9 @@ location happens only on the next releasing commit after merge (recovery in `PUB
 
 **Amends.** AD-7: `src/` now lives at `packages/<package>/src/`, not the repository root. AD-8: the fitness functions
 are scoped per package (the engine's run over `packages/elk-engine/{src,test,tools}`).
+
+## AD-17 amendment (2026-12-26)
+
+Approved by the maintainer on 2026-12-26 with the mission solo-issues (`plans/solo-issues/decisions.md`, D). AD-17 above is
+unchanged except for the version in point 4: the end-to-end suite and the oracle use Graphviz **16.1.2**, not 16.1.0, because the
+recorded answers came from it. The version is in `packages/elk-engine/tools/oracle/graphviz/VERSION`. The bars are unchanged.

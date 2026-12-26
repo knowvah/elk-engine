@@ -52,7 +52,7 @@ const HOOK_ENV = { [WORKER_DEPS_MODULE_ENV]: HOOK_MODULE };
 const TIMEOUT_MS = 500;
 const WALL_LIMIT_MS = 10_000;
 const SLOW_TEST_MS = 60_000;
-const ALGORITHM_COUNT = 14;
+const ALGORITHM_COUNT = 19;
 
 const row = (caseId: string, over: Partial<SweepRow> = {}): SweepRow => ({
   caseId,
@@ -179,7 +179,7 @@ describe('parseArgs sharding flags', () => {
     expect(() => parseArgs(['--timeout-ms', 'x'])).toThrow('--timeout-ms requires a positive integer, got x');
   });
 
-  it('defaults to the 14 algorithms of the oracle sweep and counts ts-aborted before excluded', () => {
+  it('defaults to the 19 algorithms of the oracle sweep and counts ts-aborted before excluded', () => {
     expect(DEFAULT_ALGORITHMS).toHaveLength(ALGORITHM_COUNT);
     expect(DEFAULT_ALGORITHMS).toContain('sporeCompaction');
     expect(SWEEP_CATEGORIES.slice(-2)).toEqual(['ts-aborted', 'excluded']);

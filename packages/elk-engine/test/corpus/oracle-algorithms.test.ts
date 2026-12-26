@@ -3,7 +3,7 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { listAlgorithms, runsInHarness } from '../../tools/corpus/oracle-algorithms.js';
+import { listAlgorithms } from '../../tools/corpus/oracle-algorithms.js';
 
 const PREFIX = 'org.eclipse.elk.';
 const LAYERED = `${PREFIX}layered`;
@@ -70,11 +70,5 @@ describe('listAlgorithms', () => {
   it('stops a script that hangs past the time limit', () => {
     const failure = failureOf(() => listAlgorithms(fakeRunScript('exec sleep 30'), 100));
     expect(failure.cause).toMatchObject({ code: 'ETIMEDOUT' });
-  });
-});
-
-describe('runsInHarness', () => {
-  it('is false for the five Graphviz algorithms only', () => {
-    expect([LAYERED, BOX, ...GRAPHVIZ].filter((a) => !runsInHarness(a))).toEqual(GRAPHVIZ);
   });
 });

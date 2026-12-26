@@ -27,7 +27,8 @@ import {
   caseOutputName,
   resolveOracleDir,
 } from './census.js';
-import { listAlgorithms, runsInHarness } from './oracle-algorithms.js';
+import { GRAPHVIZ_ANSWERS_DIR } from './graphviz-process.js';
+import { listAlgorithms } from './oracle-algorithms.js';
 
 export type Tier = 'native' | 'retarget' | 'generated';
 export type Status = 'ok' | 'throws' | 'oracle-error' | 'timeout';
@@ -128,7 +129,7 @@ function planModel(m: CensusModel, algorithms: readonly string[], variants: read
   const model = { modelId: m.id, input: `${m.id}.${m.source}` };
   const native = variants.map((v) => makeCase('native', m.rootAlgorithm, v, model, false));
   const retarget = algorithms
-    .filter((a) => a !== m.rootAlgorithm && runsInHarness(a))
+    .filter((a) => a !== m.rootAlgorithm)
     .map((a) => makeCase('retarget', a, DEFAULT_VARIANT, model, true));
   return [...native, ...retarget];
 }
@@ -144,8 +145,7 @@ function planGenerated(g: GeneratedModel, algorithms: readonly string[], variant
 
 /**
  * Pure case plan (D2, D6, OR-1, refinements 3-4). Generated modelId is
- * `generated/<name>`, so its caseId is `generated/<alg>/<variant>/generated/<name>`. The retarget tier leaves out the
- * listed algorithms that the harness cannot run (`runsInHarness`, #256).
+ * `generated/<name>`, so its caseId is `generated/<alg>/<variant>/generated/<name>`.
  */
 export function planCases(
   census: readonly CensusModel[],
@@ -160,13 +160,6 @@ export function planCases(
   ].sort((a, b) => compareStrings(a.caseId, b.caseId));
   const parseErrors = census.filter((m) => m.parse === 'error').map((m) => m.id);
   return { cases, parseErrors: parseErrors.sort(compareStrings) };
-}
-
-/** The stderr line that names what the retarget tier leaves out; empty when that is nothing. */
-export function retargetNotice(algorithms: readonly string[]): string {
-  const names = algorithms.filter((a) => !runsInHarness(a)).map(suffixOf);
-  if (names.length === 0) return '';
-  return `sweep: no retarget case for ${names.join(', ')}: the oracle harness cannot run them (#254)\n`;
 }
 
 /** Identity-hash tokens (`Object.toString`), replaced in outputs as D4 does in messages (D5 amendment). */
@@ -286,7 +279,11 @@ export function parseArgs(argv: readonly string[]): SweepOptions {
   return opts;
 }
 
-/** Runs one `run.sh --cases` process; stdout lines are validated, stderr is only kept as a tail. */
+/**
+ * Runs one `run.sh --cases` process; stdout lines are validated, stderr is only kept as a tail. The answers of Graphviz
+ * are kept beside `outDir`, in the sweep directory, so that run B and the TS sweep get those of run A
+ * (tools/oracle/graphviz/recorded-dot.mjs).
+ */
 export function runShard(
   script: string,
   casesFile: string,
@@ -296,6 +293,7 @@ export function runShard(
   return new Promise((resolve, reject) => {
     const child = spawn(script, ['--cases', casesFile, outDir], {
       stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, GRAPHVIZ_ANSWERS_DIR: path.resolve(outDir, '..', GRAPHVIZ_ANSWERS_DIR) },
     });
     const results = new Map<string, RunResult>();
     let stderrTail = '';
@@ -443,7 +441,6 @@ function writeOutputs(sweepDir: string, records: readonly SweepRecord[], summary
 function buildPlan(root: string, opts: SweepOptions): Plan {
   const census = JSON.parse(readFileSync(path.join(root, COMMITTED_CENSUS_RELATIVE), 'utf8')) as Census;
   const algorithms = listAlgorithms(path.join(root, RUN_SCRIPT_RELATIVE)); // also compiles the harness once
-  process.stderr.write(retargetNotice(algorithms));
   const plan = planCases(census.models, algorithms, loadVariantNames(), listGenerated(root));
   return { ...plan, cases: selectCases(plan.cases, opts.filter, opts.limit) };
 }

@@ -12,10 +12,10 @@ An empty cell names why it is empty: `—` for nothing planned, `n/a` for work t
 - ELK commit: `6949e704e37c770ea3c08a9769451562286bf88b`
 - Models commit: `ac5af2ba511c0037e4f347e8bd91f013950951c7`
 - Oracle patches: `0001-graph.json-seedable-JsonExporter-id-collision-random.patch`, `0002-graph-seedable-GraphIdentifierGenerator-random.patch`, `0003-alg.test-pluggable-label-text-measurer.patch`
-- Cases: 18930
-- Sweep wall time: 2 min
+- Cases: 23420
+- Sweep wall time: 9 min
 - Parse errors: none
-- TS sweep: v26.3.1, 8 shards, 1 min, timeout 120 s
+- TS sweep: v26.3.1, 8 shards, 4 min, timeout 120 s
 
 ## Matrix
 
@@ -25,11 +25,11 @@ An empty cell names why it is empty: `—` for nothing planned, `n/a` for work t
 | `disco` | — (no model has it at the root) | 898 | 8 | 819 | 87 | 0 | 0 | 0 | 906 / 906 (100.0%) |
 | `fixed` | — (no model has it at the root) | 898 | — (no generated inputs) | 869 | 29 | 0 | 0 | 0 | 898 / 898 (100.0%) |
 | `force` | — (no model has it at the root) | 898 | 8 | 817 | 89 | 0 | 0 | 0 | 906 / 906 (100.0%) |
-| `graphviz.circo` | — (no model has it at the root) | — (no retarget cases) | — (no generated inputs) | — (no cases) | — (no cases) | — (no cases) | — (no cases) | — (no cases) | — (not in TS sweep) |
-| `graphviz.dot` | — (no model has it at the root) | — (no retarget cases) | — (no generated inputs) | — (no cases) | — (no cases) | — (no cases) | — (no cases) | — (no cases) | — (not in TS sweep) |
-| `graphviz.fdp` | — (no model has it at the root) | — (no retarget cases) | — (no generated inputs) | — (no cases) | — (no cases) | — (no cases) | — (no cases) | — (no cases) | — (not in TS sweep) |
-| `graphviz.neato` | — (no model has it at the root) | — (no retarget cases) | — (no generated inputs) | — (no cases) | — (no cases) | — (no cases) | — (no cases) | — (no cases) | — (not in TS sweep) |
-| `graphviz.twopi` | — (no model has it at the root) | — (no retarget cases) | — (no generated inputs) | — (no cases) | — (no cases) | — (no cases) | — (no cases) | — (no cases) | — (not in TS sweep) |
+| `graphviz.circo` | — (no model has it at the root) | 898 | — (no generated inputs) | 814 | 83 | 0 | 1 | 0 | 897 / 897 (100.0%) |
+| `graphviz.dot` | — (no model has it at the root) | 898 | — (no generated inputs) | 814 | 84 | 0 | 0 | 0 | 898 / 898 (100.0%) |
+| `graphviz.fdp` | — (no model has it at the root) | 898 | — (no generated inputs) | 817 | 81 | 0 | 0 | 0 | 898 / 898 (100.0%) |
+| `graphviz.neato` | — (no model has it at the root) | 898 | — (no generated inputs) | 816 | 82 | 0 | 0 | 0 | 898 / 898 (100.0%) |
+| `graphviz.twopi` | — (no model has it at the root) | 898 | — (no generated inputs) | 816 | 82 | 0 | 0 | 0 | 898 / 898 (100.0%) |
 | `layered` | 7160 | 3 | — (no generated inputs) | 7143 | 20 | 0 | 0 | 0 | 7163 / 7163 (100.0%) |
 | `mrtree` | — (no model has it at the root) | 898 | 8 | 817 | 89 | 0 | 0 | 0 | 906 / 906 (100.0%) |
 | `radial` | — (no model has it at the root) | 898 | 8 | 541 | 365 | 0 | 0 | 0 | 905 / 906 (99.9%) |
@@ -40,12 +40,6 @@ An empty cell names why it is empty: `—` for nothing planned, `n/a` for work t
 | `stress` | — (no model has it at the root) | 898 | — (no generated inputs) | 809 | 89 | 0 | 0 | 0 | 898 / 898 (100.0%) |
 | `topdownpacking` | — (no model has it at the root) | 898 | 8 | 906 | 0 | 0 | 0 | 0 | 906 / 906 (100.0%) |
 | `vertiflex` | — (no model has it at the root) | 898 | 8 | 352 | 553 | 0 | 1 | 0 | 905 / 905 (100.0%) |
-
-## Algorithms without sweep cases
-
-`graphviz.circo`, `graphviz.dot`, `graphviz.fdp`, `graphviz.neato`, `graphviz.twopi`: the oracle lists them, but the sweep plans no case for them.
-ELK's Graphviz bridge needs the Eclipse runtime, which the oracle harness does not have,
-and a Graphviz program, which the oracle does not pin (#254).
 
 ## Native-tier models per elk-models folder
 
@@ -79,20 +73,25 @@ and a Graphviz program, which the oracle does not pin (#254).
 
 | algorithm (TS) | planned | ok | mismatch | both-throw | ts-only-throw | oracle-only-throw | ts-aborted | excluded | options-only mismatches | TS ms | oracle ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `box` | 898 | 898 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3642 | 4950 |
-| `disco` | 906 | 819 | 0 | 87 | 0 | 0 | 0 | 0 | 0 | 7840 | 11241 |
-| `fixed` | 898 | 869 | 0 | 29 | 0 | 0 | 0 | 0 | 0 | 3530 | 3871 |
-| `force` | 906 | 817 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 51312 | 19585 |
-| `layered` | 7163 | 7143 | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 150546 | 181383 |
-| `mrtree` | 906 | 817 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 9124 | 9510 |
-| `radial` | 906 | 540 | 1 | 365 | 0 | 0 | 0 | 0 | 1 | 4369 | 4620 |
-| `random` | 906 | 534 | 0 | 0 | 0 | 0 | 0 | 372 | 0 | 2422 | 4609 |
-| `rectpacking` | 919 | 830 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 6044 | 6558 |
-| `sporeCompaction` | 906 | 906 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7603 | 7575 |
-| `sporeOverlap` | 906 | 880 | 0 | 26 | 0 | 0 | 0 | 0 | 0 | 96991 | 21573 |
-| `stress` | 898 | 809 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 52066 | 16125 |
-| `topdownpacking` | 906 | 906 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3823 | 3162 |
-| `vertiflex` | 906 | 352 | 0 | 553 | 0 | 0 | 0 | 1 | 0 | 44433 | 36904 |
+| `box` | 898 | 898 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6269 | 7946 |
+| `disco` | 906 | 819 | 0 | 87 | 0 | 0 | 0 | 0 | 0 | 13322 | 23887 |
+| `fixed` | 898 | 869 | 0 | 29 | 0 | 0 | 0 | 0 | 0 | 6220 | 7768 |
+| `force` | 906 | 817 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 84030 | 42949 |
+| `graphviz.circo` | 898 | 814 | 0 | 83 | 0 | 0 | 0 | 1 | 0 | 198852 | 475878 |
+| `graphviz.dot` | 898 | 814 | 0 | 84 | 0 | 0 | 0 | 0 | 0 | 195762 | 390949 |
+| `graphviz.fdp` | 898 | 817 | 0 | 81 | 0 | 0 | 0 | 0 | 0 | 196506 | 416031 |
+| `graphviz.neato` | 898 | 816 | 0 | 82 | 0 | 0 | 0 | 0 | 0 | 202196 | 404899 |
+| `graphviz.twopi` | 898 | 816 | 0 | 82 | 0 | 0 | 0 | 0 | 0 | 215766 | 422990 |
+| `layered` | 7163 | 7143 | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 267350 | 258548 |
+| `mrtree` | 906 | 817 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 15333 | 14882 |
+| `radial` | 906 | 540 | 1 | 365 | 0 | 0 | 0 | 0 | 1 | 7608 | 6112 |
+| `random` | 906 | 534 | 0 | 0 | 0 | 0 | 0 | 372 | 0 | 4187 | 6447 |
+| `rectpacking` | 919 | 830 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 10783 | 10051 |
+| `sporeCompaction` | 906 | 906 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12887 | 10830 |
+| `sporeOverlap` | 906 | 880 | 0 | 26 | 0 | 0 | 0 | 0 | 0 | 168058 | 51088 |
+| `stress` | 898 | 809 | 0 | 89 | 0 | 0 | 0 | 0 | 0 | 78221 | 34433 |
+| `topdownpacking` | 906 | 906 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5932 | 5496 |
+| `vertiflex` | 906 | 352 | 0 | 553 | 0 | 0 | 0 | 1 | 0 | 64031 | 44116 |
 
 ## TS findings
 

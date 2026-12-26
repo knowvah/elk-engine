@@ -10,6 +10,8 @@ import org.eclipse.elk.alg.common.compaction.options.PolyominoOptions;
 import org.eclipse.elk.alg.disco.options.DisCoMetaDataProvider;
 import org.eclipse.elk.alg.force.options.ForceMetaDataProvider;
 import org.eclipse.elk.alg.force.options.StressMetaDataProvider;
+import org.eclipse.elk.alg.graphviz.layouter.GraphvizMetaDataProvider;
+import org.eclipse.elk.alg.graphviz.layouter.GraphvizTool;
 import org.eclipse.elk.alg.layered.options.LayeredMetaDataProvider;
 import org.eclipse.elk.alg.mrtree.options.MrTreeMetaDataProvider;
 import org.eclipse.elk.alg.radial.options.RadialMetaDataProvider;
@@ -56,6 +58,12 @@ public final class ElkOracle {
     private static final int MIN_POSITIONAL_ARGS = 2;
     private static final int CASES_ARGS = 3;
     private static final long NANOS_PER_MILLI = 1_000_000L;
+    /**
+     * One day: ELK's own Graphviz timeout never fires (#254). GraphvizTool.cleanup(STOP) can leave its watchdog thread
+     * running when the next request starts at once; after the timeout that thread kills the `dot` of whatever request
+     * runs then, and ELK throws "No output from the Graphviz process.". The harness has its own limit for each case.
+     */
+    private static final int GRAPHVIZ_TIMEOUT_MS = 86_400_000;
     private static final String CASES_FLAG = "--cases";
     private static final String LIST_FLAG = "--list-algorithms";
     private static final String LIST_OPTIONS_FLAG = "--list-options";
@@ -94,6 +102,7 @@ public final class ElkOracle {
 
     /** Runs the cases or positional form, reports a summary on stderr, and exits. */
     private static void runAndExit(final String[] args, final boolean casesForm) throws IOException {
+        GraphvizTool.PROCESS_DEF_TIMEOUT.set(GRAPHVIZ_TIMEOUT_MS);
         long start = System.nanoTime();
         int total;
         int failures;
@@ -220,6 +229,7 @@ public final class ElkOracle {
                     new PolyominoOptions(),
                     new DisCoMetaDataProvider(),
                     new ForceMetaDataProvider(),
+                    new GraphvizMetaDataProvider(),
                     new LayeredMetaDataProvider(),
                     new MrTreeMetaDataProvider(),
                     new RadialMetaDataProvider(),

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: EPL-2.0
+# The `dot` that the corpus sweep starts in place of the real one; see recorded-dot.mjs.
+exec node "$(dirname "${BASH_SOURCE[0]}")/recorded-dot.mjs" "$@"

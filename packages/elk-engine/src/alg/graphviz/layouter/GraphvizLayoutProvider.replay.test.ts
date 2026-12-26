@@ -5,18 +5,24 @@
 // its edge options on every edge, then either the RecursiveGraphLayoutEngine with the algorithm on the root and on
 // every compound node (layout and error rows), or a GraphvizLayoutProvider called directly (provider rows). The runner
 // stands in for the recorder's fake `dot`: it answers each call in the mode the row recorded.
-import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compareSource } from '../../../../test/helpers/dot-export-dump.js';
 import { canonGraph } from '../../../../test/helpers/elkt-canon.js';
+import {
+  type Call,
+  type Family,
+  type Fixture,
+  REF,
+  type Row,
+  type Thrown,
+  fixtureText,
+  prepare,
+  setAlgorithm,
+} from '../../../../test/helpers/graphviz-layouter-rows.js';
 import { RecursiveGraphLayoutEngine } from '../../../core/RecursiveGraphLayoutEngine.js';
 import { LayoutMetaDataService } from '../../../core/data/LayoutMetaDataService.js';
-import { CoreOptions } from '../../../core/options/CoreOptions.js';
 import { BasicProgressMonitor } from '../../../core/util/BasicProgressMonitor.js';
-import type { ElkEdge } from '../../../graph/ElkEdge.js';
 import type { ElkNode } from '../../../graph/ElkNode.js';
-import type { IPropertyHolder } from '../../../graph/properties/IPropertyHolder.js';
-import { ElkGraphText } from '../../../graph/text/ElkGraphText.js';
 import { IllegalArgumentException } from '../../../java/lang/IllegalArgumentException.js';
 import { IllegalStateException } from '../../../java/lang/IllegalStateException.js';
 import { GraphvizException } from './GraphvizException.js';
@@ -24,9 +30,6 @@ import { GraphvizLayoutProvider } from './GraphvizLayoutProvider.js';
 import { GraphvizMetaDataProvider } from './GraphvizMetaDataProvider.js';
 import type { GraphvizRunner } from './GraphvizRunner.js';
 
-const REF_URL = new URL('../../../../test/golden/refs/java/graphviz-layouter.json', import.meta.url);
-const VECTORS_URL = new URL('../../../../tools/vectors/', import.meta.url);
-const SCENARIOS = 'dot-export-scenarios/';
 const PROVIDER = 'provider';
 /** The fixed arguments of `GraphvizTool` (`ARG_NOWARNINGS`, `ARG_INVERTYAXIS`) before `-K<command>`. */
 const FIXED_ARGS = ['-q', '-y'];
@@ -35,67 +38,6 @@ const COMMAND_ARG = '-K';
 /** The rows of the ref per family (counted by script from the ref; the hand-back reports them). */
 const EXPECTED_COUNTS = { layout: 38, provider: 5, error: 4 } as const;
 const EXPECTED_ROWS = 47;
-
-type Family = keyof typeof EXPECTED_COUNTS;
-
-interface Thrown {
-  readonly exception: string;
-  readonly message: string | null;
-}
-
-interface RowOption {
-  readonly id: string;
-  readonly value: string;
-}
-
-interface Fixture {
-  readonly mode: 'replay' | 'stderr' | 'empty' | 'garbage';
-  readonly file: string | null;
-}
-
-interface Call {
-  readonly argv: readonly string[];
-  readonly request: string;
-  readonly fixture: Fixture;
-}
-
-interface Row {
-  readonly id: string;
-  readonly family: Family;
-  readonly scenario: string;
-  readonly algorithm: string | null;
-  readonly initialize: string | null;
-  readonly options: readonly RowOption[];
-  readonly edgeOptions: readonly RowOption[];
-  readonly calls: readonly Call[];
-  readonly initializeResult: Thrown | null;
-  readonly result: unknown;
-}
-
-interface Ref {
-  readonly registry: string;
-  readonly rowCounts: Readonly<Record<Family, number>>;
-  readonly rows: readonly Row[];
-}
-
-/** The parsed ref, its shape checked once here so a drifted file fails by name, not as `undefined.calls` later. */
-function parseRef(text: string): Ref {
-  const ref: unknown = JSON.parse(text);
-  if (typeof ref !== 'object' || ref === null || !('rows' in ref) || !Array.isArray(ref.rows)) {
-    throw new Error('graphviz-layouter.json: no rows array');
-  }
-  for (const row of ref.rows as unknown[]) {
-    if (typeof row !== 'object' || row === null || !('id' in row) || typeof row.id !== 'string') {
-      throw new Error('graphviz-layouter.json: a row without a string id');
-    }
-    if (!('calls' in row) || !Array.isArray(row.calls) || !('result' in row)) {
-      throw new Error(`graphviz-layouter.json: row ${row.id} lacks calls or result`);
-    }
-  }
-  return ref as Ref;
-}
-
-const REF = parseRef(readFileSync(REF_URL, 'utf8'));
 
 /** Java class of the ref -> the port's class. */
 const CLASSES: ReadonlyMap<string, abstract new (...args: never[]) => Error> = new Map<
@@ -152,10 +94,6 @@ interface Session {
 const NO_SESSION: Session = { fixtures: [], calls: [] };
 let session: Session = NO_SESSION;
 
-function fixtureText(file: string): string {
-  return readFileSync(new URL(file, VECTORS_URL), 'utf8');
-}
-
 /** The fake's modes: replay and garbage print the file, stderr fails with it, empty prints nothing. */
 const runner: GraphvizRunner = (dot, command) => {
   session.calls.push({ dot, command });
@@ -173,38 +111,6 @@ const runner: GraphvizRunner = (dot, command) => {
       return '';
   }
 };
-
-/** The recorder's `load` (tools/oracle/harness/ElkModelReader.readElkt), a fresh load per row. */
-function load(scenario: string): ElkNode {
-  const result = ElkGraphText.load(fixtureText(`${SCENARIOS}${scenario}.elkt`));
-  if (result.errors.length > 0 || result.root === null) {
-    throw new Error(`${scenario}: ${result.errors[0]?.message ?? 'no root'}`);
-  }
-  return result.root;
-}
-
-/** Sets each option from its `String.valueOf` text, parsed by the registered option's type. */
-function setAll(holder: IPropertyHolder, options: readonly RowOption[]): void {
-  for (const { id, value } of options) {
-    const data = LayoutMetaDataService.getInstance().getOptionData(id);
-    if (data === null) throw new Error(`row option ${id} is not registered`);
-    holder.setProperty(data, data.parseValue(value));
-  }
-}
-
-function edgesOf(node: ElkNode, out: ElkEdge[]): ElkEdge[] {
-  out.push(...node.getContainedEdges());
-  for (const child of node.getChildren()) edgesOf(child, out);
-  return out;
-}
-
-/** The recorder's `setAlgorithm`: the root and every node with children. */
-function setAlgorithm(node: ElkNode, algorithm: string): void {
-  node.setProperty(CoreOptions.ALGORITHM, algorithm);
-  for (const child of node.getChildren()) {
-    if (!child.getChildren().isEmpty()) setAlgorithm(child, algorithm);
-  }
-}
 
 /** What the port gave for a row: the initialize throw, and the graph or the layout throw. */
 interface Replayed {
@@ -247,9 +153,7 @@ function replayEngine(row: Row, root: ElkNode): Replayed {
 
 function replay(row: Row): Replayed {
   session = { fixtures: row.calls.map((c) => c.fixture), calls: [] };
-  const root = load(row.scenario);
-  setAll(root, row.options);
-  for (const edge of edgesOf(root, [])) setAll(edge, row.edgeOptions);
+  const root = prepare(row);
   return row.family === PROVIDER ? replayProvider(row, root) : replayEngine(row, root);
 }
 

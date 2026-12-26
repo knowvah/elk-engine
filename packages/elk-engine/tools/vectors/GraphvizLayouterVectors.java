@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
-// vector-cache inputs: tools/vectors/dot-export-scenarios tools/vectors/graphviz-layouter-output tools/vectors/graphviz-fake-dot.mjs
+// vector-cache inputs: tools/vectors/dot-export-scenarios tools/vectors/graphviz-layouter-output tools/vectors/graphviz-fake-dot.mjs tools/oracle/graphviz/read-request.mjs
 // Generates frozen JVM reference vectors (AD-13, mission graphviz-layouter D6 items 2-4, D8) for
 // org.eclipse.elk.alg.graphviz.layouter at the pinned ELK commit: the real RecursiveGraphLayoutEngine and the real
 // GraphvizLayoutProvider (LayoutDotExporter, GraphvizTool and its GraphvizStream), with GraphvizMetaDataProvider
