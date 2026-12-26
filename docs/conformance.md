@@ -1680,6 +1680,11 @@ G3a, G11a).
   ranges `[1, 1]` and `[1, 2]`), and its expected value is derived from `LabelDummySwitcher.java:433-435,489-516,544`,
   not recorded: no recorder carries a NaN, and that guard is unchanged. The switcher's table of 29 mutants is now 27
   killed, 2 equivalent, 0 open. No ref changed.
+- Issue #194 (2026-12-26, `plans/solo-issues/mutants/`): `layered-labels.json` gained 48 site rows, append-only (`sites`
+  95, 1,358 rows, 14,587,119 bytes, oracle `6949e704`), `sites/<Class>/mutants/<n>`, with seven direct test files. Over
+  2,190 one-edit mutants of the 14 classes that had no table, the tests killed 1,899 before; 172 more are killed now, 119
+  are equivalent with proofs, and none is open. This replaces the counts of equivalent survivors that T17a and
+  T17b gave for these classes.
 - Landed vectors and goldens are unchanged; the refs diff adds `layered-labels.json`, the sweep test, 123 vendored
   inputs under `inputs/labels/` and their manifest rows, and appends keys to `layered-label-metrics.json`.
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
-// Helper 1 of 7 of the recorder tools/vectors/LayeredLabelsVectors.java (issue #143):
+// Helper 1 of 8 of the recorder tools/vectors/LayeredLabelsVectors.java (issue #143):
 // the constants and what this recorder adds to the shared Dump and Encoder.
 // The JSON helpers, the LGraph Dump and the C4 Encoder are in tools/vectors/shared/LayeredGraphRecorder.java (issue #211).
 // The helpers are one chain of superclasses in the order of the former single file. The header of the entry file

@@ -10,17 +10,17 @@ it open. Expected values come from the oracle only.
 
 | Class | Done |
 | ----- | ---- |
-| `LabelSideSelector` | [ ] |
-| `EndLabelPreprocessor` | [ ] |
-| `LabelDummySwitcher` | [ ] |
-| `InteractiveLayeredGraphVisitor` | [ ] |
-| `CommentPreprocessor` | [ ] |
-| `CommentNodeMarginCalculator` | [ ] |
-| `CommentPostprocessor` | [ ] |
-| `LabelDummyInserter` | [ ] |
-| `LabelDummyRemover` | [ ] |
-| `LabelManagementProcessor` | [ ] |
-| `EndLabelPostprocessor` | [ ] |
-| `DebugUtil` | [ ] |
-| `DotDebugUtil` | [ ] |
-| `JsonDebugUtil` | [ ] |
+| `LabelSideSelector` | [x] |
+| `EndLabelPreprocessor` | [x] |
+| `LabelDummySwitcher` | [x] |
+| `InteractiveLayeredGraphVisitor` | [x] |
+| `CommentPreprocessor` | [x] |
+| `CommentNodeMarginCalculator` | [x] |
+| `CommentPostprocessor` | [x] |
+| `LabelDummyInserter` | [x] |
+| `LabelDummyRemover` | [x] |
+| `LabelManagementProcessor` | [x] |
+| `EndLabelPostprocessor` | [x] |
+| `DebugUtil` | [x] |
+| `DotDebugUtil` | [x] |
+| `JsonDebugUtil` | [x] |

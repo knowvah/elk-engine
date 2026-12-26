@@ -119,7 +119,7 @@ describe('layered-labels rows', () => {
   });
 
   it('has the recorded row counts per group', () => {
-    expect(header.rowCounts).toEqual({ full: 399, models: 640, scenarios: 224, sites: 47 });
+    expect(header.rowCounts).toEqual({ full: 399, models: 640, scenarios: 224, sites: 95 });
     for (const group of LABELS_ROW_GROUPS) {
       expect(rowsByGroup(group).length).toBe(header.rowCounts[group]);
     }

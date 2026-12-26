@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
-// Helper 6 of 7 of the recorder tools/vectors/LayeredLabelsVectors.java (issue #143):
+// Helper 7 of 8 of the recorder tools/vectors/LayeredLabelsVectors.java (issue #143):
 // group sites and the build of the file.
 // The helpers are one chain of superclasses in the order of the former single file. The header of the entry file
 // says why, what a helper names without a qualifier, and how the program is built and run.
@@ -15,7 +15,7 @@ import org.eclipse.elk.core.labels.LabelManagementOptions;
 import org.eclipse.elk.graph.json.ElkGraphJson;
 import org.eclipse.elk.graph.text.ElkGraphStandaloneSetup;
 
-abstract class LayeredLabelsVectorsSites extends LayeredLabelsVectorsScenarios {
+abstract class LayeredLabelsVectorsSites extends LayeredLabelsVectorsMutants {
 
     // Group sites (T16): one step row per scenario of plans/layered-labels/unreached.md. Expectations come from the oracle only.
 
@@ -86,6 +86,20 @@ abstract class LayeredLabelsVectorsSites extends LayeredLabelsVectorsScenarios {
         commentSites();
         labelSites();
         handOffSites();
+        mutantSites();
+    }
+
+    /** The graphs of LayeredLabelsVectorsMutants (issue #194), after every earlier row. */
+    static void mutantSites() {
+        for (String[] graph : mutantGraphs()) {
+            String id = graph[0], kind = graph[1], elk = graph[2];
+            switch (kind) {
+                case "stop" -> site(id, elk, "LABEL_SIDE_SELECTOR", null, false);
+                case "interactive" -> site(id, elk, null, "interactive", false);
+                case "layout", "manager" -> site(id, elk, null, "layout", kind.equals("manager"));
+                default -> throw new LayeredLabelsVectors.Bug("unknown kind " + kind + " of " + id);
+            }
+        }
     }
 
     static void interactiveSites() {

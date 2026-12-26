@@ -19,7 +19,7 @@ Four issues that are better not mixed with others, as four commits on `chore/sol
 | [batch-1](batch-1/overview.md) | #250 dependency advisories | [x] |
 | [batch-2](batch-2/overview.md) | #211 one shared Dump and Encoder | [x] |
 | [batch-3](batch-3/overview.md) | #254 Graphviz end to end | [x] |
-| [batch-4](batch-4/overview.md) | #194 mutant tables | [ ] |
+| [batch-4](batch-4/overview.md) | #194 mutant tables | [x] |
 
 ## Quality gates, before each commit
 

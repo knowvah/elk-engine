@@ -11,8 +11,8 @@
 // A MULTI-FILE program (issue #143, the method of #50): this entry file plus the helper sources in tools/vectors/LayeredLabelsVectors/,
 //   compiled by javac and started by jp_run of tools/vectors/java-program.sh (the script and tools/oracle/labels-sweep.sh go through it).
 //   JDK 21's source launcher takes one file, so `java LayeredLabelsVectors.java` no longer compiles. The helpers hold the former single
-//   file, cut at its section comments and kept in its order: LayeredLabelsVectorsEncoding, -Inputs, -Steps, -Rows, -Scenarios, -Sites,
-//   -Sweep. They are ONE CHAIN OF SUPERCLASSES that ends in this class, for two reasons:
+//   file, cut at its section comments and kept in its order: LayeredLabelsVectorsEncoding, -Inputs, -Steps, -Rows, -Scenarios,
+//   -Mutants (added by #194), -Sites, -Sweep. They are ONE CHAIN OF SUPERCLASSES that ends in this class, for two reasons:
 //     (1) a superclass is initialized before its subclass (JLS 12.4.1), so every static initializer runs in the single file's textual
 //         order, before main, as it did;
 //     (2) a class inherits static members and member types, so a helper names everything an earlier helper declares without a
@@ -128,7 +128,8 @@
 // Group sites (T16), id sites/<Class>/<name>[/<variant>]: one step row per scenario (Sc1-Sc15) and hand-off (H1-H6) of
 //   plans/layered-labels/unreached.md, recorded by the same step interpreter and the same ops as the scenarios (no new op): a dump after the
 //   plan member that decides the branch (siteAndLayout adds <id>/layout, the whole layout), or a terminal step (interactive, logging,
-//   layout). Every node and label is sized. Rows are appended after the scenarios, so no earlier row changes.
+//   layout). Every node and label is sized. Rows are appended after the scenarios, so no earlier row changes. Last come the rows
+//   <Class>/mutants/<n> (#194): one small graph each, from LayeredLabelsVectorsMutants.java.
 //
 // Identity hashes: the script runs the JVM with -XX:+UnlockExperimentalVMOptions -XX:hashCode=2 so identity-hashed collections iterate in
 //   insertion order (AD-10; up to 10 entries, then HashMap treeifies); main fails without it. The seed properties are those of
