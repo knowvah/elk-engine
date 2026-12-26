@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 // vector-cache inputs: test/golden/inputs
+// java-program shared: shared/LayeredGraphRecorder.java
 // Generates frozen JVM reference vectors (AD-13, mission 7g layered-loops-wrapping-compaction, T1, W1, W3, W4, W7) for the self loop,
 // wrapping and compaction family of org.eclipse.elk.alg.layered: SelfLoopPreProcessor, SelfLoopPortRestorer, SelfLoopRouter,
 // SelfLoopPostProcessor (with intermediate/loops/**), DummySelfLoopProcessor, BreakingPointInserter, BreakingPointProcessor,
@@ -48,6 +49,8 @@
 //   is the canonical NaN 7ff8000000000000 (rawHex), because the JVM's NaN sign bit is not reproducible between runs. The no-flag
 //   recording path never calls the sweep.
 //
+// SHARED SINCE #211: the JSON helpers, the LGraph Dump and the C4 Encoder that this header calls copied are now
+//   tools/vectors/shared/LayeredGraphRecorder.java, the root of the chain of superclasses.
 // ORIGIN (B7: single-file launchers share no code): copied from tools/vectors/LayeredLabelsVectors.java (7f2, T1; itself copied from
 // LayeredRoutingVectors.java, LayeredPlacementVectors.java and LayeredOrderVectors.java): the JSON helpers, the LGraph Dump, the C4
 // Encoder and decode, importGraph/normalise/Base/phaseDump, the step interpreter, Spec/execute/buildRow, strictNumbers/strictParse, the

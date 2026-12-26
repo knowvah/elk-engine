@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // vector-cache inputs: test/golden/inputs/pipeline/realworld/ptolemy/hierarchical test/golden/inputs/realworld/ptolemy
 // vector-cache inputs: test/golden/inputs/tests/layered test/golden/inputs/tickets/layered
+// java-program shared: shared/LayeredGraphRecorder.java
 // Generates frozen JVM reference vectors (AD-13, mission 7f layered-pipeline, T1, F1, F3, F4, F8) for the org.eclipse.elk.alg.layered
 // driver and its first full-pipeline users: ElkLayered, GraphConfigurator, the components package (ComponentsProcessor and the graph
 // placers) and the six intermediate processors GraphTransformer (DIRECTION_PREPROCESSOR / DIRECTION_POSTPROCESSOR),
@@ -44,6 +45,8 @@
 //   from 0.0). Children, ports, labels, edges keep model order. The refusal rule, the 20 s limit and the one-thread-per-case isolation are
 //   7e's (LayeredRoutingSweep.java).
 //
+// SHARED SINCE #211: the JSON helpers, the LGraph Dump and the C4 Encoder that this header calls copied are now
+//   tools/vectors/shared/LayeredGraphRecorder.java, the root of the chain of superclasses.
 // ORIGIN (B7: single-file launchers share no code): the core is copied from tools/vectors/LayeredRoutingVectors.java (7e, itself copied
 // from LayeredPlacementVectors and LayeredOrderVectors), its pre-#143 lines 1-1,857 (JSON helpers, the LGraph Dump, the C4 Encoder and
 // decode, importGraph/normalise/Base/phaseDump, the step interpreter, Spec/execute/buildRow, strictNumbers/strictParse, the row

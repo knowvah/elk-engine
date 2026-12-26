@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // vector-cache inputs: test/golden/inputs/realworld/ptolemy test/golden/inputs/tests/layered
 // vector-cache inputs: test/golden/inputs/tickets/layered
+// java-program shared: shared/LayeredGraphRecorder.java
 // Generates frozen JVM reference vectors (AD-13, mission 7b, T1, B1-B9) for the org.eclipse.elk.alg.layered cycle
 // breakers (p1cycles), layerers (p2layers) and the ten 7b intermediate processors. The Java is the spec; this program
 // only CALLS ELK APIs (reflection where a member is private) and records results; it embeds no ELK implementation.
@@ -121,6 +122,8 @@
 //   the LGraph state immediately before that phase runs and REFUSES the row (exit 1 naming row and count, unless an
 //   ACCEPTED_REFUSALS entry "<model>/<target>/BFS_NODE_ORDER_SOURCES" exists) when the count exceeds 10.
 //
+// SHARED SINCE #211: the JSON helpers, the LGraph Dump and the C4 Encoder that this header calls copied are now
+//   tools/vectors/shared/LayeredGraphRecorder.java, the root of the chain of superclasses.
 // Code copied from tools/vectors/LayeredSiteVectors.java (single-file launchers cannot share code, B7): the JSON
 //   helpers (Raw, json, write, hex, str), the LGraph Dump class with pair/quad/margin/single, the C4 Encoder (without
 //   the namer hook), strictNumbers and strictParse. Everything else is new.

@@ -340,6 +340,15 @@ helper named with the program's name as its prefix. `JavaVectors` stays a single
 member declarations are `private`, which a subclass does not inherit and another top-level class cannot reach, so it
 cannot be cut by moves alone.
 
+**Shared sources (issue #211).** The ten layered recorders (`LayeredCompoundVectors`, `-Framework-`, `-Labels-`, `-Loops-`,
+`-Order-`, `-Phase-`, `-Pipeline-`, `-Placement-`, `-Routing-`, `-Site-`) share the JSON helpers, the LGraph `Dump` and the C4
+`Encoder`: `tools/vectors/shared/LayeredGraphRecorder.java`, the root of each one's chain of superclasses. An entry names its
+shared sources on a line `// java-program shared: <path>...`, relative to `tools/vectors/`; `java-program.sh` then compiles and
+hashes them with the program, so a change there makes the cache and the sweep of all ten go cold. What differs between
+recorders stays in them: a `Dump` subclass (which properties are left out, the compound recorder's tree dump), the `namer` of
+the site recorder's `Encoder`, and each recorder's own `Bug` class, which its catch clauses tell from an exception of ELK.
+After a change to the shared file, all ten refs and the eight sweeps must be byte-identical.
+
 - Run a multi-file recorder only through its script: `java <Program>.java` no longer compiles. The scripts of the
   loops, labels and compound recorders pass `--sweep`, `--dump` and `--plan-dump` to the program; the pipeline
   script passes `--plan-dump`; `tools/oracle/*-sweep.sh` and `tools/arm-search/instrument.sh` start the programs

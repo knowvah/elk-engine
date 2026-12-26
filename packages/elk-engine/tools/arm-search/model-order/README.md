@@ -56,9 +56,9 @@ ORDER_FILTER=<candidate id> tools/arm-search/instrument.sh run "$scratch/classes
   tools/vectors/LayeredOrderVectors.java "$scratch/out" tools/vectors 2>"$scratch/run.err"
 grep '^ARM' "$scratch/run.err"
 
-# a new candidate, with an id the recorder does not hold: a scratch copy of the order recorder (entry file and helper
-# directory) that reads a candidates file, on the same classes
-cp -R tools/vectors/LayeredOrderVectors{,.java} "$scratch/"
+# a new candidate, with an id the recorder does not hold: a scratch copy of the order recorder (entry file, helper
+# directory and shared sources) that reads a candidates file, on the same classes
+cp -R tools/vectors/LayeredOrderVectors{,.java} tools/vectors/shared "$scratch/"
 (cd "$scratch" && patch -p1 -F 0 <"$OLDPWD/tools/arm-search/model-order/order-recorder-candidates.patch") ||
   echo "error: the patch no longer applies to the recorder (test/vectors/arm-search-recorder-patch.test.ts)" >&2
 MO_CANDIDATES="$scratch/new-candidates.json" ORDER_FILTER=<candidate id> \

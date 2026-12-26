@@ -35,7 +35,7 @@ import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
 
-abstract class LayeredFrameworkVectorsModel {
+abstract class LayeredFrameworkVectorsModel extends LayeredGraphRecorder {
 
     static final String OUTPUT = "layered-framework.json";
     static final String SEED_PROPERTY = "org.eclipse.elk.graph.json.exportSeed";

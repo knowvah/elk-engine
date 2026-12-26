@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // vector-cache inputs: test/corpus/elkt-curated/tests/layered/port_label_placement/inside_compound_nodes_01.elkt
 // vector-cache inputs: test/corpus/elkt-curated/tickets/layered/273_insideSelfLoopsWithLabels.elkt
+// java-program shared: shared/LayeredGraphRecorder.java
 // Generates frozen JVM reference vectors (AD-13, mission 7a, T10, L4, X5, X6) for the org.eclipse.elk.alg.layered
 // framework branches the oracle replays of mission 7a leave untaken (plans/layered-framework/unreached.md: scenario
 // groups S1-S22). The Java is the spec; this program only CALLS ELK public APIs (and, where a member is not public,
@@ -230,6 +231,8 @@
 //   prepared original and the row fails if its outcome differs byte for byte. The whole row is built twice from scratch
 //   and the two serialisations must be byte-identical. The output must stay under 16 MiB (L3; raised from 5 MB on 2026-11-03).
 //
+// SHARED SINCE #211: the JSON helpers, the LGraph Dump and the C4 Encoder that this header calls copied are now
+//   tools/vectors/shared/LayeredGraphRecorder.java, the root of the chain of superclasses.
 // Code copied from tools/vectors/LayeredFrameworkVectors.java (single-file launchers cannot share code), in that single file before
 //   #143: lines 636-871 (the LGraph Dump class, pair/quad/margin/single), lines 873-1020 (the C4 Encoder and its helpers; adapted: an
 //   optional `namer` hook names an element on first encounter), lines 1139-1212 (Raw, json, write, hex, str; adapted: hex throws Bug on

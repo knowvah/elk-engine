@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 // vector-cache inputs: test/golden/inputs
+// java-program shared: shared/LayeredGraphRecorder.java
 // Generates frozen JVM reference vectors (AD-13, mission 7f2 layered-labels, T1, G1, G2, G3, G5, G6, G9) for the label and comment family of
 // org.eclipse.elk.alg.layered: LabelDummyInserter, LabelDummySwitcher, LabelDummyRemover, LabelSideSelector, EndLabelPreprocessor,
 // EndLabelPostprocessor, LabelManagementProcessor (both arms), CommentPreprocessor, CommentNodeMarginCalculator, CommentPostprocessor,
@@ -43,6 +44,8 @@
 //   with start, end and bend points, junction points, label boxes) where every x, y, width, height is Double.doubleToLongBits of the double
 //   as 16 lowercase hex digits. The no-flag recording path above is untouched by these modes.
 //
+// SHARED SINCE #211: the JSON helpers, the LGraph Dump and the C4 Encoder that this header calls copied are now
+//   tools/vectors/shared/LayeredGraphRecorder.java, the root of the chain of superclasses.
 // ORIGIN (B7: single-file launchers share no code): the core is copied from tools/vectors/LayeredLabelsVectors.java (7f, T1, itself
 // copied from LayeredRoutingVectors.java, LayeredPlacementVectors.java and LayeredOrderVectors.java): the JSON helpers, the LGraph Dump,
 // the C4 Encoder and decode, importGraph/normalise/Base/phaseDump, the step interpreter, Spec/execute/buildRow, strictNumbers/strictParse,

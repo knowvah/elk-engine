@@ -149,6 +149,82 @@ describe('tools/vectors/java-program.sh: sources of a program', () => {
   });
 });
 
+// Issue #211: sources that several programs share, named by the entry.
+describe('tools/vectors/java-program.sh: shared sources of a program', () => {
+  const MARKER = '// java-program shared:';
+  const sharing = path.join(vectors, 'SharingVectors.java');
+  const sharingHelper = path.join(vectors, 'SharingVectors', 'A.java');
+  const shared = ['shared/Two.java', 'shared/One.java'].map((file) => path.join(vectors, file));
+  const lost = path.join(vectors, 'LostVectors.java');
+
+  mkdirSync(path.dirname(sharingHelper));
+  mkdirSync(path.join(vectors, 'shared'));
+  mkdirSync(path.join(vectors, 'LostVectors'));
+  for (const file of [sharingHelper, ...shared]) writeFileSync(file, `// ${path.basename(file)}\n`);
+  // The indented line is prose, not a marker.
+  writeFileSync(
+    sharing,
+    `${MARKER} shared/Two.java shared/One.java\n  ${MARKER} shared/Prose.java\nclass SharingVectors { }\n`,
+  );
+  writeFileSync(lost, `${MARKER} shared/Lost.java\n`);
+
+  it('lists them after the helpers, in the order the entry names them', () => {
+    const listed = bash('jp_sources "$1"', [sharing]);
+    expect(listed.stdout).toBe(`${[sharing, sharingHelper, ...shared].join('\n')}\n`);
+    expect(listed.status).toBe(EXIT_OK);
+  });
+
+  it('compiles them with the program', () => {
+    const { rest } = compileOf(launch(sharing));
+    expect(rest).toEqual(['javac', ...JAVAC_OPTIONS, '-cp', CLASSPATH, sharing, sharingHelper, ...shared]);
+  });
+
+  it('frames them in the part of a sweep stamp that covers the program', () => {
+    expect(bash('jp_cat_sources "$1"', [sharing]).stdout).toMatch(
+      /\nshared\/Two\.java 12\n\/\/ Two\.java\nshared\/One\.java 12\n\/\/ One\.java\n$/,
+    );
+  });
+
+  it('refuses a shared source that does not exist, before it compiles or prints a part of a stamp', () => {
+    const message = 'error: LostVectors.java names a shared source that does not exist: shared/Lost.java\n';
+    const run = launch(lost);
+    expect(run.status).toBe(1);
+    expect(run.stderr).toBe(message);
+    expect(run.calls).toEqual([]);
+    const stamp = bash('jp_cat_sources "$1"', [lost]);
+    expect({ status: stamp.status, stdout: stamp.stdout }).toEqual({
+      status: 1,
+      stdout: '',
+    });
+  });
+
+  it('is how the ten layered recorders get the one LGraph Dump and Encoder', () => {
+    const real = path.dirname(HELPER);
+    const SHARED = 'shared/LayeredGraphRecorder.java';
+    const recorders = [
+      'Compound',
+      'Framework',
+      'Labels',
+      'Loops',
+      'Order',
+      'Phase',
+      'Pipeline',
+      'Placement',
+      'Routing',
+    ];
+    const programs = [...recorders, 'Site'].map((name) => `Layered${name}Vectors`);
+    const own = programs.flatMap((program) =>
+      readdirSync(path.join(real, program)).filter((file) =>
+        / class Encoder\b/.test(readFileSync(path.join(real, program, file), 'utf8')),
+      ),
+    );
+    expect(own).toEqual([]);
+    for (const program of programs) {
+      expect(readFileSync(path.join(real, `${program}.java`), 'utf8').split('\n')).toContain(`${MARKER} ${SHARED}`);
+    }
+  });
+});
+
 describe('tools/vectors/java-program.sh: launching a single-file program', () => {
   it('runs the command line it was given, word for word, and never compiles', () => {
     const run = launch(single);
@@ -307,6 +383,14 @@ describe('tools/vectors/vector-cache.sh: the salt covers every source of a progr
 
   it('hashes a single-file program, its script, the cache layer, the oracle build, the classpath, the JDK and the helper', () => {
     expect(salt(single)).toBe(digest([...head(single), ['f', HELPER]]));
+  });
+
+  it('moves with a shared source (issue #211)', () => {
+    const program = path.join(vectors, 'SharingVectors.java');
+    const shared = path.join(vectors, 'shared', 'One.java');
+    const before = salt(program);
+    writeFileSync(shared, '// changed\n');
+    expect(salt(program)).not.toBe(before);
   });
 
   it('adds every helper source, framed with its repository path, before the helper script', () => {

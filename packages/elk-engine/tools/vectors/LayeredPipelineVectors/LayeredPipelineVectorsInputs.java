@@ -196,7 +196,7 @@ abstract class LayeredPipelineVectorsInputs extends LayeredPipelineVectorsEncodi
         }
         Base(LGraph g) {
             graph = g;
-            Dump d = new Dump(g, true);
+            RecorderDump d = new RecorderDump(g, true);
             if (d.graphs.size() != 1) {
                 throw new LayeredPipelineVectors.Bug("rows import flat graphs only; found " + d.graphs.size() + " graphs");
             }
@@ -260,7 +260,7 @@ abstract class LayeredPipelineVectorsInputs extends LayeredPipelineVectorsEncodi
 
     static Map<String, Object> phaseDump(Base b) {
         LGraph g = b.graph;
-        Dump cur = new Dump(g, true);
+        RecorderDump cur = new RecorderDump(g, true);
         Map<Object, String> paths = new IdentityHashMap<>(b.paths);
         List<LNode> nodes = new ArrayList<>(cur.nodeLists.get(g));
         Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());

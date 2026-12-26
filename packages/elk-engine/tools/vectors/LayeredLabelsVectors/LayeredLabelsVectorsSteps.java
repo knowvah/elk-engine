@@ -224,7 +224,7 @@ abstract class LayeredLabelsVectorsSteps extends LayeredLabelsVectorsInputs {
                 case "dump" -> {
                     expected = phaseDump(base);
                     if (need(base).nodes.size() < FULL_DUMP_BELOW) {
-                        expected.put("dump", new Dump(graph, true).dump());
+                        expected.put("dump", new RecorderDump(graph, true).dump());
                     }
                 }
                 default -> throw new LayeredLabelsVectors.Bug("unknown op " + op);
