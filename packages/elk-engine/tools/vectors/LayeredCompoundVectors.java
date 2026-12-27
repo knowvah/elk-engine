@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: EPL-2.0
 // vector-cache inputs: test/golden/inputs
+// java-program shared: shared/LayeredGraphRecorder.java
 // Generates frozen JVM reference vectors (AD-13, mission 7h layered-compound, T1, H2, H3, H5, H13) for the compound graph layout of
 // org.eclipse.elk.alg.layered: CompoundGraphPreprocessor, CompoundGraphPostprocessor (with CrossHierarchyEdge and its comparator),
 // HierarchicalNodeResizingProcessor, and the hierarchical driver ElkLayered.doCompoundLayout / hierarchicalLayout that interleaves the
@@ -30,6 +31,8 @@
 // root; tools/oracle/compound-sweep.sh runs them). Cases and line format: the header of the "--sweep / --dump" section of
 // tools/vectors/LayeredCompoundVectors/LayeredCompoundVectorsSweep.java.
 //
+// SHARED SINCE #211: the JSON helpers, the LGraph Dump and the C4 Encoder that this header calls copied are now
+//   tools/vectors/shared/LayeredGraphRecorder.java, the root of the chain of superclasses.
 // ORIGIN (B7: single-file launchers share no code): the logged-graph capture of Group sites is copied from LayeredLabelsVectors.java
 // (7f2, T1: collectLogged, logged); the rest is copied from tools/vectors/LayeredLoopsVectors.java (7g, T1; itself copied from
 // LayeredLabelsVectors, LayeredRoutingVectors, LayeredPlacementVectors and LayeredOrderVectors): the JSON helpers, the LGraph Dump, the C4

@@ -134,7 +134,7 @@ abstract class LayeredCompoundVectorsSteps extends LayeredCompoundVectorsInputs 
                 case "dump" -> {
                     expected = phaseDump(base);
                     if (need(base).nodes.size() < FULL_DUMP_BELOW) {
-                        expected.put("dump", new Dump(graph, true).dump());
+                        expected.put("dump", new RecorderDump(graph, true).dump());
                     }
                 }
                 default -> throw new LayeredCompoundVectors.Bug("unknown op " + op);

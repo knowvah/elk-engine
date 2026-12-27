@@ -16,8 +16,12 @@
 #                `java <P>.java` fails to compile.
 # javac runs in the caller's environment, so a script's JAVA_TOOL_OPTIONS reaches it as it reached the launcher's
 # compile; it uses the JDK's default source level, as the launcher does. Its stdout goes to stderr.
-#   jp_sources <program.java>   the program's sources, one path per line: the entry, then the helpers in C-locale path
-#                               order. Salts and stamps hash this list.
+# A program may also use sources that several programs share (issue #211). Its entry names each on a line that starts in
+# column 0, `// java-program shared: <path>...`, relative to the program's directory. They are compiled and hashed with
+# it, so only a multi-file program can have them: the source launcher takes one file.
+#   jp_sources <program.java>   the program's sources, one path per line: the entry, the helpers in C-locale path order,
+#                               then the shared sources in the order the entry names them. Salts and stamps hash this
+#                               list. A shared source that does not exist is refused (status 1).
 #   jp_cat_sources <program.java>
 #                               every file jp_sources lists, in that order, each framed as one line
 #                               `<path relative to the program's directory> <byte count>` followed by its bytes: the
@@ -32,6 +36,7 @@
 # shellcheck disable=SC2034 # read by the scripts that source this file
 VC_JAVA_PROGRAM="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/java-program.sh"
 JP_EXIT_USAGE=2
+JP_SHARED_MARKER="// java-program shared:"
 JP_JAVAC_OPTIONS=(-encoding UTF-8 -proc:none -implicit:class)
 
 jp_sources() { # jp_sources <program.java>
@@ -39,6 +44,19 @@ jp_sources() { # jp_sources <program.java>
   echo "$program"
   [ -d "$dir" ] || return 0
   find "$dir" -type f -name '*.java' | LC_ALL=C sort
+  jp_shared "$program"
+}
+
+jp_shared() { # jp_shared <program.java>; the shared sources its entry names, one path per line
+  local program="$1" base line word words
+  base="$(dirname "$program")"
+  while IFS= read -r line; do
+    read -r -a words <<<"${line#"$JP_SHARED_MARKER"}"
+    for word in ${words[@]+"${words[@]}"}; do
+      [ -f "$base/$word" ] || { echo "error: $(basename "$program") names a shared source that does not exist: $word" >&2; return 1; }
+      echo "$base/$word"
+    done
+  done < <(grep "^$JP_SHARED_MARKER" "$program" || true)
 }
 
 jp_cat_sources() { # jp_cat_sources <program.java>
@@ -96,9 +114,10 @@ jp_run_compiled() (
   argv=("$@")
   program="${argv[program_at]}"
   sources=()
+  listed="$(jp_sources "$program")" || exit # on a line of its own: a failure in < <(...) would go unnoticed
   while IFS= read -r source; do
     sources+=("$source")
-  done < <(jp_sources "$program")
+  done <<<"$listed"
   classes="$(mktemp -d "${TMPDIR:-/tmp}/java-program.XXXXXX")" || exit
   trap 'rm -rf "$classes"' EXIT
   if [ "$cp_at" -gt 0 ]; then

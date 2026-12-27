@@ -288,7 +288,7 @@ abstract class LayeredCompoundVectorsModels extends LayeredCompoundVectorsSteps 
             stop.put("className", processor.getClass().getSimpleName());
             Map<String, Object> expected = new LinkedHashMap<>();
             expected.put("stop", stop);
-            expected.put("tree", new Dump(root, true, true).treeDump());
+            expected.put("tree", new RecorderDump(root, true, true).treeDump());
             stops.add(expected);
         }
     }

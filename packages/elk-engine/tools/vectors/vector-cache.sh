@@ -165,12 +165,13 @@ vc_init() { # vc_init <lang>; once per script run, before the first vc_run
 # Code review: the split changes every recorder source, so caches and stamps invalidate once and the first run is cold.
 # Revisit if a cold-run time budget is enforced in CI.
 vc_salt() { # vc_salt <callingScript> <classpath> <program>
-  local helpers=() source manifest
-  # On a line of its own: inside vc_digest's arguments a failed read would go unnoticed.
+  local helpers=() source manifest listed
+  # On lines of their own: inside vc_digest's arguments or < <(...) a failed read would go unnoticed.
   manifest="$(oracle_manifest)" || return
+  listed="$(jp_sources "$3")" || return
   while IFS= read -r source; do
     helpers+=("s:${source#"$ROOT"/}" "f:$source")
-  done < <(jp_sources "$3" | tail -n +2)
+  done < <(tail -n +2 <<<"$listed")
   vc_digest "f:$3" "f:$1" "f:$VC_SELF" "o:$manifest" "s:$2" "s:$VC_JAVA_VERSION" \
     ${helpers[@]+"${helpers[@]}"} "f:$VC_JAVA_PROGRAM"
 }

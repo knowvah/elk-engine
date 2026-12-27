@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: EPL-2.0
-// Helper 2 of 7 of the recorder tools/vectors/LayeredLabelsVectors.java (issue #143):
+// Helper 2 of 8 of the recorder tools/vectors/LayeredLabelsVectors.java (issue #143):
 // C4 decoding, the inputs, and the baseline and phase dump.
 // The helpers are one chain of superclasses in the order of the former single file. The header of the entry file
 // says why, what a helper names without a qualifier, and how the program is built and run.
@@ -323,7 +323,7 @@ abstract class LayeredLabelsVectorsInputs extends LayeredLabelsVectorsEncoding {
         }
         Base(LGraph g) {
             graph = g;
-            Dump d = new Dump(g, true);
+            RecorderDump d = new RecorderDump(g, true);
             if (d.graphs.size() != 1) {
                 throw new LayeredLabelsVectors.Bug("rows import flat graphs only; found " + d.graphs.size() + " graphs");
             }
@@ -387,7 +387,7 @@ abstract class LayeredLabelsVectorsInputs extends LayeredLabelsVectorsEncoding {
 
     static Map<String, Object> phaseDump(Base b) {
         LGraph g = b.graph;
-        Dump cur = new Dump(g, true);
+        RecorderDump cur = new RecorderDump(g, true);
         Map<Object, String> paths = new IdentityHashMap<>(b.paths);
         List<LNode> nodes = new ArrayList<>(cur.nodeLists.get(g));
         Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());

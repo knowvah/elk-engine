@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // vector-cache inputs: test/golden/inputs/realworld/ptolemy test/golden/inputs/tests/layered
 // vector-cache inputs: test/golden/inputs/tickets/layered
+// java-program shared: shared/LayeredGraphRecorder.java
 // Generates frozen JVM reference vectors (AD-13, mission 7d, T1, N1-N3) for the org.eclipse.elk.alg.layered node
 // placement (p4nodes: SimpleNodePlacer, InteractiveNodePlacer, LinearSegmentsNodePlacer, NetworkSimplexPlacer;
 // p4nodes.bk: BKNodePlacer and its helpers) and the five processors a P4 stop needs: InnermostNodeMarginCalculator,
@@ -27,6 +28,8 @@
 // Code review: helpers and entry reference each other and use wildcard imports, so a nested type added to one could
 //   shadow another. Revisit if a nested type is added to a helper or entry file (redo the T2 check of the journal).
 //
+// SHARED SINCE #211: the JSON helpers, the LGraph Dump and the C4 Encoder that this header calls copied are now
+//   tools/vectors/shared/LayeredGraphRecorder.java, the root of the chain of superclasses.
 // ORIGIN (B7: single-file launchers cannot share code): the core of this recorder is copied from
 // tools/vectors/LayeredOrderVectors.java (mission 7c, which was itself copied from LayeredPhaseVectors.java and
 // LayeredSiteVectors.java), its pre-#143 lines 1-1,926: the JSON helpers (Raw, json, write, hex, str), the LGraph Dump

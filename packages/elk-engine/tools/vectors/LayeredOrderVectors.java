@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // vector-cache inputs: test/golden/inputs/order/realworld/ptolemy test/golden/inputs/realworld/ptolemy
 // vector-cache inputs: test/golden/inputs/tests/layered test/golden/inputs/tickets/layered
+// java-program shared: shared/LayeredGraphRecorder.java
 // Generates frozen JVM reference vectors (AD-13, mission 7c, T1, C2-C4) for the org.eclipse.elk.alg.layered crossing
 // minimization (p3order, p3order.counting), the greedy switch processors (intermediate.greedyswitch), the model order
 // comparators (intermediate.preserveorder) and the eight processors a default pipeline runs between P2 and P3. The
@@ -180,6 +181,8 @@
 //   "ROW <id>" line to stdout per row (class-load attribution with -Xlog:class+init:stdout); PHASE_TRACE=1 writes one
 //   stderr line per row.
 //
+// SHARED SINCE #211: the JSON helpers, the LGraph Dump and the C4 Encoder that this header calls copied are now
+//   tools/vectors/shared/LayeredGraphRecorder.java, the root of the chain of superclasses.
 // Code copied from tools/vectors/LayeredPhaseVectors.java (mission 7b, itself copied from LayeredSiteVectors.java;
 //   single-file launchers cannot share code, B7): the JSON helpers (Raw, json, write, hex, str), the LGraph Dump class,
 //   the C4 Encoder and decode, importGraph/normalise/Base/phaseDump, the step interpreter, the row machinery

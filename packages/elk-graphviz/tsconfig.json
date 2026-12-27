@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "noEmit": true,
+    "esModuleInterop": true,
+    "skipLibCheck": false,
+    "types": ["node"],
+    "paths": {
+      "@knowvah/elk-engine": ["../elk-engine/src/index.ts"],
+      "@knowvah/elk-engine/graphviz": ["../elk-engine/src/graphviz.ts"]
+    }
+  },
+  "include": ["src/**/*", "test/**/*"]
+}

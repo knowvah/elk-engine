@@ -26,18 +26,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { readRequest } from '../oracle/graphviz/read-request.mjs';
 
 const EXIT_ERROR = 1;
 const EXIT_FAULT = 2;
-const STDIN = 0;
 const STDOUT = 1;
 const STDERR = 2;
-const CHUNK = 65536;
-const QUOTE = 0x22;
-const BACKSLASH = 0x5c;
-const OPEN = 0x7b;
-const CLOSE = 0x7d;
-const NEWLINE = 0x0a;
 
 const dir = process.env.GRAPHVIZ_FAKE_DIR;
 if (!dir) {
@@ -62,38 +56,6 @@ function fault(n, reason) {
   fs.writeFileSync(path.join(dir, `call-${n}.fault`), reason);
   fs.writeSync(STDERR, `graphviz-fake-dot: ${reason}\n`);
   return EXIT_FAULT;
-}
-
-/**
- * Reads stdin up to the closing brace at depth 0 (outside strings) and the newline after it. `complete` is false when
- * EOF came first.
- */
-function readRequest() {
-  const parts = [];
-  const buf = Buffer.alloc(CHUNK);
-  let depth = 0;
-  let inString = false;
-  let escaped = false;
-  let closed = false;
-  for (;;) {
-    const got = fs.readSync(STDIN, buf, 0, CHUNK, null);
-    if (got === 0) return { bytes: Buffer.concat(parts), complete: closed };
-    for (let i = 0; i < got; i++) {
-      const b = buf[i];
-      if (closed) {
-        parts.push(Buffer.from(buf.subarray(0, b === NEWLINE ? i + 1 : i)));
-        return { bytes: Buffer.concat(parts), complete: true };
-      }
-      if (inString) {
-        if (escaped) escaped = false;
-        else if (b === BACKSLASH) escaped = true;
-        else if (b === QUOTE) inString = false;
-      } else if (b === QUOTE) inString = true;
-      else if (b === OPEN) depth++;
-      else if (b === CLOSE && --depth === 0) closed = true;
-    }
-    parts.push(Buffer.from(buf.subarray(0, got)));
-  }
 }
 
 function modeOf(n) {

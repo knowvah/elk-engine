@@ -17,6 +17,13 @@
 # -Delk.oracle.registry=core, so the harness registers CoreOptions only (G3,
 # the TS registry of C8) and skips the explicit algorithm providers. Meant for
 # "parse" cases and --list-*; --list-options prints the registry's option ids.
+# The five org.eclipse.elk.graphviz.* algorithms start the `dot` of PATH, which
+# must be the version of tools/oracle/graphviz/VERSION: any other is refused
+# before a case runs. The check reads the text of the case file, or of the
+# inputs in the first form: an input of a case file that names such an algorithm
+# itself is not seen (no model of the corpus does).
+# Env GRAPHVIZ_ANSWERS_DIR: the JVM finds tools/oracle/graphviz/dot first, which
+# asks the real dot once per request and keeps the answer in that directory.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -24,6 +31,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 . "$ROOT/tools/lib/repo-root.sh"
 HARNESS_DIR="$ROOT/tools/oracle/harness"
 VARIANTS_FILE="$ROOT/test/corpus/variants.json"
+GRAPHVIZ_DIR="$ROOT/tools/oracle/graphviz"
+GRAPHVIZ_PREFIX="org.eclipse.elk.graphviz."
 EXIT_TIMEOUT=75 # keep in sync with ElkOracle.EXIT_TIMEOUT
 DEFAULT_TIMEOUT_MS=30000
 # Seeds JsonExporter id-collision suffixes (seam patch 0001; decisions D5b).
@@ -38,12 +47,14 @@ P2_BUNDLES="${P2_BUNDLES:-$HOME/.m2/repository/p2/osgi/bundle}"
 # Third-party bundles named by Require-Bundle in the in-scope manifests, plus
 # companions that are not Require-Bundle entries: Guava's failureaccess, and
 # Guice with its inject/aopalliance/log4j dependencies (Xtext standalone setup).
+# GraphvizLayoutProvider.layout calls Platform.isRunning(): core.runtime and osgi.
 THIRD_PARTY=(com.google.gson com.google.guava com.google.guava.failureaccess
   org.eclipse.emf.common org.eclipse.emf.ecore org.eclipse.emf.ecore.xmi
   org.eclipse.xtext.xbase.lib org.eclipse.xtend.lib org.eclipse.xtend.lib.macro
   org.eclipse.xtext org.eclipse.xtext.xbase org.eclipse.xtext.util org.antlr.runtime
   com.google.inject jakarta.inject.jakarta.inject-api org.aopalliance
-  org.apache.log4j org.eclipse.equinox.common)
+  org.apache.log4j org.eclipse.equinox.common
+  org.eclipse.core.runtime org.eclipse.osgi)
 
 die() {
   echo "error: $1" >&2
@@ -97,6 +108,20 @@ compile_harness() { # compile_harness <classpath> <classesDir>
   javac -nowarn -encoding UTF-8 -cp "$1" -d "$2" "$HARNESS_DIR"/*.java
 }
 
+check_graphviz() { # check_graphviz <file>...; refuses another dot than the pinned one when a file names a Graphviz algorithm
+  local pinned found
+  grep -qF -- "$GRAPHVIZ_PREFIX" "$@" 2>/dev/null || return 0 # a missing file is reported where it is read
+  pinned="$(cat "$GRAPHVIZ_DIR/VERSION")"
+  command -v dot >/dev/null || die "a Graphviz algorithm needs dot $pinned (tools/oracle/graphviz/VERSION); PATH has none"
+  found="$(dot -V 2>&1 | sed -n 's/^dot - graphviz version \([^ ]*\).*/\1/p')"
+  [ "$found" = "$pinned" ] ||
+    die "a Graphviz algorithm needs dot $pinned (tools/oracle/graphviz/VERSION); $(command -v dot) is ${found:-of an unknown version}"
+  [ -n "${GRAPHVIZ_ANSWERS_DIR:-}" ] || return 0
+  GRAPHVIZ_REAL_DOT="$(command -v dot)"
+  PATH="$GRAPHVIZ_DIR:$PATH"
+  export GRAPHVIZ_ANSWERS_DIR GRAPHVIZ_REAL_DOT PATH
+}
+
 cleanup() {
   rm -rf "${WORK_DIR:-}"
 }
@@ -106,7 +131,8 @@ oracle_java() { # oracle_java <timeoutMs> <args...>; runs the harness JVM
   shift
   local registry_opts=()
   [ "$ORACLE_REGISTRY" = core ] && registry_opts=(-Delk.oracle.registry=core)
-  java -Delk.oracle.variants="$VARIANTS_FILE" -Delk.oracle.timeoutMs="$timeout" \
+  # The JIT drops the message of an exception it has seen often, so two runs of a case that throws would differ (#254).
+  java -XX:-OmitStackTraceInFastThrow -Delk.oracle.variants="$VARIANTS_FILE" -Delk.oracle.timeoutMs="$timeout" \
     -Dorg.eclipse.elk.graph.json.exportSeed="$EXPORT_SEED" \
     -Dorg.eclipse.elk.graph.util.identifierSeed="$IDENTIFIER_SEED" \
     ${registry_opts[@]+"${registry_opts[@]}"} \
@@ -141,6 +167,10 @@ main() {
   CLASSES="$ELK_ORACLE_DIR/harness-classes"
   [ "$#" -ge 1 ] || die "usage: run.sh <outDir> <input>... | run.sh --cases <cases.jsonl> <outDir> | run.sh --list-algorithms | run.sh --list-options"
   case "$ORACLE_REGISTRY" in default | core) ;; *) die "ORACLE_REGISTRY must be default or core" ;; esac
+  case "$1" in
+    --list-*) ;;
+    *) [ "$#" -lt 2 ] || check_graphviz "${@:2}" ;; # the case file or the inputs
+  esac
   [ -f "$ELK_ORACLE_DIR/oracle-build.json" ] ||
     die "$ELK_ORACLE_DIR/oracle-build.json missing; run tools/oracle/build.sh"
   CP="$(build_classpath)"

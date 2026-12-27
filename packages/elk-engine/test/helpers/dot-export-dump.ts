@@ -91,19 +91,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function numericMatch(key: string, expected: unknown, actual: unknown): boolean {
-  if (!NUMERIC_FIELDS.has(key) || typeof expected !== 'string' || typeof actual !== 'string') return false;
-  if (!FINITE_DOUBLE.test(expected) || !FINITE_DOUBLE.test(actual)) return false;
-  return Math.abs(Number(expected) - Number(actual)) <= TOLERANCE;
+/** One comparison: the tolerance of its numbers and the differences found so far. */
+interface Comparison {
+  readonly tolerance: number;
+  readonly out: SourceDiff[];
 }
 
-function compareArrays(expected: unknown[], actual: unknown[], path: string, out: SourceDiff[]): void {
+function numericMatch(key: string, expected: unknown, actual: unknown, tolerance: number): boolean {
+  if (!NUMERIC_FIELDS.has(key) || typeof expected !== 'string' || typeof actual !== 'string') return false;
+  if (!FINITE_DOUBLE.test(expected) || !FINITE_DOUBLE.test(actual)) return false;
+  return Math.abs(Number(expected) - Number(actual)) <= tolerance;
+}
+
+function compareArrays(expected: unknown[], actual: unknown[], path: string, comparison: Comparison): void {
   if (expected.length !== actual.length) {
-    out.push({ path: `${path}.length`, expected: expected.length, actual: actual.length });
+    comparison.out.push({ path: `${path}.length`, expected: expected.length, actual: actual.length });
     return;
   }
   expected.forEach((e, i) => {
-    compareAt(String(i), e, actual[i], `${path}[${String(i)}]`, out);
+    compareAt(String(i), e, actual[i], `${path}[${String(i)}]`, comparison);
   });
 }
 
@@ -111,21 +117,21 @@ function compareRecords(
   expected: Record<string, unknown>,
   actual: Record<string, unknown>,
   path: string,
-  out: SourceDiff[],
+  comparison: Comparison,
 ): void {
   const keys = new Set([...Object.keys(expected), ...Object.keys(actual)]);
   for (const key of keys) {
-    compareAt(key, expected[key], actual[key], `${path}.${key}`, out);
+    compareAt(key, expected[key], actual[key], `${path}.${key}`, comparison);
   }
 }
 
-function compareAt(key: string, expected: unknown, actual: unknown, path: string, out: SourceDiff[]): void {
+function compareAt(key: string, expected: unknown, actual: unknown, path: string, comparison: Comparison): void {
   if (Array.isArray(expected) && Array.isArray(actual)) {
-    compareArrays(expected, actual, path, out);
+    compareArrays(expected, actual, path, comparison);
   } else if (isRecord(expected) && isRecord(actual)) {
-    compareRecords(expected, actual, path, out);
-  } else if (expected !== actual && !numericMatch(key, expected, actual)) {
-    out.push({ path, expected, actual });
+    compareRecords(expected, actual, path, comparison);
+  } else if (expected !== actual && !numericMatch(key, expected, actual, comparison.tolerance)) {
+    comparison.out.push({ path, expected, actual });
   }
 }
 
@@ -135,10 +141,11 @@ function compareAt(key: string, expected: unknown, actual: unknown, path: string
  *
  * @param expected the recorded dump
  * @param actual the dump of the port
+ * @param tolerance another bar than AD-4's, for the suite that AD-17 point 4 exempts from it only
  * @returns the differences, empty when the dumps match
  */
-export function compareSource(expected: unknown, actual: unknown): SourceDiff[] {
+export function compareSource(expected: unknown, actual: unknown, tolerance = TOLERANCE): SourceDiff[] {
   const out: SourceDiff[] = [];
-  compareAt('', expected, actual, '$', out);
+  compareAt('', expected, actual, '$', { tolerance, out });
   return out;
 }

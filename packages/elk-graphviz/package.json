@@ -1,0 +1,22 @@
+{
+  "name": "@knowvah/elk-graphviz",
+  "version": "0.0.0-development",
+  "private": true,
+  "description": "Runs the Graphviz algorithms of @knowvah/elk-engine on @knowvah/dot-engine, without a Graphviz program.",
+  "license": "EPL-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "@knowvah/dot-engine": "https://registry.npmjs.org/@knowvah/dot-engine/-/dot-engine-2.23.0.tgz",
+    "@knowvah/elk-engine": "*"
+  }
+}

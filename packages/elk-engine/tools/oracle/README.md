@@ -131,10 +131,9 @@ result line yet, so every case gets exactly one result line. `run.sh --cases`
 exits 0 when all cases were ok or timed out, 1 if any case was `throws` or
 `oracle-error`. The positional form has no variant, retarget or timeout.
 
-The corpus sweep (`sweep.sh`) plans no retarget case for the five `graphviz.*` algorithms that `--list-algorithms`
-prints, and says so on stderr: the harness has no Eclipse runtime and the oracle pins no Graphviz, so they cannot run
-here (#256, #254). A native or generated case that names one would still be planned, and would fail; no model and no
-generated input names one today.
+The five `graphviz.*` algorithms start the `dot` of `PATH`. `run.sh` refuses another version than `graphviz/VERSION` before
+a case runs. The corpus sweep (`sweep.sh`) sets `GRAPHVIZ_ANSWERS_DIR`, so the JVM starts `graphviz/dot` instead, which asks the
+real one once per request and keeps the answer in the sweep directory (#254; the reason is in `graphviz/recorded-dot.mjs`).
 
 `sweep.sh` records the oracle's `commit` and `patches` from `oracle-build.json` in its
 `summary.json` (#139). It refuses an oracle built off the pin, and `parity-report.ts` and

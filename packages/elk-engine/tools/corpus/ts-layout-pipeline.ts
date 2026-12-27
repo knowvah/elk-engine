@@ -12,6 +12,8 @@ import { ForceMetaDataProvider } from '../../src/alg/force/options/ForceMetaData
 import { ForceOptions } from '../../src/alg/force/options/ForceOptions.js';
 import { StressMetaDataProvider } from '../../src/alg/force/options/StressMetaDataProvider.js';
 import { StressOptions } from '../../src/alg/force/options/StressOptions.js';
+import { DotOptions } from '../../src/alg/graphviz/layouter/DotOptions.js';
+import { GraphvizMetaDataProvider } from '../../src/alg/graphviz/layouter/GraphvizMetaDataProvider.js';
 import { LayeredMetaDataProvider } from '../../src/alg/layered/options/LayeredMetaDataProvider.js';
 import { LayeredOptions } from '../../src/alg/layered/options/LayeredOptions.js';
 import { MrTreeMetaDataProvider } from '../../src/alg/mrtree/options/MrTreeMetaDataProvider.js';
@@ -38,6 +40,7 @@ import { exportLikeOracle } from '../../test/helpers/graph-json-oracle.js';
 import { layoutWithEndLabelRule } from '../../test/helpers/unsized-end-labels.js';
 import { readPinnedCommit } from '../elk-pin.js';
 import { type Census, COMMITTED_CENSUS_RELATIVE, DEFAULT_ORACLE_RELATIVE, caseOutputName } from './census.js';
+import { GRAPHVIZ_ANSWERS_DIR, graphvizProcess } from './graphviz-process.js';
 import { type CaseDeps, type SweepRow, overlayAlgorithm } from './ts-layout-classify.js';
 
 const RUN_A_DIR = 'run-a';
@@ -58,12 +61,12 @@ function loadElk(source: string, text: string): ElkNode {
 /** An algorithm the tool registers explicitly (TR5: `getInstance()` registers core only): its id and providers. */
 interface AlgorithmRegistration {
   readonly id: string;
-  readonly providers: () => readonly ILayoutMetaDataProvider[];
+  readonly providers: (graphvizAnswers: string | undefined) => readonly ILayoutMetaDataProvider[];
 }
 
 /**
  * The tree algorithms of mission 8a, force, stress and disco of mission 8b, rectpacking, spore and topdownpacking of
- * mission 8c; the others register in their own missions.
+ * mission 8c, and Graphviz (#254); the others register in their own missions.
  */
 const REGISTRATIONS: readonly AlgorithmRegistration[] = [
   { id: LayeredOptions.ALGORITHM_ID, providers: () => [new LayeredMetaDataProvider()] },
@@ -80,13 +83,15 @@ const REGISTRATIONS: readonly AlgorithmRegistration[] = [
   { id: SporeOverlapRemovalOptions.ALGORITHM_ID, providers: () => [new SporeMetaDataProvider()] },
   { id: SporeCompactionOptions.ALGORITHM_ID, providers: () => [new SporeMetaDataProvider()] },
   { id: TopdownpackingOptions.ALGORITHM_ID, providers: () => [new TopdownpackingMetaDataProvider()] },
+  // #254: the five Graphviz algorithms (one provider), over the `dot` that the oracle starts.
+  { id: DotOptions.ALGORITHM_ID, providers: (answers) => [new GraphvizMetaDataProvider(graphvizProcess(answers))] },
 ];
 
-/** Registers the tree, force, stress and disco metadata providers once per module registry. */
-export function registerTreeAlgorithms(): void {
+/** Registers the providers of `REGISTRATIONS` once per module registry; `graphvizAnswers`: see `graphvizProcess`. */
+export function registerTreeAlgorithms(graphvizAnswers?: string): void {
   const service = LayoutMetaDataService.getInstance();
   for (const { id, providers } of REGISTRATIONS) {
-    if (service.getAlgorithmData(id) === null) service.registerLayoutMetaDataProviders(...providers());
+    if (service.getAlgorithmData(id) === null) service.registerLayoutMetaDataProviders(...providers(graphvizAnswers));
   }
 }
 
@@ -155,6 +160,7 @@ export function inputOf(
 export function liveDeps(dirs: Dirs): CaseDeps {
   const census = JSON.parse(readFileSync(path.join(dirs.root, COMMITTED_CENSUS_RELATIVE), 'utf8')) as Census;
   const sources = new Map(census.models.map((m) => [m.id, m.source as string]));
+  registerTreeAlgorithms(path.join(dirs.sweepDir, GRAPHVIZ_ANSWERS_DIR));
   return {
     readOracleOutput: (caseId) => readFileSync(path.join(dirs.sweepDir, RUN_A_DIR, caseOutputName(caseId)), 'utf8'),
     runTs: (row) => {

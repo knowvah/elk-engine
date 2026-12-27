@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: EPL-2.0
 // vector-cache inputs: test/corpus/elkt-curated test/golden/inputs
+// java-program shared: shared/LayeredGraphRecorder.java
+// SHARED SINCE #211: the JSON helpers, the LGraph Dump and the C4 Encoder are in
+//   tools/vectors/shared/LayeredGraphRecorder.java, the root of the chain of superclasses.
 // Generates frozen JVM reference vectors (AD-13, L3, L4) for the org.eclipse.elk.alg.layered framework: the ElkGraph ->
 // LGraph import and the transfer back (ElkGraphTransformer), NodeDimensionCalculation over LGraphAdapters, and the layered
 // metadata the oracle registers. The Java is the spec; this program only CALLS ELK public APIs and records results, it

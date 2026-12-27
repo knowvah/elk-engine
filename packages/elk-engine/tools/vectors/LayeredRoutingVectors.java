@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EPL-2.0
 // vector-cache inputs: test/golden/inputs/realworld/ptolemy test/golden/inputs/tests/layered
 // vector-cache inputs: test/golden/inputs/tickets/layered
+// java-program shared: shared/LayeredGraphRecorder.java
 // Generates frozen JVM reference vectors (AD-13, mission 7e, T1, T13, R1-R3, R7, R12) for the org.eclipse.elk.alg.layered edge
 // routing (p5edges: OrthogonalEdgeRouter, PolylineEdgeRouter, SplineEdgeRouter and their helpers, EdgeRouterFactory) and the six
 // processors around it: HyperedgeDummyMerger, HierarchicalPortPositionProcessor, LayerSizeAndGraphHeightCalculator,
@@ -26,6 +27,8 @@
 // Code review: helpers and entry reference each other and use wildcard imports, so a nested type added to one could
 //   shadow another. Revisit if a nested type is added to a helper or entry file (redo the T2 check of the journal).
 //
+// SHARED SINCE #211: the JSON helpers, the LGraph Dump and the C4 Encoder that this header calls copied are now
+//   tools/vectors/shared/LayeredGraphRecorder.java, the root of the chain of superclasses.
 // ORIGIN (B7: single-file launchers share no code): the core is copied from tools/vectors/LayeredPlacementVectors.java (7d, itself
 // copied from LayeredOrderVectors.java, 7c), lines 1-1,822 of that single file (before #143) (JSON helpers, the LGraph Dump, the
 // C4 Encoder and decode, importGraph/normalise/Base/phaseDump, the step interpreter, Spec/execute/buildRow,

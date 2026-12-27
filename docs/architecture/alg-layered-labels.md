@@ -51,11 +51,11 @@ tally is 7b 10, 7c 10, 7d 5, 7e 6, 7f 6, 7f2 12, 7g 9, 7h 1: **49 arms ported, 1
 ## 2. Rows and the bar (G2, G3) {#part-g-rows}
 
 One recorder, `tools/vectors/LayeredLabelsVectors.java` (written as a JDK 21 single-file launcher of 3,748 lines, core copied
-from 7f's; since issue #143 a multi-file program, the entry file plus seven helper sources in
+from 7f's; since issue #143 a multi-file program, the entry file plus eight helper sources in
 `tools/vectors/LayeredLabelsVectors/`, built by `tools/vectors/java-program.sh`), writes one ref,
-`test/golden/refs/java/layered-labels.json` (14,400,876 bytes), with four groups, counts equal to the header's `rowCounts`
-(`{"full": 399, "models": 640, "scenarios": 224, "sites": 47}`; 42 site rows and 14,315,720 bytes at 7f2, two rows appended by
-issue #48, three by issue #125):
+`test/golden/refs/java/layered-labels.json` (14,587,119 bytes), with four groups, counts equal to the header's `rowCounts`
+(`{"full": 399, "models": 640, "scenarios": 224, "sites": 95}`; 42 site rows and 14,315,720 bytes at 7f2, two rows appended by
+issue #48, three by issue #125, 48 by issue #194):
 
 - **`full`** (399): a model is read, options applied and laid out with `RecursiveGraphLayoutEngine`, with the plan of
   every level. Families: `labels` 194, `label-options` 114, `comments` 6, `unzipping` 12, `interactive` 56, `issues` 14,
@@ -127,6 +127,7 @@ root's `isHierarchical()` (`:70-72`).
 | Site rows and anchored cases (T16, T17) | 42 site rows reach every arm of the 15 scenarios and 6 hand-off scenarios. T17a: 40 cases, mutation 11 of 16 killed (5 survivors equivalent on the one `SPACE_EFFICIENT_LAYER` row). T17b: 46 cases, mutation 18 of 21 killed (3 equivalent)                                                                                                                                                                                                                                            |
 | Issue #48 (`label-switcher-mutants`)    | Two more site rows, `spaceEfficient-fitsAndTies` and `spaceEfficient-vertical` (`sites` 44, 1,307 rows, append-only), and 8 anchored cases. 29 one-edit mutants of `LabelDummySwitcherSpaceEfficient.ts` (`plans/label-switcher-mutants/mutants.md`): 26 killed, 2 equivalent with proofs, 1 open (it needs a NaN width, which a recorder refuses; issue #123). Replaces T17a's "5 survivors equivalent"                                                                                |
 | Issue #125 (`unzipper-mutants`)         | Three more site rows, `heuristicEdgeNode`, `heuristicSpacings` and `lastNode` (`sites` 47, 1,310 rows, append-only), and 3 anchored cases. 89 one-edit mutants of the Java class `AlternatingLayerUnzipper` (both port files) and of the visitor's `initialLayers` guard (`plans/unzipper-mutants/mutants.md`): 78 killed, 11 equivalent with proofs, none open. Replaces T17b's "3 equivalent"                                                                                         |
+| Issue #194 (`solo-issues`)              | 48 more site rows, `sites/<Class>/mutants/<n>` (`sites` 95, 1,358 rows, append-only), and seven direct test files. 2,190 one-edit mutants of the 14 classes without a table; tables, proofs and totals in `plans/solo-issues/mutants/`.                                                                                                                                                                                                                                                 |
 | Whole suite (batch 8)                   | Coverage 99.05 / 97.17 / 99.12 / 99.06 (lines / branches / functions / statements); `npm test` 63.7 s at load 32.6 against `main` 73.5 s right after (stop 11 clear)                                                                                                                                                                                                                                                                                                                    |
 | Hand-offs (G1)                          | 7b's 45 items: 42 to S sites, 3 U dead; 7b `firstEdge` arms 1 of 3 closed; 7c's 3 sites 2 closed; `HyperedgeDummyMerger` 12 of 13 closed                                                                                                                                                                                                                                                                                                                                                |
 

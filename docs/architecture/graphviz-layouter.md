@@ -25,7 +25,7 @@ Package status is in the [port map](port-map.md#alg-graphviz-layouter); measured
 | [8. Evidence](#evidence)                                   | The refs, their row counts and what each replay asserts         |
 | [9. Known ELK defect: knowvah/elk#62](#elk-62)             | The neato `randomSeed: 0` request that Graphviz rejects         |
 | [10. Evidence gap: #249](#gap-249)                         | The request byte the recorder does not capture                  |
-| [11. What #178 item 4 still owes](#item-4)                 | The adapter, the end-to-end suite and the Graphviz pin          |
+| [11. Graphviz end to end](#item-4)                         | The dot-engine adapter, its suite and the Graphviz pin          |
 | [12. Runbook](#runbook)                                    | Regenerating the refs and the fixtures, running the replays     |
 
 ## 1. The runner contract {#runner}
@@ -100,8 +100,7 @@ as the JVM does when the Graphviz provider is not loaded.
   `LayoutMetaDataService.unload()`.
 - **Fix.** Before the layout, register a provider over your runner:
   `LayoutMetaDataService.getInstance().registerLayoutMetaDataProviders(new GraphvizMetaDataProvider(runner))`.
-  Graphviz must actually run behind the runner (section 1); the end-to-end path over `@knowvah/dot-engine` is #178
-  item 4 (section 11).
+  Graphviz must actually run behind the runner (section 1); section 11 has the runner over `@knowvah/dot-engine`.
 - **From the published package**, the provider is imported from `@knowvah/elk-engine/graphviz` and
   `LayoutMetaDataService` from `@knowvah/elk-engine`. The user-facing version of this section is
   [the reference of the entry](https://elk-engine.knowvah.com/reference/graphviz/); its text is the module comment of
@@ -258,6 +257,12 @@ There is no JUnit test for either Graphviz bundle at the pin, so no suite is por
   cuts the message at 512 UTF-16 code units. They agree on ASCII, and every fixture is ASCII.
 - **No process (D3).** No timeout, no executable search, no exit-value message, no process reuse; `dispose()` does
   nothing, so the Java's `NullPointerException` for `dispose()` before `initialize` is not reproduced.
+- **No watchdog, so not its race (#254).** `GraphvizTool.cleanup(STOP)` sets `watchdog` to `null` and interrupts the
+  thread, which ends only if it still reads `null`. When the next request starts first, the field holds the new thread, so
+  the old one goes on, and nobody interrupts it again. One timeout later (20 s by default) it destroys whatever process
+  runs then, and that request throws "No output from the Graphviz process.". It needs several requests in one JVM within
+  the timeout, as a nested graph makes them. On 110 such cases with a real `dot`: 20 failures at a timeout of 5 s, 5 at
+  20 s, none at 600 s. The oracle harness raises the timeout (`GRAPHVIZ_TIMEOUT_MS` in `ElkOracle.java`).
 - **No debug output (D9).** `CoreOptions.DEBUG_MODE` stays a supported option, but writes no files: `src/` is
   browser-safe, AD-8 forbids the module-level call counter, and the layout does not depend on it.
 
@@ -313,16 +318,23 @@ A draining probe on the oracle confirmed the JVM sends `}\n\n` (journal, T7 stop
 asserts that every recorded request ends `}\n` and that the runner receives the recorded bytes plus `'\n'`, citing
 both. #249 (`follow-up`) proposes a full capture and a re-record for the maintainer.
 
-## 11. What #178 item 4 still owes {#item-4}
+## 11. Graphviz end to end (#254) {#item-4}
 
-Out of this mission, waiting for knowvah/dot-engine#220:
+**The adapter.** `packages/elk-graphviz` is a private workspace package, not published. Its `dotEngineRunner` is a
+`GraphvizRunner` over `@knowvah/dot-engine`: `render(parse(dot), 'dot', { engine: command, yInvert: true })`, with the
+engine's messages silenced for the call, as `-q` does. `@knowvah/elk-engine` keeps zero runtime dependencies (AD-17
+point 3). The dependency is the exact npmjs tarball, not a version: the `@knowvah` scope of this repository resolves to
+GitHub Packages, whose metadata drops `peerDependenciesMeta`, so npm would install dot-engine's optional peer `canvas`, a
+native module.
 
-- the adapter that turns `@knowvah/dot-engine` into a `GraphvizRunner`;
-- the Graphviz end-to-end suite, held to dot-engine's bar instead of 1e-6 (AD-17, issue #95);
-- pinning Graphviz in the oracle build.
+**The suite.** `packages/elk-graphviz/test/end-to-end.test.ts` sends the recorded requests to dot-engine and compares the
+answers with the fixtures. The bar, the known failures and their causes are in
+[conformance.md](../conformance.md#graphviz-end-to-end).
 
-Until then the evidence is the recorded rows above: the port is proven against ELK's handling of fixed Graphviz
-outputs, not against a running Graphviz.
+**The pin.** `packages/elk-engine/tools/oracle/graphviz/VERSION` holds the Graphviz version of the oracle, 16.1.2, the one the
+fixtures came from. It is not in `oracle-build.json`, so a new version makes no recorder cache go cold. `run.sh` and the
+runner of the TS sweep refuse a `dot` of another version, with both versions in the message. To move the pin: install that
+Graphviz, change the file, capture the fixtures again (section 12), then rerun both corpus sweeps.
 
 ## 12. Runbook {#runbook}
 
